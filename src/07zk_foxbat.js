@@ -87,7 +87,7 @@ function updR40(a, m, dt) {
   const want = Math.atan2(E.y - m.y, E.x - m.x); m.ang = turnTo(m.ang, m.hit ? want : want + .6, (m.hit && m.t > .4 ? 9 : 2.5) * dt);   /* a missile that is going to hit locks on hard after its boost */
   m.x += Math.cos(m.ang) * FOX.mslSpd * dt; m.y += Math.sin(m.ang) * FOX.mslSpd * dt; if (Math.random() < dt * 45) m.trail.push({ x: m.x, y: m.y, a: 1 });
   if (m.hit && dist(m.x, m.y, E.x, E.y) < 18) { m.done = true; e3Hit(E); }
-  else if (!m.hit && m.t > 4) { m.done = true; FX.explode(m.x, m.y, .5, { air: true, silent: true }); if (!E.missSaid) { E.missSaid = true; RADIO.say('MAGIC', 'One missile went wide! Chaff worked!', { col: '#d0c0ff', pri: 2 }); } }
+  else if (!m.hit && m.t > 4) { m.done = true; FX.explode(m.x, m.y, .5, { air: true, silent: true }); if (!E.missSaid) { E.missSaid = true; RADIO.say('MAGIC', 'One missile went wide! We turned inside it!', { col: '#d0c0ff', pri: 2 }); } }
 }
 // the Sentry hit: one missile sends it home with smoke pouring out; the second brings it down
 function e3Hit(E) {

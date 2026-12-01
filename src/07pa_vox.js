@@ -17,9 +17,16 @@ const VOX = {
   load(name) {
     if (this.packs[name] || typeof document === 'undefined' || typeof VOX_PACKS === 'undefined' || !VOX_PACKS.includes(name)) return;
     this.packs[name] = 1;
-    try { const s = document.createElement('script'); s.src = 'voice/' + name + '.js'; s.async = true; s.onerror = () => { this.packs[name] = -1; }; document.head.appendChild(s); } catch (e) { }
+    /* ?v= carries a fingerprint of the pack, so the offline cache keeps packs across new builds and only fetches the ones that changed */
+    const v = typeof VOX_VER !== 'undefined' && VOX_VER[name] ? '?v=' + VOX_VER[name] : '';
+    try { const s = document.createElement('script'); s.src = 'voice/' + name + '.js' + v; s.async = true; s.onerror = () => { this.packs[name] = -1; }; document.head.appendChild(s); } catch (e) { }
   },
-  forMission(lv) { if (typeof VOX_PACKS !== 'undefined') for (const p of VOX_PACKS) if (p.startsWith('common')) this.load(p); this.load('m' + String(lv + 1).padStart(2, '0')); },
+  forMission(lv) {
+    if (typeof VOX_PACKS !== 'undefined') for (const p of VOX_PACKS) if (p.startsWith('common')) this.load(p); this.load('m' + String(lv + 1).padStart(2, '0'));
+    /* fetch the next mission's pack quietly too, so an iPad that later goes offline still has it (the offline cache keeps what is fetched) */
+    const nx = 'm' + String(lv + 2).padStart(2, '0');
+    if (typeof VOX_PACKS !== 'undefined' && VOX_PACKS.includes(nx) && typeof fetch === 'function' && location.protocol.startsWith('http')) setTimeout(() => { try { fetch('voice/' + nx + '.js' + (typeof VOX_VER !== 'undefined' && VOX_VER[nx] ? '?v=' + VOX_VER[nx] : '')).catch(() => { }); } catch (e) { } }, 8000);
+  },
   fam(from) {
     if (from === 'cmd') from = 'BLACKHORSE 6';
     const s = String(from || '').toUpperCase().trim(), m = s.match(/(\d+)(?:-(\d+))?\s*$/);

@@ -103,7 +103,7 @@ function hpBar(c, x, y, w, f) {
 }
 function renderWorld() {
   const c = pc; c.imageSmoothingEnabled = false;
-  c.drawImage(TERRAIN.canvas, 0, 0); c.drawImage(FX.decal, 0, 0);
+  if (FX.hasGround) c.drawImage(FX.decal, 0, 0); else { c.drawImage(TERRAIN.canvas, 0, 0); c.drawImage(FX.decal, 0, 0); }
   const t = G ? G.t : performance.now() / 1000;
   // water glints
   const W = TERRAIN.water; c.fillStyle = '#a8d0e0';

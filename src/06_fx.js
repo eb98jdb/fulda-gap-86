@@ -60,8 +60,15 @@ const fxParticle = () => ({ k: '', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, 
 const FX = {
   P: [], L: [], MAX: 1800, decal: null, dctx: null,
   cap() { return QUAL.lv >= 3 ? 1000 : QUAL.lv >= 2 ? 1400 : this.MAX; },   // a device that is already struggling keeps fewer puffs in the air
-  init() { this.decal = mkCanvas(PW, PH); this.dctx = this.decal.getContext('2d'); this.P = []; },
-  clear() { this.P.length = 0; this.L.length = 0; if (this.dctx) this.dctx.clearRect(0, 0, PW, PH); },
+  /* frame-rate review (1 Dec): the decal layer starts as a copy of the terrain, so each frame draws one ground image instead of
+     the terrain and then the decals over it (one full-size draw saved every frame). Craters, scorch marks, wrecks and burnt
+     trees are drawn straight onto it as before */
+  init() { this.decal = mkCanvas(PW, PH); this.dctx = this.decal.getContext('2d'); this.P = []; this.ground(); },
+  clear() { this.P.length = 0; this.L.length = 0; if (this.dctx) { this.dctx.clearRect(0, 0, PW, PH); this.ground(); } },
+  ground() {
+    this.hasGround = false; const T = typeof TERRAIN !== 'undefined' && TERRAIN.canvas; if (!this.dctx || !T || T.width !== this.decal.width || T.height !== this.decal.height) return;
+    const c = this.dctx; c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-over'; c.drawImage(T, 0, 0); c.restore(); this.hasGround = true;
+  },
   add(o) {
     /* every particle is built with the same fields in the same order, so the engine can update them in place: before,
        each puff had its own shape and every position update allocated memory (most of the game's garbage, frame-rate review 1 Dec) */

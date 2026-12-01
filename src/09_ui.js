@@ -589,12 +589,13 @@ function drawVolume(x, y) {
 }
 function drawPause() {
   ctx.fillStyle = 'rgba(6,8,4,.6)'; ctx.fillRect(0, 0, LW, LH);
-  panel(460, 196, 360, 356, .96); T('PAUSED', LW / 2, 236, 44, '#ffd84a', 'center', FH, 3);
+  panel(460, 196, 360, 402, .96); T('PAUSED', LW / 2, 236, 44, '#ffd84a', 'center', FH, 3);
   T(missionLabel(), LW / 2, 272, fitFont(missionLabel(), 320, 21, FU), '#a8a088', 'center');
   button(520, 296, 240, 54, 'RESUME', () => G.paused = false, 'p_res', 28);
   button(520, 362, 240, 54, 'RESTART', () => restartMission(), 'p_rst', 28);
   button(520, 428, 240, 54, 'MISSIONS', () => goSelect(), 'p_quit', 28);
   button(520, 494, 240, 40, HINTS_OFF ? 'FIELD MANUAL: OFF' : 'FIELD MANUAL: ON', () => toggleHints(), 'p_hint', 20);
+  button(520, 542, 240, 40, PERF.on ? 'FRAME METER: ON' : 'FRAME METER: OFF', () => { PERF.on = !PERF.on; }, 'p_perf', 20);   // for the iPad, which has no ` or F2 key
   drawVolume(840, 196);
 }
 function drawEnd(win) {

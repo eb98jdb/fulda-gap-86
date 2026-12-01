@@ -9,6 +9,7 @@ page() {  # $1 = output file, $2 = 1 to include the voice runtime
   { cat src/head.html
     if [ "$2" != 1 ]; then echo "/* global VOX */  // recorded voices are only in the voices version; every use checks for them"; fi
     if [ "$2" = 1 ]; then echo "var VOX_PACKS = [$(ls voice/*.js 2>/dev/null | sed 's#voice/\(.*\)\.js#"\1"#' | paste -sd,)];"; fi
+    if [ "$2" = 1 ]; then echo "var VOX_VER = {$(for f in voice/*.js; do n=$(basename "$f" .js); echo "\"$n\":\"$(sha1sum "$f" | cut -c1-10)\""; done | paste -sd,)};"; fi
     for f in src/0*.js; do
       if [ "$2" != 1 ] && [ "$f" = src/07pa_vox.js ]; then continue; fi
       echo "/* ==== $f ==== */"; cat "$f"; done
@@ -27,7 +28,11 @@ def pack(src, d, zipname, voices):
     shutil.copy(src, d + '/index.html')  # the game registers the offline cache itself when it finds the manifest beside it
     vs = sorted(os.listdir('out/voices/voice')) if voices else []
     if vs: shutil.copytree('out/voices/voice', d + '/voice')
-    sw = open('pwa/sw.js').read().replace('__BUILD__', b).replace('__VOICE__', ','.join(f"'./voice/{v}'" for v in vs))
+    import hashlib
+    ver = {v: hashlib.sha1(open('out/voices/voice/' + v, 'rb').read()).hexdigest()[:10] for v in vs}
+    url = lambda v: f"'./voice/{v}?v={ver[v]}'"
+    # only the shared packs go into the cache at install; each mission's pack is cached when it is first used (and the next one is fetched ahead)
+    sw = open('pwa/sw.js').read().replace('__BUILD__', b).replace('__VOICE__', ','.join(url(v) for v in vs if v.startswith('common'))).replace('__VOICEALL__', ','.join(url(v) for v in vs))
     open(d + '/sw.js', 'w').write(sw)
     for f in ['manifest.webmanifest', 'README.txt']: shutil.copy('pwa/' + f, d + '/' + f)
     for n in [180, 192, 512]: shutil.copy(f'assets/icon-{n}.png', f'{d}/icon-{n}.png')

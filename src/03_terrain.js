@@ -450,6 +450,7 @@ function buildTerrain() {
     pm.blit(sg, sx, sy); TERRAIN.signs.push({ text: e.label, x: (sx + 16) * 2, y: (sy + 4) * 2 });
   }
   const cv = pm.canvas();
-  TERRAIN.canvas = cv; TERRAIN.pm = pm;   // the pixels are kept, so a lost canvas comes back in milliseconds instead of a full rebuild
+  TERRAIN.canvas = cv; TERRAIN.pm = pm;
+  if (typeof FX !== 'undefined' && FX.dctx) { FX.dctx.clearRect(0, 0, FX.decal.width, FX.decal.height); FX.ground(); }   // a new map: fresh ground, no old craters   // the pixels are kept, so a lost canvas comes back in milliseconds instead of a full rebuild
   TERRAIN.sign = TERRAIN.signs.length ? [TERRAIN.signs[0].x, TERRAIN.signs[0].y] : [40, 40];
 }

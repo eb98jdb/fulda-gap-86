@@ -76,8 +76,13 @@ const RADIO = {
       const VX = camX(), VY = camY(), Z = ZOOM, inR = (wx, wy, r) => { const sx = (wx - VX) * Z, sy = (wy - VY) * Z, m = (r || 8) * Z; return sx > R0[0] - m && sx < R0[2] + m && sy > R0[1] - m && sy < R0[3] + m; };
       under = G.enemies.some(e => e.alive && inR(e.x, e.y - (e.air ? (e.z || 0) : 0), e.r)) || G.towers.some(t => inR(t.x, t.y, 18)) || (G.jeeps || []).some(j => j.alive && inR(j.x, j.y, 8));
     }
-    const hov = R0 && UI.mx >= R0[0] && UI.mx <= R0[2] && UI.my >= R0[1] && UI.my <= R0[3];
-    UI.radioFade = lerp(UI.radioFade ?? 1, under && !hov ? .22 : 1, .12);
+    let hov = R0 && UI.mx >= R0[0] && UI.mx <= R0[2] && UI.my >= R0[1] && UI.my <= R0[3];
+    /* pointing at a unit through the messages is targeting it, not reading: they stay faded and the click goes through */
+    if (hov && G) { const px = camX() + UI.mx / ZOOM, py = camY() + UI.my / ZOOM; if (G.enemies.some(e => e.alive && dist(e.x, e.y - (e.air ? (e.z || 0) : 0), px, py) < (e.r || 8) + 10) || G.towers.some(t => dist(t.x, t.y, px, py) < 24)) hov = false; }
+    /* while aiming a strike, setting a rally point or with a build menu open, the pointer over the messages means a target
+       underneath, so they stay faded (and fade further) instead of coming back */
+    const aiming = G && (G.aim || G.rally || G.ceSel || G.menu);
+    UI.radioFade = lerp(UI.radioFade ?? 1, aiming && (under || hov) ? .12 : under && !hov ? .22 : 1, .12);
     UI.radioRect = null; if (!vis.length || UI.radioMin) return;
     let y = 606; const x = 12, w = 352;
     for (let i = vis.length - 1; i >= 0 && y > 330; i--) {
@@ -92,7 +97,9 @@ const RADIO = {
       if (shown < m.text.length && Math.floor(m.t * 8) % 2) { ctx.fillStyle = '#e8402a'; ctx.fillRect(x + w - 56, y + 9, 6, 6); }
       T(m.from, x + 12, y + 13, 18, m.col, 'left', FH, 1);
       if (SCREEN === 'play') { const cx = x + w - 13, cy = y + 13, hv = isHover('radx' + i); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4); ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); ctx.stroke(); }
-      if (m.at && SCREEN === 'play') { const hv = isHover('rad' + i); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; const cx = x + w - 36, cy = y + 13; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, TAU); ctx.moveTo(cx - 9, cy); ctx.lineTo(cx - 3, cy); ctx.moveTo(cx + 3, cy); ctx.lineTo(cx + 9, cy); ctx.stroke(); const at = m.at; hitR(x, y, w, h, () => camCentre(at[0], at[1]), null, { id: 'rad' + i }); }
+      if (m.at && SCREEN === 'play') { const hv = isHover('rad' + i); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; const cx = x + w - 36, cy = y + 13; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, TAU); ctx.moveTo(cx - 9, cy); ctx.lineTo(cx - 3, cy); ctx.moveTo(cx + 3, cy); ctx.lineTo(cx + 9, cy); ctx.stroke(); const at = m.at; /* the whole message is a click-to-look button only while it is solid: faded over units, or while aiming, just the locator
+         icon is, so clicks on the panel reach the enemy underneath */
+        if (UI.radioFade > .6 && !aiming) hitR(x, y, w, h, () => camCentre(at[0], at[1]), null, { id: 'rad' + i }); else hitR(x + w - 46, y + 3, 20, 20, () => camCentre(at[0], at[1]), null, { id: 'rad' + i }); }
       if (SCREEN === 'play') hitR(x + w - 26, y + 2, 24, 22, () => { m.closed = true; }, null, { id: 'radx' + i });
       let left = txt; lines.forEach((l, j) => { const part = left.slice(0, l.length); left = left.slice(l.length + 1); if (part) T(part, x + 12, y + 32 + j * 18, 19, '#e8e4d4', 'left', FU, 1); });
       ctx.globalAlpha = 1;

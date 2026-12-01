@@ -6,7 +6,12 @@ let pbuf = mkCanvas(PW, PH), pc = pbuf.getContext('2d');
 const VIEW = { s: 1, ox: 0, oy: 0, dpr: 1, w: 0, h: 0 };
 const PALE_AIR = { mig25: 1, e3: 1, f15: 1, f14: 1, tu95: 1, an12: 1, phantom: 1, mig23: 1, cf18: 1 };
 function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, typeof QUAL !== 'undefined' ? QUAL.dprCap() : 4), w = window.innerWidth, h = window.innerHeight;
+  const w = window.innerWidth, h = window.innerHeight;
+  /* a pixel budget as well as a density cap (frame-rate review, 1 Dec): the art is drawn at half resolution and scaled up, so a
+     4K or high-scaling screen gains nothing visible from a full-size canvas, but the graphics chip has to fill every pixel of it
+     several times a frame. 30 fps on James's PC in Chrome was this kind of load */
+  const budget = typeof QUAL !== 'undefined' ? QUAL.pxCap() : 3.7e6;
+  const dpr = Math.max(.5, Math.min(window.devicePixelRatio || 1, typeof QUAL !== 'undefined' ? QUAL.dprCap() : 4, Math.sqrt(budget / Math.max(1, w * h))));
   cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr); cvs.style.width = w + 'px'; cvs.style.height = h + 'px';
   let s = Math.min(w / LW, h / LH);
   // snap so each art pixel is a whole number of device pixels when that wastes little space

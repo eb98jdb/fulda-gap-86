@@ -68,13 +68,24 @@ const RADIO = {
     if (SCREEN === 'play' && (vis.length || UI.radioMin)) { const tx = 12, ty = 610, tw = UI.radioMin ? 150 : 112, hv = isHover('radtab'); panel(tx, ty, tw, 20, hv ? 1 : .85); const fresh = UI.radioMin && vis.some(m => m.t < 4); T(UI.radioMin ? `RADIO (${vis.length}) ▴ SHOW` : 'RADIO ▾ HIDE', tx + 8, ty + 10, 14, fresh && Math.floor(performance.now() / 300) % 2 ? '#ffe08a' : '#c8c0a8', 'left', FH, 0); hitR(tx, ty, tw, 20, () => { UI.radioMin = !UI.radioMin; }, { title: UI.radioMin ? 'Show radio messages' : 'Hide radio messages', sub: 'Hotkey M', lines: ['Messages keep arriving while hidden', 'Click × on a message to dismiss it'] }, { id: 'radtab' }); }
     if (SCREEN === 'play' && (G.radioLog || []).length) { const lx = 12 + (UI.radioMin ? 150 : 112) + 6, hv = isHover('radlog'); panel(lx, 610, 52, 20, hv || UI.radioLog ? 1 : .85); T('LOG', lx + 26, 620, 14, UI.radioLog ? '#ffe08a' : '#c8c0a8', 'center', FH, 0); hitR(lx, 610, 52, 20, () => { UI.radioLog = !UI.radioLog; }, { title: 'Radio log', sub: 'Hotkey L', lines: ['The last 60 messages, newest at the bottom', 'Click one with a place in it to look there'] }, { id: 'radlog' }); }
     if (UI.radioLog && SCREEN === 'play') { this.drawLog(); return; }
+    /* the messages turn see-through while any of our positions or the enemy are underneath them, and come back when the
+       pointer goes over them (James, 1 Dec: radio messages were hiding units in the bottom left). Worked out against
+       where the messages were last frame */
+    const R0 = UI.radioRect; let under = false;
+    if (R0 && SCREEN === 'play' && G) {
+      const VX = camX(), VY = camY(), Z = ZOOM, inR = (wx, wy, r) => { const sx = (wx - VX) * Z, sy = (wy - VY) * Z, m = (r || 8) * Z; return sx > R0[0] - m && sx < R0[2] + m && sy > R0[1] - m && sy < R0[3] + m; };
+      under = G.enemies.some(e => e.alive && inR(e.x, e.y - (e.air ? (e.z || 0) : 0), e.r)) || G.towers.some(t => inR(t.x, t.y, 18)) || (G.jeeps || []).some(j => j.alive && inR(j.x, j.y, 8));
+    }
+    const hov = R0 && UI.mx >= R0[0] && UI.mx <= R0[2] && UI.my >= R0[1] && UI.my <= R0[3];
+    UI.radioFade = lerp(UI.radioFade ?? 1, under && !hov ? .22 : 1, .12);
     UI.radioRect = null; if (!vis.length || UI.radioMin) return;
     let y = 606; const x = 12, w = 352;
     for (let i = vis.length - 1; i >= 0 && y > 330; i--) {
       const m = vis[i], shown = Math.floor(m.t * 48), txt = m.text.slice(0, shown), lines = wrap(m.text, w - 24, 19), h = 30 + lines.length * 18;
       y -= h + 4;
       const a = m.t > m.life - NOTE.fade ? clamp((m.life - m.t) / NOTE.fade, 0, 1) : Math.min(1, m.t * 6);
-      ctx.globalAlpha = a * .92; panel(x, y, w, h, .82); ctx.globalAlpha = a;
+      const F = Math.max(UI.radioFade, (m.pri ?? 1) >= 3 ? .5 : 0);   // urgent calls never fade below half
+      ctx.globalAlpha = a * .92 * F; panel(x, y, w, h, .82); ctx.globalAlpha = a * F;
       ctx.fillStyle = m.col; ctx.fillRect(x + 2, y + 2, 3, h - 4);
       if ((m.pri ?? 1) >= 3) { ctx.strokeStyle = Math.floor(m.t * 3) % 2 ? '#ff5a3a' : '#c8281e'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); }
       // radio icon blinking while "talking"

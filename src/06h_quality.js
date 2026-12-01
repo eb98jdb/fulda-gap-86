@@ -11,6 +11,7 @@ const QUAL = {
   lv: (() => { try { return clamp(+localStorage.getItem('fuldagap86_q') || 0, 0, 2); } catch (e) { return 0; } })(),   // start where this device last settled, but never below 2
   MAX: 3, iv: 16.7, work: 5, jit: 0, prev: 16.7, bad: 0, good: 0, warm: 0, lastDown: -1e9, noUp: false, t: 0,
   dprCap() { return this.lv >= 3 ? 1 : this.lv >= 2 ? 1.5 : 4; },
+  pxCap() { return [3.7e6, 2.8e6, 2.1e6, 1.4e6][this.lv]; },   // canvas pixels: 2560x1440, then down to about 1440x960
   set(lv, why) {
     lv = clamp(lv, 0, this.MAX); if (lv === this.lv) return;
     const down = lv > this.lv; this.lv = lv; this.bad = this.good = 0; this.warm = 1.5;
@@ -32,7 +33,10 @@ const QUAL = {
     // low-power mode is different: a steady 30 fps with almost no work, where dropping quality would not help.
     // A very late frame counts on its own.
     /* aiming at 60: frames averaging under about 54 fps while our own work fills most of the 16.7 ms budget also count (frame-rate review, 1 Dec) */
-    const slow = (this.iv > 22 && (this.work > 10 || this.jit > 6)) || (this.iv > 18.5 && this.work > 12) || this.iv > 40;
+    /* on a PC (no touchscreen) a steady 30 fps with little of our own work means the graphics chip is the bottleneck: that counts too.
+       Tablets are left out, as a steady 30 there is usually low-power mode, where lowering quality would not help */
+    const desk = !(typeof UI !== 'undefined' && UI.touch);
+    const slow = (this.iv > 22 && (this.work > 10 || this.jit > 6)) || (this.iv > 18.5 && this.work > 12) || (desk && this.iv > 24) || this.iv > 40;
     this.bad = slow ? this.bad + dt : Math.max(0, this.bad - dt * 2);
     this.good = this.iv < 18 && this.work < 6 && this.jit < 4 ? this.good + dt : 0;
     if (this.bad > 2 && this.lv < this.MAX) this.set(this.lv + 1, `${this.iv.toFixed(0)} ms frames`);

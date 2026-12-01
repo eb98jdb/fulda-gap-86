@@ -437,7 +437,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 98;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 99;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -746,6 +746,7 @@ function drawSelBrackets() {
 // ------------------------------ DRAW --------------------------------------
 function draw() {
   UI.hits = [];
+  if (FAULTS.dirty) { FAULTS.dirty = false; try { if (ctx.reset) ctx.reset(); } catch (e) { } }   // a part that failed last frame may have left a clip or transform behind
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#080906'; ctx.fillRect(0, 0, cvs.width, cvs.height);
   renderWorld();
   const s = VIEW.s * VIEW.dpr; ctx.setTransform(s, 0, 0, s, VIEW.ox * VIEW.dpr, VIEW.oy * VIEW.dpr);
@@ -754,7 +755,7 @@ function draw() {
   const sk = G ? G.shake : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
   const VX = camX(), VY = camY();
   drawWorldBuf(VX, VY, sx, sy);
-  if (!(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) wxDrawMain();
+  if (!(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) safeDraw('weather', wxDrawMain);
   ctx.drawImage(UI.vign, 0, 0);
   ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.translate(-VX, -VY);
   // world text labels
@@ -766,14 +767,14 @@ function draw() {
     if (G.menu && SCREEN === 'play') { const c = G.menu.kind === 'build' ? SLOTS[G.menu.slot] : [G.menu.tower.x, G.menu.tower.y]; if (hv) rangeCircle(c[0], c[1], UI.hover.info.range * (UI.hover.info.wxm ?? 1)); else if (G.menu.kind === 'tower') { const t = G.menu.tower; rangeCircle(t.x, t.y, towerRange(t.type, t.level, t.branch) * (t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch))); if (t.type === 'trench') { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); } } }
     if (G.aim) drawAim();
     if (G.sel && SCREEN === 'play') drawSelBrackets();
-    drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay();
+    safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
     if (G.rally) drawRally();
     if (G.ceSel && SCREEN === 'play') drawCeSel();
     drawOpaOverlay();
-    drawFlankRoutes(); drawSpectreOverlay(); drawIntel(); if (SCREEN === 'play') drawOpActivity();
+    safeDraw('overlays', () => { drawFlankRoutes(); drawSpectreOverlay(); drawIntel(); if (SCREEN === 'play') drawOpActivity(); });
   }
   ctx.restore();
-  if (G && (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose')) for (const f of G.floaters) { const a = f.t > f.life * .6 ? 1 - (f.t - f.life * .6) / (f.life * .4) : 1; ctx.globalAlpha = clamp(a, 0, 1); T(f.text, sX(f.x), sY(f.y), f.size, f.col, 'center', FU, 2); ctx.globalAlpha = 1; }
+  safeDraw('floaters', () => { if (G && (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose')) for (const f of G.floaters) { const a = f.t > f.life * .6 ? 1 - (f.t - f.life * .6) / (f.life * .4) : 1; ctx.globalAlpha = clamp(a, 0, 1); T(f.text, sX(f.x), sY(f.y), f.size, f.col, 'center', FU, 2); ctx.globalAlpha = 1; } });
   if (G && G.flash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
   if (SCREEN === 'play' && G.thermT > 0) { const k = thermK(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(230,230,210,.55)'; ctx.lineWidth = 2; const cx = LW / 2, cy = LH / 2; ctx.beginPath(); ctx.moveTo(cx - 60, cy); ctx.lineTo(cx - 18, cy); ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 60, cy); ctx.moveTo(cx, cy - 60); ctx.lineTo(cx, cy - 18); ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 60); ctx.stroke(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x0 = cx + sx * 420, y0 = cy + sy * 230; ctx.beginPath(); ctx.moveTo(x0, y0 - sy * 30); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * 30, y0); ctx.stroke(); } T('WHT HOT  ·  TIS  ·  ' + Math.ceil(G.thermT) + 's', cx, cy + 262, 20, 'rgba(230,230,210,.8)', 'center', FU, 0); ctx.globalAlpha = 1; }
   if (SCREEN === 'play' && G.satT > 0 && abLv('sat') > 1) { const p = (G.satT * 40) % (LW + 60) - 30; ctx.save(); ctx.translate(LW - p, 112); icon(ICONS.sat, 0, 0, 3); ctx.restore(); }
@@ -787,9 +788,9 @@ function draw() {
   else {
     const mi0 = SCREEN === 'play' && G.menu && menuItems(), mp0 = mi0 && menuPos(mi0);
     UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300);
-    drawBoss(); if (!UI.radioHidden) RADIO.draw(); drawHUD(); drawMinimap(); drawCards(); drawIntelPanel();
+    safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('minimap', drawMinimap); safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel);
     if (SCREEN === 'play') {
-      HINTS.draw(); if (G.tut) drawTutorial(); drawMenu(); drawBanner();
+      safeDraw('hints', () => HINTS.draw()); if (G.tut) safeDraw('tutorial', drawTutorial); safeDraw('menu', drawMenu); safeDraw('banner', drawBanner);
       const h = UI.hover;
       const mi = G.menu && menuItems(), mp = mi && menuPos(mi), mbox = mp && (mi.build ? [mp[0] - BUILD_R - 30, mp[1] - BUILD_R - 30, mp[0] + BUILD_R + 30, mp[1] + BUILD_R + 52] : [mp[0] - 110, mp[1] - 100, mp[0] + 110, mp[1] + 122]);
       if (h && h.wave && !G.paused) drawWaveTip(h);
@@ -806,7 +807,6 @@ function draw() {
   // pointer cursor
   const want = (G && G.aim) || (G && G.rally) || (G && G.ceSel) ? 'crosshair' : (UI.hover || UI.hoverSlot >= 0) ? 'pointer' : 'default';
   if (cvs.style.cursor !== want) cvs.style.cursor = want;
-  PERF.draw();
 }
 // ------------------------------ INPUT -------------------------------------
 function toL(e) { const r = cvs.getBoundingClientRect(); return { x: (e.clientX - r.left - VIEW.ox) / VIEW.s, y: (e.clientY - r.top - VIEW.oy) / VIEW.s }; }
@@ -1017,6 +1017,23 @@ function titleUpdate(dt) {
 }
 // ------------------------------ MAIN --------------------------------------
 let lastT = performance.now(), booted = false;
+/* each part of the interface is drawn on its own: if one part fails, the rest still appear and the failure is reported
+   (James, 1 Dec: on build 97 the whole interface vanished on mission 16 while the map carried on) */
+function safeDraw(name, fn) {
+  ctx.save();
+  try { fn(); } catch (err) {
+    FAULTS.dirty = true; FAULTS.d = (FAULTS.d || 0) + 1; FAULTS.part = name;
+    FAULTS.last = name + ': ' + String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 150);
+    if (FAULTS.d <= 5) console.error('draw ' + name, err);
+  }
+  ctx.restore();
+}
+function faultNote() {
+  if (!FAULTS.last || PERF.on || SCREEN !== 'play') return;
+  ctx.save(); ctx.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0); const x = Math.round(cvs.width / VIEW.dpr / 2);
+  ctx.font = '13px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(x - 210, 4, 420, 20);
+  ctx.fillStyle = '#ff8a6a'; ctx.fillText(`Display fault in "${FAULTS.part || 'draw'}": press \` for details`, x, 18); ctx.restore();
+}
 /* frame-rate meter: press ` (the key left of 1) or F2. Shows frames per second, the slowest frames, and where the time goes */
 const PERF = { on: false, iv: [], up: [], dr: [], show: null, t: 0,
   tick(iv, up, dr) {
@@ -1032,8 +1049,8 @@ const PERF = { on: false, iv: [], up: [], dr: [], show: null, t: 0,
     const X0 = Math.round(cvs.width / VIEW.dpr / 2 - 118); ctx.translate(X0, 0); ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 8, 236, 92);   // top centre, clear of the HUD
     ctx.font = '15px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = S.fps >= 57 ? '#8ae070' : S.fps >= 45 ? '#ffd84a' : '#ff6a4a';
     ctx.fillText(`${S.fps.toFixed(0)} fps  (slowest 5%: ${S.low.toFixed(0)})`, 16, 28);
-    ctx.fillStyle = '#e8e0c8'; ctx.fillText(`logic ${S.up.toFixed(1)} ms  drawing ${S.dr.toFixed(1)} ms`, 16, 48);
-    ctx.fillText(`worst frame ${S.worst.toFixed(0)} ms  quality ${QUAL.lv}`, 16, 68);
+    ctx.fillStyle = '#e8e0c8'; ctx.fillText(`logic ${S.up.toFixed(1)} ms  draw (CPU) ${S.dr.toFixed(1)} ms`, 16, 48);
+    ctx.fillText(`worst ${S.worst.toFixed(0)} ms  q${QUAL.lv}  ${cvs.width}x${cvs.height}`, 16, 68);
     ctx.fillText(`puffs ${FX.P.length}  units ${G && G.enemies ? G.enemies.length : 0}  build ${GAME_BUILD}`, 16, 88);
     if (FAULTS.last) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 100, 236, 52); ctx.fillStyle = '#ff8a6a'; ctx.font = '11px monospace'; const m = `${FAULTS.d || 0}x ${FAULTS.last}`; for (let i = 0; i < 3; i++) ctx.fillText(m.slice(i * 36, i * 36 + 36), 14, 116 + i * 13); }
     ctx.restore();
@@ -1050,12 +1067,13 @@ function frame(now) {
     catch (err) { if ((FAULTS.n = (FAULTS.n || 0) + 1) <= 5) console.error('update', err); FAULTS.last = 'update: ' + String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 150); }
     const d0 = performance.now();
     try { draw(); } catch (err) {
-      if ((FAULTS.d = (FAULTS.d || 0) + 1) <= 5) console.error('draw', err); FAULTS.last = String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 160);
+      if ((FAULTS.d = (FAULTS.d || 0) + 1) <= 5) console.error('draw', err); FAULTS.part = 'screen'; FAULTS.last = String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 160);
       /* a fault part-way through drawing can leave a clip or transform behind, and every later frame then draws the HUD off
          screen or clipped away (the interface vanishing, James, 1 Dec): put the canvas state back to clean */
       try { if (ctx.reset) ctx.reset(); else { const w0 = cvs.width; cvs.width = 0; cvs.width = w0; } } catch (e) { }
     }
     PERF.tick(iv, d0 - u0, performance.now() - d0);
+    try { PERF.draw(); faultNote(); } catch (e) { }   // drawn after everything else, so it shows even when part of the screen has failed
     QUAL.tick(iv, performance.now() - w0, SCREEN === 'play' && G && !G.paused); CANVAS_GUARD.check(iv / 1000);
   } catch (err) { console.error(err); }
   requestAnimationFrame(frame);

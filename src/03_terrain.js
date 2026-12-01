@@ -47,13 +47,17 @@ function pathAt(P, d, out = {}) {
   return out;
 }
 function nearestOnPath(P, x, y) {
-  let best = { d: 1e9 };
-  for (let i = 0; i < P.pts.length - 1; i++) {
-    const [ax, ay] = P.pts[i], [bx, by] = P.pts[i + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+  /* same answer as before, but the best point is kept in plain numbers and one object is made at the end:
+     this was the busiest source of garbage in the game (frame-rate review, 1 Dec) */
+  let bd = 1e9, bi = -1, bt = 0, bx0 = 0, by0 = 0, bl2 = 1, bdx = 0, bdy = 0;
+  const pts = P.pts;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], ax = a[0], ay = a[1], dx = b[0] - ax, dy = b[1] - ay, l2 = dx * dx + dy * dy || 1;
     const t = clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0, 1), px = ax + dx * t, py = ay + dy * t, d = dist(x, y, px, py);
-    if (d < best.d) best = { d, x: px, y: py, s: P.cum[i] + Math.sqrt(l2) * t, ang: Math.atan2(dy, dx) };
+    if (d < bd) { bd = d; bi = i; bt = t; bx0 = px; by0 = py; bl2 = l2; bdx = dx; bdy = dy; }
   }
-  return best;
+  if (bi < 0) return { d: 1e9 };
+  return { d: bd, x: bx0, y: by0, s: P.cum[bi] + Math.sqrt(bl2) * bt, ang: Math.atan2(bdy, bdx) };
 }
 function nearestRoad(x, y) {
   let best = null;

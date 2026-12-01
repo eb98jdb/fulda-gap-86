@@ -55,12 +55,19 @@ function buildBlobs() {
     BLOB[h] = arr;
   }
 }
+const fxParticle = () => ({ k: '', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, delay: 0, layer: 1, drag: 0, g: 0, ramp: null, r0: 0, r1: 0, ri: 0, rs: 0, a: null, fadeIn: false,
+  s: 0, rot: 0, spin: 0, len: 0, col: null, col2: null, wheel: false, big: false, burn: 0, bt: 0, hot: 0, stamped: false, trail: 0, tt: 0, trailRamp: null, ember: false, x2: 0, y2: 0 });
 const FX = {
   P: [], L: [], MAX: 1800, decal: null, dctx: null,
   cap() { return QUAL.lv >= 3 ? 1000 : QUAL.lv >= 2 ? 1400 : this.MAX; },   // a device that is already struggling keeps fewer puffs in the air
   init() { this.decal = mkCanvas(PW, PH); this.dctx = this.decal.getContext('2d'); this.P = []; },
   clear() { this.P.length = 0; this.L.length = 0; if (this.dctx) this.dctx.clearRect(0, 0, PW, PH); },
-  add(p) {
+  add(o) {
+    /* every particle is built with the same fields in the same order, so the engine can update them in place: before,
+       each puff had its own shape and every position update allocated memory (most of the game's garbage, frame-rate review 1 Dec) */
+    return this.push(Object.assign(fxParticle(), o));
+  },
+  push(p) {
     p.t = 0; p.z = p.z || 0; p.vx = p.vx || 0; p.vy = p.vy || 0; p.vz = p.vz || 0; p.delay = p.delay || 0; p.layer = p.layer ?? 1;
     if (this.P.length >= this.cap()) {   // full: the oldest non-essential smoke puff gives up its slot (in place: no shuffling the array)
       const i = this.P.findIndex(q => q.k === 'b' && q.ramp !== RAMP.fire); if (i < 0) return null; this.P[i] = p; return p;
@@ -77,7 +84,7 @@ const FX = {
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   },
-  blob(x, y, ramp, r0, r1, life, o = {}) { const n = this.P.length, M = this.cap(); if (n > M * .7 && ramp !== RAMP.fire && Math.random() < (n - M * .7) / (M * .3)) return null; return this.add(Object.assign({ k: 'b', x, y, ramp, r0, r1, life }, o)); },
+  blob(x, y, ramp, r0, r1, life, o = {}) { const n = this.P.length, M = this.cap(); if (n > M * .7 && ramp !== RAMP.fire && Math.random() < (n - M * .7) / (M * .3)) return null; const p = fxParticle(); p.k = 'b'; p.x = x; p.y = y; p.ramp = ramp; p.r0 = r0; p.r1 = r1; p.life = life; return this.push(Object.assign(p, o)); },
   update(dt) {
     const P = this.P; let j = 0;
     for (let i = 0; i < P.length; i++) {

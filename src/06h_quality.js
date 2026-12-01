@@ -31,7 +31,8 @@ const QUAL = {
     // GPU shows as frames stuttering between 16 and 33 ms with little work measured here. A phone or iPad in
     // low-power mode is different: a steady 30 fps with almost no work, where dropping quality would not help.
     // A very late frame counts on its own.
-    const slow = (this.iv > 22 && (this.work > 10 || this.jit > 6)) || this.iv > 40;
+    /* aiming at 60: frames averaging under about 54 fps while our own work fills most of the 16.7 ms budget also count (frame-rate review, 1 Dec) */
+    const slow = (this.iv > 22 && (this.work > 10 || this.jit > 6)) || (this.iv > 18.5 && this.work > 12) || this.iv > 40;
     this.bad = slow ? this.bad + dt : Math.max(0, this.bad - dt * 2);
     this.good = this.iv < 18 && this.work < 6 && this.jit < 4 ? this.good + dt : 0;
     if (this.bad > 2 && this.lv < this.MAX) this.set(this.lv + 1, `${this.iv.toFixed(0)} ms frames`);

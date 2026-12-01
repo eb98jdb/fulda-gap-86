@@ -437,7 +437,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 96;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 97;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -659,10 +659,65 @@ function selCard(S) { return S.kind === 'ship' ? shipCard(S.ref) : S.kind === 'h
 // zoomed in past 1.2x, the visible part of the pixel buffer is run through an EPX (Scale2x) pixel-art upscaler
 // and then filtered, so edges come out smooth and rounded rather than as big blocky squares
 const UPS = { cv: null, cx: null, img: null, w: 0, h: 0 };
+// the same 2x pixel smoother (EPX) as a WebGL2 shader: the world buffer goes up as a texture, the doubled picture comes back as a canvas
+function upsGL(x0, y0, w, h) {
+  try {
+    let G2 = UPS.gl;
+    if (!G2) {
+      const cv = mkCanvas(2, 2), gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+      if (!gl) { UPS.noGL = true; return false; }
+      const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, `#version 300 es
+        in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
+        precision highp float; uniform sampler2D T; uniform ivec2 O; uniform ivec2 R; out vec4 o;
+        vec4 at(ivec2 q) { return texelFetch(T, O + clamp(q, ivec2(0), R - 1), 0); }
+        bool eq(vec4 a, vec4 b) { return all(equal(a, b)); }
+        void main() {
+          ivec2 f = ivec2(gl_FragCoord.xy); f.y = R.y * 2 - 1 - f.y;          // canvas rows run downwards
+          ivec2 s = f / 2, k = f - s * 2;
+          vec4 P = at(s), A = at(s + ivec2(0, -1)), C = at(s + ivec2(-1, 0)), B = at(s + ivec2(1, 0)), D = at(s + ivec2(0, 1)), r = P;
+          if (k.x == 0 && k.y == 0) { if (eq(C, A) && !eq(C, D) && !eq(A, B)) r = A; }
+          else if (k.x == 1 && k.y == 0) { if (eq(A, B) && !eq(A, C) && !eq(B, D)) r = B; }
+          else if (k.x == 0) { if (eq(D, C) && !eq(D, B) && !eq(C, A)) r = C; }
+          else { if (eq(B, D) && !eq(B, A) && !eq(D, C)) r = D; }
+          o = r; }`));
+      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      const bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); UPS.gl = null; });
+      G2 = UPS.gl = { gl, cv, canvas: cv, uO: gl.getUniformLocation(pr, 'O'), uR: gl.getUniformLocation(pr, 'R') };
+    }
+    const gl = G2.gl;
+    if (gl.isContextLost()) { UPS.gl = null; return false; }
+    if (G2.cv.width !== w * 2 || G2.cv.height !== h * 2) { G2.cv.width = w * 2; G2.cv.height = h * 2; }
+    gl.viewport(0, 0, w * 2, h * 2);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pbuf);
+    gl.uniform2i(G2.uO, x0, y0); gl.uniform2i(G2.uR, w, h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return true;
+  } catch (e) { console.warn('GPU smoother unavailable, using the CPU one', e); UPS.noGL = true; UPS.gl = null; return false; }
+}
 function drawWorldBuf(VX, VY, sx, sy) {
   const srcX = (VX - sx) / 2, srcY = (VY - sy) / 2, sw = vw() / 2, sh = vh() / 2;
   if (ZOOM < 1.2 || UPS.off || QUAL.lv >= 1) { ctx.drawImage(pbuf, srcX, srcY, sw, sh, 0, 0, LW, LH); return; }
   const x0 = clamp(Math.floor(srcX) - 1, 0, PW - 2), y0 = clamp(Math.floor(srcY) - 1, 0, PH - 2), w = Math.min(PW - x0, Math.ceil(sw) + 3), h = Math.min(PH - y0, Math.ceil(sh) + 3);
+  /* frame-rate review (1 Dec): the smoother runs on the graphics card when it can. The old way read the whole picture
+     back from the card every frame (getImageData), which stalls Chrome's GPU pipeline and can pull it under 60 fps */
+  /* which is quicker depends on the machine (a real graphics card favours the shader; software rendering favours the CPU), so the
+     first 24 zoomed frames try each way 12 times and the quicker one is kept */
+  const t0 = performance.now(), U = UPS.pick || (UPS.pick = { n: 0, g: [], c: [], use: null });
+  const useGL = !UPS.noGL && (U.use ? U.use === 'gl' : U.n % 2 === 0);
+  if (useGL && upsGL(x0, y0, w, h)) {
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(UPS.gl.canvas, (srcX - x0) * 2, (srcY - y0) * 2, sw * 2, sh * 2, 0, 0, LW, LH); ctx.restore();
+    if (!U.use) { U.g.push(performance.now() - t0); if (++U.n >= 24) upsChoose(U); }
+    return;
+  }
   let src; try { src = pc.getImageData(x0, y0, w, h); } catch (e) { UPS.off = true; ctx.drawImage(pbuf, srcX, srcY, sw, sh, 0, 0, LW, LH); return; }
   if (UPS.w !== w * 2 || UPS.h !== h * 2) { UPS.cv = mkCanvas(w * 2, h * 2); UPS.cx = UPS.cv.getContext('2d'); UPS.img = UPS.cx.createImageData(w * 2, h * 2); UPS.w = w * 2; UPS.h = h * 2; }
   const S = new Uint32Array(src.data.buffer), D = new Uint32Array(UPS.img.data.buffer), W2 = w * 2;
@@ -679,7 +734,9 @@ function drawWorldBuf(VX, VY, sx, sy) {
   UPS.cx.putImageData(UPS.img, 0, 0);
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(UPS.cv, (srcX - x0) * 2, (srcY - y0) * 2, sw * 2, sh * 2, 0, 0, LW, LH); ctx.restore();
+  if (!U.use && !UPS.noGL) { U.c.push(performance.now() - t0); if (++U.n >= 24) upsChoose(U); }
 }
+function upsChoose(U) { const med = a => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 1e9; U.use = med(U.g) <= med(U.c) ? 'gl' : 'cpu'; console.info(`[smoother] ${U.use} (gpu ${med(U.g).toFixed(1)} ms, cpu ${med(U.c).toFixed(1)} ms)`); }
 function drawSelBrackets() {
   const S = G.sel; if (!S) return; const p = selPos(S); if (!p) { G.sel = null; return; }
   const [x, y, r] = p, k = Math.round(r + 6), L = 8, col = S.kind === 'enemy' ? '#ff6a4a' : '#8ad0ff';
@@ -749,6 +806,7 @@ function draw() {
   // pointer cursor
   const want = (G && G.aim) || (G && G.rally) || (G && G.ceSel) ? 'crosshair' : (UI.hover || UI.hoverSlot >= 0) ? 'pointer' : 'default';
   if (cvs.style.cursor !== want) cvs.style.cursor = want;
+  PERF.draw();
 }
 // ------------------------------ INPUT -------------------------------------
 function toL(e) { const r = cvs.getBoundingClientRect(); return { x: (e.clientX - r.left - VIEW.ox) / VIEW.s, y: (e.clientY - r.top - VIEW.oy) / VIEW.s }; }
@@ -909,6 +967,7 @@ cvs.addEventListener('contextmenu', e => e.preventDefault());
 cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preventDefault(); const p = toL(e); if (UI.radioLog && p.x < 482 && p.y > 150 && p.y < 604) { const n = (G.radioLog || []).length; UI.logOff = clamp((UI.logOff || 0) + (e.deltaY < 0 ? 1 : -1), 0, Math.max(0, n - 4)); return; } setZoom(ZOOM * Math.exp(-clamp(e.deltaY, -120, 120) * .0016), p.x, p.y); }, { passive: false });
 window.addEventListener('keydown', e => {
   if (!G) return; const k = e.key.toLowerCase();
+  if (k === '`' || k === 'f2') { PERF.on = !PERF.on; e.preventDefault(); return; }   // frame-rate meter (frame-rate review, 1 Dec)
   if (SCREEN === 'finale' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.t > 2) { FIN.fromFinale = true; SCREEN = 'report'; } return; }
   if (SCREEN === 'report' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.fromFinale) startCredits(); else titleInit('title'); return; }
   if (SCREEN === 'credits' && (k === 'enter' || k === ' ' || k === 'escape')) { titleInit('title'); return; }
@@ -958,6 +1017,26 @@ function titleUpdate(dt) {
 }
 // ------------------------------ MAIN --------------------------------------
 let lastT = performance.now(), booted = false;
+/* frame-rate meter: press ` (the key left of 1) or F2. Shows frames per second, the slowest frames, and where the time goes */
+const PERF = { on: false, iv: [], up: [], dr: [], show: null, t: 0,
+  tick(iv, up, dr) {
+    if (!this.on) return; this.iv.push(iv); this.up.push(up); this.dr.push(dr); this.t += iv;
+    if (this.t < 500) return;
+    const n = this.iv.length, avg = a => a.reduce((x, y) => x + y, 0) / a.length, srt = this.iv.slice().sort((a, b) => b - a);
+    this.show = { fps: 1000 / avg(this.iv), low: 1000 / srt[Math.max(0, Math.floor(n * .05))], up: avg(this.up), dr: avg(this.dr), worst: srt[0] };
+    this.iv.length = this.up.length = this.dr.length = 0; this.t = 0;
+  },
+  draw() {
+    if (!this.on || !this.show) return; const S = this.show;
+    ctx.save(); ctx.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+    const X0 = Math.round(cvs.width / VIEW.dpr / 2 - 118); ctx.translate(X0, 0); ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 8, 236, 92);   // top centre, clear of the HUD
+    ctx.font = '15px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = S.fps >= 57 ? '#8ae070' : S.fps >= 45 ? '#ffd84a' : '#ff6a4a';
+    ctx.fillText(`${S.fps.toFixed(0)} fps  (slowest 5%: ${S.low.toFixed(0)})`, 16, 28);
+    ctx.fillStyle = '#e8e0c8'; ctx.fillText(`logic ${S.up.toFixed(1)} ms  drawing ${S.dr.toFixed(1)} ms`, 16, 48);
+    ctx.fillText(`worst frame ${S.worst.toFixed(0)} ms  quality ${QUAL.lv}`, 16, 68);
+    ctx.fillText(`puffs ${FX.P.length}  units ${G && G.enemies ? G.enemies.length : 0}  build ${GAME_BUILD}`, 16, 88);
+    ctx.restore();
+  } };
 const FAULTS = {};
 function frame(now) {
   const iv = now - lastT, w0 = performance.now(); let dt = (now - lastT) / 1000; lastT = now; dt = Math.min(Math.max(dt, 0), 0.05);
@@ -965,9 +1044,12 @@ function frame(now) {
     const fin = SCREEN === 'finale' || SCREEN === 'credits'; MUSIC.update(MENU_SCR(SCREEN) && !fin && !document.hidden); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden && !(G && G.tut && G.wave === 0));
     camUpdate(dt); AU.buzzTick(SCREEN === 'play' && G && G.paused ? 1 : dt); AU.loopTick(dt);
     // update and draw are guarded separately: a fault in the simulation must not also stop the screen redrawing
+    const u0 = performance.now();
     try { if (MENU_SCR(SCREEN)) titleUpdate(dt); else if (SCREEN === 'play') { if (!G.paused) for (let i = 0; i < G.speed; i++) update(dt); } else update(dt); }
     catch (err) { if ((FAULTS.n = (FAULTS.n || 0) + 1) <= 5) console.error('update', err); }
+    const d0 = performance.now();
     try { draw(); } catch (err) { if ((FAULTS.d = (FAULTS.d || 0) + 1) <= 5) console.error('draw', err); }
+    PERF.tick(iv, d0 - u0, performance.now() - d0);
     QUAL.tick(iv, performance.now() - w0, SCREEN === 'play' && G && !G.paused); CANVAS_GUARD.check(iv / 1000);
   } catch (err) { console.error(err); }
   requestAnimationFrame(frame);

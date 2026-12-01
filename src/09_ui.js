@@ -1053,7 +1053,7 @@ function frame(now) {
       if ((FAULTS.d = (FAULTS.d || 0) + 1) <= 5) console.error('draw', err); FAULTS.last = String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 160);
       /* a fault part-way through drawing can leave a clip or transform behind, and every later frame then draws the HUD off
          screen or clipped away (the interface vanishing, James, 1 Dec): put the canvas state back to clean */
-      try { if (ctx.reset) ctx.reset(); else { cvs.width = cvs.width; } } catch (e) { }
+      try { if (ctx.reset) ctx.reset(); else { const w0 = cvs.width; cvs.width = 0; cvs.width = w0; } } catch (e) { }
     }
     PERF.tick(iv, d0 - u0, performance.now() - d0);
     QUAL.tick(iv, performance.now() - w0, SCREEN === 'play' && G && !G.paused); CANVAS_GUARD.check(iv / 1000);

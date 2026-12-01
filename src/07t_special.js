@@ -221,6 +221,11 @@ function updDZSpot(dt) {
   for (const t of G.towers) t.dzB = t.type !== 'dz' && live.some(d => dist(d.x, d.y, t.x, t.y) < DZ_SPOT.r);
   G.facOut = (G.ops || []).some(o => o.alive && o.kind === 'fac' && !opGone(o) && o.st === 'op');
 }
+/* what Nail can call on grows with the campaign, so new aircraft keep arriving one at a time (James, 1 Dec: Op Alpha's
+   air strikes should be just A-10s). A-10s always; the F-111 for night and bad weather once the F-111 strike is in the
+   game (mission 6); F-4 firebombs from the mission after the DZ arrives (10); the F-19 once stealth is (11); Arc Light once the
+   B-52s are (14). Endless mode has everything */
+const facCan = k => !UNL || G.endless || ({ a10: true, f111: has('abil', 'f111'), f4: LV >= firstLevelWith('towers', 'dz') + 1, f19: feat('stealth'), arc: feat('arclight') })[k];
 // Nail's Arc Light: the same three BUFFs as the call-in, but he will not put the box over our own positions
 function facArcLight(o, tg) {
   const A = ABIL_LV.a10.st[2], S = Object.assign(stripAt(tg.x, tg.y, A.len), { k: 'b52', kills: 0, fac: true });
@@ -253,16 +258,16 @@ function updFAC(o, dt) {
   /* the heavies (James, 1 Dec): from a level 3 base Nail can get a B-52 Arc Light cell on a big column, and from level 2 the F-19 for
      the worst tanks at night or in bad weather. Each has its own long wait so the Hogs and Phantoms still do most of the work */
   const lv = o.home && o.home.level || 1;
-  if (lv >= 3 && G.t >= (o.arcCd || 0)) {
+  if (lv >= 3 && facCan('arc') && G.t >= (o.arcCd || 0)) {
     let col = null, cs = 0; for (const e of near) { if (e.arm < 1) continue; let n = 0; for (const f of near) if (dist(f.x, f.y, e.x, e.y) < 120) n += f.arm >= 2 ? 2 : 1; if (n > cs) { cs = n; col = e; } }
     if (col && cs >= 14 && facArcLight(o, col)) return;
   }
-  if (lv >= 2 && !wx().a10 && !['fog', 'storm', 'blizzard', 'rain', 'snow'].includes(G.wx) && G.t >= (o.ghostCd || 0) && near.some(e => e.arm >= 3 || e.def.boss) && facF19(o)) return;
+  if (lv >= 2 && facCan('f19') && !wx().a10 && !['fog', 'storm', 'blizzard', 'rain', 'snow'].includes(G.wx) && G.t >= (o.ghostCd || 0) && near.some(e => e.arm >= 3 || e.def.boss) && facF19(o)) return;
   /* a knot of soft targets (riflemen, trucks, BMPs) gets the Phantoms and their firebombs (James, 1 Dec) */
   let soft = null, ss = 0;
   for (const e of near) { if (e.arm > 1) continue; let n = 0; for (const f of near) if (f.arm <= 1 && dist(f.x, f.y, e.x, e.y) < 55) n += f.arm ? 1.5 : 1; if (n > ss) { ss = n; soft = e; } }
   const heavy = near.some(e => e.arm >= 2);
-  if (soft && ss >= 4 && (!heavy || ss >= 6 || !wx().a10)) {
+  if (facCan('f4') && soft && ss >= 4 && (!heavy || ss >= 6 || !wx().a10)) {
     o.cd = rand(FAC_CD[0], FAC_CD[1]);
     RADIO.say(o.call, pick([`Panther Two-One, Nail. Troops and trucks in the open ${placeName(soft.x, soft.y)}. Phantoms with nape, cleared hot.`, `Panther flight, Nail. Soft vehicles bunched on the road ${placeName(soft.x, soft.y)}. Burn them. Cleared hot.`]), { col: OPS.fac.col, pri: 2 });
     setTimeoutG(2.5, () => RADIO.say('PANTHER', pick(['Panther Two-One, in hot with nape.', 'Panther, two ships, Mark Seventy-Sevens. Rolling in.']), { col: '#c8d0a0', pri: 1 }));
@@ -279,6 +284,8 @@ function updFAC(o, dt) {
     /* a single Hog, as the radio now says (James, 1 Dec: two were called but the wingman, 520 m behind on the same line, read as one): one pass hits about as hard as the old pair */
     G.air.push({ k: 'a10', cx: nr.x, cy: nr.y, ux, uy, p: -880, spd: 400, hit: new Set(), fired: false, ip0: 0, len: 280, dmg: 260, wing: 0, fac: true });
     AU.jet(nr.x - ux * 600, nr.x + ux * 600, 3.2);
+  } else if (!facCan('f111')) {
+    o.cd = 20; if (!o.holdSaid) { o.holdSaid = true; RADIO.say(o.call, wx().night ? 'No Hogs at night. I will keep watching and call them in at first light.' : 'Weather is too bad for the Hogs. Holding until it lifts.', { col: OPS.fac.col, pri: 1 }); } return;
   } else {
     RADIO.say(o.call, `${wx().night ? 'No Hogs at night.' : 'Weather is too bad for the Hogs.'} Aardvark flight, target ${placeName(tg.x, tg.y)}, cleared hot.`, { col: OPS.fac.col, pri: 2 });
     const a = Math.random() < .5 ? 0 : Math.PI; G.air.push({ k: 'f111', tx: tg.x, ty: tg.y, ux: Math.cos(a), uy: Math.sin(a), p: -1000, spd: 720, dropped: 0, dropT: 0, n: 10, dmg: 70, r: 75, fac: true });

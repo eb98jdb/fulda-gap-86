@@ -5,7 +5,7 @@
 // running. When they come back (or it has waited long enough) it takes off and heads home. On the ground
 // it is a sitting duck for anything that shoots.
 // ---------------------------------------------------------------------------
-const AN2 = { share: .35, team: 2, wait: 70, life: 45, low: 14, roll: 120, radar: .45 };
+const AN2 = { from: 18, share: .35,   /* from mission 19: the Hip arrives at 16, the Colt a few missions later (release-schedule audit, 1 Dec) */ team: 2, wait: 70, life: 45, low: 14, roll: 120, radar: .45 };
 Object.assign(EDEF, { an2: { name: 'An-2 Colt', hp: 150, spd: 50, arm: 0, bounty: 26, lives: 1, block: 'no', dps: 0, r: 14, air: true } });
 Object.assign(THREAT, { an2: 'Biplane transport. Flies low and slow, under the radar, lands in a field and lets out a Spetsnaz pair, then waits for them. Radar air defence only sees it close in; on the ground anything can hit it.' });
 Object.assign(NAME1, { an2: 'a Colt' }); Object.assign(SHORT, { an2: 'An-2' }); Object.assign(PLURAL, { an2: 'An-2 Colts' }); Object.assign(INTEL_SHORT, { an2: 'COLT' });

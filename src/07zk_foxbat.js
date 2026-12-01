@@ -6,7 +6,7 @@
 //  AWACS     with the E-3 on station, a MiG-25PD comes for it and fires a pair of R-40 missiles from
 //            long range. Two hits bring the Sentry down; one sends it home damaged.
 // ---------------------------------------------------------------------------
-const FOX = { from: 9, recon: [110, 190], photo: 75, spd: 640, hunt: .35, huntAfter: [12, 30], mslHit: .5, mslSpd: 520, launch: 820 };
+const FOX = { from: 14,   /* first seen on mission 15, three missions after the Soviet jets arrive (release-schedule audit, 1 Dec) */ recon: [110, 190], photo: 75, spd: 640, hunt: .35, huntAfter: [12, 30], mslHit: .5, mslSpd: 520, launch: 820 };
 Object.assign(SOVJET, { mig25: { name: 'MiG-25 "Foxbat"', unit: '931st Independent Guards Reconnaissance Regiment, 16th Air Army', hp: 260, spd: FOX.spd, bounty: 90, attack: 'recon' } });
 PLANE_NAME.mig25 = 'MiG-25 Foxbat';
 WINGCUT.mig25 = { x0: 10, x1: 30, hw: 6 };

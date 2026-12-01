@@ -76,7 +76,7 @@ function newUnitSpawn(e) {
   if (SAM_KINDS[T]) { e.sam = { n: SAM_KINDS[T].n, cd: rand(1, 3) }; HINTS.add('sam', 2); }
   if (T === 'bmp' && feat('flank') && !G.tut && Math.random() < .5) e.dis = { at: e.P.len * rand(.28, .6), n: 3 + (LV >= 10 ? 1 : 0) };
   if (T === 'btr70' && feat('flank') && !G.tut && Math.random() < .8) e.dis = { at: e.P.len * rand(.22, .5), n: 4 };
-  if (T === 'hip' && !G.tut && Math.random() < AN2.share) return an2Convert(e);   /* sometimes the team comes in a Colt instead */
+  if (T === 'hip' && !G.tut && Math.random() < AN2.share && (G.endless || LV >= AN2.from)) return an2Convert(e);   /* sometimes the team comes in a Colt instead */
   if (T === 'hip') { e.zt = 30; e.hip = { st: 'path', at: e.P.len * rand(.3, .5) }; }
   if (T === 'pt76') { e.lane0 = e.lane; e.side = Math.random() < .5 ? -1 : 1; }
 }

@@ -1,0 +1,7 @@
+{"li": 2, "sk": 1.0, "end": "win", "lives": 9, "lbw": "20 20 20 20 20 17 15", "sup": 149, "lost": 0, "K": {"trench": 37, "arty": 50, "_op": null}}
+{"li": 2, "sk": 1.0, "end": "win", "lives": 15, "lbw": "20 20 20 20 20 16 16", "sup": 24, "lost": 0, "K": {"arty": 83, "trench": 40, "_op": null}}
+{"li": 2, "sk": 1.0, "end": "win", "lives": 12, "lbw": "20 20 20 20 19 18 18", "sup": 0, "lost": 0, "K": {"arty": 49, "trench": 36, "ce": 2, "_op": null}}
+{"li": 2, "sk": 0.6, "end": "win", "lives": 11, "lbw": "20 20 20 20 20 17 14", "sup": 70, "lost": 0, "K": {"trench": 46, "arty": 44, "ce": 10, "_op": null}}
+{"li": 2, "sk": 0.6, "end": "win", "lives": 20, "lbw": "20 20 20 20 20 20 20", "sup": 87, "lost": 0, "K": {"arty": 93, "trench": 40, "ce": 1, "_op": null}}
+{"li": 2, "sk": 0.6, "end": "win", "lives": 18, "lbw": "20 20 20 20 20 19 19", "sup": 117, "lost": 0, "K": {"arty": 59, "trench": 36, "_op": null}}
+ERRS 0 []

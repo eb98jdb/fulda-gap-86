@@ -1,0 +1,234 @@
+// ---------------------------------------------------------------------------
+// CORE: maths, colour, pixmaps, rotsprite rotation atlases
+// ---------------------------------------------------------------------------
+const LW = 1280, LH = 720;
+// world size is per mission: later missions are fought over a map 25% bigger (MS scales the authored layouts)
+let MS = 1.3, WW = 1664, WH = 936, PW = WW / 2, PH = WH / 2;
+const CAM = { x: 192, y: 108 };
+let WINTER = false;
+// ZOOM: screen pixels per world pixel. 1 = native; below 1 shows more of the battlefield, above 1 closes in
+let ZOOM = 1;
+const zMin = () => Math.max(LW / WW, LH / WH), zMax = () => 2;
+const vw = () => LW / ZOOM, vh = () => LH / ZOOM;
+// "1 kill", "2 kills": a count with its noun in the right number
+const plu = (n, w, p = w + 's') => `${n} ${n === 1 ? w : p}`;
+function camClamp() { CAM.x = clamp(CAM.x, 0, Math.max(0, WW - vw())); CAM.y = clamp(CAM.y, 0, Math.max(0, WH - vh())); }
+const camX = () => Math.round(clamp(CAM.x, 0, Math.max(0, WW - vw())) / 2) * 2, camY = () => Math.round(clamp(CAM.y, 0, Math.max(0, WH - vh())) / 2) * 2;
+function camCentre(x, y) { CAM.x = x - vw() / 2; CAM.y = y - vh() / 2; camClamp(); }
+// world <-> screen (logical 1280x720) conversions
+const sX = x => (x - camX()) * ZOOM, sY = y => (y - camY()) * ZOOM, wX = x => x / ZOOM + camX(), wY = y => y / ZOOM + camY();
+function setZoom(z, ax = LW / 2, ay = LH / 2) { const wx = wX(ax), wy = wY(ay); ZOOM = clamp(z, zMin(), zMax()); CAM.x = wx - ax / ZOOM; CAM.y = wy - ay / ZOOM; camClamp(); }
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function angDiff(a, b) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+function turnTo(a, b, max) { const d = angDiff(a, b); return Math.abs(d) <= max ? b : a + Math.sign(d) * max; }
+function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash2(x, y, s = 0) { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+function vnoise(x, y, s = 0) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+function fbm(x, y, s = 0, o = 3) { let t = 0, a = 0.5, f = 1, n = 0; for (let i = 0; i < o; i++) { t += a * vnoise(x * f, y * f, s + i * 17); n += a; a *= 0.5; f *= 2; } return t / n; }
+
+// colours are packed little-endian ABGR uint32 (matches ImageData on x86/ARM)
+function rgba(r, g, b, a = 255) { return ((a & 255) << 24 | (clamp(b | 0, 0, 255)) << 16 | (clamp(g | 0, 0, 255)) << 8 | clamp(r | 0, 0, 255)) >>> 0; }
+function hexc(h, a = 255) { h = h.replace('#', ''); return rgba(parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16), a); }
+const cR = c => c & 255, cG = c => (c >>> 8) & 255, cB = c => (c >>> 16) & 255, cA = c => c >>> 24;
+function cmix(c1, c2, t) { return rgba(lerp(cR(c1), cR(c2), t), lerp(cG(c1), cG(c2), t), lerp(cB(c1), cB(c2), t), lerp(cA(c1), cA(c2), t)); }
+const DARK_TONE = rgba(18, 16, 30), LIGHT_TONE = rgba(255, 246, 205);
+function cdark(c, t) { const a = cA(c); const m = cmix(c, DARK_TONE, t); return (m & 0x00ffffff | (a << 24)) >>> 0; }
+function clight(c, t) { const a = cA(c); const m = cmix(c, LIGHT_TONE, t); return (m & 0x00ffffff | (a << 24)) >>> 0; }
+function calpha(c, a) { return (c & 0x00ffffff | ((a & 255) << 24)) >>> 0; }
+function cstr(c, aMul = 1) { return `rgba(${cR(c)},${cG(c)},${cB(c)},${(cA(c) / 255 * aMul).toFixed(3)})`; }
+function lum(c) { return (cR(c) * 0.3 + cG(c) * 0.59 + cB(c) * 0.11) / 255; }
+
+class PM {
+  constructor(w, h) { this.w = w; this.h = h; this.d = new Uint32Array(w * h); }
+  set(x, y, c) {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    if (typeof c === 'function') c = c(x, y);
+    if (c) this.d[y * this.w + x] = c;
+  }
+  get(x, y) { x = Math.floor(x); y = Math.floor(y); return (x >= 0 && y >= 0 && x < this.w && y < this.h) ? this.d[y * this.w + x] : 0; }
+  rect(x, y, w, h, c) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.set(i, j, c); return this; }
+  ell(cx, cy, rx, ry, c) {
+    for (let j = Math.floor(cy - ry - 1); j <= Math.ceil(cy + ry); j++)
+      for (let i = Math.floor(cx - rx - 1); i <= Math.ceil(cx + rx); i++) {
+        const dx = (i + .5 - cx) / rx, dy = (j + .5 - cy) / ry;
+        if (dx * dx + dy * dy <= 1) this.set(i, j, c);
+      }
+    return this;
+  }
+  ring(cx, cy, r0, r1, c) {
+    for (let j = Math.floor(cy - r1 - 1); j <= Math.ceil(cy + r1); j++)
+      for (let i = Math.floor(cx - r1 - 1); i <= Math.ceil(cx + r1); i++) {
+        const d = Math.hypot(i + .5 - cx, j + .5 - cy); if (d >= r0 && d <= r1) this.set(i, j, c);
+      }
+    return this;
+  }
+  line(x0, y0, x1, y1, c) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (; ;) { this.set(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+    return this;
+  }
+  thick(x0, y0, x1, y1, r, c) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2) + 1; for (let i = 0; i <= n; i++) { const t = i / n; this.ell(lerp(x0, x1, t), lerp(y0, y1, t), r, r, c); } return this; }
+  poly(pts, c) {
+    let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9; for (const [x, y] of pts) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); miny = Math.min(miny, y); maxy = Math.max(maxy, y); }
+    for (let y = Math.floor(miny); y <= Math.ceil(maxy); y++) for (let x = Math.floor(minx); x <= Math.ceil(maxx); x++) {
+      const px = x + .5, py = y + .5; let ins = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) ins = !ins; }
+      if (ins) this.set(x, y, c);
+    }
+    return this;
+  }
+  // light from top-left, hue-shifted shading of silhouette edges
+  shade(lt = 0.22, dk = 0.32) {
+    const o = new Uint32Array(this.d), w = this.w, h = this.h;
+    const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && cA(o[y * w + x]) > 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = o[y * w + x]; if (!cA(c)) continue;
+      const up = !op(x, y - 1), lf = !op(x - 1, y), dn = !op(x, y + 1), rt = !op(x + 1, y);
+      let n = c;
+      if (up || lf) n = clight(c, (up && lf) ? lt * 1.5 : lt);
+      else if (dn || rt) n = cdark(c, (dn && rt) ? dk * 1.4 : dk);
+      else if (!op(x + 1, y + 1)) n = cdark(c, dk * 0.5);
+      this.d[y * w + x] = n;
+    }
+    return this;
+  }
+  outline(c = rgba(14, 12, 10, 235)) {
+    const o = new Uint32Array(this.d), w = this.w, h = this.h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (cA(o[y * w + x])) continue;
+      const n = (x > 0 && cA(o[y * w + x - 1])) || (x < w - 1 && cA(o[y * w + x + 1])) || (y > 0 && cA(o[(y - 1) * w + x])) || (y < h - 1 && cA(o[(y + 1) * w + x]));
+      if (n) this.d[y * w + x] = c;
+    }
+    return this;
+  }
+  copy() { const p = new PM(this.w, this.h); p.d.set(this.d); return p; }
+  blit(src, ox, oy) { for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) { const c = src.d[y * src.w + x]; if (cA(c)) this.set(ox + x, oy + y, c); } return this; }
+  map(fn) { for (let i = 0; i < this.d.length; i++) if (cA(this.d[i])) this.d[i] = fn(this.d[i], i % this.w, (i / this.w) | 0); return this; }
+  canvas() {
+    const cv = document.createElement('canvas'); cv.width = this.w; cv.height = this.h;
+    const cx = cv.getContext('2d'); const id = cx.createImageData(this.w, this.h);
+    new Uint32Array(id.data.buffer).set(this.d); cx.putImageData(id, 0, 0); return cv;
+  }
+}
+function fromArt(rows, pal) {
+  const h = rows.length, w = Math.max(...rows.map(r => r.length)), pm = new PM(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < rows[y].length; x++) { const ch = rows[y][x]; if (pal[ch]) pm.d[y * w + x] = pal[ch]; }
+  return pm;
+}
+
+// Scale2x (EPX) for rotsprite-style rotation
+function scale2x(src, w, h) {
+  const o = new Uint32Array(w * h * 4), W = w * 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const P = src[y * w + x];
+    const A = y > 0 ? src[(y - 1) * w + x] : P, B = x < w - 1 ? src[y * w + x + 1] : P, C = x > 0 ? src[y * w + x - 1] : P, D = y < h - 1 ? src[(y + 1) * w + x] : P;
+    let e0 = P, e1 = P, e2 = P, e3 = P;
+    if (C === A && C !== D && A !== B) e0 = A;
+    if (A === B && A !== C && B !== D) e1 = B;
+    if (D === C && D !== B && C !== A) e2 = C;
+    if (B === D && B !== A && D !== C) e3 = D;
+    const i = (y * 2) * W + x * 2; o[i] = e0; o[i + 1] = e1; o[i + W] = e2; o[i + W + 1] = e3;
+  }
+  return o;
+}
+// Build rotation atlases (one strip per animation phase) + matching shadow strips.
+function rotSet(pms, n = 32, shadowA = 95) {
+  if (!Array.isArray(pms)) pms = [pms];
+  const w = pms[0].w, h = pms[0].h, S = Math.ceil(Math.hypot(w, h)) + 2;
+  const fr = [], sh = [];
+  for (const pm of pms) {
+    let d = scale2x(pm.d, w, h); d = scale2x(d, w * 2, h * 2);
+    const W = w * 4, H = h * 4;
+    const atlas = new PM(S * n, S), sat = new PM(S * n, S), shc = rgba(8, 10, 6, shadowA);
+    for (let k = 0; k < n; k++) {
+      const a = k / n * TAU, ca = Math.cos(a), sa = Math.sin(a);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const dx = x + .5 - S / 2, dy = y + .5 - S / 2;
+        const sx = (dx * ca + dy * sa) * 4 + W / 2, sy = (-dx * sa + dy * ca) * 4 + H / 2;
+        const ix = Math.floor(sx), iy = Math.floor(sy);
+        if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+        const c = d[iy * W + ix];
+        if (cA(c) > 8) { atlas.d[y * S * n + k * S + x] = c; sat.d[y * S * n + k * S + x] = shc; }
+      }
+    }
+    rotClean(atlas, sat, S, n, shc);
+    fr.push(atlas.canvas()); sh.push(sat.canvas());
+  }
+  return { n, S, fr, sh };
+}
+// Rotating the art rotates its black outline too, and at diagonal angles that outline comes out doubled and
+// ragged with stray pixels. For each frame: peel off the rotated outline, drop pixels left isolated, then draw
+// a fresh even one-pixel outline round what remains. At 0/90/180/270 degrees this reproduces the original.
+const OUTLINE_C = rgba(14, 12, 10, 235);
+let RIM_LIGHT = true;   /* the post-rotation lighting pass in rotClean */
+function rotClean(atlas, sat, S, n, shc) {
+  // works on a padded opacity mask per frame so the neighbour tests need no bounds checks
+  const W = S * n, d = atlas.d, sd = sat.d, P = S + 2, M = new Uint8Array(P * P), OUT = OUTLINE_C;
+  const N8 = [-P - 1, -P, -P + 1, -1, 1, P - 1, P, P + 1];
+  for (let k = 0; k < n; k++) {
+    const x0 = k * S;
+    M.fill(0);
+    for (let y = 0; y < S; y++) { const r = y * W + x0, m = (y + 1) * P + 1; for (let x = 0; x < S; x++) { const c = d[r + x]; if (c && (c >>> 24) > 8) M[m + x] = c === OUT ? 2 : 1; } }   // 1 body, 2 outline
+    // 1. peel the rotated outline where it edges the shape and is outlining body
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const m = (y + 1) * P + 1 + x; if (M[m] !== 2) continue;
+      if (M[m - 1] && M[m + 1] && M[m - P] && M[m + P]) continue;
+      for (let q = 0; q < 8; q++) if (M[m + N8[q]] === 1) { M[m] = 3; break; }   // 3: peeled this pass
+    }
+    for (let i = 0; i < M.length; i++) if (M[i] === 3) M[i] = 0;
+    // 2. isolated specks
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const m = (y + 1) * P + 1 + x; if (!M[m]) continue; let nb = 0; for (let q = 0; q < 8; q++) if (M[m + N8[q]]) { nb = 1; break; } if (!nb) M[m] = 4;
+    }
+    // 3. a fresh one-pixel outline, then write back colours and the matching shadow
+    for (let y = 0; y < S; y++) { const r = y * W + x0, m0 = (y + 1) * P + 1; for (let x = 0; x < S; x++) {
+      const m = m0 + x, v = M[m];
+      if (v === 1 || v === 2) {
+        sd[r + x] = shc;
+        if (v === 1 && RIM_LIGHT) {   /* world-space light from the top left, applied after rotation so it stays put whatever the heading */
+          const B = q => q === 1 || q === 2, ul = !B(M[m - P]) || !B(M[m - 1]) || !B(M[m - P - 1]), dr = !B(M[m + P]) || !B(M[m + 1]) || !B(M[m + P + 1]);
+          if (ul && !dr) d[r + x] = clight(d[r + x], .16); else if (dr && !ul) d[r + x] = cdark(d[r + x], .2);
+        }
+        continue;
+      }
+      const a = M[m - 1], b = M[m + 1], c = M[m - P], e = M[m + P];
+      if ((a === 1 || a === 2) || (b === 1 || b === 2) || (c === 1 || c === 2) || (e === 1 || e === 2)) { d[r + x] = OUT; sd[r + x] = shc; } else { d[r + x] = 0; sd[r + x] = 0; }
+    } }
+  }
+}
+function rotIndex(set, a) { let k = Math.round(a / TAU * set.n) % set.n; if (k < 0) k += set.n; return k; }
+// x,y in pixel-buffer coordinates
+function drawRot(c, set, x, y, a, ph = 0) {
+  const k = rotIndex(set, a), S = set.S, img = set.fr[(((ph | 0) % set.fr.length) + set.fr.length) % set.fr.length];
+  c.drawImage(img, k * S, 0, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
+}
+function drawRotSh(c, set, x, y, a, ph = 0) {
+  const k = rotIndex(set, a), S = set.S, img = set.sh[(((ph | 0) % set.sh.length) + set.sh.length) % set.sh.length];
+  c.drawImage(img, k * S, 0, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
+}
+// pixel-perfect line onto a 2D context (pixel buffer coords)
+function pline(c, x0, y0, x1, y1, col) {
+  c.fillStyle = col;
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy, n = 0;
+  for (; ;) { c.fillRect(x0, y0, 1, 1); if ((x0 === x1 && y0 === y1) || ++n > 400) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+// on-screen notifications (threat cards, Field Manual hints, radio): visible this long, then fade
+const NOTE = { hold: 5, fade: .8, hintMax: 10, wps: 4.5 };
+// Field Manual hints get extra time for longer text (reading at about wps words a second), up to hintMax
+const hintLife = text => clamp(Math.max(NOTE.hold, text.split(/\s+/).length / NOTE.wps), NOTE.hold, NOTE.hintMax) + NOTE.fade;

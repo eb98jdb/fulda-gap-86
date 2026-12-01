@@ -1,0 +1,79 @@
+// ============================================================================
+// AUTOMATIC GRAPHICS QUALITY: watches how long frames take during play and
+// steps the drawing down when the game is dropping frames, then back up once
+// there is headroom again. Game logic is never changed, only how it is drawn.
+//   0 full
+//   1 night darkness drawn at half resolution, fewer small lights, no pixel smoother when zoomed
+//   2 + canvas capped at 1.5x pixel density, simpler winter / dusk colour grading
+//   3 + canvas at 1x pixel density, no fire glow pass, flat fog
+// ============================================================================
+const QUAL = {
+  lv: (() => { try { return clamp(+localStorage.getItem('fuldagap86_q') || 0, 0, 2); } catch (e) { return 0; } })(),   // start where this device last settled, but never below 2
+  MAX: 3, iv: 16.7, work: 5, jit: 0, prev: 16.7, bad: 0, good: 0, warm: 0, lastDown: -1e9, noUp: false, t: 0,
+  dprCap() { return this.lv >= 3 ? 1 : this.lv >= 2 ? 1.5 : 4; },
+  set(lv, why) {
+    lv = clamp(lv, 0, this.MAX); if (lv === this.lv) return;
+    const down = lv > this.lv; this.lv = lv; this.bad = this.good = 0; this.warm = 1.5;
+    if (down) { if (this.t - this.lastUp < 20) this.noUp = true; this.lastDown = this.t; } else this.lastUp = this.t;
+    try { localStorage.setItem('fuldagap86_q', String(lv)); } catch (e) { }
+    resize(); console.info(`[quality] level ${lv} (${why})`);
+  },
+  lastUp: -1e9,
+  // iv: real time between frames, work: time spent in our own update + draw (both ms)
+  tick(iv, work, playing) {
+    if (!playing || document.hidden || iv > 250) { this.warm = Math.max(this.warm, .5); return; }
+    const dt = iv / 1000; this.t += dt;
+    if (this.warm > 0) { this.warm -= dt; return; }   // ignore the first moments after loading or switching screens
+    this.iv += (iv - this.iv) * .08; this.work += (work - this.work) * .08;
+    this.jit += (Math.abs(iv - this.prev) - this.jit) * .08; this.prev = iv;
+    // slow when frames are late AND either our own work is a real share of the frame, or frames are uneven.
+    // Uneven matters on tablets: the graphics chip does the drawing after our code has returned, so an overloaded
+    // GPU shows as frames stuttering between 16 and 33 ms with little work measured here. A phone or iPad in
+    // low-power mode is different: a steady 30 fps with almost no work, where dropping quality would not help.
+    // A very late frame counts on its own.
+    const slow = (this.iv > 22 && (this.work > 10 || this.jit > 6)) || this.iv > 40;
+    this.bad = slow ? this.bad + dt : Math.max(0, this.bad - dt * 2);
+    this.good = this.iv < 18 && this.work < 6 && this.jit < 4 ? this.good + dt : 0;
+    if (this.bad > 2 && this.lv < this.MAX) this.set(this.lv + 1, `${this.iv.toFixed(0)} ms frames`);
+    else if (this.good > 15 && this.lv > 0 && !this.noUp && this.t - this.lastDown > 30) this.set(this.lv - 1, 'headroom');
+  }
+};
+// soft round light, drawn scaled instead of building a fresh gradient for every light every frame
+const LIGHT_SPR = {};
+function lightSpr(col = '0,0,0') {
+  if (LIGHT_SPR[col]) return LIGHT_SPR[col];
+  const c = mkCanvas(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return (LIGHT_SPR[col] = c);
+}
+
+// ---------------------------------------------------------------------------
+// GPU CANVAS LOSS. When the graphics driver resets, the machine wakes from sleep or video memory runs out,
+// the browser can throw away the contents of every accelerated canvas. The terrain, the sprite sheets and the
+// icons then come back blank: the map turns to streaks of whatever is still drawn each frame, the HUD icons
+// vanish, and panels show black bars. Chrome says so with 'contextlost'/'contextrestored'; other browsers do
+// not, so a painted sentinel canvas is also sampled every few seconds. Either way everything is rebuilt.
+// ---------------------------------------------------------------------------
+const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false,
+  init() {
+    this.s = mkCanvas(320, 320); const x = this.s.getContext('2d'); x.fillStyle = '#2a8a5a'; x.fillRect(0, 0, 320, 320);   // big enough to be GPU-backed, like the sprite sheets
+    try { this.probe = mkCanvas(1, 1).getContext('2d', { willReadFrequently: true }); } catch (e) { this.probe = null; }
+    for (const c of [this.s, typeof cvs !== 'undefined' ? cvs : null]) if (c && c.addEventListener) c.addEventListener('contextrestored', () => this.rebuild('restored'));
+  },
+  check(dt) {
+    if (!this.s || !this.probe) return; this.t -= dt; if (this.t > 0) return; this.t = 3;
+    let ok = true; try { const p = this.probe; p.clearRect(0, 0, 1, 1); p.drawImage(this.s, 160, 160, 1, 1, 0, 0, 1, 1); const d = p.getImageData(0, 0, 1, 1).data; ok = d[3] > 200 && d[1] > 100; } catch (e) { ok = true; }
+    if (!ok) this.rebuild('sentinel');
+  },
+  rebuild(why) {
+    if (this.busy) return; this.busy = true; this.n++;
+    try { console.warn('Canvas contents were lost (' + why + '); rebuilding the terrain, sprites and icons.');
+      buildBlobs(); buildLights(); buildSprites(); buildWeatherTex(); buildUI();
+      const P = FX.P; FX.init(); if (P) FX.P = P;   // the scorch marks are gone; the live smoke and fire carry on
+      if (typeof TERRAIN !== 'undefined' && PATHS && PATHS.length) buildTerrain();
+      if (typeof MM !== 'undefined') MM.img = null;
+      if (typeof FOW !== 'undefined' && FOW.reset) FOW.reset();
+    } catch (e) { console.error('rebuild', e); }
+    this.busy = false; this.init();
+  },
+};

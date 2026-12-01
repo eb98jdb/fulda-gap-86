@@ -1,0 +1,55 @@
+(args) => {
+  const [li, seed, skill] = args; // skill: 1 = decent, 0.6 = sloppy
+  let s = seed; Math.random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  const T = __TD; T.loadLevel(li); T.newGame(); const G = () => T.G;
+  const S = T.SLOTS, P = T.PATHS, U = T.UNL;
+  const samples = []; for (const p of P) for (let d = 0; d < p.len; d += 20) samples.push(pathAt(p, d));
+  const cov = S.map(sl => samples.filter(q => Math.hypot(q.x - sl[0], q.y - sl[1]) < 230).length);
+  // spread positions so every road gets covered: interleave each road's best slots
+  const per = P.map(p => { const sm = []; for (let d = 0; d < p.len; d += 20) sm.push(pathAt(p, d)); return S.map((sl, i) => [i, sm.filter(q => Math.hypot(q.x - sl[0], q.y - sl[1]) < 230).length + cov[i] * .15]).sort((a, b) => b[1] - a[1]).map(x => x[0]); });
+  const order = []; for (let k = 0; order.length < S.length && k < S.length; k++) for (const L of per) { const i = L[k]; if (i !== undefined && !order.includes(i)) order.push(i); }
+  const types = ['trench', 'th', 'arty', 'aa', 'ce'].filter(t => U.towers.has(t));
+  const plan = []; // build sequence
+  const seq = ['trench', 'th', 'arty', 'trench', 'th', 'aa', 'arty', 'th', 'ce', 'trench', 'aa', 'th', 'arty', 'ce', 'trench', 'th', 'aa', 'arty'];
+  for (const t of seq) if (types.includes(t)) plan.push(t);
+  const BR = { trench: 'A', arty: 'B', th: 'A', aa: 'B' };
+  let bi = 0, oi = 0;
+  const dt = 1 / 30; let step = 0, started = false;
+  let lostSeen = 0;
+  function ai() {
+    const g = G();
+    // a destroyed position gets rebuilt, like a player would
+    if ((g.lostTowers || 0) > lostSeen) { for (let k = lostSeen; k < g.lostTowers; k++) plan.push(types.includes('th') ? 'th' : 'trench'); lostSeen = g.lostTowers; oi = 0; }
+    // alternate: build next if we have fewer than 3 towers per 2 upgrades
+    for (let k = 0; k < 4; k++) {
+      const nUp = g.towers.reduce((a, t) => a + t.level - 1, 0);
+      const wantBuild = bi < plan.length && (g.towers.length < 3 || nUp >= g.towers.length * 1.6 * skill || g.towers.length < 2 + g.wave * .5);
+      if (wantBuild) { const type = plan[bi]; while (oi < order.length && T.G.towers.some(t => t.slot === order[oi])) oi++; if (oi >= order.length) { bi = plan.length; continue; } if (T.build(order[oi], type)) { bi++; oi++; continue; } break; }
+      const cand = g.towers.filter(t => t.level < U.maxLv && !(t.level === 3 && !U.branches.has(t.type + BR[t.type]))).sort((a, b) => a.level - b.level)[0];
+      if (!cand) { if (bi < plan.length) { const type = plan[bi]; while (oi < order.length && T.G.towers.some(t => t.slot === order[oi])) oi++; if (oi < order.length && T.build(order[oi], type)) { bi++; oi++; continue; } } break; }
+      if (T.upgrade(cand, cand.level === 3 ? BR[cand.type] : cand.branch)) continue; break;
+    }
+    if (Math.random() > skill) return;
+    const en = g.enemies.filter(e => !e.air && e.alive);
+    const has = id => U.abil.has(id) && g.abil[id] <= 0;
+    if (has('a10')) { const tg = en.filter(e => e.arm >= 2).sort((a, b) => b.d - a.d)[0]; if (tg) T.cast('a10', tg.x, tg.y); }
+    if (has('apache')) { const tg = en.filter(e => e.arm >= 2).sort((a, b) => b.d - a.d)[0]; if (tg) { const q = pathAt(tg.P, Math.min(tg.P.len, tg.d + 120)); T.cast('apache', q.x + 60, q.y + 40); } }
+    if (has('f111') && en.length) { let best = null, bn = 0; for (const e of en) { const n = en.filter(o => Math.hypot(o.x - e.x, o.y - e.y) < 85).reduce((a, o) => a + o.arm + 1, 0); if (n > bn) { bn = n; best = e; } } if (best && bn >= 6) T.cast('f111', best.x, best.y); }
+    if (has('mines')) { const tg = en.filter(e => e.arm >= 1).sort((a, b) => b.d - a.d)[0]; if (tg) { const q = pathAt(tg.P, Math.min(tg.P.len - 10, tg.d + 70)); T.cast('mines', q.x, q.y); } }
+    if (has('para') && en.length >= 6) { const tg = en.sort((a, b) => b.d - a.d)[0]; const q = pathAt(tg.P, Math.min(tg.P.len - 10, tg.d + 140)); T.cast('para', q.x, q.y); }
+    if (has('therm') && en.length >= 8) T.cast('therm');
+  }
+  const log = [];
+  let lw = 0;
+  while (step < 30 * 60 * 30) {
+    step++;
+    if (step % 15 === 0) ai();
+    if (!started && step > 30 * 10) { T.startWave(); started = true; }
+    if (started && G().countdown !== null && G().countdown < 22 - 8 * skill) T.startWave(); // impatient players call early
+    T.update(dt);
+    if (G().wave !== lw) { lw = G().wave; log.push(G().lives); }
+    if (T.screen !== 'play') break;
+  }
+  const g = G();
+  return { li: li + 1, lost: g.lostTowers || 0, end: T.screen, wave: g.wave + '/' + T.WAVES.length, lives: g.lives, livesByWave: log.join(' '), sup: Math.floor(g.supply), towers: g.towers.map(t => t.type.slice(0, 2) + t.level + (t.branch || '')).join(' '), t: Math.round(g.t), br: Object.entries((g.breaches||[]).reduce((m,b)=>{const k=b.split('@')[0]; m[k]=(m[k]||0)+1; return m;},{})).map(x=>x.join(':')).join(' ') };
+}

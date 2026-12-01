@@ -1,0 +1,3 @@
+{"li": 23, "sk": 1.0, "end": "win", "lives": 17, "lbw": "20 20 20 20 19 19 19 17 17 17 17 17 17 17 17", "sup": 93, "lost": 4, "K": {"arty": 151, "unit": 37, "para": 109, "f111": 13, "cf18": 17, "trench": 115, "f15": 3, "th": 81, "jeep": 16, "apache": 25, "gazelle": 12, "a10": 3, "aa": 9, "fpf": 19, "ce": 5, "_op": null}}
+{"li": 23, "sk": 0.6, "end": "win", "lives": 18, "lbw": "20 20 20 20 20 20 18 18 18 18 18 18 18 18 18", "sup": 140, "lost": 4, "K": {"arty": 96, "unit": 34, "cf18": 13, "f111": 4, "para": 141, "trench": 83, "jeep": 19, "a10": 8, "th": 102, "apache": 60, "aa": 30, "f15": 4, "none": 4, "gazelle": 6, "tsar": 1, "fpf": 1, "ce": 3, "_op": null}}
+ERRS 0 []

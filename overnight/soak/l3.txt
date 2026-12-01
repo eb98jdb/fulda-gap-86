@@ -1,0 +1,7 @@
+{"li": 3, "sk": 1.0, "end": "win", "lives": 12, "lbw": "20 20 20 20 20 20 12", "sup": 125, "lost": 0, "K": {"unit": 23, "th": 38, "arty": 23, "trench": 30, "_op": null}}
+{"li": 3, "sk": 1.0, "end": "win", "lives": 20, "lbw": "20 20 20 20 20 20 20", "sup": 89, "lost": 0, "K": {"unit": 26, "th": 37, "trench": 29, "arty": 36, "_op": null}}
+{"li": 3, "sk": 1.0, "end": "win", "lives": 20, "lbw": "20 20 20 20 20 20 20", "sup": 210, "lost": 0, "K": {"unit": 18, "th": 41, "arty": 22, "trench": 51, "_op": null}}
+{"li": 3, "sk": 0.6, "end": "win", "lives": 15, "lbw": "20 20 20 20 20 20 15", "sup": 109, "lost": 0, "K": {"unit": 24, "th": 37, "arty": 28, "trench": 28, "_op": null}}
+{"li": 3, "sk": 0.6, "end": "win", "lives": 18, "lbw": "20 20 20 20 20 18 18", "sup": 33, "lost": 0, "K": {"unit": 19, "th": 40, "trench": 25, "arty": 42, "_op": null}}
+{"li": 3, "sk": 0.6, "end": "win", "lives": 20, "lbw": "20 20 20 20 20 20 20", "sup": 62, "lost": 0, "K": {"unit": 24, "th": 39, "arty": 27, "trench": 42, "_op": null}}
+ERRS 0 []

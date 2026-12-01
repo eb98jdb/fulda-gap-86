@@ -1,0 +1,995 @@
+// ---------------------------------------------------------------------------
+// UI, INPUT, SCREENS, MAIN LOOP
+// ---------------------------------------------------------------------------
+const FH = "'Black Ops One', Impact, 'Arial Narrow', sans-serif";
+const FU = "'VT323', 'Lucida Console', 'Courier New', monospace";
+const UI = { mx: -1, my: -1, hits: [], prev: [], hover: null, hoverSlot: -1, btn: {}, icon: {}, vign: null };
+
+function buildUI() {
+  const ring = (r, fill, rim, rim2) => { const S = r * 2 + 4, pm = new PM(S, S), c = S / 2; pm.ell(c, c, r + 1, r + 1, hexc('#0c0d08')); pm.ell(c, c, r, r, rim); pm.ell(c, c, r - 1, r - 1, rim2); pm.ell(c, c, r - 2, r - 2, fill); pm.ell(c - 1, c - 1, r - 4, r - 4, (x, y) => clight(fill, .06 + (hash2(x, y, 3) > .9 ? .05 : 0))); pm.ell(c, c, r - 2, r - 2, (x, y) => { const dx = x + .5 - c, dy = y + .5 - c; return Math.hypot(dx, dy) > r - 3 ? cdark(fill, .25) : null; }); return pm.canvas(); };
+  const brass = hexc('#b89a50'), brassD = hexc('#6a5a2a'), steel = hexc('#8a8a7a'), steelD = hexc('#4a4a40');
+  UI.btn.r13 = ring(13, hexc('#2a2e20'), brass, brassD); UI.btn.r13h = ring(13, hexc('#3e4430'), hexc('#f0d070'), brass); UI.btn.r13d = ring(13, hexc('#22221e'), steel, steelD);
+  UI.btn.r15 = ring(15, hexc('#2a2e20'), brass, brassD); UI.btn.r15h = ring(15, hexc('#3e4430'), hexc('#f0d070'), brass); UI.btn.r15a = ring(15, hexc('#4a2a1a'), hexc('#ff7a4a'), hexc('#c04a2a'));
+  UI.btn.r10 = ring(10, hexc('#3a1a12'), hexc('#e84a2a'), hexc('#8a2a1a')); UI.btn.r10h = ring(10, hexc('#5a2a1a'), hexc('#ffb04a'), hexc('#e84a2a'));
+  // tower icons
+  const vicon = (k, a = -.75) => { const v = SPR.veh[k], c = mkCanvas(34, 34), x = c.getContext('2d'); if (v.hull) drawRotSh(x, v.hull, 18, 18, a); if (v.hull) drawRot(x, v.hull, 17, 17, a); if (v.tur) drawRot(x, v.tur, 17 + Math.cos(a) * (v.tox || 0), 17 + Math.sin(a) * (v.tox || 0), a); return c; };
+  const sandb = () => { const pm = new PM(26, 26); bagRow(pm, 2, 16, 7); bagRow(pm, 3, 18, 7); bagRow(pm, 2, 20, 7); finish(pm, .1, .2); return pm.canvas(); };
+  const trenchIcon = (extra) => { const c = mkCanvas(26, 26), x = c.getContext('2d'); x.drawImage(sandb(), 0, 0); drawRot(x, SPR.sol, 8, 12, -1.2); drawRot(x, SPR.sol, 13, 10, -1.5); drawRot(x, SPR.sol, 18, 12, -1.9); if (extra) extra(x); return c; };
+  UI.icon.trench = trenchIcon(); UI.icon.arty = vicon('m109'); UI.icon.aa = vicon('m163'); UI.icon.th = vicon('itv');
+  UI.icon.trenchA = trenchIcon(x => { drawRot(x, SPR.veh.milan.tur, 13, 7, -1.2); }); UI.icon.trenchB = trenchIcon(x => { drawRot(x, SPR.veh.m60.tur, 13, 8, -1.4); });
+  UI.icon.artyA = vicon('m110'); UI.icon.artyB = vicon('mlrs');
+  UI.icon.aaA = (() => { const c = mkCanvas(26, 26), x = c.getContext('2d'); drawRot(x, SPR.veh.stinger.tur, 9, 14, -.9); drawRot(x, SPR.veh.stinger.tur, 16, 11, -.9); return c; })();
+  { const cv = mkCanvas(26, 26), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(ICONS.beret, 0, 6, 26, 14); UI.icon.dz = cv; }
+  UI.icon.ce = vicon('ace'); UI.icon.ceA = vicon('ace', -.4); UI.icon.ceB = vicon('ace', -1.1);
+  UI.icon.aaB = vicon('gepard'); UI.icon.thA = vicon('abrams'); UI.icon.thB = vicon('bradley');
+  const aicon = (set, a) => { const c = mkCanvas(set.S, set.S), x = c.getContext('2d'); drawRot(x, set, set.S / 2, set.S / 2, a); return c; };
+  UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI);
+  // strike-aircraft badges for the call-in buttons, drawn from the unrotated art, nose up
+  const badge = (art, fit = 46) => { const c = mkCanvas(48, 48), x = c.getContext('2d'), k = fit / Math.max(art.width, art.height); x.imageSmoothingEnabled = false; x.translate(24, 24); x.rotate(-Math.PI / 2); x.drawImage(art, -art.width * k / 2, -art.height * k / 2, art.width * k, art.height * k); return c; };
+  for (const k of ['f111', 'f19', 'b52', 'b1', 'ac130', 'a10', 'sr71']) UI.icon['badge_' + k] = badge(SPR.art[k], k === 'f111' ? 44 : 48); UI.icon.chinook = aicon(SPR.chinook, -Math.PI / 2);
+  UI.icon.enemy = {};
+  for (const k in EDEF) { const S = SPR[k], sz = k === 'boss' ? 48 : 36, c = mkCanvas(sz, sz), x = c.getContext('2d'); drawRotSh(x, S.hull, sz / 2 + 1, sz / 2 + 1, Math.PI); drawRot(x, S.hull, sz / 2, sz / 2, Math.PI); if (S.tur) drawRot(x, S.tur, sz / 2 - (S.tox || 0), sz / 2, Math.PI); UI.icon.enemy[k] = c; }
+  // vignette
+  const v = mkCanvas(LW, LH), vx = v.getContext('2d'), g = vx.createRadialGradient(LW / 2, LH / 2, LH * .35, LW / 2, LH / 2, LH * .95);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(8,6,2,.55)'); vx.fillStyle = g; vx.fillRect(0, 0, LW, LH);
+  // faint scanline grain over the whole picture
+  vx.fillStyle = 'rgba(0,0,0,.05)'; for (let y = 0; y < LH; y += 4) vx.fillRect(0, y, LW, 2);
+  UI.vign = v;
+}
+// --------------------------- drawing helpers -------------------------------
+function T(s, x, y, size, col = '#e8e0c8', align = 'left', font = FU, sh = 2) {
+  ctx.font = `${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (sh) { ctx.fillStyle = 'rgba(0,0,0,.85)'; ctx.fillText(s, x + sh, y + sh); }
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function wrap(s, maxW, size, font = FU) { ctx.font = `${size}px ${font}`; const w = s.split(' '), L = []; let cur = ''; for (const x of w) { const t = cur ? cur + ' ' + x : x; if (ctx.measureText(t).width > maxW && cur) { L.push(cur); cur = x; } else cur = t; } if (cur) L.push(cur); return L; }
+function panel(x, y, w, h, a = .9) {
+  x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2;
+  ctx.fillStyle = '#0a0b07'; ctx.fillRect(x - 2, y, w + 4, h); ctx.fillRect(x, y - 2, w, h + 4);
+  ctx.fillStyle = `rgba(30,34,22,${a})`; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,.025)'; for (let i = 4; i < h; i += 4) ctx.fillRect(x, y + i, w, 2);
+  ctx.fillStyle = '#a08a48'; ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y, 2, h);
+  ctx.fillStyle = '#4a4024'; ctx.fillRect(x, y + h - 2, w, 2); ctx.fillRect(x + w - 2, y, 2, h);
+  ctx.fillStyle = '#d8c080'; for (const [a1, b1] of [[4, 4], [w - 6, 4], [4, h - 6], [w - 6, h - 6]]) ctx.fillRect(x + a1, y + b1, 2, 2);
+}
+function icon(img, x, y, sc = 2) { ctx.drawImage(img, Math.round(x - img.width * sc / 2), Math.round(y - img.height * sc / 2), img.width * sc, img.height * sc); }
+function hitR(x, y, w, h, fn, info, extra = {}) { UI.hits.push(Object.assign({ x, y, w, h, fn, info }, extra)); }
+function hitC(cx, cy, r, fn, info, extra = {}) { UI.hits.push(Object.assign({ cx, cy, r, fn, info }, extra)); }
+function inHit(h, x, y) { const p = UI.touch ? 7 : 0; return h.r ? dist(x, y, h.cx, h.cy) <= h.r + p : (x >= h.x - p && x <= h.x + h.w + p && y >= h.y - p && y <= h.y + h.h + p); }
+function hitAt(x, y) { for (let i = UI.prev.length - 1; i >= 0; i--) if (inHit(UI.prev[i], x, y)) return UI.prev[i]; return null; }
+function isHover(id) { return UI.hover && UI.hover.id === id; }
+function button(x, y, w, h, label, fn, id, size = 28, col = '#f0e6c8') {
+  const hv = isHover(id);
+  panel(x, y, w, h, hv ? 1 : .92);
+  if (hv) { ctx.fillStyle = 'rgba(240,200,90,.18)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
+  T(label, x + w / 2, y + h / 2 + 1, size, hv ? '#ffe9a0' : col, 'center', FH);
+  hitR(x, y, w, h, fn, null, { id });
+}
+function rangeCircle(x, y, r, col = '255,226,150') {
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = `rgba(${col},.12)`; ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(10,10,6,.45)'; ctx.stroke();
+  ctx.setLineDash([10, 6]); ctx.lineDashOffset = -performance.now() / 60; ctx.lineWidth = 2; ctx.strokeStyle = `rgba(${col},.95)`; ctx.stroke(); ctx.restore();
+}
+// ------------------------------ HUD ---------------------------------------
+function drawHUD() {
+  panel(12, 12, 360, 48);
+  if (G.breachT > 0 && Math.floor(G.breachT * 8) % 2) { ctx.fillStyle = 'rgba(220,40,20,.45)'; ctx.fillRect(14, 14, 110, 44); }
+  icon(ICONS.shield, 36, 36, 3); T(String(G.lives), 58, 36, 34, G.lives <= 5 ? '#ff6a4a' : '#f0e6c8');
+  icon(ICONS.crate, 140, 36, 3); T(String(Math.floor(G.supply)), 162, 36, 34, '#ffd84a');
+  icon(ICONS.flag, 262, 36, 3); T(G.endless ? `${G.wave}/∞` : `${G.wave}/${WAVES.length}`, 282, 36, 34, '#f0e6c8');
+  // weather
+  { const W = wx(), nx = G.forecast[G.wave], hv = isHover('wx');
+    if (G.thermT > 0 || G.satT > 0) { const lab = G.satT > 0 ? `${abLv('sat') === 1 ? 'SR-71' : 'KH-11'}  ${Math.ceil(G.satT)}s` : `THERMAL  ${Math.ceil(G.thermT)}s`; panel(280, 66, 184, 34, 1); ctx.fillStyle = 'rgba(60,200,100,.2)'; ctx.fillRect(282, 68, 180, 30); T(lab, 372, 83, fitFont(lab, 168, 21, FH), '#90ffb0', 'center', FH, 1); }
+    panel(12, 66, 260, 34, hv ? 1 : .88); icon(ICONS[W.icon], 34, 83, 2); T(W.name.toUpperCase(), 54, 83, 24, '#cfe0f0');
+    if (nx && G.wave < WAVES.length) { T('next', 206, 84, 17, '#7a8a90'); icon(ICONS[WX[nx].icon], 246, 83, 2); }
+    hitR(12, 66, 260, 34, () => { }, { title: 'Weather: ' + W.name, sub: nx && G.wave < WAVES.length ? 'Next wave: ' + WX[nx].name : 'Met forecast', lines: W.eff }, { id: 'wx' }); }
+  // kill tally
+  { const tot = G.kills, hv = isHover('kills'); panel(12, 106, 160, 34, hv ? 1 : .88); icon(ICONS.target, 32, 123, 2); T('KILLS', 50, 123, 20, '#a8a088'); T(String(tot), 160, 123, 24, '#f0e6c8', 'right');
+    hitR(12, 106, 160, 34, () => { }, { title: `Confirmed kills: ${tot}`, sub: 'By enemy type', lines: (killLines().length ? killLines() : ['Nothing yet.']).concat(G.bonus ? [`Strike bonuses: +${G.bonus} supply  ·  best ${G.bestStrike} in one strike`] : []), desc: 'Three or more kills in one strike earn bonus supply.' }, { id: 'kills' }); }
+  drawSovArtyHUD(); drawSatHUD(); drawOpaHUD(); drawIgbHits();
+  // top-right buttons
+  const bx = LW - 12 - 48, items = [['sound', AU.on ? ICONS.snd : ICONS.mute, () => AU.setOn(!AU.on)], ['speed', ICONS.ff, () => G.speed = G.speed === 1 ? 2 : 1], ['pause', ICONS.pause, () => G.paused = !G.paused], ['restart', ICONS.restart, () => askRestart()]];
+  items.forEach(([id, ic, fn], i) => {
+    const x = bx - i * 56, y = 12, hv = isHover(id), on = id === 'speed' && G.speed === 2;
+    panel(x, y, 48, 48, hv ? 1 : .9); if (on) { ctx.fillStyle = 'rgba(240,200,90,.25)'; ctx.fillRect(x + 2, y + 2, 44, 44); }
+    const armed = id === 'restart' && restartArmed(); if (armed) { ctx.fillStyle = 'rgba(220,60,30,.35)'; ctx.fillRect(x + 2, y + 2, 44, 44); }
+    icon(ic, x + 24, y + 24, 3); if (id === 'speed') T(G.speed === 2 ? '×2' : '×1', x + 37, y + 37, 14, '#ffd84a', 'center');   // clear of the button's border
+    hitR(x, y, 48, 48, fn, id === 'restart' ? { title: restartArmed() ? 'Click again to restart' : 'Restart mission', sub: `${missionLabel()}  ·  hotkey R`, lines: [restartArmed() ? 'All progress in this attempt will be lost' : 'Click twice to start this mission again from wave 1'] } : null, { id });
+  });
+  // abilities
+  const abList = ABIL_ORDER.filter(id => has('abil', id) && !ABIL[id].auto); UI.abR = abList.length ? 50 + (abList.length - 1) * 76 + 40 : 0;
+  abList.forEach((id, i) => {
+    const x = 50 + i * 76, y = 666, A = ABIL[id], AS = abil(id), lv = G.abilLv[id], cd = G.abil[id], hv = isHover('ab_' + id), act = G.aim === id;
+    const grounded = (id === 'a10' && !AS.arclight && !wx().a10) || ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) || (id === 'f111' && lv === 1 && false);
+    icon(act ? UI.btn.r15a : hv ? UI.btn.r15h : UI.btn.r15, x, y, 2);
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, 25, 0, TAU); ctx.clip();
+    if (id === 'mines') icon(AS.sadm ? SPR.sadmIcon : SPR.mineIcon, x, y + 1, 2); else if (id === 'para') { if (lv === 3) icon(UI.icon.badge_ac130, x, y, 1); else icon(ICONS.para, x, y, 4); } else if (id === 'f111') icon(UI.icon['badge_' + ['f111', 'f19', 'b1'][lv - 1]], x, y, 1); else if (id === 'a10') icon(UI.icon[lv === 3 ? 'badge_b52' : 'badge_a10'], x, y, 1); else if (id === 'sat' && lv === 1) icon(UI.icon.badge_sr71, x, y, 1); else if (id === 'sat' || id === 'therm') icon(ICONS[id], x, y, 4); else icon(UI.icon[id], x, y, 1);
+    if (id === 'apache' && G.apReq && cd <= 0) { ctx.fillStyle = Math.floor(performance.now() / 250) % 2 ? 'rgba(255,60,30,.45)' : 'rgba(255,200,60,.25)'; ctx.fillRect(x - 30, y - 30, 60, 60); }
+    if (id === 'f111' && AS.nuke && G.nukeUsed) { ctx.fillStyle = 'rgba(10,10,6,.78)'; ctx.fillRect(x - 30, y - 30, 60, 60); }
+    const live = id === 'sat' ? G.satT : id === 'therm' ? G.thermT : 0; if (live > 0) { ctx.strokeStyle = '#90ffb0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * live / abil(id).dur); ctx.stroke(); }
+    if (grounded) { ctx.fillStyle = 'rgba(20,24,34,.7)'; ctx.fillRect(x - 30, y - 30, 60, 60); }
+    if (cd > 0) { ctx.fillStyle = 'rgba(10,10,6,.72)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd / AS.cd, 0, 1)); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    if (grounded) { icon(ICONS[wx().icon], x, y - 6, 2); T('GROUNDED', x, y + 16, fitFont('GROUNDED', 62, 15, FH, 10), '#9ab8d8', 'center', FH, 1); }
+    else if (id === 'f111' && AS.nuke && G.nukeUsed) T('USED', x, y + 1, 18, '#a8a088', 'center', FH, 1);
+    else if (id === 'apache' && G.apReq && cd <= 0) T('SEND', x, y + 18, 16, '#ffe08a', 'center', FH, 1);
+    else if (cd > 0) T(String(Math.ceil(cd)), x, y + 1, 30, '#f0e6c8', 'center');
+    else if (A.auto) { ctx.fillStyle = 'rgba(10,12,8,.55)'; ctx.fillRect(x - 22, y + 8, 44, 16); T('AUTO', x, y + 16, 15, '#a8e070', 'center', FH, 0); }
+    else if (!A.auto && Math.floor(performance.now() / 500) % 2 && !act) { ctx.strokeStyle = 'rgba(255,220,120,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 31, 0, TAU); ctx.stroke(); }
+    if (!A.auto) { panel(x + 16, y - 32, 18, 18, 1); T(A.key, x + 25, y - 22, 20, '#ffd84a', 'center', FU, 0); }
+    const mx = abMax(id), px0 = x - (mx * 10 - 2) / 2;
+    if (feat('abilUp')) for (let k = 0; k < mx; k++) { ctx.fillStyle = '#0a0b07'; ctx.fillRect(px0 + k * 10, y + 32, 8, 6); ctx.fillStyle = k < lv ? '#ffd84a' : '#4a4630'; ctx.fillRect(px0 + 1 + k * 10, y + 33, 6, 4); }
+    if (lv < mx && feat('abilUp')) {
+      const uc = ABIL_LV[id].cost[lv - 1], nd = ABIL_LV[id].need && ABIL_LV[id].need[lv - 1], lockd = nd && !feat(nd), can = G.supply >= uc && !lockd, uh = isHover('up_' + id), nxt = ABIL_LV[id].names ? ABIL_LV[id].names[lv] : null;
+      panel(x - 36, y - 32, 18, 18, 1); if (uh) { ctx.fillStyle = 'rgba(240,200,90,.35)'; ctx.fillRect(x - 36, y - 32, 18, 18); }
+      if (lockd) icon(ICONS.lock, x - 27, y - 23, 1.4); else T('+', x - 27, y - 23, 22, can ? '#a8e070' : '#6a6a58', 'center', FH, 0);
+      hitR(x - 38, y - 34, 22, 22, () => upgradeAbil(id), { title: nxt && nxt !== abName(id) ? `Upgrade to ${nxt}` : `Upgrade ${abName(id)} to level ${lv + 1}`, sub: `Call-in upgrade  ·  level ${lv} → ${lv + 1}` + (lockd ? '  ·  LOCKED' : ''), lines: ['WHAT CHANGES:'].concat(abilGains(id, lv)).concat([ABIL_LV[id].up[lv - 1]]).concat(lockd ? [`Unlocks in mission ${firstLevelWith('feat', nd) + 1}: ${LEVELS[firstLevelWith('feat', nd)].name}`] : []), desc: lv + 1 < mx ? 'More upgrades follow this one.' : 'Final upgrade.', cost: uc }, { id: 'up_' + id, abil: true });
+    }
+    hitC(x, y, 30, () => toggleAim(id), { title: abName(id) + (ABIL_LV[id].names ? '' : ' ' + ['I', 'II', 'III'][lv - 1]), sub: A.auto ? `Infantry call-in  ·  automatic  ·  cooldown ${AS.cd}s` : `Call-in  ·  hotkey ${A.key}  ·  cooldown ${AS.cd}s`, desc: abDesc(id), lines: [AS.sadm ? `W54 atomic demolition · kills everything within radius ${AS.r} · craters the road · fired when enough enemy are on it · costs 2 lives` : AS.stealth ? `${AS.bombs} × GBU-10 laser-guided bombs (${AS.dmg} AT) on the heaviest targets within radius ${AS.r} · ignores Shilka cover` : AS.arclight ? `3 B-52s · ${AS.planes * AS.bombs} × Mk 82 (${AS.dmg} HE) · ${AS.len}-long strip · hits friendlies too` : AS.nuke ? `Total destruction within radius ${AS.r} · heavy damage to radius ${AS.r2} · positions very close by are lost · once per mission · costs 5 lives` : AS.spectre ? `${AS.dur}s orbit · 105mm, 40mm and 20mm into a circle of radius ${AS.r}` : { a10: `${AS.dmg} damage per target · ${AS.len}-long strafe${AS.n > 1 ? ' · 2 aircraft' : ''}`, f111: `${AS.n} bomblets × ${AS.dmg} HE · radius ${AS.r}`, mines: `${AS.n} mines × ${AS.dmg} AT`, sat: `Reveals the whole map for ${AS.dur}s`, therm: `${AS.dur}s · vision +50% · no weather range penalty${AS.dmg > 1 ? ' · +15% damage' : ''}`, para: `${AS.n} troopers · ${AS.hp} HP · ${plu(AS.law, 'LAW')} each · stay all mission`, apache: `${AS.n} Cobras · ${AS.dur}s on station · TOW 280 AT · 20mm cannon`, chinook: `Moves one position, upgrades and all${AS.drop ? ` · +${AS.drop} supply` : ''}` }[id], grounded ? `GROUNDED: ${wx().name}` : cd > 0 ? `Ready in ${Math.ceil(cd)}s` : A.auto ? 'Ready: your infantry will call it when they need it' : 'Ready — click, then aim on the map'] }, { id: 'ab_' + id, abil: true });
+  });
+  // next-wave button
+  if (waveReady()) {
+    const bx = LW - 12 - 172, by = 68, hv = isHover('waveBtn'), pulse = Math.floor(performance.now() / 400) % 2;
+    panel(bx, by, 172, 40, hv ? 1 : .92); if (pulse || hv) { ctx.fillStyle = 'rgba(200,40,30,.25)'; ctx.fillRect(bx + 2, by + 2, 168, 36); }
+    icon(ICONS.wave, bx + 22, by + 20, 2); T(`WAVE ${G.wave + 1}`, bx + 42, by + 21, 20, '#ffd84a', 'left', FH, 1); if (G.wave === 0) T('START', bx + 162, by + 21, 16, '#e8e0c8', 'right');
+    if (G.countdown !== null) T(Math.ceil(G.countdown) + 's', bx + 162, by + 21, 18, '#e8e0c8', 'right');
+    hitR(bx, by, 172, 40, () => startWave(), null, { id: 'waveBtn', wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
+  }
+  // wave call icons
+  if (waveReady()) {
+    const paths = nextWavePaths(), pulse = 1 + Math.sin(performance.now() / 180) * .08;
+    for (const pi of paths) {
+      const q = pathAt(PATHS[pi], 150), x = sX(q.x), y = sY(q.y), hv = isHover('wave' + pi);
+      if (x < -30 || x > LW + 30 || y < -30 || y > LH + 30) continue;
+      ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse); icon(hv ? UI.btn.r10h : UI.btn.r10, 0, 0, 2); icon(ICONS.wave, 0, 0, 2); ctx.restore();
+      if (G.countdown !== null) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * (G.countdown / 22)); ctx.stroke(); }
+      const sum = waveSummary(G.wave);
+      hitC(x, y, 26, () => startWave(), null, { id: 'wave' + pi, wave: { lines: sum, pi, x, y } });
+    }
+  }
+}
+const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'pt76', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'bossSpot', 'bossCmd', 'boss'];
+const killName = k => PLANE_NAME[k] || EDEF[k].name;
+function killLines() { return KILL_ORDER.filter(k => G.killsBy[k]).map(k => `${G.killsBy[k]} × ${killName(k)}`); }
+function drawKillRow(y) {
+  const ks = KILL_ORDER.filter(k => G.killsBy[k]); if (!ks.length) return;
+  // fits inside the 560px panel however many types were killed; hover (or tap) an icon for its name
+  const sp = Math.min(60, 540 / Math.max(1, ks.length - 1)), f = Math.min(1, sp / 58), x0 = LW / 2 - (ks.length - 1) * sp / 2;
+  ks.forEach((k, i) => {
+    const x = x0 + i * sp, ic = PLANE_NAME[k] ? UI.icon[k] : UI.icon.enemy[k], sc = (PLANE_NAME[k] ? 46 / ic.width : k === 'boss' ? 1.3 : (k === 'inf' || k === 'vdv') ? 3 : 2) * f, hv = isHover('kr_' + k);
+    if (hv) { ctx.fillStyle = 'rgba(255,224,138,.12)'; ctx.fillRect(x - sp / 2 + 2, y - 26, sp - 4, 70); }
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.drawImage(ic, -ic.width / 2, -ic.height / 2); ctx.restore(); T(String(G.killsBy[k]), x, y + 32, Math.round(20 * Math.max(.85, f)), hv ? '#ffe08a' : '#f0e6c8', 'center');
+    const nm = SOVJET[k] ? SOVJET[k].name : k === 'an12' ? 'An-12BK "Cub" transport' : k === 'tu95' ? 'Tu-95V "Bear" bomber' : EDEF[k] ? EDEF[k].name : k;
+    hitR(x - sp / 2 + 2, y - 26, sp - 4, 70, () => { }, { title: nm, sub: `${G.killsBy[k]} destroyed this mission`, lines: [] }, { id: 'kr_' + k });
+  });
+}
+function drawWaveTip(h) {
+  const W = h.wave, F = WX[G.forecast[G.wave]] || WX.clear, w = 340, inner = w - 28;
+  const raw = W.lines.map(l => '· ' + l).concat(['Forecast: ' + F.name + (F.a10 ? '' : ' · A-10 grounded') + (F.para ? '' : ' · C-130 grounded')]);
+  const lines = raw.flatMap(l => wrap(l, inner, 20));
+  const bonus = G.countdown !== null ? wrap(`Bonus +${Math.round(G.countdown * 2)} supply · ${Math.ceil(G.countdown)}s left`, inner, 20) : [];
+  const head = G.wave === 0 ? 'WAVE 1 — CLICK TO START' : `WAVE ${G.wave + 1} — CALL EARLY`, hs = fitFont(head, inner, 22, FH);
+  const hh = 40 + lines.length * 21 + (bonus.length ? 6 + bonus.length * 21 : 0) + 8;
+  const right = G.cards.length ? LW - 12 - 330 - 10 : LW - 10;
+  const x = clamp(Math.min(W.x - 34, right) - w, 10, LW - w - 10), hr = HINTS.rect();
+  let y = clamp(W.y - hh / 2, 70, 620 - hh); if (hr && x < hr[2] && x + w > hr[0] && y < hr[3] + 8) y = Math.min(hr[3] + 10, Math.max(70, 620 - hh));
+  panel(x, y, w, hh, 1);
+  T(head, x + 14, y + 20, hs, '#ffd84a', 'left', FH, 1);
+  let cy = y + 22;
+  for (const l of lines) { cy += 21; T(l, x + 14, cy, 20, l.startsWith('Forecast') || l.startsWith('·') ? '#e8e0c8' : '#e8e0c8'); }
+  if (bonus.length) cy += 6;
+  for (const l of bonus) { cy += 21; T(l, x + 14, cy, 20, '#a8d070'); }
+}
+// ------------------------------ MENUS -------------------------------------
+function menuItems() {
+  const m = G.menu; if (!m) return null;
+  const items = [];
+  if (m.kind === 'build') {
+    const [cx, cy] = SLOTS[m.slot];
+    // a full ring round the slot, cheapest at the top and clockwise by cost (BUILD_R is the ring radius)
+    const TYPES = ['trench', 'arty', 'aa', 'th', 'ce', 'dz'], N = TYPES.length, SPOTS = TYPES.map((_, i) => -90 + i * 360 / N).map(a => [Math.cos(a * Math.PI / 180) * BUILD_R / 46, Math.sin(a * Math.PI / 180) * BUILD_R / 46]);
+    TYPES.sort((a, b) => towerCost(a, 1) - towerCost(b, 1)).map((type, i) => [type, ...SPOTS[i]]).forEach(([type, dx, dy]) => {
+      const cost = towerCost(type, 1), D = TDEF[type];
+      if (!has('towers', type)) { const n = firstLevelWith('towers', type); items.push(lockItem(dx * 46, dy * 46, 'b_' + type, D.names[0], D.name, n, D.desc)); return; }
+      items.push({ dx: dx * 46, dy: dy * 46, img: UI.icon[type], cost, ok: G.supply >= cost, fn: () => { if (build(m.slot, type)) G.menu = null; }, info: { title: D.names[0], sub: D.name, lines: statLines(type, 1), desc: D.desc, cost, range: towerRange(type, 1), wxm: type === 'trench' ? 1 : wx().range }, id: 'b_' + type });
+    });
+    return { cx, cy, items, build: true };
+  }
+  const t = m.tower, D = TDEF[t.type], cap = UNL ? UNL.maxLv : 5;
+  if (t.type === 'dz') {
+    // recruits across the top in an arc; upgrade, sell and repair underneath
+    const out = dzOps(t), full = out >= t.st.ops;
+    for (const [k, dx, dy, ic] of [['fo', -62, -44, ICONS.binoc], ['gb', 0, -72, ICONS.beret], ['fac', 62, -44, ICONS.radio]]) {
+      const O = OPS[k], has = (G.ops || []).some(o => o.alive && o.home === t && o.kind === k), grey = has || full;
+      items.push(grey ? { dx, dy, img: ic, isc: 3, label: has ? 'OUT' : 'FULL', ok: false, max: true, grey: true, fn: () => { }, info: { title: O.name, sub: has ? 'Already deployed from this DZ' : `DZ full: ${out} of ${t.st.ops} out`, lines: [has ? 'One of each specialist per DZ at a time' : 'Upgrade the DZ to send out more'], desc: O.desc }, id: 'op_' + k }
+        : { dx, dy, img: ic, isc: 3, cost: O.cost, ok: G.supply >= O.cost, fn: () => recruitOp(t, k), info: { title: O.name, sub: `${O.cost} supply  ·  ${out} of ${t.st.ops} out`, lines: ['Sends one man out from the DZ'], desc: O.desc }, id: 'op_' + k });
+    }
+    if (t.level < 3) { const nl = t.level + 1, cost = towerCost('dz', nl); if (nl > cap) items.push(lockItem(-58, 54, 'up', `Upgrade to level ${nl}`, towerName(t), lvlFor(nl), 'Higher upgrade levels unlock as the campaign goes on.')); else items.push({ dx: -58, dy: 54, img: ICONS.up, isc: 3, cost, ok: G.supply >= cost, fn: () => upgrade(t), info: { title: 'Upgrade: ' + D.names[nl - 1], sub: `Level ${t.level} → ${nl}`, lines: [`Operators in the field at once: ${t.st.ops} → ${towerStats('dz', nl).ops}`] }, id: 'up' }); }
+    else items.push({ dx: -58, dy: 54, img: ICONS.star, isc: 3, label: 'MAX', ok: false, fn: () => { }, info: { title: towerName(t), sub: 'Fully upgraded', lines: statLines('dz', 3) }, id: 'max', max: true });
+    const refund = sellValue(t); items.push({ dx: 0, dy: 76, img: ICONS.sell, isc: 3, cost: refund, sell: true, ok: true, fn: () => sell(t), info: { title: 'Sell', sub: 'Refund 60% of everything spent, less for damage', lines: sellLines(t, 'Operators already out carry on alone') }, id: 'sell' });
+    if (t.tmax && t.thp < t.tmax - .5) items.push({ dx: 58, dy: 54, img: ICONS.wrench, isc: 3, label: G.repPri === t ? 'COMING' : 'REPAIR', ok: G.repPri !== t, max: G.repPri === t, fn: () => sendEngineers(t), info: { title: 'Send engineers', sub: `Condition ${Math.ceil(t.thp)} / ${t.tmax}`, lines: ['More engineers on one position repair it faster'] }, id: 'repair' });
+    return { cx: t.x, cy: t.y, items };
+  }
+  if ((t.level < 3 || t.level === 4) && t.level + 1 > cap) { const nl = t.level + 1; items.push(lockItem(0, -64, 'up', `Upgrade to level ${nl}`, towerName(t), lvlFor(nl), nl === 4 ? 'Specialisations' : 'Higher upgrade levels unlock as the campaign goes on.')); }
+  else if (t.level === 3 && cap < 4) items.push(lockItem(0, -64, 'up', 'Specialisation', towerName(t), lvlFor(4), 'At level 3 each position can specialise into one of two branches.'));
+  else if (t.level < 3 || t.level === 4) {
+    const nl = t.level + 1, cost = towerCost(t.type, nl, t.branch);
+    const nm = nl <= 3 ? D.names[nl - 1] : D.br[t.branch].name5;
+    items.push({ dx: 0, dy: -64, img: ICONS.up, isc: 3, cost, ok: G.supply >= cost, fn: () => upgrade(t, t.branch), gain: headGain(t, nl, t.branch), info: { title: 'Upgrade: ' + nm, sub: `Level ${t.level} → ${nl}`, lines: towerGains(t.type, t.level, t.branch, nl, t.branch).concat(['WITH THIS UPGRADE:']).concat(statLines(t.type, nl, t.branch)), desc: nl === 5 ? D.br[t.branch].desc : D.desc, cost, range: towerRange(t.type, nl, t.branch), wxm: t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch) }, id: 'up' });
+  } else if (t.level === 3) {
+    for (const [b, dx] of [['A', -46], ['B', 46]]) { const B = D.br[b], cost = B.cost; if (!has('branches', t.type + b)) { items.push(lockItem(dx, -72, 'br' + b, B.name, 'Specialisation  ·  Level 4', firstLevelWith('branches', t.type + b), B.desc)); continue; } items.push({ dx, dy: -72, img: UI.icon[t.type + b], cost, ok: G.supply >= cost, fn: () => upgrade(t, b), gain: headGain(t, 4, b), info: { title: B.name, sub: 'Specialisation  ·  Level 3 → 4', lines: towerGains(t.type, 3, null, 4, b).concat(['WITH THIS UPGRADE:']).concat(statLines(t.type, 4, b)), desc: B.desc, cost, range: towerRange(t.type, 4, b), wxm: t.type === 'trench' ? 1 : wxRangeMul(t.type, b) }, id: 'br' + b }); }
+  } else items.push({ dx: 0, dy: -64, img: ICONS.star, isc: 3, label: 'MAX', ok: false, fn: () => { }, info: { title: towerName(t), sub: 'Fully upgraded', lines: statLines(t.type, 5, t.branch), desc: D.br[t.branch].desc }, id: 'max', max: true });
+  if (canSmoke(t)) { const sc = t.smokeCd || 0; items.push({ dx: -64, dy: 0, img: ICONS.smoke, isc: 3, label: sc > 0 ? Math.ceil(sc) + 's' : 'SMOKE', ok: sc <= 0, max: sc > 0, fn: () => popSmoke(t), info: { title: 'Smoke dischargers', sub: 'Level 4+ vehicles', lines: ['Screens the road in front: enemies inside move 35% slower', 'The command tank\'s 125mm misses through smoke', 'Fires by itself if the command tank lays its gun on this tower', 'Recharges in 30s'] }, id: 'smoke' }); }
+  if (hasTargeting(t)) { const m = tmode(t); items.push({ dx: 64, dy: 0, img: ICONS.target, isc: 3, label: TMODE_NAME[m], ok: true, fn: () => { t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); }, info: { title: 'Targeting: ' + TMODE_NAME[m], sub: 'Click or press T to cycle', lines: TMODES.map(k => (k === m ? '▶ ' : '   ') + TMODE_NAME[k] + ' — ' + TMODE_DESC[k]) }, id: 'tgt' }); }
+  const refund = sellValue(t);
+  items.push({ dx: 0, dy: 74, img: ICONS.sell, isc: 3, cost: refund, sell: true, ok: true, fn: () => sell(t), info: { title: 'Sell', sub: 'Refund 60% of everything spent, less for damage', lines: sellLines(t) }, id: 'sell' });
+  if (t.tmax && t.thp < t.tmax - .5) { const n = (G.engs || []).length, sent = G.repPri === t; items.push({ dx: 72, dy: 78, img: ICONS.wrench, isc: 3, label: sent ? 'COMING' : 'REPAIR', ok: !sent, max: sent, fn: () => sendEngineers(t), info: { title: 'Send engineers', sub: `Condition ${Math.ceil(t.thp)} / ${t.tmax}`, lines: [n ? `All ${n} engineers move here until it is repaired` : feat('huey') ? 'No engineers on the map: a Huey flies a team in' : 'No engineers available yet', 'More engineers on one position repair it faster'] }, id: 'repair' }); }
+  if (t.type === 'ce') items.push({ dx: -64, dy: 0, img: ICONS.flag, isc: 3, label: 'SITE', ok: true, fn: () => { G.ceSel = { t, k: 'teeth' }; G.menu = null; G.aim = null; G.rally = null; }, info: { title: 'Site obstacles', sub: 'Choose where the belt goes', lines: ['AP mines, wire and dragon\'s teeth, laid together', 'Click a road in reach; free, about 11 s to lay', 'At the limit, your oldest belt is moved'] }, id: 'cesite' });
+  if (t.type === 'trench') items.push({ dx: -64, dy: 0, img: ICONS.rally, isc: 3, ok: true, fn: () => { G.rally = t; G.menu = null; }, info: { title: 'Set rally point', sub: 'Move the squad', lines: ['Click a road point near the trench'] }, id: 'rally' });
+  return { cx: t.x, cy: t.y, items };
+}
+function headGain(t, nl, nb) { const A = towerMetrics(t.type, t.level, t.branch), B = towerMetrics(t.type, nl, nb); const p = Math.round((B.dps / A.dps - 1) * 100); return p > 0 ? `+${p}%` : null; }
+const ABL = { dmg: 'Damage', len: 'Strafe length', r: 'Radius', cd: 'Cooldown', dur: 'Duration', hp: 'Health', law: 'LAWs each', life: 'Time on the ground', bombs: 'Bombs', jeeps: 'Jeeps per drop', drop: 'Supply per lift', planes: 'Bombers' };
+const ABN = { a10: 'A-10s', f111: 'Bomblets', mines: 'Mines', para: 'Troopers', apache: 'Cobras' };
+const ABU = { cd: 's', dur: 's', life: 's', len: '', r: '' };
+function abilPayload(id, S) {
+  if (id === 'a10') return S.arclight ? S.planes * S.bombs * S.dmg : S.dmg * S.n; if (id === 'mines') return S.n * S.dmg;
+  if (id === 'f111') return S.nuke ? null : S.arclight ? S.planes * S.bombs * S.dmg : S.stealth ? S.bombs * S.dmg : S.n * S.dmg;
+  if (id === 'para') return S.spectre ? Math.round(S.dur * (230 / 2.4 + 55 / .45 + 9 / .07)) : S.n * S.hp;
+  if (id === 'apache') return S.n * Math.round(S.dur / 2.1) * 280;
+  return null;
+}
+function abilGains(id, lv) {
+  const A = ABIL_LV[id].st[lv - 1], B = ABIL_LV[id].st[lv], N = ABIL_LV[id].names, out = [];
+  if (!B) return out;
+  if (N && N[lv] !== N[lv - 1]) out.push(`★ Replaces ${N[lv - 1]} with ${N[lv]}`);
+  const pa = abilPayload(id, A), pb = abilPayload(id, B);
+  if (B.nuke) out.push('▲ Payload: destroys everything in a wide radius (one use per mission)');
+  else if (pa && pb && pa !== pb) out.push(`${pb > pa ? '▲' : '▼'} ${id === 'para' && !B.spectre ? 'Troops on the ground' : 'Total payload'}: ${fmtN(pa)} → ${fmtN(pb)}${id === 'para' && !B.spectre ? ' HP' : ' dmg'}${pctTxt(pa, pb)}`);
+  if (!(N && N[lv] !== N[lv - 1])) for (const k of Object.keys(B)) {
+    if (typeof B[k] !== 'number' || A[k] === undefined || A[k] === B[k]) continue;
+    const lower = k === 'cd', label = k === 'n' ? (ABN[id] || 'Number') : k === 'dmg' && id === 'therm' ? 'Damage bonus' : ABL[k] || k, u = ABU[k] || '';
+    const fa = k === 'dmg' && id === 'therm' ? `+${Math.round((A[k] - 1) * 100)}%` : fmtN(A[k]) + u, fb = k === 'dmg' && id === 'therm' ? `+${Math.round((B[k] - 1) * 100)}%` : fmtN(B[k]) + u;
+    out.push(`${(lower ? B[k] < A[k] : B[k] > A[k]) ? '▲' : '▼'} ${label}: ${fa} → ${fb}${k === 'dmg' && id === 'therm' ? '' : pctTxt(A[k], B[k], lower)}`);
+  } else if (A.cd !== B.cd) out.push(`${B.cd < A.cd ? '▲' : '▼'} Cooldown: ${A.cd}s → ${B.cd}s${pctTxt(A.cd, B.cd, true)}`);
+  return out;
+}
+function lvlFor(nl) { for (let i = 0; i < UNLOCKS.length; i++) if ((UNLOCKS[i].maxLv || 0) >= nl) return i; return 99; }
+const LOCK_SHORT = { dz: 'Drop Zone', trench: 'Trench', arty: 'M109', aa: 'Vulcan', ce: 'Engineers', th: 'ITV' };
+function lockLabel(id, title) { if (id.startsWith('b_')) return LOCK_SHORT[id.slice(2)] || title; if (id === 'up') { const m = /level (\d)/.exec(title); return m ? 'Level ' + m[1] : 'Branch'; } return title; }
+function lockItem(dx, dy, id, title, sub, li, desc) { return { dx, dy, img: ICONS.lock, isc: 3, label: lockLabel(id, title), lmax: 84, ok: false, max: true, fn: () => { }, info: { title, sub: sub + '  ·  LOCKED', lines: [`Unlocks in mission ${li + 1}: ${LEVELS[li] ? LEVELS[li].name : ''}`], desc }, id }; }
+const BUILD_R = 86;   // radius of the build ring
+function menuPos(M) {
+  if (M.build) { // the build ring surrounds the slot: buttons reach BUILD_R + 26 px each way, their cost labels ~22 px lower
+    const RE = BUILD_R + 28, DN = BUILD_R + 50;
+    let cx = clamp(sX(M.cx), RE + 4, LW - RE - 4), cy = clamp(sY(M.cy), RE + 100, LH - DN);
+    if (cx - RE < 480) cy = Math.max(cy, 140 + RE);       // lives/supply/weather panels, top-left
+    if (cx + RE > 1080) cy = Math.max(cy, 134 + RE);      // top-right buttons and wave button
+    if (cx - RE < 470) cy = Math.min(cy, LH - 96 - DN);   // call-in buttons, bottom-left
+    if (cx + RE > 1048) cy = Math.min(cy, MM.y - 8 - DN); // minimap, bottom-right
+    if (G.cards.length && cx > 860) cx = Math.min(cx, LW - 12 - 330 - RE - 4); // threat cards
+    const hr = HINTS.rect && HINTS.rect(); if (hr && cx + RE > hr[0] && cx - RE < hr[2] && cy - RE < hr[3] + 6) cy = Math.max(cy, hr[3] + RE + 8); // field manual tip at the top
+    return [cx, cy];
+  }
+  let cx = clamp(sX(M.cx), 100, LW - 100), cy = clamp(sY(M.cy), 104, LH - 122);
+  if (cx < 300) cy = Math.max(cy, 296);
+  if (cx < 560) cy = Math.max(cy, 232);
+  // keep the radial menu (buttons + labels reach ~75px out) clear of the HUD zones
+  if (cx < 520) cy = Math.min(cy, LH - 214);            // call-in buttons, bottom-left
+  if (cx > 990) cy = Math.min(cy, MM.y - 126);          // minimap, bottom-right
+  if (cx < 560) cy = Math.max(cy, 204);                 // lives/supply/weather panels, top-left
+  if (cx > 1000) cy = Math.max(cy, 208);                // top-right buttons and wave button
+  if (G.cards.length && cx > 860) cx = Math.min(cx, LW - 12 - 330 - 90); // threat cards
+  return [cx, cy];
+}
+function drawMenu() {
+  const M = menuItems(); if (!M) return;
+  const mx0 = sX(M.cx), my0 = sY(M.cy); const [cx, cy] = menuPos(M);
+  ctx.strokeStyle = 'rgba(240,210,120,.4)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(mx0, my0, 40, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  for (const it of M.items) {
+    const x = cx + it.dx, y = cy + it.dy, hv = isHover(it.id);
+    icon(!it.ok && !it.sell ? UI.btn.r13d : hv ? UI.btn.r13h : UI.btn.r13, x, y, 2);
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, 22, 0, TAU); ctx.clip(); if (!it.ok && (!it.max || it.grey)) ctx.globalAlpha = it.grey ? .3 : .45; icon(it.img, x, y, it.isc || 2); ctx.restore();
+    if (it.cost !== undefined) { const s = String(it.cost); ctx.font = `20px ${FU}`; const w = Math.max(30, ctx.measureText(s).width + 14); panel(x - w / 2, y + 22, w, 20, 1); T(s, x, y + 32, 20, it.sell ? '#a8e070' : it.ok ? '#ffd84a' : '#ff5a3a', 'center', FU, 0); }
+    if (it.gain) { ctx.font = `15px ${FH}`; const gw = ctx.measureText(it.gain).width + 10; ctx.fillStyle = 'rgba(10,14,6,.85)'; ctx.fillRect(x - gw / 2, y - 40, gw, 16); T(it.gain, x, y - 32, 15, '#a8e070', 'center', FH, 0); }
+    if (it.label) { let fs = 18; ctx.font = `${fs}px ${FH}`; while (it.lmax && fs > 12 && ctx.measureText(it.label).width > it.lmax) { fs--; ctx.font = `${fs}px ${FH}`; } const lw = ctx.measureText(it.label).width + 14; panel(x - lw / 2, y + 22, lw, 22, 1); T(it.label, x, y + 33, fs, '#ffd84a', 'center', FH, 0); }
+    if (UI.touch && UI.armed === it.id) { ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 30 + Math.sin(performance.now() / 120) * 2, 0, TAU); ctx.stroke(); T('TAP AGAIN', x, y - 36, 15, '#ffe08a', 'center', FH, 1); }
+    hitC(x, y, 26, () => { if (UI.touch && UI.armed !== it.id) { UI.armed = it.id; return; } UI.armed = null; if (it.ok) it.fn(); else if (!it.max) { floater(wX(x), wY(y) - 30, 'Not enough supply', '#ff6a4a', 1, 18); } }, it.info, { id: it.id });
+  }
+  // keep the menu itself "solid" so clicks between buttons don't close it
+}
+function fitFont(text, maxW, size, font, min = 13) { ctx.font = `${size}px ${font}`; while (size > min && ctx.measureText(text).width > maxW) { size--; ctx.font = `${size}px ${font}`; } return size; }
+function drawInfo(info, avoid) {
+  const w = 500, top = false, pad = 14, inner = w - pad * 2, hasCost = info.cost !== undefined;
+  const title = info.title.toUpperCase();
+  ctx.font = `22px ${FU}`; const costW = hasCost ? ctx.measureText(String(info.cost)).width + 44 : 0;
+  const ts = fitFont(title, inner - costW - 8, 22, FH);
+  const sub = info.sub ? wrap(info.sub, inner, 18) : [];
+  const lines = (info.lines || []).flatMap(l => wrap(l, inner, 20));
+  const desc = info.desc ? wrap(info.desc, inner, 19) : [];
+  const h = 34 + sub.length * 18 + (lines.length ? 6 + lines.length * 21 : 0) + (desc.length ? 6 + desc.length * 19 : 0) + 8;
+  // choose a spot that keeps clear of the open menu and the HUD
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const cards = G.cards.length ? [LW - 12 - 330, 110, LW, 600] : [0, 0, 0, 0];
+  const hr = HINTS.rect();
+  const cands = [[Math.max(476, (UI.abR || 0) + 12), LH - 8 - h], [420, 112], [420, hr ? hr[3] + 10 : 112], avoid ? [avoid[2] + 16, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[3] + 12] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[1] - 12 - h] : null, avoid ? [8, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [LW - 8 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, 112] : null, avoid ? [avoid[2] + 16, 112] : null].filter(Boolean);
+  let x = cands[0][0], yy = cands[0][1];
+  // if nothing is completely clear, at least keep off the open menu: take the on-screen spot that overlaps it least
+  if (avoid) { const ovr = (r, b) => b ? Math.max(0, Math.min(r[2], b[2]) - Math.max(r[0], b[0])) * Math.max(0, Math.min(r[3], b[3]) - Math.max(r[1], b[1])) : 0, rr = !UI.radioHidden && UI.radioRect;
+    // nothing completely clear: keep off the open menu above all, then the radio messages and the bottom bar
+    let best = 1e12; for (const [cx0, cy0] of cands) { if (cx0 < 8 || cx0 + w > LW - 8 || cy0 < 104 || cy0 + h > LH - 8) continue; const r = [cx0, cy0, cx0 + w, cy0 + h], o = ovr(r, avoid) * 4 + ovr(r, rr) + ovr(r, [0, LH - 92, Math.max(470, UI.abR || 0), LH]) + ovr(r, [MM.x - 4, MM.y - 4, LW, LH]) + ovr(r, cards) * 2; if (o < best) { best = o; x = cx0; yy = cy0; } } }
+  for (const [cx0, cy0] of cands) { const r = [cx0, cy0, cx0 + w, cy0 + h]; if (cx0 < 8 || cx0 + w > LW - 8 || cy0 < 104) continue; if (avoid && hit(r, avoid)) continue; if (hit(r, cards)) continue; if (hr && hit(r, hr)) continue; if (!UI.radioHidden && G.radio.some(m => m.t >= 0) && hit(r, [0, 300, 370, 612])) continue; if (cy0 + h > LH - 100 && (hit(r, [0, LH - 92, Math.max(470, UI.abR || 0), LH]) || hit(r, [MM.x - 4, MM.y - 4, LW, LH]))) continue; x = cx0; yy = cy0; break; }
+  panel(x, yy, w, h, 1);
+  let cy = yy + 19;
+  T(title, x + pad, cy, ts, '#ffd84a', 'left', FH, 1);
+  if (hasCost) { icon(ICONS.crate, x + w - 24, cy, 2); T(String(info.cost), x + w - 38, cy, 22, G.supply >= info.cost ? '#ffd84a' : '#ff5a3a', 'right'); }
+  cy += 6;
+  for (const l of sub) { cy += 18; T(l, x + pad, cy, 18, '#a8a088'); }
+  if (lines.length) cy += 6;
+  for (const l of lines) { cy += 21; const c0 = l[0]; T(l, x + pad, cy, l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? 15 : 20, c0 === '▲' ? '#a8e070' : c0 === '▼' ? '#ffb070' : c0 === '★' ? '#ffd84a' : l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? '#8a8a74' : '#e8e0c8', 'left', l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? FH : FU); }
+  if (desc.length) cy += 6;
+  for (const l of desc) { cy += 19; T(l, x + pad, cy, 19, '#a8b090'); }
+}
+function towerInfo(t) { const I = towerInfo0(t); if (t.type === 'ce') I.lines.splice(2, 0, `Obstacles: ${(G.obst || []).filter(o => o.t === t && !o.crater).length} teeth  ·  ${(G.wire || []).filter(o => o.t === t).length} wire  ·  ${(G.apm || []).filter(o => o.t === t).length} AP minefields (${plu((G.apm || []).filter(o => o.t === t).reduce((a, f) => a + f.n, 0), 'mine')})`); return I; }
+function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${(G.engs || []).filter(en => en.home === t).length} engineers on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(hasTargeting(t) ? ['Targeting: ' + TMODE_NAME[tmode(t)]] : []).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
+function drawCards() {
+  let y = 118;
+  G.cards.forEach((c, i) => {
+    c.hov = isHover('card' + i) || isHover('cardx' + i); if (c.hov) c.t = Math.max(c.t, NOTE.fade);
+    const fold = !c.hov && (c.age || 0) > 4.5, w = 330, x = LW - 12 - w, txt = wrap(THREAT[c.type], w - 104, 18), h = fold ? 34 : 52 + Math.max(2, txt.length) * 18, a = Math.min(1, c.t / NOTE.fade);   // after the first read it folds to a title bar; hover opens it
+    if (y + h > MM.y - 14) return; // no room above the minimap: shows once earlier cards clear
+    ctx.globalAlpha = a; panel(x, y, w, h, .95);
+    ctx.fillStyle = '#c8281e'; ctx.fillRect(x + 2, y + 2, 4, h - 4);
+    T('NEW THREAT', x + 16, y + 16, 15, '#ff7a5a', 'left', FH, 1);
+    // the same two buttons as a radio message: view (crosshair, when one is on the map) and close (X)
+    const tgt = G.enemies.find(e => e.alive && e.type === c.type && e.vis !== false);
+    { const cx = x + w - 13, cy = y + 15, hv = isHover('cardx' + i); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4); ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); ctx.stroke(); }
+    if (tgt) { const cx = x + w - 36, cy = y + 15, hv = c.hov; ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, TAU); ctx.moveTo(cx - 9, cy); ctx.lineTo(cx - 3, cy); ctx.moveTo(cx + 3, cy); ctx.lineTo(cx + 9, cy); ctx.stroke(); }
+    if (fold) T(EDEF[c.type].name.toUpperCase(), x + 128, y + 17, fitFont(EDEF[c.type].name.toUpperCase(), w - 180, 18, FU), '#f0e6c8', 'left', FU, 1);
+    else { T(EDEF[c.type].name.toUpperCase(), x + 92, y + 36, 21, '#f0e6c8', 'left', FU, 1);
+    const ic = UI.icon.enemy[c.type]; icon(ic, x + 50, y + h / 2 + 8, c.type === 'boss' ? 1.5 : EDEF[c.type].r <= 6 ? 3 : 2);
+    txt.forEach((l, j) => T(l, x + 92, y + 56 + j * 18, 18, '#d8d0b8')); }
+    ctx.globalAlpha = 1;
+    hitR(x, y, w, h, () => { const e = G.enemies.find(e => e.alive && e.type === c.type && e.vis !== false); if (e) camCentre(e.x, e.y - (e.air ? e.z || 0 : 0)); }, null, { id: 'card' + i });
+    hitR(x + w - 26, y + 3, 24, 24, () => { c.t = 0; }, null, { id: 'cardx' + i });
+    y += h + 8;
+  });
+}
+function drawBanner() {
+  const b = G.banner; if (!b) return; const t = b.t, a = t < .3 ? t / .3 : t > 2.4 ? 1 - (t - 2.4) / .6 : 1, off = t < .3 ? (1 - t / .3) * 40 : 0;
+  ctx.globalAlpha = clamp(a, 0, 1);
+  ctx.fillStyle = 'rgba(10,8,4,.82)'; ctx.fillRect(0, 214, LW, 96);   // dark enough to read over snow
+  ctx.fillStyle = '#a02818'; ctx.fillRect(0, 214, LW, 2); ctx.fillRect(0, 308, LW, 2);
+  T(b.text, LW / 2 - off, 252, 60, '#f0e6c8', 'center', FH, 4); T(b.sub.toUpperCase(), LW / 2 + off, 290, 26, '#ffb070', 'center');
+  ctx.globalAlpha = 1;
+}
+function drawBoss() {
+  const e = G.boss; if (!e || !e.alive) return;
+  const x = 440, y = 16, w = 400; panel(x, y, w, 40, .95);
+  T(EDEF[e.type].name.toUpperCase(), x + 12, y + 13, 18, '#ff8a6a', 'left', FH, 1);
+  ctx.fillStyle = '#2a0c08'; ctx.fillRect(x + 10, y + 24, w - 20, 10);
+  ctx.fillStyle = '#d8301e'; ctx.fillRect(x + 10, y + 24, (w - 20) * clamp(e.hp / e.max, 0, 1), 10);
+  ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(x + 10, y + 24, (w - 20) * clamp(e.hp / e.max, 0, 1), 2);
+  T(Math.ceil(Math.max(0, e.hp)) + ' / ' + e.max, x + w - 12, y + 13, 18, '#e8e0c8', 'right');
+  hitR(x, y, w, 40, () => camCentre(e.x, e.y), { title: EDEF[e.type].name, sub: 'Click to view', lines: [`Last seen ${placeName(e.x, e.y)}`] }, { id: 'bossbar' });
+}
+function drawAim() {
+  if (UI.mx < 0) return; const x = wX(UI.mx), y = wY(UI.my);
+  if (G.aim === 'a10' && !abil('a10').arclight) {
+    const nr = nearestRoad(x, y), hl = abil('a10').len / 2; let cx = x, cy = y, ux = 1, uy = 0; if (nr.d <= 45) { cx = nr.x; cy = nr.y; ux = Math.cos(nr.ang + Math.PI); uy = Math.sin(nr.ang + Math.PI); }
+    const nx = -uy, ny = ux, x0 = cx - ux * hl, y0 = cy - uy * hl, x1 = cx + ux * hl, y1 = cy + uy * hl;
+    ctx.fillStyle = 'rgba(255,90,40,.18)'; ctx.beginPath(); ctx.moveTo(x0 + nx * 22, y0 + ny * 22); ctx.lineTo(x1 + nx * 22, y1 + ny * 22); ctx.lineTo(x1 - nx * 22, y1 - ny * 22); ctx.lineTo(x0 - nx * 22, y0 - ny * 22); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,140,80,.85)'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
+    for (let k = 0; k < 3; k++) { const px = cx + ux * (-60 + k * 60), py = cy + uy * (-60 + k * 60); ctx.beginPath(); ctx.moveTo(px + ux * 14, py + uy * 14); ctx.lineTo(px - ux * 4 + nx * 10, py - uy * 4 + ny * 10); ctx.moveTo(px + ux * 14, py + uy * 14); ctx.lineTo(px - ux * 4 - nx * 10, py - uy * 4 - ny * 10); ctx.stroke(); }
+  } else if (G.aim === 'f111' && !abil('f111').stealth && !abil('f111').nuke) {
+    rangeCircle(x, y, abil('f111').r * wx().f111Scatter, '255,110,70'); ctx.strokeStyle = 'rgba(255,140,90,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14); ctx.stroke();
+  } else if (G.aim === 'f111' && abil('f111').stealth) {
+    const A = abil('f111'), tg = f19Targets(A.bombs);
+    rangeCircle(x, y, A.r, '200,60,60');
+    for (const e of tg) { const ex = e.x, ey = e.y - (e.air ? e.z : 0); ctx.strokeStyle = 'rgba(255,60,40,.95)'; ctx.lineWidth = 2; ctx.strokeRect(ex - 12, ey - 12, 24, 24); ctx.beginPath(); ctx.moveTo(ex - 18, ey); ctx.lineTo(ex - 8, ey); ctx.moveTo(ex + 8, ey); ctx.lineTo(ex + 18, ey); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex, ey - 8); ctx.moveTo(ex, ey + 8); ctx.lineTo(ex, ey + 18); ctx.stroke(); }
+    T(tg.length ? `${tg.length} target${tg.length > 1 ? 's' : ''} designated` : 'No targets in the circle', x, y - A.r - 14, 18, '#ff8a6a', 'center');
+  } else if (G.aim === 'a10' && abil('a10').arclight) {
+    const A = abil('a10'), S = stripAt(x, y, A.len), hl = S.len / 2, hw = A.w / 2 + 22, bad = friendliesInStrip(S, A.w).length;
+    ctx.fillStyle = bad ? 'rgba(255,60,40,.22)' : 'rgba(255,150,60,.16)'; ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(S.cx + S.ux * hl * a + S.nx * hw * b, S.cy + S.uy * hl * a + S.ny * hw * b); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = bad ? 'rgba(255,90,60,.95)' : 'rgba(255,170,90,.9)'; ctx.lineWidth = 2; ctx.setLineDash([12, 6]); ctx.stroke(); ctx.setLineDash([]);
+    if (bad) T(`DANGER CLOSE: ${bad} position${bad > 1 ? 's' : ''} in the box`, x, y - 60, 20, '#ff7a5a', 'center');
+  } else if (G.aim === 'f111' && abil('f111').nuke) {
+    const A = abil('f111'), lost = G.towers.filter(t => dist(t.x, t.y, x, y) < 120).length, sup = G.towers.filter(t => { const d = dist(t.x, t.y, x, y); return d >= 120 && d < A.r2; }).length;
+    rangeCircle(x, y, A.r2, '255,200,80'); rangeCircle(x, y, A.r, '255,70,40'); rangeCircle(x, y, 120, '255,255,255');
+    T('B61', x, y, 22, '#ffe0a0', 'center', FH, 2);
+    if (lost || sup) T(`${lost ? lost + ' position' + (lost > 1 ? 's' : '') + ' LOST' : ''}${lost && sup ? '  ·  ' : ''}${sup ? sup + ' knocked out for 18s' : ''}`, x, y - A.r2 - 14, 20, '#ff7a5a', 'center');
+  } else if (G.aim === 'para' && abLv('para') === 3) {
+    const A = abil('para'); rangeCircle(x, y, A.r, '255,150,60'); ctx.strokeStyle = 'rgba(200,210,220,.6)'; ctx.setLineDash([6, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, A.orbit, A.orbit * .8, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    T('SPECTRE ORBIT', x, y - A.r - 12, 18, '#d0d8e0', 'center');
+  } else if (G.aim === 'para') {
+    const nr = nearestRoad(x, y), ok = nr.d <= 70, col = ok ? '220,160,255' : '255,80,60';
+    rangeCircle(ok ? nr.x : x, ok ? nr.y : y, 24 * wx().paraScatter + 14, col);
+    if (ok) { rangeCircle(nr.x, nr.y, 95, '220,160,255'); icon(ICONS.para, nr.x, nr.y - 6, 3); } else T('Drop zone must be near a road', x, y - 42, 20, '#ff7a5a', 'center');
+  } else if (G.aim === 'apache') {
+    const q = infantryAt(x, y); for (const t of G.towers) if (t.type === 'trench') rangeCircle(t.x, t.y, 30, t === q ? '150,200,255' : '200,230,140'); for (const s of G.squads) if (s.landed && !s.gone) rangeCircle(s.rx, s.ry, 30, '220,160,255');
+    if (q) { rangeCircle(q.rx, q.ry, 320, '150,200,255'); icon(UI.icon.apache, q.rx, q.ry - 30, 1); }
+    if (!G.towers.some(t => t.type === 'trench') && !G.squads.length) T('Build a trench first: only infantry can call the Cobras', x, y - 40, 20, '#ff7a5a', 'center');
+  } else if (G.aim === 'chinook') {
+    const q = infantryAt(x, y); for (const t of G.towers) if (t.type === 'trench') rangeCircle(t.x, t.y, 30, t === q ? '255,220,120' : '200,230,140'); for (const s of G.squads) if (s.landed && !s.gone) rangeCircle(s.rx, s.ry, 30, s === q ? '255,220,120' : '220,160,255');
+    if (!G.towers.some(t => t.type === 'trench') && !G.squads.length) T('Build a trench first: only infantry can call the Chinook', x, y - 40, 20, '#ff7a5a', 'center');
+  } else if (G.aim === 'mines' && abil('mines').sadm) {
+    // one atomic demolition: a little mushroom cloud on the road, with its kill zone and blast ring
+    const nr = nearestRoad(x, y), ok = nr.d <= 90, A = abil('mines'), px = ok ? nr.x : x, py = ok ? nr.y : y, col = ok ? '255,200,70' : '255,80,60';
+    rangeCircle(px, py, A.r, col); if (ok) { ctx.save(); ctx.globalAlpha = .45; rangeCircle(px, py, A.r2, '255,140,60'); ctx.restore(); }
+    // the device marker: a little pixel-art mushroom, in the same chunky style as the rest of the map
+    ctx.save(); if (!ok) ctx.globalAlpha = .5; icon(ICONS.mushroom, px, py - 20, 3); ctx.restore();
+    if (!ok) T('The device goes on a road', x, y - 50, 20, '#ff7a5a', 'center'); else T('SADM', px, py + 26, 16, '#ffd84a', 'center', FH, 1);
+  } else if (G.aim === 'mines') {
+    const nr = nearestRoad(x, y), ok = nr.d <= 30, col = ok ? '120,230,110' : '255,80,60';
+    rangeCircle(x, y, 30, col);
+    if (ok) { const P = PATHS[nr.path], n = abil('mines').n; for (let k = 0; k < n; k++) { const q = pathAt(P, nr.s + (k - (n - 1) / 2) * 28); ctx.fillStyle = `rgba(${col},.9)`; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, TAU); ctx.fill(); } }
+    else T('Must be on a road', x, y - 42, 20, '#ff7a5a', 'center');
+  }
+}
+function drawRally() {
+  const t = G.rally; rangeCircle(t.x, t.y, 170, '140,200,255');
+  const nr = nearestRoad(wX(UI.mx), wY(UI.my)), ok = dist(nr.x, nr.y, t.x, t.y) <= 170 && nr.d < 60;
+  if (UI.mx >= 0) { icon(ICONS.rally, nr.x + 6, nr.y - 14, 2); if (!ok) T('Out of range', nr.x, nr.y + 20, 20, '#ff7a5a', 'center'); }
+}
+// ------------------------------ SCREENS -----------------------------------
+const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
+function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
+// Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 96;
+function drawTitle() {
+  dim();
+  T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
+  ctx.fillStyle = '#a02818'; ctx.fillRect(LW / 2 - 300, 176, 600, 4);
+  T('HOLD THE LINE', LW / 2, 206, 40, '#e8402a', 'center', FH, 3);
+  T(`${GAME_VERSION}  ·  build ${GAME_BUILD}`, LW - 16, 22, 16, '#6a6a58', 'right', FU, 0);
+  panel(250, 244, 780, 246, .92);
+  T('AUTUMN 1986 — WEST GERMANY', 274, 270, 26, '#ffd84a', 'left', FH, 1);
+  const br = 'The 8th Guards Army has crossed the Inner German Border. Thirty missions take the 11th Armored Cavalry from the wire at Point Alpha to the gates of Frankfurt, north to the Baltic coast and back to the Rhine. New weapons, call-ins and enemy units join as the war goes on.';
+  wrap(br, 730, 25).forEach((l, i) => T(l, 274, 304 + i * 25, 25, '#e8e0c8'));
+  const ctl = ['Click a slot to build  ·  click a position to upgrade it  ·  click any unit to identify it', 'Keys 1–6 call-ins  ·  WASD or drag to pan  ·  wheel, pinch or +/− to zoom', 'Space pause  ·  F fast  ·  H field manual'];
+  ctl.forEach((l, i) => T(l, 274, 410 + i * 23, fitFont(l, 730, i ? 20 : 21, FU), i ? "#98a084" : "#a8b090"));
+  button(520, 504, 240, 64, 'CAMPAIGN', () => { AU.init(); SCREEN = 'select'; }, 'deploy', 36, '#ffe9a0');
+  const tot = PROGRESS.stars.reduce((a, b) => a + b, 0); T(`${tot} / ${LEVELS.length * 3}`, LW / 2 + 14, 606, 24, '#a8a088', 'left'); icon(ICONS.star, LW / 2 - 14, 606, 3);
+  T('US V Corps · 11th Armored Cavalry Regiment "Blackhorse"', LW / 2, 690, 20, '#7a7a64', 'center');
+  { const tw = UI.touch ? 'tap' : 'click'; if (!AU.ctx) T(`♪  ${tw} anywhere for sound`, LW / 2, 660, 20, '#a8a088', 'center'); else if (AU.ctx.state !== 'running') T(`♪  sound is ${AU.ctx.state}: ${tw} to restart it`, LW / 2, 660, 20, '#ff9a6a', 'center'); }
+  button(LW - 152, LH - 64, 136, 48, UI.volOpen ? 'CLOSE' : 'AUDIO', () => { UI.volOpen = !UI.volOpen; }, 't_vol', 22);
+  if (PROGRESS.stars[LAST] > 0) { button(16, LH - 64, 136, 48, 'FINALE', () => startFinale(), 't_fin', 22); button(160, LH - 64, 136, 48, 'CREDITS', () => startCredits(), 't_cred', 22); }
+  if (PROGRESS.cs && PROGRESS.cs.played) button(16, LH - 64, 136, 48, 'REPORT', () => { FIN.fromFinale = false; SCREEN = 'report'; }, 't_rep', 22);
+  if (UI.volOpen) drawVolume(LW - 316, LH - 298);
+}
+const THEME_COL = { summer: ['#5a7a34', 'Summer'], heath: ['#7a5a6a', 'Heathland'], autumn: ['#b0702a', 'Autumn'], winter: ['#dfe6ee', 'Winter'], thaw: ['#8a9a78', 'January thaw'] };
+function missionLabel() { return `Mission ${LV + 1}: ${LEVELS[LV].name}`; }
+function selectLevel(i) { loadLevel(i); titleInit('brief'); }
+const _newGameFromCode = () => { if (UI.fromCode && G) G.fromCode = true; };
+function goSelect() { if (ENDLESS) loadLevel(LV); titleInit('select'); }
+function drawSelect() {
+  dim(); panel(110, 26, 1060, 680, .95);
+  T('CAMPAIGN', 140, 60, 40, '#ffd84a', 'left', FH, 3); T('11th ACR  ·  1986', 392, 62, 22, '#a8a088', 'left');
+  button(560, 38, 126, 44, 'ENTER CODE', () => enterCode(), 's_code', 18);
+  if (UI.codeMsg && performance.now() - UI.codeMsg.t < 4000) T(UI.codeMsg.txt, 640, 622, 18, '#ff8a6a', 'center');
+  const tot = PROGRESS.stars.reduce((a, b) => a + b, 0); icon(ICONS.star, 1060, 60, 3); T(`${tot} / ${LEVELS.length * 3}`, 1084, 60, 24, '#e8e0c8');
+  { const fresh = !PROGRESS.stars.some(s => s > 0), pulse = fresh && Math.floor(performance.now() / 500) % 2; button(694, 38, 118, 44, 'TRAINING', () => { AU.init(); startTutorial(); }, 's_tut', 20, pulse ? '#ffd84a' : '#f0e6c8'); }
+  button(820, 38, 106, 44, 'ROSTER', () => { UI.sp = UI.sp === 'roster' ? null : 'roster'; }, 's_roster', 20, UI.sp === 'roster' ? '#ffd84a' : '#f0e6c8');
+  button(934, 38, 110, 44, 'ENDLESS', () => { UI.sp = UI.sp === 'endless' ? null : 'endless'; }, 's_endless', 20, UI.sp === 'endless' ? '#ffd84a' : '#f0e6c8');
+  for (let i = 0; i < LEVELS.length; i++) {
+    const rows = Math.ceil(LEVELS.length / 5), RH = Math.min(132, Math.floor(530 / rows)), L = LEVELS[i], c = i % 5, r = Math.floor(i / 5), x = 126 + c * 208, y = 88 + r * RH, w = 196, h = RH - 6, k = h / 124, open = levelOpen(i), id = 'lv' + i, hv = isHover(id) && open;
+    panel(x, y, w, h, hv ? 1 : .9); if (hv) { ctx.fillStyle = 'rgba(240,200,90,.16)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
+    const th = THEME_COL[L.theme]; ctx.fillStyle = th[0]; ctx.fillRect(x + 2, y + 2, w - 4, 5);
+    ctx.globalAlpha = open ? 1 : .45;
+    T(String(i + 1), x + 12, y + 28 * k, 34 * Math.max(.8, k), i === 9 || i === LAST ? '#ff9a6a' : '#ffd84a', 'left', FH, 2);
+    // compact cards once the grid needs six rows: stars beside the number, short dates, theme and BOSS on the info line
+    const cm = h < 100, Y = cm ? [19, 0, 48, 70] : [17, 34, 53, 71];
+    const MON = { JANUARY: 'JAN', FEBRUARY: 'FEB', SEPTEMBER: 'SEP', OCTOBER: 'OCT', NOVEMBER: 'NOV', DECEMBER: 'DEC' }, dt = cm ? L.date.replace(' 1986', '').replace(' 1987', " '87").replace(/[A-Z]{4,}/, m => MON[m] || m) : L.date.replace(' 1986', '');
+    T(dt, x + w - 10, y + Y[0], cm ? 15 : 16, '#a8a088', 'right');
+    if (!cm) T(th[1] + (L.boss ? '  ·  BOSS' : ''), x + w - 10, y + Y[1], 15, L.boss ? '#ff8a6a' : '#8a8a74', 'right');
+    ctx.font = `${34 * Math.max(.8, k)}px ${FH}`; const numW = ctx.measureText(String(i + 1)).width;
+    T(L.name.toUpperCase(), x + 12, y + Y[2], fitFont(L.name.toUpperCase(), w - 30, cm ? 18 : 19, FH), '#f0e6c8', 'left', FH, 1);
+    const nEx = L.X ? new Set(L.X).size : 1, nRd = L.R ? L.R.length : L.D ? 3 : L.B || L.fulda ? 2 : 1;
+    { const sep = nEx > 1 ? ' · ' : '  ·  ', st = `${LVLWAVES[i]} waves${sep}${nRd} road${nRd > 1 ? 's' : ''}${nEx > 1 ? `${sep}${nEx} exits` : ''}`; if (cm && L.boss) T('BOSS', x + w - 10, y + Y[3], 14, '#ff8a6a', 'right'); T(st, x + 12, y + Y[3], fitFont(st, w - 24 - (cm && L.boss ? 44 : 0), nEx > 1 ? (cm ? 14 : 15) : (cm ? 15 : 17), FU), nEx > 1 ? '#e0c070' : '#a8b090'); }
+    for (let q = 0; q < 3; q++) icon(q < PROGRESS.stars[i] ? ICONS.star : ICONS.starO, cm ? x + 12 + numW + 18 + q * 17 : x + 22 + q * 26, cm ? y + 13 : y + h - 14, cm ? 1.4 : 2);
+    ctx.globalAlpha = 1;
+    if (!open) { icon(ICONS.lock, h < 100 ? x + w - 18 : x + w - 22, h < 100 ? y + h - 12 : y + h - 12, h < 100 ? 1.5 : 2); }   // in the stars row, clear of the info line
+    hitR(x, y, w, h, () => { if (open) selectLevel(i); }, null, { id });
+  }
+  button(126, 640, 200, 52, 'BACK', () => { SCREEN = 'title'; }, 's_back', 26);
+  button(900, 640, 254, 52, PROGRESS.all ? 'LOCK MISSIONS' : 'UNLOCK ALL', () => { PROGRESS.all = !PROGRESS.all; saveProgress(PROGRESS); }, 's_all', 24);
+  if (UI.sp === 'roster') { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(110, 90, 1060, 530); drawRoster(380, 110); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); }
+  if (UI.sp === 'endless') { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(110, 90, 1060, 530); drawEndlessScores(430, 120); T('Fulda Gap map · everything unlocked · waves never stop · boss every 10th wave', LW / 2, 430, 20, '#e8e0c8', 'center'); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); button(540, 460, 200, 60, 'DEPLOY', () => { UI.sp = null; AU.init(); startEndless(); }, 'sp_go', 30, '#ffe9a0'); }
+  T(PROGRESS.all ? 'All missions open. Unlocks still follow each mission.' : 'Win a mission to open the next.', 1154, 624, 19, '#8a8a74', 'right');
+  T('DIFFICULTY', 346, 624, 16, '#a8a088', 'left', FH, 1);
+  Object.entries(DIFFS).forEach(([k, D], i) => { const on = (PROGRESS.diff || 'regular') === k, x = 346 + i * 180, id = 'df_' + k; button(x, 640, 170, 52, D.name.toUpperCase(), () => { PROGRESS.diff = k; saveProgress(PROGRESS); loadLevel(LV); }, id, 22, on ? '#ffd84a' : '#8a8a74'); if (on) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2; ctx.strokeRect(x + 3, 643, 164, 46); } UI.hits[UI.hits.length - 1].info = { title: D.name, sub: 'Difficulty', lines: [D.desc, `Enemy strength ×${D.hp} · supply ×${D.supply}`] }; });
+}
+const FEAT_NAME = { fpf: 'Final protective fire: an infantry position about to be overrun may call every gun in reach down on itself', hornet: 'Canadian CF-18 Hornets: when an armoured column bunches up, a pair makes a rocket and gun pass on it', gazelle: 'French Gazelles: when tanks reach your line, two helicopters fire wire-guided HOT missiles from behind the trees', asat: 'Space war: a Soviet satellite guides their missiles and guns, and now and then an F-15 fires an ASAT missile to knock it out', frog: 'Soviet tactical missiles: FROG-7 strikes on your positions, with a ten-second warning', hover: 'Soviet naval infantry: Aist hovercraft may land troops and tanks on the coast', navy: 'Naval gunfire: a destroyer offshore fires for your forward observer', marines: 'US Marines: an amphibious group may turn up offshore', iowa: 'The battleship Iowa: sixteen-inch naval gunfire for your forward observer', flank: 'Soviet armour may leave the roads and cut across country (amber arrows)', divert: 'Soviet columns switch to whichever road you hold weakest', f15: 'Infantry call fighters against Hinds and enemy jets: F-15s, Navy Tomcats or RAF Phantoms', sovAir: 'Soviet air strikes on your positions: Su-25s, Su-22s and MiG-23s', sovArty: 'Soviet artillery barrages; your artillery fires counter-battery', engineers: 'Soviet engineers lift mines and bridge rivers', stealth: 'F-111 call-in can be upgraded to the F-19 Ghostrider stealth jet', arclight: 'A-10 call-in can be upgraded to a B-52 Arc Light strike', spectre: 'Paratrooper call-in can be upgraded to an AC-130 Spectre gunship', nuke: 'Nuclear release: F-19 call-in can be upgraded to a B-1B nuclear strike', sadm: 'Green Light: the Minefield call-in can be upgraded to a Special Forces atomic demolition team', claymore: 'Riflemen lay Claymore mines in front of their position', abilUp: 'Call-in upgrades (the + on each call-in)', fow: 'Fog of war: you only see what your units see', huey: 'Huey flights: resupply, dustoff and reinforcements', smoke: 'Smoke dischargers on level 4+ vehicles', stingerCall: 'Infantry call Stinger teams against Hinds' };
+function newItems(li) {
+  const u = UNLOCKS[li] || {}, out = [];
+  for (const t of u.towers || []) out.push(['Position', `${TDEF[t].names[0]} (${TDEF[t].name})`]);
+  if (u.maxLv && li > 0) out.push(['Upgrades', u.maxLv === 4 ? 'Level 4 specialisations' : `Positions to level ${u.maxLv}`]);
+  for (const b of u.branches || []) { const T0 = b.slice(0, -1), B = b.slice(-1); out.push(['Branch', `${TDEF[T0].br[B].name} (${TDEF[T0].name})`]); }
+  for (const a of u.abil || []) out.push(['Call-in', `${ABIL[a].name} (${ABIL[a].auto ? 'called by your infantry' : 'key ' + ABIL[a].key})`]);
+  for (const f of u.feat || []) if (FEAT_NAME[f]) out.push(['Feature', FEAT_NAME[f]]);
+  if (LEVELS[li].coast && !LEVELS.slice(0, li).some(L => L.coast)) out.push(['Battlefield', 'The coast: the sea along the north edge. Nothing on land can cross it']);
+  if (BIGMAP(li) && !BIGMAP(li - 1)) out.push(['Battlefield', 'A quarter bigger from here on: zoom out to see it all']);
+  if (LEVELS[li].D && !(li > 0 && LEVELS[li - 1].D)) out.push(['Battlefield', 'A third road: they come on three axes']);
+  if (LEVELS[li].X && new Set(LEVELS[li].X).size > 1 && !(li > 0 && LEVELS[li - 1].X)) out.push(['Battlefield', 'Several exits: each road leaves by its own exit, and a breach on any of them costs you']);
+  for (const e of u.enemies || []) out.push(['Enemy', EDEF[e].name]);
+  for (const w of u.wx || []) out.push(['Weather', WX[w].name]);
+  return out;
+}
+function exitList(L) { const nm = t => t.replace(/^TO /, '').toLowerCase().replace(/(^|[ -])./g, c => c.toUpperCase()); const xs = [...new Set(L.X || [L.exit])]; return (xs.length > 1 ? 'exits: ' : 'exit: ') + xs.map(nm).join(', '); }
+function drawBrief() {
+  dim(); const L = LEVELS[LV]; panel(40, 50, 1200, 620, .95);
+  ctx.fillStyle = THEME_COL[L.theme][0]; ctx.fillRect(42, 52, 1196, 6);
+  T(`MISSION ${LV + 1} OF ${LEVELS.length}`, 70, 88, 22, '#a8a088', 'left', FH, 1); T(L.date, 1210, 88, 22, '#ffd84a', 'right', FH, 1); T(`MISSION CODE  ${missionCode()}`, 1210, 112, 17, '#a8a088', 'right', FH, 1);
+  T(L.name.toUpperCase(), 70, 136, fitFont(L.name.toUpperCase(), 600, 52, FH), '#f0e6c8', 'left', FH, 3);
+  let y = 174; wrap(L.brief, 840, 24).forEach(l => { T(l, 70, y, 24, '#e8e0c8'); y += 25; });
+  y += 6; { const st = `${WAVES.length} waves  ·  ${PATHS.length} ${PATHS.length > 1 ? 'roads' : 'road'}  ·  ${THEME_COL[L.theme][1]}  ·  ${DIFF.supply} starting supply  ·  ${DIFFS[PROGRESS.diff || 'regular'].name}  ·  ${exitList(L)}`; T(st, 70, y, fitFont(st, 840, 21, FU), '#a8b090'); } y += 36;
+  const body = (y0, fs, draw) => { let y = y0; const lh = fs + 2, Tq = draw ? T : () => {};
+    Tq('NEW IN THIS MISSION', 70, y, 22, '#90b8ff', 'left', FH, 1); y += 30;
+    const ni = newItems(LV);
+    if (!ni.length) { Tq('Nothing new. Everything is unlocked: use all of it.', 70, y, fs + 2, '#e8e0c8'); y += lh + 4; }
+    ctx.font = `16px ${FH}`; const lw = Math.max(0, ...ni.map(([k]) => ctx.measureText(k.toUpperCase()).width)) + 16, vw = (ni.length === 1 ? 850 : 420) - lw - 16;   // a lone item gets the full width
+    for (let r = 0; r < ni.length; r += 2) { let rh = 1;
+      ni.slice(r, r + 2).forEach(([k, v], j) => { const cx = 70 + j * 430, ls = wrap(v, vw, fs); rh = Math.max(rh, ls.length);
+        Tq(k.toUpperCase(), cx, y, 16, k === 'Enemy' ? '#ff8a6a' : '#ffd84a', 'left', FH, 1); ls.forEach((l, li) => Tq(l, cx + lw, y + li * lh, fs, '#e8e0c8')); });
+      y += rh * lh + Math.round(fs / 4); }
+    y += 8;
+    const tw = ['trench', 'arty', 'th', 'aa', 'ce', 'dz'].filter(t => has('towers', t)).map(t => TDEF[t].name), br = [...UNL.branches].map(b => TDEF[b.slice(0, -1)].br[b.slice(-1)].name), ab = ABIL_ORDER.filter(a => has('abil', a)).map(a => ABIL[a].name.replace(/ (Team|Lift|Pass)$/, ''));
+    y += 6; Tq('YOUR FORCES', 70, y, 22, '#a8d070', 'left', FH, 1); y += 28;
+    for (const [k, v] of [['Positions', tw.join(', ') + `  ·  up\u00a0to\u00a0level\u00a0${UNL.maxLv}`]   /* kept together when the line wraps */, ['Branches', br.length ? br.join(', ') : 'none yet'], ['Call-ins', ab.length ? ab.join(', ') : 'none yet']].concat(LV === 0 ? [['Support', 'OP Alpha: its battery, a forward observer and an air controller calling A-10 strikes']] : [])) { const ls = wrap(v, 700, fs); Tq(k.toUpperCase(), 70, y, 16, '#a8d070', 'left', FH, 1); ls.forEach((l, i) => Tq(l, 190, y + i * lh, fs, '#d8d0b8')); y += ls.length * lh + 4; }
+    return y; };
+  let fs = 20; while (fs > 15 && body(y, fs, false) > 572) fs--;
+  y = body(y, fs, true);
+  const skip = 'You skipped ahead: everything from earlier missions is also available. Hover any button for details.';
+  if (!PROGRESS.stars[LV] && LV > 0 && !PROGRESS.stars[LV - 1] && y + 4 <= 580) T(skip, 70, y + 4, fitFont(skip, 840, 19, FU), '#a8a088');
+  drawBriefMap(940, 140, 270);
+  for (let k = 0; k < 3; k++) icon(k < PROGRESS.stars[LV] ? ICONS.star : ICONS.starO, 86 + k * 34, 624, 2.5);
+  button(710, 596, 200, 56, 'BACK', () => { SCREEN = 'select'; }, 'b_back', 26);
+  button(950, 596, 260, 56, 'DEPLOY', () => { AU.init(); newGame(); }, 'b_go', 34, '#ffe9a0');
+}
+// the briefing's map: the terrain with where the enemy comes in and where they are trying to get out
+function drawBriefMap(x, y, w) {
+  if (typeof TERRAIN === 'undefined' || !TERRAIN.canvas) return;
+  const h = Math.round(w * WH / WW), k = w / WW;
+  if (!UI.briefMap || UI.briefMap.lv !== LV || UI.briefMap.w !== w) { const cv = mkCanvas(w, h), c = cv.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(TERRAIN.canvas, 0, 0, w, h); UI.briefMap = { lv: LV, w, cv }; }
+  panel(x - 6, y - 6, w + 12, h + 12, 1); ctx.drawImage(UI.briefMap.cv, x, y); ctx.fillStyle = 'rgba(10,12,8,.18)'; ctx.fillRect(x, y, w, h);
+  for (const [sx, sy] of SLOTS) { const px = Math.round(x + sx * k), py = Math.round(y + sy * k); ctx.fillStyle = '#0a0b07'; ctx.fillRect(px - 2, py - 2, 5, 5); ctx.fillStyle = '#e8d8a0'; ctx.fillRect(px - 1, py - 1, 3, 3); }   // your positions
+  const seen = new Set();
+  PATHS.forEach(P => {
+    const a = pathAt(P, 0), b = pathAt(P, P.len), a2 = pathAt(P, 40);
+    // enemy entry: a red arrowhead pointing along the road
+    const ang = Math.atan2(a2.y - a.y, a2.x - a.x), ax = clamp(x + a.x * k, x + 6, x + w - 6), ay = clamp(y + a.y * k, y + 6, y + h - 6);
+    ctx.fillStyle = '#ff4a3a'; ctx.beginPath(); ctx.moveTo(ax + Math.cos(ang) * 8, ay + Math.sin(ang) * 8); ctx.lineTo(ax + Math.cos(ang + 2.5) * 6, ay + Math.sin(ang + 2.5) * 6); ctx.lineTo(ax + Math.cos(ang - 2.5) * 6, ay + Math.sin(ang - 2.5) * 6); ctx.closePath(); ctx.fill();
+    // the exit they are driving for: a cream square, once per exit
+    const key = Math.round(b.x / 40) + ',' + Math.round(b.y / 40); if (seen.has(key)) return; seen.add(key);
+    const bx = clamp(x + b.x * k, x + 5, x + w - 5), by = clamp(y + b.y * k, y + 5, y + h - 5); ctx.fillStyle = '#0a0b07'; ctx.fillRect(Math.round(bx) - 5, Math.round(by) - 5, 10, 10); ctx.fillStyle = '#f0e6c8'; ctx.fillRect(Math.round(bx) - 3, Math.round(by) - 3, 6, 6);
+  });
+  const ly = y + h + 24;
+  ctx.fillStyle = '#ff4a3a'; ctx.beginPath(); ctx.moveTo(x + 12, ly); ctx.lineTo(x + 4, ly - 5); ctx.lineTo(x + 4, ly + 5); ctx.closePath(); ctx.fill(); T('Enemy comes in', x + 20, ly, 17, '#e8e0c8');
+  ctx.fillStyle = '#0a0b07'; ctx.fillRect(x + 3, ly + 17, 10, 10); ctx.fillStyle = '#f0e6c8'; ctx.fillRect(x + 5, ly + 19, 6, 6); T('Exit to hold', x + 20, ly + 22, 17, '#e8e0c8');
+  ctx.fillStyle = '#0a0b07'; ctx.fillRect(x + 5, ly + 42, 5, 5); ctx.fillStyle = '#e8d8a0'; ctx.fillRect(x + 6, ly + 43, 3, 3); T('Your positions', x + 20, ly + 44, 17, '#e8e0c8');
+}
+const VOLS = [['music', 'Music'], ['fx', 'Effects'], ['radio', 'Radio voices'], ['animal', 'Animals']];
+function drawVolume(x, y) {
+  panel(x, y, 300, 228, .96); T('AUDIO', x + 16, y + 22, 24, '#ffd84a', 'left', FH, 1);
+  VOLS.forEach(([k, name], i) => {
+    const yy = y + 54 + i * 31, sx = x + 132, sw = 148, v = AU.vol[k], hv = isHover('vol_' + k);
+    T(name, x + 16, yy, 20, '#e8e0c8');
+    ctx.fillStyle = '#0a0b07'; ctx.fillRect(sx - 2, yy - 6, sw + 4, 12); ctx.fillStyle = '#3a3a2a'; ctx.fillRect(sx, yy - 4, sw, 8);
+    ctx.fillStyle = hv ? '#ffe08a' : '#c8a850'; ctx.fillRect(sx, yy - 4, Math.round(sw * v), 8);
+    ctx.fillStyle = '#f0e6c8'; ctx.fillRect(Math.round(sx + sw * v) - 3, yy - 9, 6, 18); ctx.fillStyle = '#0a0b07'; ctx.fillRect(Math.round(sx + sw * v) - 1, yy - 6, 2, 12);
+    hitR(sx - 8, yy - 14, sw + 16, 28, () => AU.setVol(k, (UI.mx - sx) / sw), null, { id: 'vol_' + k, slider: { k, sx, sw } });
+  });
+  { const yy = y + 174, md = TTS.mode, hv = isHover('vol_tts'), lab = TTS.NAMES[md].toUpperCase(); T('Spoken radio', x + 16, yy, 20, '#e8e0c8'); ctx.fillStyle = hv ? '#3a3a2a' : '#22231a'; ctx.fillRect(x + 160, yy - 13, 122, 26); T(lab, x + 221, yy, fitFont(lab, 114, 18, FH), md ? '#a8e070' : '#8a8a74', 'center', FH, 1);
+    hitR(x + 154, yy - 16, 134, 32, () => TTS.cycle(), { title: 'Spoken radio', sub: 'Click to cycle: Off · Key calls · All radio', lines: [typeof VOX_PACKS !== 'undefined' ? 'Recorded radio voices, a different one per callsign; lines without a recording stay as text' : 'Uses your device\'s built-in voices, a different one per callsign where available', 'Key calls: short warnings for launches, incoming fire and breaches', 'All radio: reads out most radio traffic in place of the murmur'] }, { id: 'vol_tts' }); }
+  { const yy = y + 206, hv = isHover('vol_spk'), sm = AU.smallSpk(), lab = AU.spk === 'auto' ? (sm ? 'AUTO · TABLET' : 'AUTO · FULL') : AU.spk === 'small' ? 'TABLET / LAPTOP' : 'HEADPHONES';
+    T('Speakers', x + 16, yy, 20, '#e8e0c8'); ctx.fillStyle = hv ? '#3a3a2a' : '#22231a'; ctx.fillRect(x + 130, yy - 13, 152, 26); T(lab, x + 206, yy, fitFont(lab, 144, 18, FH), sm ? '#a8e070' : '#c8c0a8', 'center', FH, 1);
+    hitR(x + 124, yy - 16, 164, 32, () => AU.cycleSpeakers(), { title: 'Speakers', sub: 'Click to cycle: Auto · Tablet / laptop · Headphones', lines: ['Tablet / laptop: trims the deep bass small speakers cannot play and turns it into harmonics you can hear', 'Headphones: the full-range mix', 'Auto: tablet mix on a touch screen, full range elsewhere'] }, { id: 'vol_spk' }); }
+}
+function drawPause() {
+  ctx.fillStyle = 'rgba(6,8,4,.6)'; ctx.fillRect(0, 0, LW, LH);
+  panel(460, 196, 360, 356, .96); T('PAUSED', LW / 2, 236, 44, '#ffd84a', 'center', FH, 3);
+  T(missionLabel(), LW / 2, 272, fitFont(missionLabel(), 320, 21, FU), '#a8a088', 'center');
+  button(520, 296, 240, 54, 'RESUME', () => G.paused = false, 'p_res', 28);
+  button(520, 362, 240, 54, 'RESTART', () => restartMission(), 'p_rst', 28);
+  button(520, 428, 240, 54, 'MISSIONS', () => goSelect(), 'p_quit', 28);
+  button(520, 494, 240, 40, HINTS_OFF ? 'FIELD MANUAL: OFF' : 'FIELD MANUAL: ON', () => toggleHints(), 'p_hint', 20);
+  drawVolume(840, 196);
+}
+function drawEnd(win) {
+  ctx.fillStyle = win ? 'rgba(6,10,4,.55)' : 'rgba(20,4,2,.6)'; ctx.fillRect(0, 0, LW, LH);
+  panel(340, 140, 600, 440, .96);
+  T(win ? 'VICTORY' : 'DEFEAT', LW / 2, 188, 64, win ? '#ffd84a' : '#ff5a3a', 'center', FH, 4);
+  const sub = win ? (G.tut ? 'Training complete. You are ready for Point Alpha.' : LV === LAST ? 'The Federal Republic holds. Campaign complete.' : `${LEVELS[LV].name} holds.`) : G.nukeDeath ? "It's been a miserable freakin' war. Delta Six out." : 'The line is broken.';
+  T(sub, LW / 2, 238, fitFont(sub, 540, 32, FU), '#e8e0c8', 'center');
+  if (win) { for (let i = 0; i < 3; i++) icon(i < G.stars ? ICONS.star : ICONS.starO, LW / 2 - 70 + i * 70, 296, 6); T(`${G.lives} of 20 lives remaining  ·  ${plu(G.kills, 'kill')}`, LW / 2, 350, 24, '#a8b090', 'center'); }
+  else if (G.endless) { T(`Held for ${plu(Math.max(0, G.wave - 1), 'wave')}  ·  ${plu(G.kills, 'kill')}  ·  score ${endlessScore()}`, LW / 2, 300, 26, '#ffd84a', 'center'); T(G.endRank >= 0 && G.endRank < 5 ? `New high score: #${G.endRank + 1} on the table` : 'Not on the high-score table this time', LW / 2, 336, 20, '#a8b090', 'center'); }
+  else T(`Reached wave ${G.wave} of ${WAVES.length}  ·  ${G.kills} kills`, LW / 2, 320, 26, '#a8b090', 'center');
+  T('KILLS BY TYPE', LW / 2, 384, 16, '#7a8a70', 'center', FH, 1); drawKillRow(420);
+  if (G.bonus) T(`Strike bonuses +${G.bonus} supply  ·  best strike ${plu(G.bestStrike, 'kill')}`, LW / 2, 480, 19, '#ffd84a', 'center');
+  if (win && G.tut) button(400, 504, 230, 60, 'MISSION 1', () => selectLevel(0), 'e_retry', 26);
+  else if (win && LV < LAST) button(400, 504, 230, 60, 'NEXT MISSION', () => selectLevel(LV + 1), 'e_retry', 26);
+  else if (win && LV === LAST && !G.endless) button(400, 504, 230, 60, 'FINALE', () => startFinale(), 'e_retry', 30);
+  else button(400, 504, 230, 60, win ? 'PLAY AGAIN' : 'RETRY', () => restartMission(), 'e_retry', 30);
+  button(650, 504, 230, 60, 'MISSIONS', () => goSelect(), 'e_title', 30);
+  button(806, 150, 124, 40, UI.aar ? 'CLOSE' : 'REPORT', () => { UI.aar = !UI.aar; }, 'e_aar', 20);
+  if (G.paper) button(352, 150, 124, 40, 'PAPER', () => { G.paper.closed = false; G.paper.t = 0; }, 'e_paper', 20);
+  if (UI.aar) drawAAR();
+}
+function drawAAR() {
+  const x = 150, y = 196, w = 980, h = 420; panel(x, y, w, h, .98);
+  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${G.kills} kills  ·  ${Math.round(G.t / 60)} min`, x + w - 20, y + 27, 18, '#a8a088', 'right');
+  // positions
+  const pos = G.towers.concat(G.sold || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => (b.kills || 0) - (a.kills || 0)).slice(0, 11);
+  T('POSITION', x + 20, y + 62, 15, '#8a8a74', 'left', FH, 1); T('KILLS', x + 380, y + 62, 15, '#8a8a74', 'right', FH, 1); T('RANK', x + 400, y + 62, 15, '#8a8a74', 'left', FH, 1);
+  const mx = Math.max(1, ...pos.map(t => t.kills || 0));
+  pos.forEach((t, i) => { const yy = y + 88 + i * 28; T(towerCall(t) + (G.towers.includes(t) ? '' : ' (sold)'), x + 20, yy, 18, '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), 150, 17, FU), '#a8a088'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 320, yy - 5, 30, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 320, yy - 5, 30 * (t.kills || 0) / mx, 10); T(String(t.kills || 0), x + 380, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
+  if (!pos.length) T('No positions built.', x + 20, y + 90, 18, '#a8a088');
+  // waves
+  const cx = x + 500, cw = w - 520, cy = y + 80, ch = 260, L = G.waveLog, n = L.length;
+  T('KILLS AND LIVES LOST PER WAVE', cx, y + 62, 15, '#8a8a74', 'left', FH, 1);
+  const rows = L.map((r, i) => { const nx = L[i + 1]; return { k: (nx ? nx.killsStart : G.kills) - (r.killsStart || 0), l: r.livesStart - (nx ? nx.livesStart : G.lives) }; });
+  const km = Math.max(5, ...rows.map(r => r.k)), bw = Math.min(30, cw / Math.max(1, n) - 4);
+  ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let g = 0; g <= 4; g++) ctx.fillRect(cx, cy + ch - g * ch / 4, cw, 1);
+  rows.forEach((r, i) => {
+    const bx = cx + i * (cw / Math.max(1, n)) + 2, bh = ch * r.k / km;
+    ctx.fillStyle = '#7a9a4a'; ctx.fillRect(bx, cy + ch - bh, bw, bh); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx, cy + ch - bh, bw, 2);
+    if (r.l > 0) { ctx.fillStyle = '#d8301e'; ctx.fillRect(bx, cy + ch + 4, bw, Math.min(30, r.l * 4)); T('-' + r.l, bx + bw / 2, cy + ch + 44, 15, '#ff7a5a', 'center'); }
+    if (n <= 16 || i % 2 === 0) T(String(i + 1), bx + bw / 2, cy + ch + 14, 14, '#a8a088', 'center');
+  });
+  T(String(km), cx - 6, cy, 14, '#6a6a58', 'right'); T('0', cx - 6, cy + ch, 14, '#6a6a58', 'right');
+  T('green: kills  ·  red: lives lost', cx, y + h - 18, 15, '#8a8a74');
+}
+// ------------------------------ UNIT SELECTION ----------------------------
+function pickEntity(x, y) {
+  let best = null, bd = 1e9; const tryP = (px, py, r, o) => { const d = dist(x, y, px, py); if (d < r && d < bd) { bd = d; best = o; } };
+  for (const e of G.enemies) if (e.alive && e.vis !== false) tryP(e.x, e.y - (e.air ? e.z : 0), Math.max(14, e.r * .7 + 6), { kind: 'enemy', ref: e });
+  for (const q of G.squads) for (const so of q.soldiers) if (so.alive && !so.away) tryP(so.x, so.y - (so.z || 0), 11, { kind: 'squad', ref: q });
+  for (const t of G.towers) if (t.type === 'trench') for (const so of t.soldiers) if (so.alive && !so.away && dist(so.x, so.y, t.x, t.y) > 24) tryP(so.x, so.y, 11, { kind: 'squad', ref: t });
+  for (const j of G.jeeps || []) if (j.alive) tryP(j.x, j.y, 16, { kind: 'jeep', ref: j });
+  if (G.how && G.how.st !== 'dead') tryP(G.how.x, G.how.y, 24, { kind: 'how', ref: G.how });
+  for (const S of G.ships || []) tryP(S.x, S.y, NAVY[S.k].len * .42, { kind: 'ship', ref: S });
+  for (const a of G.air) { if (a.x === undefined || a.st === 'away') continue; const heli = a.k === 'huey' || a.k === 'apache' || a.k === 'chinook' || a.k === 'uh60' || a.k === 'mh6' || a.k === 'gazelle' || a.k === 'harrier' || a.k === 'ch53'; tryP(a.x, heli ? a.y - a.z * .3 : a.y, heli ? 24 : 30, { kind: 'air', ref: a }); }
+  return best;
+}
+function selPos(S) { const r = S.ref; if (S.kind === 'ship') return G.ships && G.ships.includes(r) ? [r.x, r.y, NAVY[r.k].len / 2] : null; if (S.kind === 'how') return r.st !== 'dead' ? [r.x, r.y, 22] : null; if (S.kind === 'jeep') return r.alive ? [r.x, r.y, 14] : null; if (S.kind === 'enemy') return r.alive ? [r.x, r.y - (r.air ? r.z : 0), Math.max(12, r.r * .7)] : null; if (S.kind === 'air') { if (!G.air.includes(r)) return null; const heli = r.k === 'huey' || r.k === 'apache' || r.k === 'chinook' || r.k === 'gazelle'; return [r.x, heli ? r.y - r.z * .3 : r.y, 24]; }
+  const live = r.soldiers.filter(s => s.alive && !s.away); if (!live.length || (r.type === 'para' ? !G.squads.includes(r) : !G.towers.includes(r))) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const s of live) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); } return [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(14, (x1 - x0) / 2 + 8, (y1 - y0) / 2 + 8)]; }
+function selCard(S) { return S.kind === 'ship' ? shipCard(S.ref) : S.kind === 'how' ? howCard(S.ref) : S.kind === 'jeep' ? jeepCard(S.ref) : S.kind === 'enemy' ? enemyCard(S.ref) : S.kind === 'air' ? airCard(S.ref) : squadCard(S.ref); }
+// zoomed in past 1.2x, the visible part of the pixel buffer is run through an EPX (Scale2x) pixel-art upscaler
+// and then filtered, so edges come out smooth and rounded rather than as big blocky squares
+const UPS = { cv: null, cx: null, img: null, w: 0, h: 0 };
+function drawWorldBuf(VX, VY, sx, sy) {
+  const srcX = (VX - sx) / 2, srcY = (VY - sy) / 2, sw = vw() / 2, sh = vh() / 2;
+  if (ZOOM < 1.2 || UPS.off || QUAL.lv >= 1) { ctx.drawImage(pbuf, srcX, srcY, sw, sh, 0, 0, LW, LH); return; }
+  const x0 = clamp(Math.floor(srcX) - 1, 0, PW - 2), y0 = clamp(Math.floor(srcY) - 1, 0, PH - 2), w = Math.min(PW - x0, Math.ceil(sw) + 3), h = Math.min(PH - y0, Math.ceil(sh) + 3);
+  let src; try { src = pc.getImageData(x0, y0, w, h); } catch (e) { UPS.off = true; ctx.drawImage(pbuf, srcX, srcY, sw, sh, 0, 0, LW, LH); return; }
+  if (UPS.w !== w * 2 || UPS.h !== h * 2) { UPS.cv = mkCanvas(w * 2, h * 2); UPS.cx = UPS.cv.getContext('2d'); UPS.img = UPS.cx.createImageData(w * 2, h * 2); UPS.w = w * 2; UPS.h = h * 2; }
+  const S = new Uint32Array(src.data.buffer), D = new Uint32Array(UPS.img.data.buffer), W2 = w * 2;
+  for (let y = 0; y < h; y++) {
+    const r = y * w, ru = (y > 0 ? y - 1 : y) * w, rd = (y < h - 1 ? y + 1 : y) * w, o = y * 2 * W2;
+    for (let x = 0; x < w; x++) {
+      const P = S[r + x], A = S[ru + x], C = S[r + (x > 0 ? x - 1 : x)], B = S[r + (x < w - 1 ? x + 1 : x)], Dn = S[rd + x], i = o + x * 2;
+      D[i] = (C === A && C !== Dn && A !== B) ? A : P;
+      D[i + 1] = (A === B && A !== C && B !== Dn) ? B : P;
+      D[i + W2] = (Dn === C && Dn !== B && C !== A) ? C : P;
+      D[i + W2 + 1] = (B === Dn && B !== A && Dn !== C) ? Dn : P;
+    }
+  }
+  UPS.cx.putImageData(UPS.img, 0, 0);
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(UPS.cv, (srcX - x0) * 2, (srcY - y0) * 2, sw * 2, sh * 2, 0, 0, LW, LH); ctx.restore();
+}
+function drawSelBrackets() {
+  const S = G.sel; if (!S) return; const p = selPos(S); if (!p) { G.sel = null; return; }
+  const [x, y, r] = p, k = Math.round(r + 6), L = 8, col = S.kind === 'enemy' ? '#ff6a4a' : '#8ad0ff';
+  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 4;
+  for (const pass of [0, 1]) { if (pass) { ctx.strokeStyle = col; ctx.lineWidth = 2; } ctx.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(x + sx * k, y + sy * (k - L)); ctx.lineTo(x + sx * k, y + sy * k); ctx.lineTo(x + sx * (k - L), y + sy * k); } ctx.stroke(); }
+}
+// ------------------------------ DRAW --------------------------------------
+function draw() {
+  UI.hits = [];
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#080906'; ctx.fillRect(0, 0, cvs.width, cvs.height);
+  renderWorld();
+  const s = VIEW.s * VIEW.dpr; ctx.setTransform(s, 0, 0, s, VIEW.ox * VIEW.dpr, VIEW.oy * VIEW.dpr);
+  ctx.imageSmoothingEnabled = false;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();
+  const sk = G ? G.shake : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
+  const VX = camX(), VY = camY();
+  drawWorldBuf(VX, VY, sx, sy);
+  if (!(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) wxDrawMain();
+  ctx.drawImage(UI.vign, 0, 0);
+  ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.translate(-VX, -VY);
+  // world text labels
+  if (MAP.border) { ctx.save(); ctx.translate(WW - 14, WH * .6); ctx.rotate(-Math.PI / 2); T('INNER GERMAN BORDER', 0, 0, 18, 'rgba(60,40,20,.85)', 'center', FU, 0); ctx.restore(); }
+  { ctx.font = `15px ${FU}`; const wref = ctx.measureText('TO FRANKFURT').width; const MM0 = G && G.menu && SCREEN === 'play' ? menuItems() : null, mc = MM0 ? menuPos(MM0) : null; for (const sg of TERRAIN.signs || [{ text: TERRAIN.signText || 'TO FRANKFURT', x: TERRAIN.sign[0], y: TERRAIN.sign[1] }]) if (!mc || Math.hypot(sX(sg.x) - mc[0], sY(sg.y) - mc[1]) > 160) T(sg.text, sg.x, sg.y - 2, fitFont(sg.text, wref, 15, FU, 9), '#f0f0e8', 'center', FU, 0); }
+  if (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose') {
+    // range circle
+    const hv = UI.hover && UI.hover.info && UI.hover.info.range;
+    if (G.menu && SCREEN === 'play') { const c = G.menu.kind === 'build' ? SLOTS[G.menu.slot] : [G.menu.tower.x, G.menu.tower.y]; if (hv) rangeCircle(c[0], c[1], UI.hover.info.range * (UI.hover.info.wxm ?? 1)); else if (G.menu.kind === 'tower') { const t = G.menu.tower; rangeCircle(t.x, t.y, towerRange(t.type, t.level, t.branch) * (t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch))); if (t.type === 'trench') { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); } } }
+    if (G.aim) drawAim();
+    if (G.sel && SCREEN === 'play') drawSelBrackets();
+    drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay();
+    if (G.rally) drawRally();
+    if (G.ceSel && SCREEN === 'play') drawCeSel();
+    drawOpaOverlay();
+    drawFlankRoutes(); drawSpectreOverlay(); drawIntel(); if (SCREEN === 'play') drawOpActivity();
+  }
+  ctx.restore();
+  if (G && (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose')) for (const f of G.floaters) { const a = f.t > f.life * .6 ? 1 - (f.t - f.life * .6) / (f.life * .4) : 1; ctx.globalAlpha = clamp(a, 0, 1); T(f.text, sX(f.x), sY(f.y), f.size, f.col, 'center', FU, 2); ctx.globalAlpha = 1; }
+  if (G && G.flash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
+  if (SCREEN === 'play' && G.thermT > 0) { const k = thermK(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(230,230,210,.55)'; ctx.lineWidth = 2; const cx = LW / 2, cy = LH / 2; ctx.beginPath(); ctx.moveTo(cx - 60, cy); ctx.lineTo(cx - 18, cy); ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 60, cy); ctx.moveTo(cx, cy - 60); ctx.lineTo(cx, cy - 18); ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 60); ctx.stroke(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x0 = cx + sx * 420, y0 = cy + sy * 230; ctx.beginPath(); ctx.moveTo(x0, y0 - sy * 30); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * 30, y0); ctx.stroke(); } T('WHT HOT  ·  TIS  ·  ' + Math.ceil(G.thermT) + 's', cx, cy + 262, 20, 'rgba(230,230,210,.8)', 'center', FU, 0); ctx.globalAlpha = 1; }
+  if (SCREEN === 'play' && G.satT > 0 && abLv('sat') > 1) { const p = (G.satT * 40) % (LW + 60) - 30; ctx.save(); ctx.translate(LW - p, 112); icon(ICONS.sat, 0, 0, 3); ctx.restore(); }
+  if (SCREEN === 'play' && G.aim) { const msg = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP: click an infantry position · right-click to cancel' : G.aim === 'apache' ? 'COBRA SUPPORT: click an infantry position · right-click to cancel' : abName(G.aim).toUpperCase() + ' — click to strike · right-click to cancel'; T(msg, LW / 2, 590, 22, '#ffd0a0', 'center', FU, 2); }
+  if (false) T(`${CALLNAME.jeep} ${G.jeepSel.num}: click the map to drive · right-click to release`, LW / 2, 590, 22, '#ffe08a', 'center');
+  if (SCREEN === 'play' && G.rally) T('SET RALLY POINT — click a road point · right-click to cancel', LW / 2, 590, 22, '#b0d8ff', 'center');
+  if (SCREEN === 'play' && G.ceSel && !G.paused) drawCeBar();
+  if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) button(LW / 2 - 64, 608, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; }, 'aim_cancel', 18);
+  ctx.restore();
+  if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'report') drawCampaignReport();
+  else {
+    const mi0 = SCREEN === 'play' && G.menu && menuItems(), mp0 = mi0 && menuPos(mi0);
+    UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300);
+    drawBoss(); if (!UI.radioHidden) RADIO.draw(); drawHUD(); drawMinimap(); drawCards(); drawIntelPanel();
+    if (SCREEN === 'play') {
+      HINTS.draw(); if (G.tut) drawTutorial(); drawMenu(); drawBanner();
+      const h = UI.hover;
+      const mi = G.menu && menuItems(), mp = mi && menuPos(mi), mbox = mp && (mi.build ? [mp[0] - BUILD_R - 30, mp[1] - BUILD_R - 30, mp[0] + BUILD_R + 30, mp[1] + BUILD_R + 52] : [mp[0] - 110, mp[1] - 100, mp[0] + 110, mp[1] + 122]);
+      if (h && h.wave && !G.paused) drawWaveTip(h);
+      else if (h && h.info && !G.paused) drawInfo(h.info, mbox);
+      else if (G.menu && G.menu.kind === 'tower') drawInfo(towerInfo(G.menu.tower), mbox);
+      else if (G.sel && selPos(G.sel)) drawInfo(selCard(G.sel), null);
+      if (G.speed === 2) T('FAST FORWARD ×2', LW - 196, 88, 20, '#ffd84a', 'right');
+      if (G.paused) drawPause();
+      drawMedalPop();
+    } else if (G.paper && !G.paper.closed) { drawNewspaper(); } else { drawEnd(SCREEN === 'win'); drawMedalPop(); const h = UI.hover; if (!UI.aar && h && h.info && h.id && String(h.id).startsWith('kr_')) drawInfo(h.info); }
+  }
+  UI.prev = UI.hits;
+  if (UI.mx >= 0 && !DRAG.down) UI.hover = hitAt(UI.mx, UI.my); // keep tooltips live
+  // pointer cursor
+  const want = (G && G.aim) || (G && G.rally) || (G && G.ceSel) ? 'crosshair' : (UI.hover || UI.hoverSlot >= 0) ? 'pointer' : 'default';
+  if (cvs.style.cursor !== want) cvs.style.cursor = want;
+}
+// ------------------------------ INPUT -------------------------------------
+function toL(e) { const r = cvs.getBoundingClientRect(); return { x: (e.clientX - r.left - VIEW.ox) / VIEW.s, y: (e.clientY - r.top - VIEW.oy) / VIEW.s }; }
+function refreshHover() {
+  UI.hover = hitAt(UI.mx, UI.my);
+  UI.hoverSlot = -1;
+  if (!UI.hover && G && SCREEN === 'play') UI.hoverSlot = SLOTS.findIndex(s => dist(s[0], s[1], wX(UI.mx), wY(UI.my)) < 32);
+}
+function toggleAim(id) {
+  if (!G || SCREEN !== 'play' || G.paused) return;
+  if (!has('abil', id)) return;
+  G.chinSel = null;
+  if (ABIL[id].auto) { floater(wX(UI.mx > 0 ? UI.mx : 400), wY((UI.my > 0 ? UI.my : 620) - 24), 'Your infantry call this in themselves', '#cfe0f0', 1.4, 18); return; }
+  if (ABIL[id].instant && G.abil[id] <= 0) { cast(id); AU.click(); return; }
+  if (G.abil[id] > 0) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), `${abName(id)}: ${Math.ceil(G.abil[id])}s`, '#ffb070', 1, 18); return; }
+  if (id === 'f111' && abil('f111').nuke && G.nukeUsed) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'Nuclear release already used this mission', '#ff8a6a', 1.6, 18); return; }
+  if (id === 'mines' && abil('mines').sadm && (G.sf || G.sadmDev)) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'Green Light team is already in the field', '#ffb070', 1.4, 18); return; }
+  if (id === 'f111' && abil('f111').stealth) { if (cast('f111', 0, 0)) AU.click(); else floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'No targets for Ghost One yet', '#ffb070', 1.2, 18); return; }
+  if (id === 'a10' && !abil('a10').arclight && !wx().a10) { cast('a10', 0, 0); return; }
+  if ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) { if (id === 'para' && abLv('para') === 3) castSpectre(0, 0); else cast(id, 0, 0); return; }
+  G.aim = G.aim === id ? null : id; G.menu = null; G.rally = null; G.ceSel = null; AU.click();
+}
+let RST = 0;
+const restartArmed = () => performance.now() - RST < 3000;
+function askRestart() { if (restartArmed()) { RST = 0; restartMission(); AU.click(); return; } RST = performance.now(); AU.click(); if (!isHover('restart')) floater(wX(LW / 2), wY(200), 'PRESS R AGAIN TO RESTART', '#ff8a6a', 2.6, 24); }
+let CHEAT = '';
+function idkfa() {
+  for (const k in G.abil) G.abil[k] = 0;
+  G.f15cd = 0; G.nukeUsed = false; G.sairT = Math.max(G.sairT || 0, 20);
+  UNL = unlockedAt(LAST); FOW.on = feat('fow');
+  G.supply += 10000; AU.coin(); setTimeoutG(.15, () => AU.coin());
+  floater(wX(LW / 2), wY(220), '+10,000 SUPPLY  ·  EVERYTHING UNLOCKED', '#ffd84a', 3, 26);
+  RADIO.say('cmd', 'Ah, you know the old school ways', { pri: 2, col: '#ffd84a' });
+}
+function cancel() { if (!G) return; if (G.aim || G.rally || G.ceSel || G.menu || G.sel || G.jeepSel) { G.aim = null; G.rally = null; G.ceSel = null; G.menu = null; G.sel = null; G.chinSel = null; G.jeepSel = null; return true; } return false; }
+function onClick(x, y) {
+  if (SCREEN !== 'play' || G.paused) { const h = hitAt(x, y); if (h) { AU.click(); h.fn(); } return; }
+  const wx = wX(x), wy = wY(y);
+  if (false && G.jeepSel && !G.aim && !G.rally) { const h = hitAt(x, y); if (h) { AU.click(); h.fn(); return; } const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.jeepSel = pj.ref; G.sel = pj; AU.click(); return; } G.jeepSel.tx = clamp(wx, 20, WW - 20); G.jeepSel.ty = clamp(wy, 20, WH - 20); FX.puffDust(wx, wy, 2, .4); AU.click(); if (Math.random() < .4) RADIO.say(CALLNAME.jeep + ' ' + G.jeepSel.num, pick(['Moving.', 'On our way.', 'Roger, relocating.']), { col: CALLCOL.jeep, key: 'jmove', gap: 8, pri: 0 }); return; }
+  if (G.aim) {
+    const h = hitAt(x, y); if (h && (h.abil || h.id === 'hint')) { h.fn(); return; } if (h && h.mm) return;
+    // clicking one of your positions (or an empty slot) while aiming means you changed your mind: drop the aim and select it
+    const onSlot = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32) >= 0, posAbil = G.aim === 'apache' || G.aim === 'chinook';
+    if (onSlot && !posAbil) { G.aim = null; }
+    else { const id = G.aim; if (cast(id, wx, wy)) G.aim = null; else if (G.abil[id] > 0 || (id === 'f111' && abil('f111').nuke && G.nukeUsed)) G.aim = null; return; }
+  }
+  if (G.ceSel) {
+    const h = hitAt(x, y); if (h && (String(h.id || '').startsWith('ce_') || h.id === 'aim_cancel' || h.id === 'hint' || h.mm)) { h.fn(); return; }
+    if (y > 600 || (h && h.abil)) { if (h) { AU.click(); h.fn(); } return; }
+    cePlaceBelt(G.ceSel.t, wx, wy); return;
+  }
+  if (G.rally) {
+    const t = G.rally, nr = nearestRoad(wx, wy);
+    if (dist(nr.x, nr.y, t.x, t.y) <= 170 && nr.d < 60) { if (G.tut) G.tut.rallied = true; t.rx = nr.x; t.ry = nr.y; for (const so of t.soldiers) { if (so.target && so.target.blocker === so) so.target.blocker = null; so.target = null; } AU.click(); FX.puffDust(nr.x, nr.y, 3, .5); }
+    else floater(wx, wy - 10, 'Out of range', '#ff6a4a', 1, 20);
+    G.rally = null; return;
+  }
+  const h = hitAt(x, y); if (h) { AU.click(); h.fn(); return; }
+  const idx = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32);
+  { const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.sel = pj; G.menu = null; AU.click(); return; } }
+  if (idx >= 0) { G.sel = null; const t = slotTower(idx); const same = G.menu && ((G.menu.kind === 'build' && G.menu.slot === idx) || (G.menu.kind === 'tower' && G.menu.tower === t)); G.menu = same ? null : t ? { kind: 'tower', tower: t } : { kind: 'build', slot: idx }; UI.armed = null; AU.click(); return; }
+  if (G.menu) { const M = menuItems(); if (M && dist(x, y, ...menuPos(M)) < (M.build ? BUILD_R + 28 : 100)) return; }
+  G.menu = null;
+  const pe = pickEntity(wx, wy); G.sel = pe; if (pe) AU.click(); if (pe && pe.kind === 'jeep') HINTS.add('jeep');
+}
+const DRAG = { down: false };
+const MM = { x: LW - 12 - 208, y: LH - 12 - 117, w: 208, h: 117, img: null };
+MM.hidden = (() => { try { return localStorage.getItem('fuldagap86_mm') === '1'; } catch (e) { return false; } })();
+// the hide button sits inside the map's top-right corner; when hidden a small MAP tab takes its place
+const mmBtn = () => MM.hidden ? [LW - 12 - 64, LH - 12 - 26, 64, 26] : [MM.x + MM.w - 22, MM.y + 2, 20, 18];
+function toggleMM() { MM.hidden = !MM.hidden; AU.click(); try { localStorage.setItem('fuldagap86_mm', MM.hidden ? '1' : '0'); } catch (e) { } }
+const inR = (p, r) => p.x >= r[0] && p.x <= r[0] + r[2] && p.y >= r[1] && p.y <= r[1] + r[3];
+const inMM = p => !MM.hidden && !inR(p, mmBtn()) && p.x >= MM.x && p.x <= MM.x + MM.w && p.y >= MM.y && p.y <= MM.y + MM.h;
+function mmMove(p) { camCentre((p.x - MM.x) / MM.w * WW, (p.y - MM.y) / MM.h * WH); }
+const TOUCH = { pts: new Map(), hold: null, held: false, two: null };
+cvs.addEventListener('pointermove', e => {
+  const p = toL(e); UI.touch = e.pointerType === 'touch';
+  if (UI.touch) {
+    TOUCH.pts.set(e.pointerId, p);
+    if (TOUCH.pts.size >= 2) { const [a, b] = [...TOUCH.pts.values()], cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, d = Math.max(20, dist(a.x, a.y, b.x, b.y)); if (TOUCH.two && !MENU_SCR(SCREEN)) { CAM.x -= (cx - TOUCH.two.x) / ZOOM; CAM.y -= (cy - TOUCH.two.y) / ZOOM; camClamp(); setZoom(ZOOM * d / TOUCH.two.d, cx, cy); } TOUCH.two = { x: cx, y: cy, d }; DRAG.moved = true; return; }
+    if (TOUCH.hold && dist(p.x, p.y, TOUCH.hold.x, TOUCH.hold.y) > 10) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; }
+  }
+  if (DRAG.slider && DRAG.down) { AU.setVol(DRAG.slider.k, (p.x - DRAG.slider.sx) / DRAG.slider.sw); }
+  UI.mx = p.x; UI.my = p.y;
+  if (DRAG.down) {
+    if (DRAG.mm) mmMove(p);
+    else if (DRAG.pan) { if (!DRAG.moved && dist(p.x, p.y, DRAG.sx, DRAG.sy) > 7) DRAG.moved = true; if (DRAG.moved) { CAM.x = DRAG.cx - (p.x - DRAG.sx) / ZOOM; CAM.y = DRAG.cy - (p.y - DRAG.sy) / ZOOM; camClamp(); } }
+  }
+  refreshHover();
+});
+cvs.addEventListener('pointercancel', e => { TOUCH.pts.delete(e.pointerId); TOUCH.two = null; });
+cvs.addEventListener('pointerleave', () => { if (UI.touch) return; UI.mx = -1; UI.my = -1; UI.hover = null; UI.hoverSlot = -1; });
+for (const ev of ['touchend', 'click', 'keyup']) window.addEventListener(ev, () => AU.init(), { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { // background tab: pause, and stop engines, music and spoken radio droning on
+    if (G && SCREEN === 'play') G.paused = true;
+    if (AU.ctx && AU.ctx.state === 'running') { try { const p = AU.ctx.suspend(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') VOX.stop(); } catch (e) { }
+  } else if (AU.ctx) AU.unlock();
+});
+cvs.addEventListener('pointerdown', e => {
+  AU.init(); const p = toL(e); UI.touch = e.pointerType === 'touch'; UI.mx = p.x; UI.my = p.y; refreshHover();
+  if (UI.touch) { TOUCH.pts.set(e.pointerId, p); TOUCH.held = false; TOUCH.two = null; if (TOUCH.hold) clearTimeout(TOUCH.hold.id); TOUCH.hold = { x: p.x, y: p.y, id: setTimeout(() => { TOUCH.held = true; TOUCH.hold = null; UI.mx = p.x; UI.my = p.y; refreshHover(); if (!UI.hover && G && SCREEN === 'play') { const pe = pickEntity(wX(p.x), wY(p.y)); if (pe) G.sel = pe; } }, 450) }; }
+  { const h = hitAt(p.x, p.y); DRAG.slider = h && h.slider ? h.slider : null; }
+  try { cvs.setPointerCapture(e.pointerId); } catch (er) { }
+  const playing = SCREEN === 'play' && G && !G.paused;
+  if (playing && inMM(p)) { Object.assign(DRAG, { down: true, mm: true, pan: false, moved: true }); mmMove(p); return; }
+  Object.assign(DRAG, { down: true, mm: false, btn: e.button, sx: p.x, sy: p.y, cx: CAM.x, cy: CAM.y, moved: false, pan: !MENU_SCR(SCREEN) && !hitAt(p.x, p.y) });
+});
+cvs.addEventListener('pointerup', e => {
+  const p = toL(e); UI.mx = p.x; UI.my = p.y;
+  if (e.pointerType === 'touch') { TOUCH.pts.delete(e.pointerId); if (TOUCH.hold) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; } if (TOUCH.pts.size) { TOUCH.two = null; return; } if (TOUCH.two) { TOUCH.two = null; DRAG.down = false; return; } if (TOUCH.held) { TOUCH.held = false; DRAG.down = false; DRAG.slider = null; return; } }
+  const was = Object.assign({}, DRAG); DRAG.down = false; DRAG.mm = false; DRAG.slider = null;
+  if (!was.down || was.mm || was.moved) { refreshHover(); return; }
+  if (was.btn === 2) cancel(); else if (was.btn === 0) onClick(p.x, p.y);
+  refreshHover();
+});
+const KEYS = {};
+window.addEventListener('keyup', e => { KEYS[e.key.toLowerCase()] = false; });
+function camUpdate(dt) {
+  if (MENU_SCR(SCREEN)) return;
+  let vx = 0, vy = 0;
+  if (KEYS.a || KEYS.arrowleft) vx--; if (KEYS.d || KEYS.arrowright) vx++; if (KEYS.w || KEYS.arrowup) vy--; if (KEYS.s || KEYS.arrowdown) vy++;
+  if (UI.mx >= 0 && !DRAG.down && !UI.touch && !(G && G.paused)) { if (UI.mx < 8) vx--; if (UI.mx > LW - 8) vx++; if (UI.my < 8) vy--; if (UI.my > LH - 8) vy++; }
+  if (vx || vy) { CAM.x += vx * 760 * dt / ZOOM; CAM.y += vy * 760 * dt / ZOOM; camClamp(); }
+  if (KEYS['='] || KEYS['+']) setZoom(ZOOM * (1 + 1.4 * dt)); if (KEYS['-'] || KEYS['_']) setZoom(ZOOM / (1 + 1.4 * dt));
+}
+function drawMinimap() {
+  if (MM.hidden) { const [bx, by, bw, bh] = mmBtn(), hv = isHover('mmshow'); panel(bx, by, bw, bh, 1); if (hv) { ctx.fillStyle = 'rgba(255,216,74,.12)'; ctx.fillRect(bx, by, bw, bh); } T('MAP', bx + bw / 2 - 6, by + bh / 2 + 1, 16, hv ? '#ffe08a' : '#ffd84a', 'center', FH, 0); T('\u25B4', bx + bw - 13, by + bh / 2 + 1, 14, hv ? '#ffe08a' : '#ffd84a', 'center', FH, 0);
+    hitR(bx, by, bw, bh, toggleMM, { title: 'Show map', sub: 'Brings back the overview map', lines: ['Key: N'] }, { id: 'mmshow' }); return; }
+  if (!MM.img) { MM.img = mkCanvas(MM.w, MM.h); const c = MM.img.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(TERRAIN.canvas, 0, 0, MM.w, MM.h); }
+  const { x, y, w, h } = MM, k = w / WW, k0 = k;
+  panel(x - 4, y - 4, w + 8, h + 8, 1); ctx.drawImage(MM.img, x, y);
+  ctx.fillStyle = 'rgba(10,12,8,.25)'; ctx.fillRect(x, y, w, h);
+  drawNavyMinimap(x, y, k);
+  for (const t of G.towers) { ctx.fillStyle = t.supT > 0 ? '#ff8a6a' : '#8ac8ff'; ctx.fillRect(Math.round(x + t.x * k) - 2, Math.round(y + t.y * k) - 2, 4, 4); }
+  // specialists stay off the map until they give themselves away: shooting, or calling in guns or aircraft
+  for (const o of G.ops || []) {
+    if (!o.alive) continue; const col = (OPS[o.kind] && OPS[o.kind].col) || '#c0e080', blinkO = Math.floor(performance.now() / 300) % 2;
+    for (const p of o.partisans || []) if (p.alive && !p.hidden && opActive(p)) { ctx.fillStyle = '#10140c'; ctx.fillRect(Math.round(x + p.x * k) - 2, Math.round(y + p.y * k) - 2, 4, 4); ctx.fillStyle = blinkO ? '#d8d090' : '#fff6c0'; ctx.fillRect(Math.round(x + p.x * k) - 1, Math.round(y + p.y * k) - 1, 2, 2); }
+    if (opGone(o) || !opActive(o)) continue;
+    const ox = Math.round(x + o.x * k), oy = Math.round(y + o.y * k);
+    { const pr = ((performance.now() / 600) % 1); ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 1 - pr; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(Math.round(x + o.x * k) + .5, Math.round(y + o.y * k) + .5, 3 + pr * 6, 0, TAU); ctx.stroke(); ctx.restore(); }
+    if (o.actAt && o.actK !== 'fire' && G.t - o.actT < 6) { ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = .8; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(ox + .5, oy + .5); ctx.lineTo(Math.round(x + o.actAt[0] * k) + .5, Math.round(y + o.actAt[1] * k) + .5); ctx.stroke(); ctx.setLineDash([]); ctx.strokeRect(Math.round(x + o.actAt[0] * k) - 2.5, Math.round(y + o.actAt[1] * k) - 2.5, 6, 6); ctx.restore(); }
+    ctx.fillStyle = '#10140c'; ctx.fillRect(ox - 2, oy - 2, 5, 5); ctx.fillStyle = blinkO ? col : '#ffffff'; ctx.fillRect(ox - 1, oy - 1, 3, 3);
+  }
+  for (const q of G.squads) for (const so of q.soldiers) if (so.alive) { ctx.fillStyle = '#e0a0ff'; ctx.fillRect(Math.round(x + so.x * k) - 1, Math.round(y + so.y * k) - 1, 2, 2); }
+  if (feat('flank')) { ctx.fillStyle = 'rgba(255,176,64,.75)'; for (const f of FLANKS) if (!f.locked || f.cutting) for (let q = 0; q <= 10; q += 2) { const [fx, fy] = qb(f.a, f.b, f.c, q / 10); ctx.fillRect(Math.round(x + fx * k0) - 1, Math.round(y + fy * k0) - 1, 2, 2); } }
+  const blink = Math.floor(performance.now() / 250) % 2;
+  for (const e of G.enemies) { if (e.vis === false) continue; const s = e.def.boss ? 6 : e.arm >= 2 ? 3 : 2; ctx.fillStyle = e.def.boss ? (blink ? '#ffffff' : '#ff2a1a') : e.air ? '#ffb040' : '#ff4a3a'; ctx.fillRect(Math.round(x + e.x * k - s / 2), Math.round(y + e.y * k - s / 2), s, s); }
+  if (waveReady() && blink) for (const pi of nextWavePaths()) { const q = pathAt(PATHS[pi], 150); ctx.strokeStyle = '#ff3a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + q.x * k, y + q.y * k, 5, 0, TAU); ctx.stroke(); }
+  ctx.strokeStyle = '#f0e6c8'; ctx.lineWidth = 2; ctx.strokeRect(Math.round(x + camX() * k) + .5, Math.round(y + camY() * k) + .5, Math.round(vw() * k), Math.round(vh() * k));
+  hitR(x, y, w, h, () => { }, { title: 'Map', sub: 'Click or drag to move the view', lines: ['Pan: WASD / arrow keys, drag the map, or push the mouse to the screen edge', 'Zoom: mouse wheel, pinch, or + / − keys'] }, { id: 'mm', mm: true });
+  { const [bx, by, bw, bh] = mmBtn(), hv = isHover('mmhide'); ctx.fillStyle = hv ? 'rgba(40,36,20,.95)' : 'rgba(10,12,8,.75)'; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(240,230,200,.6)'; ctx.lineWidth = 1; ctx.strokeRect(bx + .5, by + .5, bw - 1, bh - 1); ctx.fillStyle = hv ? '#ffe08a' : '#f0e6c8'; ctx.fillRect(bx + 5, by + bh / 2 - 1, bw - 10, 2);
+    hitR(bx, by, bw, bh, toggleMM, { title: 'Hide map', sub: 'Frees up the corner of the screen', lines: ['Key: N'] }, { id: 'mmhide' }); }
+}
+cvs.addEventListener('contextmenu', e => e.preventDefault());
+cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preventDefault(); const p = toL(e); if (UI.radioLog && p.x < 482 && p.y > 150 && p.y < 604) { const n = (G.radioLog || []).length; UI.logOff = clamp((UI.logOff || 0) + (e.deltaY < 0 ? 1 : -1), 0, Math.max(0, n - 4)); return; } setZoom(ZOOM * Math.exp(-clamp(e.deltaY, -120, 120) * .0016), p.x, p.y); }, { passive: false });
+window.addEventListener('keydown', e => {
+  if (!G) return; const k = e.key.toLowerCase();
+  if (SCREEN === 'finale' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.t > 2) { FIN.fromFinale = true; SCREEN = 'report'; } return; }
+  if (SCREEN === 'report' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.fromFinale) startCredits(); else titleInit('title'); return; }
+  if (SCREEN === 'credits' && (k === 'enter' || k === ' ' || k === 'escape')) { titleInit('title'); return; }
+  if (SCREEN === 'title' && (k === 'enter' || k === ' ')) { AU.init(); SCREEN = 'select'; e.preventDefault(); return; }
+  if (SCREEN === 'brief' && k === 'enter') { AU.init(); newGame(); e.preventDefault(); return; }
+  if (SCREEN === 'brief' && k === 'escape') { SCREEN = 'select'; return; }
+  if (SCREEN === 'select' && k === 'escape') { SCREEN = 'title'; return; }
+  if (SCREEN !== 'play') return;
+  KEYS[k] = true;
+  if (k.length === 1) { CHEAT = (CHEAT + k).slice(-5); if (CHEAT === 'idkfa') { CHEAT = ''; idkfa(); return; } if (k === 'f' && CHEAT.endsWith('idkf')) return; }
+  const abk = Object.keys(ABIL).find(a => ABIL[a].key === k);
+  if (abk) toggleAim(abk);
+  else if (k === 't' && G.menu && G.menu.kind === 'tower' && hasTargeting(G.menu.tower)) { const t = G.menu.tower, m = tmode(t); t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); AU.click(); }
+  else if (k === ' ') { G.paused = !G.paused; e.preventDefault(); }
+  else if (k === 'f') G.speed = G.speed === 1 ? 2 : 1;
+  else if (k === 'r') askRestart();
+  else if (k === 'm') { UI.radioMin = !UI.radioMin; }
+  else if (k === 'l' && SCREEN === 'play') { UI.radioLog = !UI.radioLog; }
+  else if (k === 'n') toggleMM();
+  else if (k === 'h') { toggleHints(); }
+  else if (k === 'escape') { if (!cancel()) G.paused = !G.paused; }
+});
+window.addEventListener('resize', resize);
+window.addEventListener('blur', () => { if (G && SCREEN === 'play') G.paused = true; });
+
+// ------------------------------ TITLE AMBIENCE ------------------------------
+function titleInit(scr = 'title') {
+  newGame(); SCREEN = scr; G.hintQ = []; G.titleT = 0; G.wx = WINTER ? 'snow' : 'rain'; camCentre(WW * .62, WH / 2);
+  for (const [pi, d, ty] of [[0, 380, 't72'], [1, 300, 'bmp'], [0, 900, 'brdm'], [1, 1250, 't72']]) { const P = PATHS[pi % PATHS.length], p = pathAt(P, Math.min(d, P.len - 200)); G.wrecks.push({ x: p.x, y: p.y, ang: p.ang + .4, set: SPR[ty].wreck, t: 1, big: 1.2, loop: true }); }
+}
+function titleUpdate(dt) {
+  G.t += dt; G.titleT -= dt;
+  if (G.titleT <= 0) { G.titleT = rand(1.2, 3); const x = rand(700, 1200) * MS, y = rand(60, 660) * MS; FX.explode(x, y, rand(.6, 1.4), { silent: true, noShake: true }); }
+  for (const ch of TERRAIN.chimneys) if (Math.random() < dt * 1.6) FX.blob(ch[0], ch[1], RAMP.smokeL, 1, rand(3, 5), rand(3, 5), { vz: rand(6, 10), vx: rand(5, 10), drag: .2, a: .4 });
+  for (const w of G.wrecks) { w.t += dt; if (w.t > 10) w.t = 1; if (Math.random() < dt * 25) FX.light(w.x, w.y, rand(30, 44), .12, 'warm', rand(.4, .6)); if (Math.random() < dt * 14) FX.blob(w.x + rand(-5, 5), w.y + rand(-4, 4), RAMP.fire, rand(1, 2.5), 1, rand(.3, .6), { vz: rand(15, 30), ri: randi(0, 2), vx: 4 }); if (Math.random() < dt * 10) FX.blob(w.x + rand(-4, 4), w.y + rand(-3, 3), RAMP.smoke, 2, rand(5, 9), rand(2.5, 4.5), { vz: rand(16, 30), vx: rand(8, 16), drag: .3, a: .85, fadeIn: true }); }
+  // a slow drift across the map, and now and then jets going over low
+  G.titleP = (G.titleP || 0) + dt; camCentre(WW * .62 + Math.sin(G.titleP * .045) * WW * .1, WH / 2 + Math.sin(G.titleP * .031) * WH * .06);
+  G.titleJ = (G.titleJ ?? rand(4, 8)) - dt;
+  if (G.titleJ <= 0) {
+    G.titleJ = rand(14, 26); const l2r = Math.random() < .5, k = Math.random() < .65 ? 'f15' : 'a10', y0 = camY() + rand(.2, .8) * vh(), x0 = l2r ? camX() - 160 : camX() + vw() + 160, sp = k === 'a10' ? 190 : 330;
+    for (let i = 0; i < (k === 'f15' ? 2 : 1); i++) G.air.push({ k, title: true, x: x0 - (l2r ? 1 : -1) * i * 70, y: y0 + i * 46, ang: l2r ? 0 : Math.PI, vx: (l2r ? 1 : -1) * sp });
+    AU.jet && AU.jet(x0, l2r ? x0 + vw() + 320 : x0 - vw() - 320, k === 'a10' ? 3.6 : 2.6);
+  }
+  for (const a of G.air) if (a.title) a.x += a.vx * dt;
+  G.air = G.air.filter(a => !a.title || (a.x > camX() - 400 && a.x < camX() + vw() + 400));
+  FX.update(dt); wxUpdate(dt); AMB.update(dt); G.shake = 0;
+}
+// ------------------------------ MAIN --------------------------------------
+let lastT = performance.now(), booted = false;
+const FAULTS = {};
+function frame(now) {
+  const iv = now - lastT, w0 = performance.now(); let dt = (now - lastT) / 1000; lastT = now; dt = Math.min(Math.max(dt, 0), 0.05);
+  try {
+    const fin = SCREEN === 'finale' || SCREEN === 'credits'; MUSIC.update(MENU_SCR(SCREEN) && !fin && !document.hidden); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden && !(G && G.tut && G.wave === 0));
+    camUpdate(dt); AU.buzzTick(SCREEN === 'play' && G && G.paused ? 1 : dt); AU.loopTick(dt);
+    // update and draw are guarded separately: a fault in the simulation must not also stop the screen redrawing
+    try { if (MENU_SCR(SCREEN)) titleUpdate(dt); else if (SCREEN === 'play') { if (!G.paused) for (let i = 0; i < G.speed; i++) update(dt); } else update(dt); }
+    catch (err) { if ((FAULTS.n = (FAULTS.n || 0) + 1) <= 5) console.error('update', err); }
+    try { draw(); } catch (err) { if ((FAULTS.d = (FAULTS.d || 0) + 1) <= 5) console.error('draw', err); }
+    QUAL.tick(iv, performance.now() - w0, SCREEN === 'play' && G && !G.paused); CANVAS_GUARD.check(iv / 1000);
+  } catch (err) { console.error(err); }
+  requestAnimationFrame(frame);
+}
+function boot() {
+  resize(); buildBlobs(); buildLights(); buildSprites();
+  const qm = location.search.match(/[?&]level=(\d+)/); loadLevel(qm ? clamp(+qm[1] - 1, 0, LAST) : 9);
+  buildWeatherTex(); buildUI(); FX.init(); CANVAS_GUARD.init();
+  if (/[?&](test|level=)/.test(location.search)) newGame(); else titleInit();
+  booted = true;
+  requestAnimationFrame(frame);
+  if (document.fonts && document.fonts.load) { document.fonts.load(`20px 'VT323'`).catch(() => { }); document.fonts.load(`20px 'Black Ops One'`).catch(() => { }); }
+}
+window.__TD = { get SPR() { return SPR; }, ev: s => eval(s),
+  newGame: () => newGame(), update: dt => update(dt), build: (i, t) => build(i, t), upgrade: (t, b) => upgrade(t, b), sell: t => sell(t),
+  cast: (id, x, y) => cast(id, x, y), startWave: () => startWave(), get G() { return G; }, get screen() { return SCREEN; }, set screen(v) { SCREEN = v; }, draw: () => draw(), get SLOTS() { return SLOTS; }, get WAVES() { return WAVES; }, get PATHS() { return PATHS; }, get LV() { return LV; }, get UNL() { return UNL; }, loadLevel: i => loadLevel(i), selectLevel: i => selectLevel(i), EDEF, TDEF, LEVELS, PROGRESS, pickEntity: (x, y) => pickEntity(x, y), selCard: S => selCard(S), towerInfo: t => towerInfo(t), HINTS, abil: id => abil(id),
+};
+boot();
+// installable offline app: only when served from a web server that has the PWA files beside the game
+// (the out/pwa folder). Opened as a plain file, or from a host without them, this does nothing.
+if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.)/.test(location.hostname))) {
+  fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store' }).then(r => {
+    if (!r.ok) return;
+    const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+    navigator.serviceWorker.register('sw.js').catch(() => { });
+  }).catch(() => { });
+}

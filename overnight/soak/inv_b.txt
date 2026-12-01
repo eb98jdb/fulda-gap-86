@@ -1,0 +1,33 @@
+16 3 win 0 rules broken
+16 11 win 0 rules broken
+17 3 win 0 rules broken
+17 11 win 0 rules broken
+18 3 win 0 rules broken
+18 11 win 0 rules broken
+19 3 win 0 rules broken
+19 11 win 0 rules broken
+20 3 win 0 rules broken
+20 11 win 0 rules broken
+21 3 win 0 rules broken
+21 11 win 0 rules broken
+22 3 win 0 rules broken
+22 11 win 0 rules broken
+23 3 win 0 rules broken
+23 11 win 0 rules broken
+24 3 win 0 rules broken
+24 11 win 0 rules broken
+25 3 win 0 rules broken
+25 11 win 0 rules broken
+26 3 win 0 rules broken
+26 11 lose 0 rules broken
+27 3 win 0 rules broken
+27 11 win 0 rules broken
+28 3 win 0 rules broken
+28 11 win 0 rules broken
+29 3 win 0 rules broken
+29 11 win 0 rules broken
+30 3 win 0 rules broken
+30 11 win 0 rules broken
+ERRS []
+
+BROKEN RULES

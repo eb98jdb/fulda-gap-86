@@ -1,0 +1,5 @@
+{"li": 8, "sk": 0.8, "end": "win", "lives": 12, "lbw": "20 20 20 20 20 20 20 20 20 16", "sup": 25, "lost": 0, "K": {"unit": 30, "f111": 1, "para": 28, "arty": 24, "trench": 33, "apache": 13, "a10": 3, "th": 18, "aa": 10, "f15": 4, "_op": null}}
+{"li": 8, "sk": 0.8, "end": "win", "lives": 17, "lbw": "20 20 20 20 20 20 20 17 17 17", "sup": 26, "lost": 0, "K": {"unit": 25, "th": 54, "para": 18, "arty": 98, "trench": 27, "f111": 9, "a10": 10, "apache": 10, "aa": 19, "f15": 4, "none": 5, "ce": 4, "_op": null}}
+{"li": 8, "sk": 0.8, "end": "win", "lives": 20, "lbw": "20 20 20 20 20 20 20 20 20 20", "sup": 95, "lost": 0, "K": {"unit": 33, "th": 40, "f111": 12, "trench": 62, "para": 26, "f15": 3, "apache": 49, "a10": 11, "aa": 27, "arty": 4, "_op": null}}
+{"li": 8, "sk": 0.8, "end": "win", "lives": 15, "lbw": "20 20 20 20 20 20 20 20 20 20", "sup": 30, "lost": 1, "K": {"unit": 12, "th": 25, "f111": 10, "arty": 37, "para": 20, "trench": 45, "f15": 3, "apache": 18, "a10": 1, "_op": null}}
+ERRS 0 []

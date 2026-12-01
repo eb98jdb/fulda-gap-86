@@ -1,0 +1,21 @@
+import asyncio, sys
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        pg = await b.new_page(viewport={'width':1280,'height':720})
+        errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:400])); pg.on('console', lambda m: m.type=='error' and errs.append('console: '+m.text[:200]))
+        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=4'); await pg.wait_for_timeout(1000)
+        r = await pg.evaluate("""()=>{ window.requestAnimationFrame=()=>0; return __TD.ev(`G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=99999; UNL=unlockedAt(LAST);
+          SLOTS.forEach((s,i)=>{ if(i<4) build(i,['trench','th','arty'][i%3]); });
+          const ts=['hip','hip','pt76','pt76','grad']; ts.forEach((t,i)=>spawnEnemy(t, i%PATHS.length, 40+i*45));
+          const log=[]; let shot=null;
+          for(let i=0;i<30*60;i++){ update(1/30);
+             
+             
+            if(i%(30*3)===0) log.push(Math.round(i/30)+'s '+G.enemies.map(e=>e.type+(e.hip?':'+e.hip.st+':'+Math.round(e.hp):'')+(e.grad?':'+e.grad.st:'')+(e.free?':f'+e.free.done:'')+(e.sam?':'+e.sam.n:'')).join(',')+' sam='+G.proj.filter(p=>p.k==='sam').length+' grad='+G.proj.filter(p=>p.k==='grad').length);
+          }
+          log.push('swim='+!!G.swim+' kills='+JSON.stringify(G.killsBy)+' lives='+G.lives);
+          log.join('|'); `) }""")
+        print(r.replace('|','\n')); print('ERRS', errs); await b.close()
+asyncio.run(main())

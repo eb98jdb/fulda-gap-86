@@ -1,0 +1,21 @@
+import asyncio
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
+        pg = await b.new_page(viewport={'width':1280,'height':720})
+        errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: m.type=='error' and errs.append('console: '+m.text[:200]))
+        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=14'); await pg.wait_for_timeout(1000)
+        r = await pg.evaluate("""()=>{ window.requestAnimationFrame=()=>0; return __TD.ev(`AU.init(); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=20; G.supply=9999; G.abilLv.mines=3;
+          SLOTS.slice(0,3).forEach((s,i)=>build(i,'trench'));
+          const q0=pathAt(PATHS[0], PATHS[0].len*.5); G.abil.mines=0; cast('mines', q0.x, q0.y);
+          const log=[]; let ph='', shot=0, shot2=0;
+          for(let i=0;i<30*120;i++){ if(i%(30*6)===0 && i>30*10) for(let k=0;k<5;k++) spawnEnemy(['t72','bmp','btr70','inf','inf'][k], 0, 20+k*18);
+            update(1/30); const s=(G.sf?G.sf.ph:'-')+'/'+(G.sadmDev?G.sadmDev.mode:'-')+'/'+G.air.filter(a=>a.k==='mh6').map(a=>a.st).join('');
+            if(s!==ph){ ph=s; const D=G.sadmDev; log.push(Math.round(i/30)+'s '+s+(D&&D.score?' score '+D.score.inR.toFixed(1)+'/'+D.score.need:'')+' enemies '+G.enemies.length); }
+            
+            const h=G.air.find(a=>a.k==='mh6'&&a.st==='land'&&a.t<1.2); if(h && !shot2){ shot2=1; setZoom(2); camCentre(h.x,h.y); draw(); break; }
+            if(i===30*119) break; }
+          log.push('lives '+G.lives+' kills '+G.kills); log.join(' | ')`) }""")
+        print(r.replace(' | ','\n')); await pg.screenshot(path='test/mh6.png'); print('ERRS', errs); await b.close()
+asyncio.run(main())

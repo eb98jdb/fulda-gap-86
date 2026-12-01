@@ -1,0 +1,45 @@
+# Builds the game whenever its sources change on main and publishes the three
+# downloads as a GitHub release named after the build number (build-95, build-96 ...).
+# A re-push with the same build number replaces that release's files.
+# The Unraid script in deploy/ installs the newest one.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'voice/**', 'pwa/**', 'assets/**', 'build.sh']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: bash ./build.sh
+
+      - name: Read the build number
+        id: b
+        run: echo "n=$(grep -o 'GAME_BUILD = [0-9]*' src/09_ui.js | grep -o '[0-9]*$')" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ steps.b.outputs.n }}
+        run: |
+          tag="build-$N"
+          files="out/fulda-gap-86.html out/fulda-gap-86-ipad.zip out/fulda-gap-86-voices.zip"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" $files --clobber
+          else
+            gh release create "$tag" $files --title "Build $N" --latest \
+              --notes "Fulda Gap '86: Hold the Line, build $N. fulda-gap-86-voices.zip is the full game with radio voices (the one the Unraid server installs); fulda-gap-86.html is the single-file version without voices; fulda-gap-86-ipad.zip is the offline iPad package."
+          fi

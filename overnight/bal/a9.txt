@@ -1,0 +1,5 @@
+{"li": 9, "sk": 0.8, "end": "win", "lives": 20, "lbw": "20 20 20 20 20 20 20 20 20 20 20", "sup": 69, "lost": 0, "K": {"f111": 9, "para": 85, "arty": 92, "unit": 24, "trench": 32, "jeep": 17, "th": 52, "apache": 31, "f15": 2, "aa": 18, "a10": 5, "ce": 2, "_op": null}}
+{"li": 9, "sk": 0.8, "end": "win", "lives": 20, "lbw": "20 20 20 20 20 20 20 20 20 20 20", "sup": 115, "lost": 0, "K": {"unit": 13, "th": 52, "arty": 77, "para": 41, "f15": 3, "jeep": 15, "apache": 39, "trench": 10, "f111": 13, "aa": 16, "a10": 28, "ce": 4, "_op": null}}
+{"li": 9, "sk": 0.8, "end": "win", "lives": 20, "lbw": "20 20 20 20 20 20 20 20 20 20 20", "sup": 26, "lost": 0, "K": {"unit": 17, "th": 50, "f111": 11, "para": 85, "apache": 28, "jeep": 29, "arty": 39, "trench": 9, "f15": 7, "aa": 3, "a10": 5, "_op": null}}
+{"li": 9, "sk": 0.8, "end": "win", "lives": 8, "lbw": "20 20 20 20 20 20 20 20 20 20 20", "sup": 33, "lost": 0, "K": {"f111": 5, "unit": 19, "para": 30, "th": 50, "jeep": 34, "trench": 25, "f15": 2, "a10": 1, "arty": 26, "apache": 10, "aa": 4, "ce": 1, "_op": null}}
+ERRS 0 []

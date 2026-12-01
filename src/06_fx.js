@@ -1,0 +1,243 @@
+// ---------------------------------------------------------------------------
+// FX: pixel particle system — fireballs, billowing smoke, debris, embers,
+// sparks, shockwaves, tracers, craters.
+// ---------------------------------------------------------------------------
+const RAMP = {
+  fire: ['#fffdf0', '#fff3a8', '#ffd84a', '#ffaa28', '#f2741c', '#d24418', '#9e2c18', '#5e2014'],
+  smoke: ['#5a4a3c', '#463a30', '#3a312a', '#2e2824', '#3a3632', '#4a4642', '#5c5852', '#6e6a64'],
+  smokeL: ['#8a847a', '#9a958c', '#aaa59c', '#b8b4ac', '#c4c0b8'],
+  dust: ['#b9a476', '#a8936a', '#957f5a', '#82704e', '#706148'],
+  dirt: ['#6a5236', '#54412b', '#3e3020'],
+  spark: ['#ffffff', '#fff3a8', '#ffd84a', '#ff9a28'],
+  ember: ['#fff0a0', '#ffc040', '#ff8020', '#c04010', '#5a2010', '#2a1810'],
+  metal: ['#2a2a24', '#3e3c34', '#1a1814'],
+  gun: ['#d0ccc0', '#b0aca4', '#908c84', '#77736c'],
+  smokeR: ['#f07a6a', '#d85a4a', '#b8483c', '#8a3a32'],
+  green: ['#8ae070', '#6ac850', '#58a844', '#4a8a3a'],
+  smokeW: ['#ecece6', '#e0e0da', '#d2d2cb', '#c4c4bc', '#b4b4ac'],
+};
+const BLOB = {};
+const LIGHTSPR = {};
+const cdarkStr = h => h === '#ffe080' || h === '#ff9030' ? '#8a3a10' : '#14120e';
+function buildLights() {
+  for (const [name, col] of [['warm', [255, 150, 60]], ['hot', [255, 226, 150]], ['cold', [170, 190, 255]]]) {
+    LIGHTSPR[name] = [];
+    for (let r = 2; r <= 56; r += 2) {
+      const S = r * 2, pm = new PM(S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const d = Math.hypot(x + .5 - r, (y + .5 - r) * 1.12) / r; if (d >= 1) continue;
+        const a = d < .3 ? .9 : d < .55 ? .55 : d < .8 ? .28 : .12;
+        pm.d[y * S + x] = rgba(col[0], col[1], col[2], Math.round(a * 255));
+      }
+      LIGHTSPR[name].push(pm.canvas());
+    }
+  }
+}
+function buildBlobs() {
+  const all = new Set(); for (const k in RAMP) RAMP[k].forEach(c => all.add(c)); all.add('#ffffff');
+  for (const h of all) {
+    const base = hexc(h), arr = [];
+    for (let r = 1; r <= 16; r++) {
+      const S = r * 2 + 2, pm = new PM(S, S), c = S / 2;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const dx = x + .5 - c, dy = y + .5 - c, d = Math.hypot(dx, dy) / r;
+        const wob = r > 3 ? (vnoise(x * .6, y * .6, r) - .5) * .35 : 0;
+        if (d > 1 + wob) continue;
+        const l = (-dx - dy) / (r * 1.41);
+        let col = base;
+        if (r > 1) { if (l > .45) col = clight(base, .22); else if (l < -.35 && d > .55) col = cdark(base, .28); }
+        pm.d[y * S + x] = col;
+      }
+      arr.push(pm.canvas());
+    }
+    BLOB[h] = arr;
+  }
+}
+const FX = {
+  P: [], L: [], MAX: 1800, decal: null, dctx: null,
+  cap() { return QUAL.lv >= 3 ? 1000 : QUAL.lv >= 2 ? 1400 : this.MAX; },   // a device that is already struggling keeps fewer puffs in the air
+  init() { this.decal = mkCanvas(PW, PH); this.dctx = this.decal.getContext('2d'); this.P = []; },
+  clear() { this.P.length = 0; this.L.length = 0; if (this.dctx) this.dctx.clearRect(0, 0, PW, PH); },
+  add(p) {
+    p.t = 0; p.z = p.z || 0; p.vx = p.vx || 0; p.vy = p.vy || 0; p.vz = p.vz || 0; p.delay = p.delay || 0; p.layer = p.layer ?? 1;
+    if (this.P.length >= this.cap()) {   // full: the oldest non-essential smoke puff gives up its slot (in place: no shuffling the array)
+      const i = this.P.findIndex(q => q.k === 'b' && q.ramp !== RAMP.fire); if (i < 0) return null; this.P[i] = p; return p;
+    }
+    this.P.push(p); return p;
+  },
+  light(x, y, r, life, kind = 'warm', a = 1, z = 0) { if (this.L.length < 160) this.L.push({ x, y, z, r, life, t: 0, kind, a }); },
+  drawLights(c, boost = 0) {
+    c.globalCompositeOperation = 'lighter';
+    for (const l of this.L) {
+      const f = l.t / l.life, r = clamp(Math.round(l.r / 2 / 2) * 2, 2, 56), img = LIGHTSPR[l.kind][r / 2 - 1];
+      c.globalAlpha = clamp(l.a * Math.pow(1 - f, 1.4) * (.32 + boost * 1.9), 0, 1);
+      c.drawImage(img, Math.round(l.x / 2 - r), Math.round((l.y - l.z) / 2 - r));
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  },
+  blob(x, y, ramp, r0, r1, life, o = {}) { const n = this.P.length, M = this.cap(); if (n > M * .7 && ramp !== RAMP.fire && Math.random() < (n - M * .7) / (M * .3)) return null; return this.add(Object.assign({ k: 'b', x, y, ramp, r0, r1, life }, o)); },
+  update(dt) {
+    const P = this.P; let j = 0;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i];
+      if (p.delay > 0) { p.delay -= dt; P[j++] = p; continue; }
+      p.t += dt; if (p.t >= p.life) continue;
+      if (p.drag) { const f = Math.max(0, 1 - p.drag * dt); p.vx *= f; p.vy *= f; if (!p.g) p.vz *= f; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.g) { p.vz -= p.g * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; if (Math.abs(p.vz) > 40) { p.vz = -p.vz * .3; p.vx *= .45; p.vy *= .45; if (p.k === 'c' && p.ember && Math.random() < .5) this.blob(p.x, p.y, RAMP.dust, 1, 2, .4, { layer: 0 }); } else { p.vz = 0; p.vx *= .8; p.vy *= .8; } } }
+      else p.z += p.vz * dt;
+      if (p.k === 'deb') {
+        p.rot += p.spin * dt;
+        if (p.z <= 0 && Math.abs(p.vz) < 1 && Math.hypot(p.vx, p.vy) < 6) { p.spin *= .5; if (!p.stamped && p.t > .4) { p.stamped = true; this.stampDeb(p); p.life = Math.min(p.life, p.t + (p.burn > p.t ? p.burn - p.t : .05)); } }
+        if (p.burn > 0 && p.t < p.burn) { p.bt = (p.bt || 0) - dt; if (p.bt <= 0) { p.bt = .07; this.blob(p.x, p.y, RAMP.fire, 1, 1, .3, { z: p.z, vz: 20, ri: 1 }); if (Math.random() < .5) this.blob(p.x, p.y, RAMP.smoke, 1, 3, 1.2, { z: p.z, vz: 18, vx: 8, a: .7 }); } }
+      }
+      if (p.trail) { p.tt = (p.tt || 0) - dt; if (p.tt <= 0) { p.tt = p.trail; this.blob(p.x, p.y, p.trailRamp || RAMP.smoke, 1, 3, .7 + Math.random() * .5, { z: p.z, vz: 10, layer: 1, a: .7 }); } }
+      P[j++] = p;
+    }
+    P.length = j;
+    let k = 0; for (const l of this.L) { l.t += dt; if (l.t < l.life) this.L[k++] = l; } this.L.length = k;
+  },
+  draw(c, layer) {
+    const vx0 = camX() / 2 - 40, vx1 = vx0 + vw() / 2 + 80, vy0 = camY() / 2 - 60, vy1 = vy0 + vh() / 2 + 100;
+    for (const p of this.P) {
+      if (p.layer !== layer || p.delay > 0) continue;
+      if (p.k !== 'ln' && (p.x / 2 < vx0 || p.x / 2 > vx1 || p.y / 2 < vy0 || p.y / 2 > vy1)) continue;
+      const f = p.t / p.life, x = p.x / 2, y = (p.y - p.z) / 2;
+      if (p.k === 'b') {
+        const ri = clamp(Math.round(lerp(p.r0, p.r1, Math.sqrt(f))), 1, 16);
+        const ci = Math.min(p.ramp.length - 1, Math.floor(f * p.ramp.length * (p.rs || 1)) + (p.ri || 0));
+        const img = BLOB[p.ramp[Math.min(ci, p.ramp.length - 1)]][ri - 1];
+        let a = (p.a ?? 1) * (f > .55 ? 1 - (f - .55) / .45 : 1); if (p.fadeIn && f < .1) a *= f / .1;
+        if (a <= .02) continue;
+        if (a !== c.globalAlpha) c.globalAlpha = a; c.drawImage(img, Math.round(x - ri - 1), Math.round(y - ri - 1));
+      } else if (p.k === 'c') {
+        if (c.globalAlpha !== 1) c.globalAlpha = 1;
+        const ramp = p.ramp, col = ramp[Math.min(ramp.length - 1, Math.floor(f * ramp.length))];
+        c.fillStyle = col; const s = p.s || 1; c.fillRect(Math.round(x), Math.round(y), s, s);
+        if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(p.x / 2), Math.round(p.y / 2), s, s); }
+      } else if (p.k === 'deb') {
+        if (c.globalAlpha !== 1) c.globalAlpha = 1;
+        const ca = Math.cos(p.rot), sa = Math.sin(p.rot), hl = (p.len - 1) / 2;
+        if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(p.x / 2 + ca * hl), Math.round(p.y / 2 + sa * hl), 1, 1); c.fillRect(Math.round(p.x / 2 - ca * hl), Math.round(p.y / 2 - sa * hl), 1, 1); }
+        if (p.wheel) { c.fillStyle = p.col; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); c.fillStyle = p.col2; c.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
+        else { const flick = (p.burn > 0 && p.t < p.burn && Math.random() < .4) || p.t < p.hot * .5, col = flick ? (p.t < p.hot * .25 ? '#ffe080' : '#ff9030') : p.col; if (p.big) pline(c, x - ca * hl + 1, y - sa * hl, x + ca * hl + 1, y + sa * hl, cdarkStr(col)); pline(c, x - ca * hl, y - sa * hl, x + ca * hl, y + sa * hl, col); c.fillStyle = p.col2; c.fillRect(Math.round(x - ca * hl), Math.round(y - sa * hl), 1, 1); }
+      } else if (p.k === 'sp') {
+        if (c.globalAlpha !== 1) c.globalAlpha = 1;
+        const col = p.ramp[Math.min(p.ramp.length - 1, Math.floor(f * p.ramp.length))];
+        pline(c, x, y, x - p.vx * .018, y - (p.vy - p.vz) * .018, col);
+      } else if (p.k === 'ln') {
+        c.globalAlpha = 1 - f; pline(c, p.x / 2, p.y / 2, p.x2 / 2, p.y2 / 2, p.col); c.fillStyle = '#fffbe0'; c.fillRect(Math.round(p.x2 / 2), Math.round(p.y2 / 2), 1, 1); c.globalAlpha = 1;
+      } else if (p.k === 'rg') {
+        const r = lerp(p.r0, p.r1, Math.sqrt(f)) / 2, n = Math.max(12, Math.floor(r * 4)); c.fillStyle = p.col; c.globalAlpha = (1 - f) * (p.a || .7);
+        for (let i = 0; i < n; i++) { const a = i / n * TAU; if ((i + Math.floor(p.t * 30)) % 3 === 0) continue; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .8), 1, 1); }
+        c.globalAlpha = 1;
+      } else if (p.k === 'fl') { // flash
+        const r = clamp(Math.round(p.r0 / 2), 1, 16), img = BLOB['#ffffff'][r - 1]; c.globalAlpha = (1 - f) * .75; c.drawImage(img, Math.round(x - r - 1), Math.round(y - r - 1)); c.globalAlpha = 1;
+      }
+    }
+    c.globalAlpha = 1;
+  },
+  // ----------------------------------------------------------------------
+  explode(x, y, p = 1, o = {}) {
+    const air = o.z || 0;
+    this.add({ k: 'fl', x, y, z: air, r0: 26 * p + 12, life: .09 + .03 * p, layer: 1 });
+    this.light(x, y, 60 * p + 40, .35 + .25 * p, 'hot', 1, air); this.light(x, y, 90 * p + 50, .9 + .5 * p, 'warm', .8, air);
+    if (o.metal) this.debris(x, y, Math.round(3 + 4 * p), { pow: Math.min(1.4, .7 + p * .25), burnP: .3 });
+    this.add({ k: 'rg', x, y, r0: 6, r1: 40 * p + 10, life: .28 + .08 * p, col: o.air ? '#fff3c0' : '#e8dcb0', layer: 0 });
+    if (p > 1.2) this.add({ k: 'rg', x, y, r0: 4, r1: 70 * p, life: .5, col: '#c8b890', a: .4, layer: 0 });
+    const nf = Math.round(8 + 10 * p);
+    for (let i = 0; i < nf; i++) { // fireball
+      const a = Math.random() * TAU, s = rand(10, 55) * p;
+      this.blob(x + Math.cos(a) * 3 * p, y + Math.sin(a) * 3 * p, RAMP.fire, rand(2.5, 4.5) * Math.sqrt(p) + 1, rand(4, 7.5) * Math.sqrt(p) + 1.5, rand(.45, 1) * (.75 + .3 * p), { vx: Math.cos(a) * s, vy: Math.sin(a) * s * .8, z: air, vz: rand(15, 60) * p, drag: 3, ri: i % 3 === 0 ? 0 : 1, rs: .85 });
+    }
+    for (let i = 0; i < Math.round(2 + 2 * p); i++) // rising fire column / mushroom
+      this.blob(x + rand(-4, 4) * p, y + rand(-3, 3) * p, RAMP.fire, rand(3, 5) * Math.sqrt(p), rand(2, 4) * Math.sqrt(p), rand(.8, 1.3), { z: air, vz: rand(40, 90) * Math.sqrt(p), vx: rand(-8, 8), drag: 1.5, ri: 1, rs: .8 });
+    const ns = Math.round(5 + 7 * p);
+    for (let i = 0; i < ns; i++) { // dark billowing smoke
+      const a = Math.random() * TAU, s = rand(5, 25) * p;
+      this.blob(x + Math.cos(a) * 6 * p, y + Math.sin(a) * 6 * p, RAMP.smoke, rand(2, 4) * p + 1, rand(5, 10) * Math.sqrt(p) + 2, rand(1.8, 3.6) * (.6 + .4 * p), { vx: Math.cos(a) * s + 6, vy: Math.sin(a) * s * .7, z: air, vz: rand(10, 28), drag: 1.2, delay: rand(.18, .45), a: .9, fadeIn: true });
+    }
+    if (!o.air) {
+      const nd = Math.round(5 + 8 * p);
+      for (let i = 0; i < nd; i++) { // ground dust skirt
+        const a = Math.random() * TAU, s = rand(40, 110) * p;
+        this.blob(x, y, RAMP.dust, 2, rand(3, 7) * Math.sqrt(p) + 1, rand(.7, 1.5), { vx: Math.cos(a) * s, vy: Math.sin(a) * s * .75, drag: 4, layer: 0, a: .85 });
+      }
+    }
+    const nc = Math.round(6 + 12 * p);
+    for (let i = 0; i < nc; i++) { // debris chunks + embers
+      const a = Math.random() * TAU, s = rand(30, 150) * Math.sqrt(p), ember = Math.random() < .45;
+      this.add({ k: 'c', x, y, z: air + 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .8, vz: rand(60, 200) * Math.sqrt(p), g: 380, life: rand(1.1, 2.4), ramp: ember ? RAMP.ember : (o.metal && Math.random() < .5 ? RAMP.metal : RAMP.dirt), ember, s: Math.random() < .35 + .2 * p ? 2 : 1, trail: (!ember && p > 1 && Math.random() < .3) ? .05 : 0 });
+    }
+    const nsp = Math.round(8 + 10 * p);
+    for (let i = 0; i < nsp; i++) { const a = Math.random() * TAU, s = rand(150, 380); this.add({ k: 'sp', x, y, z: air, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .8, vz: rand(-40, 120), drag: 5, life: rand(.12, .32), ramp: RAMP.spark }); }
+    if (!o.air && !o.noCrater) this.crater(x, y, 4 + 4.5 * p);
+    if (p >= 1.4 && !o.air) for (let i = 0; i < 3; i++) this.add({ k: 'b', x: x + rand(-8, 8) * p, y: y + rand(-6, 6) * p, ramp: RAMP.fire, r0: 2, r1: 1, life: rand(1.5, 3), delay: .2, rs: .5, ri: 2, layer: 1, flicker: true });
+    if (!o.noShake) G.shake = Math.min(14, G.shake + p * p * 1.6);
+    if (AMB.cows) AMB.scare(x, y, p, true);
+    if (!o.air && G && SCREEN !== 'title') TF.ignite(x, y, p);
+    if (!o.silent) AU.explosion(x, p, y, o.kind || (o.air ? 'air' : o.metal && p >= 1 ? 'cookoff' : 'shell'));
+  },
+  puffDust(x, y, n = 4, s = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = rand(10, 40) * s; this.blob(x, y, RAMP.dust, 1, rand(2, 4) * s, rand(.4, .8), { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, vz: rand(5, 20), drag: 4, layer: 0, a: .8 }); } },
+  muzzle(x, y, ang, s = 1, smoke = true) {
+    this.light(x, y, 14 + 22 * s, .06 + .03 * s, 'hot', .8);
+    this.blob(x, y, RAMP.fire, Math.max(1, Math.round(2 * s)), Math.max(1, Math.round(1.2 * s)), .06 + .03 * s, { ri: 0 });
+    if (s >= 1) for (let i = 0; i < 3; i++) this.add({ k: 'sp', x, y, vx: Math.cos(ang + rand(-.4, .4)) * rand(200, 320), vy: Math.sin(ang + rand(-.4, .4)) * rand(200, 320), drag: 8, life: .08, ramp: RAMP.spark });
+    if (smoke) for (let i = 0; i < Math.ceil(s * 2); i++) this.blob(x + Math.cos(ang) * 4, y + Math.sin(ang) * 4, RAMP.gun, 1, rand(2, 4) * s, rand(.6, 1.2), { vx: Math.cos(ang) * rand(20, 60) * s + rand(-8, 8), vy: Math.sin(ang) * rand(20, 60) * s, vz: 8, drag: 3, a: .6 });
+  },
+  tracer(x0, y0, x1, y1, col = '#ffe080') { this.add({ k: 'ln', x: x0, y: y0, x2: x1, y2: y1, col, life: .07, layer: 1 }); },
+  hit(x, y, arm, big) {
+    if (arm >= 1) { const n = big ? 6 : 3; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = rand(80, 220); this.add({ k: 'sp', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(0, 80), drag: 6, life: rand(.08, .2), ramp: RAMP.spark }); } if (big) this.blob(x, y, RAMP.fire, 2, 3, .2); if (Math.random() < .3) AU.ricochet(x); }
+    else this.puffDust(x, y, 2, .6);
+  },
+  stampDeb(p) {
+    const c = this.dctx, x = p.x / 2, y = p.y / 2, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hl = (p.len - 1) / 2;
+    c.globalAlpha = .9;
+    if (p.wheel) { c.fillStyle = p.col; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
+    else { if (p.big) pline(c, x - ca * hl + 1, y - sa * hl, x + ca * hl + 1, y + sa * hl, '#1a1814'); pline(c, x - ca * hl, y - sa * hl, x + ca * hl, y + sa * hl, p.col); c.fillStyle = p.col2; c.fillRect(Math.round(x - ca * hl), Math.round(y - sa * hl), 1, 1); }
+    c.globalAlpha = 1;
+  },
+  debris(x, y, n, o = {}) {
+    const metal = o.cols || ['#4a5432', '#5e6a3e', '#3a4228', '#6a6a58', '#2a2a24'];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, sp = rand(40, 170) * (o.pow || 1), big = Math.random() < .25, wheel = !big && Math.random() < .2;
+      const col = wheel ? '#1a1a16' : pick(metal);
+      this.add({ k: 'deb', x: x + rand(-4, 4), y: y + rand(-3, 3), z: 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .8, vz: rand(90, 260) * (o.pow || 1), g: 420, drag: .4,
+        rot: Math.random() * TAU, spin: rand(-16, 16), len: wheel ? 2 : big ? randi(4, 6) : randi(2, 4), col, col2: wheel ? '#4a4a40' : '#a8a890', wheel, big,
+        burn: Math.random() < (o.burnP ?? .35) ? rand(1.5, 4) : 0, life: rand(8, 12), layer: 1, trail: big || Math.random() < .25 ? .035 : 0, hot: rand(.8, 2) });
+    }
+  },
+  casing(x, y, ang) {
+    const a = ang + Math.PI / 2 + rand(-.4, .4), sp = rand(40, 90);
+    this.add({ k: 'c', x, y, z: 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rand(40, 90), g: 400, life: .55, ramp: ['#f0d060', '#c8a040', '#a8802c'], s: 1 });
+    if (Math.random() < .35) { const c = this.dctx; c.fillStyle = Math.random() < .5 ? 'rgba(220,180,80,.9)' : 'rgba(170,130,50,.9)'; c.fillRect(Math.floor((x + Math.cos(a) * sp * .45) / 2), Math.floor((y + Math.sin(a) * sp * .45) / 2), 1, 1); }
+  },
+  // tread marks that build up over the mission: dark ruts in snow, churned mud in autumn and rain, flattened grass in summer.
+  // Tracked vehicles leave two broad belts with grouser marks; wheeled ones (BRDM) leave thin tyre lines.
+  tracks(x, y, ang, r, wheeled) {
+    const c = this.dctx, nx = -Math.sin(ang), ny = Math.cos(ang), RD = TERRAIN.roadD, px = Math.floor(x / 2), py = Math.floor(y / 2);
+    if (px < 0 || py < 0 || px >= PW || py >= PH) return;
+    const onRoad = RD && RD[py * PW + px] < 10, snow = THEMES[TERRAIN.theme] && THEMES[TERRAIN.theme].snow, wet = clamp(WXV.rain, 0, 1) > .3 || TERRAIN.theme === 'autumn';
+    let col = snow ? [58, 66, 84, .3] : wet ? [36, 28, 16, .24] : [44, 40, 22, .17];
+    if (onRoad) col[3] *= snow ? .7 : .45;
+    const w = wheeled ? 1 : r >= 7 ? 2 : 1, g = (this.trkN = (this.trkN || 0) + 1) & 1;
+    for (const sd of [-1, 1]) {
+      const tx = Math.floor((x + nx * r * sd) / 2), ty = Math.floor((y + ny * r * sd) / 2);
+      c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(col[3] * (wheeled ? .8 : g ? 1.25 : .85)).toFixed(3)})`; c.fillRect(tx, ty, w, w);
+      if (snow && !onRoad && !wheeled) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(tx + Math.round(nx * sd * 2), ty + Math.round(ny * sd * 2), 1, 1); }  // ploughed snow banked at the edge of the rut
+    }
+  },
+  crater(x, y, r) {
+    const c = this.dctx, cx = x / 2, cy = y / 2, R = Math.ceil(r * 1.8);
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const d = Math.hypot(i, j * 1.15) / r, h = hash2(Math.floor(cx + i), Math.floor(cy + j), (x | 0) + (y | 0));
+      let col = null;
+      if (d < .5) col = h < .5 ? 'rgba(26,20,14,.85)' : 'rgba(40,30,20,.8)';
+      else if (d < .75) col = h < .5 ? 'rgba(110,90,62,.75)' : 'rgba(80,64,44,.7)';
+      else if (d < 1.8) { const ang = Math.atan2(j, i), ray = Math.sin(ang * 7 + x) * .5 + .5; if (h < (1.8 - d) * .5 * (ray + .3)) col = 'rgba(22,18,14,.38)'; }
+      if (col) { c.fillStyle = col; c.fillRect(Math.floor(cx + i), Math.floor(cy + j), 1, 1); }
+    }
+  },
+  scorch(x, y, r) { const c = this.dctx; for (let k = 0; k < r * r * 3; k++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r; c.fillStyle = Math.random() < .5 ? 'rgba(16,12,10,.45)' : 'rgba(40,30,22,.35)'; c.fillRect(Math.floor(x / 2 + Math.cos(a) * d), Math.floor(y / 2 + Math.sin(a) * d * .8), 1, 1); } },
+  holes(x, y) { AMB.strafe(x, y); const c = this.dctx; c.fillStyle = 'rgba(20,16,12,.6)'; c.fillRect(Math.floor(x / 2), Math.floor(y / 2), 1, 1); },
+};

@@ -44,24 +44,31 @@ function vnoiseT(x, y, px, py, s) {
 }
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 function buildWeatherTex() {
-  const mk = (cell, seed, fn) => {
-    const cx = PW / Math.round(PW / cell), cy = PH / Math.round(PH / cell), pm = new PM(PW, PH), px = Math.round(PW / cell), py = Math.round(PH / cell);
+  /* frame-rate review (1 Dec): the six weather textures come in three pairs that share the same noise, so the noise is
+     worked out once per pair, and the pixels are kept so a lost canvas is restored without recomputing (about half a second) */
+  const key = PW + 'x' + PH;
+  if (WXV.texPM && WXV.texPM.key === key) { for (const k in WXV.texPM.pms) WXV[k] = WXV.texPM.pms[k].canvas(); return; }
+  const pms = {};
+  const mk = (cell, seed, fns) => {
+    const cx = PW / Math.round(PW / cell), cy = PH / Math.round(PH / cell), px = Math.round(PW / cell), py = Math.round(PH / cell), out = fns.map(() => new PM(PW, PH));
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       let n = 0, a = .5, f = 1, nn = 0;
       for (let o = 0; o < 3; o++) { n += a * vnoiseT(x / cx * f, y / cy * f, px * f, py * f, seed + o); nn += a; a *= .5; f *= 2; }
-      const c = fn(n / nn, BAYER[(y & 3) * 4 + (x & 3)]); if (c) pm.d[y * PW + x] = c;
+      const b = BAYER[(y & 3) * 4 + (x & 3)];
+      for (let i = 0; i < fns.length; i++) { const c = fns[i][1](n / nn, b); if (c) out[i].d[y * PW + x] = c; }
     }
-    return pm.canvas();
+    fns.forEach(([k], i) => { pms[k] = out[i]; WXV[k] = out[i].canvas(); });
   };
   const band = (v, steps) => Math.floor(clamp(v, 0, .999) * steps) / steps;
-  WXV.cloudTex = mk(80, 91, n => { const d = band((n - .48) * 2.6, 3); return d > 0 ? rgba(6, 8, 14, Math.round(60 + d * 120)) : null; });
-  // on snow a black shadow reads as dirt: there it is a soft, cool blue, in more steps and fainter
-  WXV.cloudTexS = mk(80, 91, n => { const d = band((n - .46) * 2.2, 6); return d > 0 ? rgba(70, 92, 140, Math.round(24 + d * 86)) : null; });
-  WXV.fogTex = mk(64, 93, n => { const d = band((n - .22) * 1.5, 4); return d > 0 ? rgba(206, 212, 208, Math.round(70 + d * 150)) : null; });
-  WXV.fogTex2 = mk(40, 97, n => { const d = band((n - .38) * 1.8, 3); return d > 0 ? rgba(190, 198, 196, Math.round(50 + d * 120)) : null; });
+  mk(80, 91, [['cloudTex', n => { const d = band((n - .48) * 2.6, 3); return d > 0 ? rgba(6, 8, 14, Math.round(60 + d * 120)) : null; }],
+    // on snow a black shadow reads as dirt: there it is a soft, cool blue, in more steps and fainter
+    ['cloudTexS', n => { const d = band((n - .46) * 2.2, 6); return d > 0 ? rgba(70, 92, 140, Math.round(24 + d * 86)) : null; }]]);
   // over snow, white fog vanishes: the winter banks are a cooler, darker grey
-  WXV.fogTexW = mk(64, 93, n => { const d = band((n - .22) * 1.5, 4); return d > 0 ? rgba(132, 142, 158, Math.round(60 + d * 130)) : null; });
-  WXV.fogTexW2 = mk(40, 97, n => { const d = band((n - .38) * 1.8, 3); return d > 0 ? rgba(118, 128, 146, Math.round(44 + d * 110)) : null; });
+  mk(64, 93, [['fogTex', n => { const d = band((n - .22) * 1.5, 4); return d > 0 ? rgba(206, 212, 208, Math.round(70 + d * 150)) : null; }],
+    ['fogTexW', n => { const d = band((n - .22) * 1.5, 4); return d > 0 ? rgba(132, 142, 158, Math.round(60 + d * 130)) : null; }]]);
+  mk(40, 97, [['fogTex2', n => { const d = band((n - .38) * 1.8, 3); return d > 0 ? rgba(190, 198, 196, Math.round(50 + d * 120)) : null; }],
+    ['fogTexW2', n => { const d = band((n - .38) * 1.8, 3); return d > 0 ? rgba(118, 128, 146, Math.round(44 + d * 110)) : null; }]]);
+  WXV.texPM = { key, pms };
 }
 function wxUpdate(dt) {
   const W = wx(), k = Math.min(1, dt * .35);

@@ -70,7 +70,10 @@ const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false,
     try { console.warn('Canvas contents were lost (' + why + '); rebuilding the terrain, sprites and icons.');
       buildBlobs(); buildLights(); buildSprites(); buildWeatherTex(); buildUI();
       const P = FX.P; FX.init(); if (P) FX.P = P;   // the scorch marks are gone; the live smoke and fire carry on
-      if (typeof TERRAIN !== 'undefined' && PATHS && PATHS.length) buildTerrain();
+      /* the terrain is restored from the pixels kept when it was built: rebuilding it from scratch took seconds (the freeze James saw)
+         and reset the map's trees and burn marks with it */
+      if (typeof TERRAIN !== 'undefined' && TERRAIN.pm) TERRAIN.canvas = TERRAIN.pm.canvas(); else if (typeof TERRAIN !== 'undefined' && PATHS && PATHS.length) buildTerrain();
+      if (typeof UI !== 'undefined') UI.briefMap = null;
       if (typeof MM !== 'undefined') MM.img = null;
       if (typeof FOW !== 'undefined' && FOW.reset) FOW.reset();
     } catch (e) { console.error('rebuild', e); }

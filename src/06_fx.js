@@ -2,6 +2,8 @@
 // FX: pixel particle system — fireballs, billowing smoke, debris, embers,
 // sparks, shockwaves, tracers, craters.
 // ---------------------------------------------------------------------------
+const CRATER_C = [[26, 20, 14, .85], [40, 30, 20, .8], [110, 90, 62, .75], [80, 64, 44, .7], [22, 18, 14, .38]].map(c => [c[0] / 255, c[1] / 255, c[2] / 255, c[3]]);
+const SCORCH_C = [[16, 12, 10, .45], [40, 30, 22, .35]].map(c => [c[0] / 255, c[1] / 255, c[2] / 255, c[3]]);
 const RAMP = {
   fire: ['#fffdf0', '#fff3a8', '#ffd84a', '#ffaa28', '#f2741c', '#d24418', '#9e2c18', '#5e2014'],
   smoke: ['#5a4a3c', '#463a30', '#3a312a', '#2e2824', '#3a3632', '#4a4642', '#5c5852', '#6e6a64'],
@@ -227,17 +229,36 @@ const FX = {
       if (snow && !onRoad && !wheeled) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(tx + Math.round(nx * sd * 2), ty + Math.round(ny * sd * 2), 1, 1); }  // ploughed snow banked at the edge of the rut
     }
   },
-  crater(x, y, r) {
-    const c = this.dctx, cx = x / 2, cy = y / 2, R = Math.ceil(r * 1.8);
-    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
-      const d = Math.hypot(i, j * 1.15) / r, h = hash2(Math.floor(cx + i), Math.floor(cy + j), (x | 0) + (y | 0));
-      let col = null;
-      if (d < .5) col = h < .5 ? 'rgba(26,20,14,.85)' : 'rgba(40,30,20,.8)';
-      else if (d < .75) col = h < .5 ? 'rgba(110,90,62,.75)' : 'rgba(80,64,44,.7)';
-      else if (d < 1.8) { const ang = Math.atan2(j, i), ray = Math.sin(ang * 7 + x) * .5 + .5; if (h < (1.8 - d) * .5 * (ray + .3)) col = 'rgba(22,18,14,.38)'; }
-      if (col) { c.fillStyle = col; c.fillRect(Math.floor(cx + i), Math.floor(cy + j), 1, 1); }
-    }
+  /* frame-rate review (1 Dec): craters and scorch marks used to be painted one fillRect per pixel, up to 2,400 calls
+     for one big crater, so a bomb run or a nuclear strike stalled the frame. Both are now worked out in a small
+     buffer and stamped onto the ground in one draw, with the same pixels and the same blending as before. */
+  stamp(x0, y0, w, h, P) {   // P: premultiplied rgba floats (0-1), blended source-over onto the decal layer
+    if (w <= 0 || h <= 0) return;
+    if (!this.stC || this.stC.width < w || this.stC.height < h) { this.stC = mkCanvas(Math.max(w, 64), Math.max(h, 64)); this.stX = this.stC.getContext('2d'); }
+    const id = this.stX.createImageData(w, h), d = id.data;
+    for (let i = 0, n = w * h; i < n; i++) { const a = P[i * 4 + 3]; if (a <= 0) continue; const o = i * 4; d[o] = Math.round(P[o] / a * 255); d[o + 1] = Math.round(P[o + 1] / a * 255); d[o + 2] = Math.round(P[o + 2] / a * 255); d[o + 3] = Math.round(a * 255); }
+    this.stX.putImageData(id, 0, 0); this.dctx.drawImage(this.stC, 0, 0, w, h, x0, y0, w, h);
   },
-  scorch(x, y, r) { const c = this.dctx; for (let k = 0; k < r * r * 3; k++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r; c.fillStyle = Math.random() < .5 ? 'rgba(16,12,10,.45)' : 'rgba(40,30,22,.35)'; c.fillRect(Math.floor(x / 2 + Math.cos(a) * d), Math.floor(y / 2 + Math.sin(a) * d * .8), 1, 1); } },
+  crater(x, y, r) {
+    const cx = x / 2, cy = y / 2, R = Math.ceil(r * 1.8), bx = Math.floor(cx - R), by = Math.floor(cy - R), W = Math.floor(cx + R) - bx + 1, H = Math.floor(cy + R) - by + 1, P = new Float32Array(W * H * 4);
+    const put = (px, py, col) => { const o = ((py - by) * W + (px - bx)) * 4, a = col[3]; P[o] = col[0] * a + P[o] * (1 - a); P[o + 1] = col[1] * a + P[o + 1] * (1 - a); P[o + 2] = col[2] * a + P[o + 2] * (1 - a); P[o + 3] = a + P[o + 3] * (1 - a); };
+    const K = CRATER_C;
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      const d = Math.hypot(i, j * 1.15) / r, px = Math.floor(cx + i), py = Math.floor(cy + j), h = hash2(px, py, (x | 0) + (y | 0));
+      let col = null;
+      if (d < .5) col = h < .5 ? K[0] : K[1];
+      else if (d < .75) col = h < .5 ? K[2] : K[3];
+      else if (d < 1.8) { const ang = Math.atan2(j, i), ray = Math.sin(ang * 7 + x) * .5 + .5; if (h < (1.8 - d) * .5 * (ray + .3)) col = K[4]; }
+      if (col) put(px, py, col);
+    }
+    this.stamp(bx, by, W, H, P);
+  },
+  scorch(x, y, r) {
+    const cx = x / 2, cy = y / 2, bx = Math.floor(cx - r) - 1, by = Math.floor(cy - r) - 1, W = Math.ceil(r * 2) + 3, H = W, P = new Float32Array(W * H * 4), K = SCORCH_C;
+    for (let k = 0; k < r * r * 3; k++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r, col = Math.random() < .5 ? K[0] : K[1];
+      const px = Math.floor(cx + Math.cos(a) * d) - bx, py = Math.floor(cy + Math.sin(a) * d * .8) - by; if (px < 0 || py < 0 || px >= W || py >= H) continue;
+      const o = (py * W + px) * 4, al = col[3]; P[o] = col[0] * al + P[o] * (1 - al); P[o + 1] = col[1] * al + P[o + 1] * (1 - al); P[o + 2] = col[2] * al + P[o + 2] * (1 - al); P[o + 3] = al + P[o + 3] * (1 - al); }
+    this.stamp(bx, by, W, H, P);
+  },
   holes(x, y) { AMB.strafe(x, y); const c = this.dctx; c.fillStyle = 'rgba(20,16,12,.6)'; c.fillRect(Math.floor(x / 2), Math.floor(y / 2), 1, 1); },
 };

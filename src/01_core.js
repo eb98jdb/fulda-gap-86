@@ -144,30 +144,33 @@ function scale2x(src, w, h) {
   }
   return o;
 }
-// Build rotation atlases (one strip per animation phase) + matching shadow strips.
+// Rotation sets: each heading of each animation phase, plus a matching shadow.
+/* Frames are now made the first time they are drawn (frame-rate review, 1 Dec). Building every heading of every
+   sprite up front came to about 280 MB of canvases, most of them for units that never appear in a given mission.
+   On Windows Chrome that much video memory got the canvases thrown away mid-mission (black blocks), and the
+   rebuild froze the game for seconds. A frame costs well under a millisecond to make for ordinary sprites and a
+   few for the biggest aircraft, and a unit only ever needs the headings it actually turns through. */
 function rotSet(pms, n = 32, shadowA = 95) {
   if (!Array.isArray(pms)) pms = [pms];
   const w = pms[0].w, h = pms[0].h, S = Math.ceil(Math.hypot(w, h)) + 2;
-  const fr = [], sh = [];
-  for (const pm of pms) {
-    let d = scale2x(pm.d, w, h); d = scale2x(d, w * 2, h * 2);
-    const W = w * 4, H = h * 4;
-    const atlas = new PM(S * n, S), sat = new PM(S * n, S), shc = rgba(8, 10, 6, shadowA);
-    for (let k = 0; k < n; k++) {
-      const a = k / n * TAU, ca = Math.cos(a), sa = Math.sin(a);
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const dx = x + .5 - S / 2, dy = y + .5 - S / 2;
-        const sx = (dx * ca + dy * sa) * 4 + W / 2, sy = (-dx * sa + dy * ca) * 4 + H / 2;
-        const ix = Math.floor(sx), iy = Math.floor(sy);
-        if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
-        const c = d[iy * W + ix];
-        if (cA(c) > 8) { atlas.d[y * S * n + k * S + x] = c; sat.d[y * S * n + k * S + x] = shc; }
-      }
-    }
-    rotClean(atlas, sat, S, n, shc);
-    fr.push(rotGrid(atlas.canvas(), S, n)); sh.push(rotGrid(sat.canvas(), S, n));
+  const src = pms.map(pm => pm.d.slice());   // a private copy: the art is drawn now, whatever the caller does to its pixmap later
+  return { n, S, lazy: true, w, h, src, up: [], rim: RIM_LIGHT, shc: rgba(8, 10, 6, shadowA), fr: pms.map(() => []), sh: pms.map(() => []) };
+}
+function rotFrame(set, ph, k) {
+  const { S, w, h, n, shc } = set, W = w * 4, H = h * 4;
+  let d = set.up[ph]; if (!d) { d = scale2x(set.src[ph], w, h); d = set.up[ph] = scale2x(d, w * 2, h * 2); }
+  const atlas = new PM(S, S), sat = new PM(S, S), a = k / n * TAU, ca = Math.cos(a), sa = Math.sin(a);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = x + .5 - S / 2, dy = y + .5 - S / 2;
+    const sx = (dx * ca + dy * sa) * 4 + W / 2, sy = (-dx * sa + dy * ca) * 4 + H / 2;
+    const ix = Math.floor(sx), iy = Math.floor(sy);
+    if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+    const c = d[iy * W + ix];
+    if (cA(c) > 8) { atlas.d[y * S + x] = c; sat.d[y * S + x] = shc; }
   }
-  return { n, S, fr, sh, cols: Math.min(n, ROT_COLS) };
+  const rl = RIM_LIGHT; RIM_LIGHT = set.rim; rotClean(atlas, sat, S, 1, shc); RIM_LIGHT = rl;
+  set.fr[ph][k] = atlas.canvas(); set.sh[ph][k] = sat.canvas();
+  if (set.fr[ph].filter(Boolean).length >= n) set.up[ph] = null;   // every heading made: the upscaled art is no longer needed
 }
 // Rotating the art rotates its black outline too, and at diagonal angles that outline comes out doubled and
 // ragged with stray pixels. For each frame: peel off the rotated outline, drop pixels left isolated, then draw
@@ -211,32 +214,34 @@ function rotClean(atlas, sat, S, n, shc) {
 }
 function rotIndex(set, a) { let k = Math.round(a / TAU * set.n) % set.n; if (k < 0) k += set.n; return k; }
 // x,y in pixel-buffer coordinates
-/* The 32 rotations used to sit in one long strip: the E-3 and B-52 strips came out over 9,000 pixels wide, past the
-   largest texture many graphics cards accept, and Chrome on Windows drew them as flashing black blocks (James, 1 Dec,
-   Gelnhausen). Frames now sit in a grid eight across, so no sheet is wider than eight frames. */
-const ROT_COLS = 8;
-function rotGrid(strip, S, n) {
-  if (n <= ROT_COLS) return strip;
-  const rows = Math.ceil(n / ROT_COLS), g = mkCanvas(S * ROT_COLS, S * rows), x = g.getContext('2d');
-  for (let k = 0; k < n; k++) x.drawImage(strip, k * S, 0, S, S, (k % ROT_COLS) * S, Math.floor(k / ROT_COLS) * S, S, S);
-  strip.width = strip.height = 0;   // give the strip's memory back straight away
-  return g;
-}
+// sets made the old way (the voxel trial) keep their frames in one strip
 const rotXY = (set, k) => set.cols ? [(k % set.cols) * set.S, Math.floor(k / set.cols) * set.S] : [k * set.S, 0];
 function drawRot(c, set, x, y, a, ph = 0) {
-  const k = rotIndex(set, a), S = set.S, img = set.fr[(((ph | 0) % set.fr.length) + set.fr.length) % set.fr.length];
+  const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.fr.length) + set.fr.length) % set.fr.length;
+  if (set.lazy) { if (!set.fr[p][k]) rotFrame(set, p, k); c.drawImage(set.fr[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
+  const img = set.fr[p];
   const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 function drawRotSh(c, set, x, y, a, ph = 0) {
-  const k = rotIndex(set, a), S = set.S, img = set.sh[(((ph | 0) % set.sh.length) + set.sh.length) % set.sh.length];
+  const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.sh.length) + set.sh.length) % set.sh.length;
+  if (set.lazy) { if (!set.sh[p][k]) rotFrame(set, p, k); c.drawImage(set.sh[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
+  const img = set.sh[p];
   const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 // pixel-perfect line onto a 2D context (pixel buffer coords)
 function pline(c, x0, y0, x1, y1, col) {
+  /* same Bresenham pixels as before, but each straight run is one fillRect instead of one per pixel (frame-rate review, 1 Dec) */
   c.fillStyle = col;
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
-  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy, n = 0;
-  for (; ;) { c.fillRect(x0, y0, 1, 1); if ((x0 === x1 && y0 === y1) || ++n > 400) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, horiz = dx >= -dy; let e = dx + dy, n = 0;
+  let rx = x0, ry = y0, len = 0;
+  const flush = () => { if (!len) return; if (horiz) c.fillRect(sx > 0 ? rx : rx - len + 1, ry, len, 1); else c.fillRect(rx, sy > 0 ? ry : ry - len + 1, 1, len); len = 0; };
+  for (; ;) {
+    if (len && (horiz ? y0 !== ry : x0 !== rx)) flush();
+    if (!len) { rx = x0; ry = y0; } len++;
+    if ((x0 === x1 && y0 === y1) || ++n > 400) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; }
+  }
+  flush();
 }
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 

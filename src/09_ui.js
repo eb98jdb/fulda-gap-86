@@ -47,7 +47,9 @@ function panel(x, y, w, h, a = .9) {
   x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2;
   ctx.fillStyle = '#0a0b07'; ctx.fillRect(x - 2, y, w + 4, h); ctx.fillRect(x, y - 2, w, h + 4);
   ctx.fillStyle = `rgba(30,34,22,${a})`; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,.025)'; for (let i = 4; i < h; i += 4) ctx.fillRect(x, y + i, w, 2);
+  /* the faint scanlines: one patterned fill instead of a fillRect per line (frame-rate review, 1 Dec) */
+  if (!panel.pat) { const t = mkCanvas(4, 4), tx = t.getContext('2d'); tx.fillStyle = 'rgba(255,255,255,.025)'; tx.fillRect(0, 0, 4, 2); panel.pat = ctx.createPattern(t, 'repeat'); }
+  if (h > 4) { ctx.save(); ctx.translate(x, y); ctx.fillStyle = panel.pat; ctx.fillRect(0, 4, w, h - 4); ctx.restore(); }
   ctx.fillStyle = '#a08a48'; ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y, 2, h);
   ctx.fillStyle = '#4a4024'; ctx.fillRect(x, y + h - 2, w, 2); ctx.fillRect(x + w - 2, y, 2, h);
   ctx.fillStyle = '#d8c080'; for (const [a1, b1] of [[4, 4], [w - 6, 4], [4, h - 6], [w - 6, h - 6]]) ctx.fillRect(x + a1, y + b1, 2, 2);

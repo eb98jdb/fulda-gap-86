@@ -437,7 +437,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 97;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 98;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -1035,6 +1035,7 @@ const PERF = { on: false, iv: [], up: [], dr: [], show: null, t: 0,
     ctx.fillStyle = '#e8e0c8'; ctx.fillText(`logic ${S.up.toFixed(1)} ms  drawing ${S.dr.toFixed(1)} ms`, 16, 48);
     ctx.fillText(`worst frame ${S.worst.toFixed(0)} ms  quality ${QUAL.lv}`, 16, 68);
     ctx.fillText(`puffs ${FX.P.length}  units ${G && G.enemies ? G.enemies.length : 0}  build ${GAME_BUILD}`, 16, 88);
+    if (FAULTS.last) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 100, 236, 52); ctx.fillStyle = '#ff8a6a'; ctx.font = '11px monospace'; const m = `${FAULTS.d || 0}x ${FAULTS.last}`; for (let i = 0; i < 3; i++) ctx.fillText(m.slice(i * 36, i * 36 + 36), 14, 116 + i * 13); }
     ctx.restore();
   } };
 const FAULTS = {};
@@ -1046,9 +1047,14 @@ function frame(now) {
     // update and draw are guarded separately: a fault in the simulation must not also stop the screen redrawing
     const u0 = performance.now();
     try { if (MENU_SCR(SCREEN)) titleUpdate(dt); else if (SCREEN === 'play') { if (!G.paused) for (let i = 0; i < G.speed; i++) update(dt); } else update(dt); }
-    catch (err) { if ((FAULTS.n = (FAULTS.n || 0) + 1) <= 5) console.error('update', err); }
+    catch (err) { if ((FAULTS.n = (FAULTS.n || 0) + 1) <= 5) console.error('update', err); FAULTS.last = 'update: ' + String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 150); }
     const d0 = performance.now();
-    try { draw(); } catch (err) { if ((FAULTS.d = (FAULTS.d || 0) + 1) <= 5) console.error('draw', err); }
+    try { draw(); } catch (err) {
+      if ((FAULTS.d = (FAULTS.d || 0) + 1) <= 5) console.error('draw', err); FAULTS.last = String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 160);
+      /* a fault part-way through drawing can leave a clip or transform behind, and every later frame then draws the HUD off
+         screen or clipped away (the interface vanishing, James, 1 Dec): put the canvas state back to clean */
+      try { if (ctx.reset) ctx.reset(); else { cvs.width = cvs.width; } } catch (e) { }
+    }
     PERF.tick(iv, d0 - u0, performance.now() - d0);
     QUAL.tick(iv, performance.now() - w0, SCREEN === 'play' && G && !G.paused); CANVAS_GUARD.check(iv / 1000);
   } catch (err) { console.error(err); }

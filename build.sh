@@ -3,7 +3,7 @@
 #   out/fulda-gap-86.html (+ out/fulda-gap-86-ipad.zip)   one self-contained page, no recorded radio voices
 #   out/voices/ (+ out/fulda-gap-86-voices.zip)            the same game with recorded voices for every mission,
 #                                                          loaded per mission from voice/*.js beside the page
-cd "$(dirname "$0")"; export LC_ALL=C
+cd "$(dirname "$0")"; export LC_ALL=C; mkdir -p out
 B=$(grep -o "GAME_BUILD = [0-9]*" src/09_ui.js | grep -o "[0-9]*$")
 page() {  # $1 = output file, $2 = 1 to include the voice runtime
   { cat src/head.html

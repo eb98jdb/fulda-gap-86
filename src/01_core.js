@@ -165,9 +165,9 @@ function rotSet(pms, n = 32, shadowA = 95) {
       }
     }
     rotClean(atlas, sat, S, n, shc);
-    fr.push(atlas.canvas()); sh.push(sat.canvas());
+    fr.push(rotGrid(atlas.canvas(), S, n)); sh.push(rotGrid(sat.canvas(), S, n));
   }
-  return { n, S, fr, sh };
+  return { n, S, fr, sh, cols: Math.min(n, ROT_COLS) };
 }
 // Rotating the art rotates its black outline too, and at diagonal angles that outline comes out doubled and
 // ragged with stray pixels. For each frame: peel off the rotated outline, drop pixels left isolated, then draw
@@ -211,13 +211,25 @@ function rotClean(atlas, sat, S, n, shc) {
 }
 function rotIndex(set, a) { let k = Math.round(a / TAU * set.n) % set.n; if (k < 0) k += set.n; return k; }
 // x,y in pixel-buffer coordinates
+/* The 32 rotations used to sit in one long strip: the E-3 and B-52 strips came out over 9,000 pixels wide, past the
+   largest texture many graphics cards accept, and Chrome on Windows drew them as flashing black blocks (James, 1 Dec,
+   Gelnhausen). Frames now sit in a grid eight across, so no sheet is wider than eight frames. */
+const ROT_COLS = 8;
+function rotGrid(strip, S, n) {
+  if (n <= ROT_COLS) return strip;
+  const rows = Math.ceil(n / ROT_COLS), g = mkCanvas(S * ROT_COLS, S * rows), x = g.getContext('2d');
+  for (let k = 0; k < n; k++) x.drawImage(strip, k * S, 0, S, S, (k % ROT_COLS) * S, Math.floor(k / ROT_COLS) * S, S, S);
+  strip.width = strip.height = 0;   // give the strip's memory back straight away
+  return g;
+}
+const rotXY = (set, k) => set.cols ? [(k % set.cols) * set.S, Math.floor(k / set.cols) * set.S] : [k * set.S, 0];
 function drawRot(c, set, x, y, a, ph = 0) {
   const k = rotIndex(set, a), S = set.S, img = set.fr[(((ph | 0) % set.fr.length) + set.fr.length) % set.fr.length];
-  c.drawImage(img, k * S, 0, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
+  const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 function drawRotSh(c, set, x, y, a, ph = 0) {
   const k = rotIndex(set, a), S = set.S, img = set.sh[(((ph | 0) % set.sh.length) + set.sh.length) % set.sh.length];
-  c.drawImage(img, k * S, 0, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
+  const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 // pixel-perfect line onto a 2D context (pixel buffer coords)
 function pline(c, x0, y0, x1, y1, col) {

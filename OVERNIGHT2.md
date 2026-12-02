@@ -12,7 +12,7 @@ Passes (tick when done):
 - [x] 3. DZ side-by-side: same missions/seeds, DZ + specialists vs same supply in Tank-Hunter Posts. Report only.
 - [x] 4. Re-test open balance points (missions 3, 9-10, 14, 17-19; table overnight/bal/table.md); apply clear, modest fixes.
 - [x] 5. iPad: voice packs fetched per mission reached (sw.js cache); long press on the build number toggles the frame meter.
-- [ ] 6. Full bug test (lint, boot, clickfuzz, soak all missions, invariants, voice coverage), build 101, publish, send files, morning report.
+- [x] 6. Full bug test (lint, boot, clickfuzz, soak all missions, invariants, voice coverage), build 101, publish, send files, morning report.
 
 ## Voice lines to record before the morning build
 - NAIL 1: "No Hogs at night. I will keep watching and call them in at first light."

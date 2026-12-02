@@ -123,7 +123,7 @@ function drawStatusCRT() {
 function drawHUD() {
   drawStatusCRT(); drawIgbHits();
   // top-right buttons
-  const bx = LW - 12 - 48, items = [['sound', AU.on ? ICONS.snd : ICONS.mute, () => AU.setOn(!AU.on)], ['speed', ICONS.ff, () => G.speed = G.speed === 1 ? 2 : 1], ['pause', ICONS.pause, () => G.paused = !G.paused], ['restart', ICONS.restart, () => askRestart()]];
+  const bx = LW - 12 - 48, items = [['sound', AU.on ? ICONS.snd : ICONS.mute, () => AU.setOn(!AU.on)], ['speed', ICONS.ff, () => G.speed = G.speed === 1 ? 2 : 1], ['pause', ICONS.pause, () => G.paused = !G.paused]];   /* restart lives in the pause menu (and R twice), not on the top bar */
   items.forEach(([id, ic, fn], i) => {
     const x = bx - i * 56, y = 12, hv = isHover(id), on = id === 'speed' && G.speed === 2;
     panel(x, y, 48, 48, hv ? 1 : .9); if (on) { ctx.fillStyle = 'rgba(240,200,90,.25)'; ctx.fillRect(x + 2, y + 2, 44, 44); }
@@ -473,7 +473,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 106;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 107;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);

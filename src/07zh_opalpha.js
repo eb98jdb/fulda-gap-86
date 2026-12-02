@@ -158,15 +158,12 @@ function drawOpaOverlay() {
     ctx.strokeStyle = 'rgba(220,210,180,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 10, y - 15); ctx.lineTo(x, y - 2); ctx.lineTo(x + 10, y - 15); ctx.stroke(); ctx.fillStyle = '#4a5a2a'; ctx.fillRect(x - 2, y - 3, 4, 6);
   }
 }
-function drawOpaHUD() {
-  const O = G && G.opa; if (!O || SCREEN !== 'play') return;
-  let y = 146; if (G.sart) y += 34; if (G.asat && feat('asat')) y += 34;
-  const x = 12, hv = isHover('opahud'), f = clamp(O.hp / O.max, 0, 1); panel(x, y, 200, 30, hv ? 1 : .88);
-  T('OP ALPHA', x + 10, y + 15, 16, '#a8a088', 'left', FH, 1);
-  if (O.dead) T('DESTROYED', x + 190, y + 16, 18, '#ff6a4a', 'right');
-  else { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x + 96, y + 10, 94, 10); ctx.fillStyle = f > .5 ? '#a8e070' : f > .25 ? '#ffd84a' : '#ff6a4a'; ctx.fillRect(x + 96, y + 10, Math.round(94 * f), 10); }
-  const L = (G.ops || []).filter(o => o.alive && o.opa), left = k => OPA.maxRepl - G.opa.used[k];
-  hitR(x, y, 200, 30, () => { if (!O.dead) camCentre(O.x, O.y); }, { title: 'Observation Post Alpha', sub: O.dead ? 'Destroyed' : `Condition ${Math.ceil(O.hp)} / ${O.max} · cannot be repaired`, lines: [O.dead ? 'The battery is firing blind' : 'Sees 430 m around and calls its battery onto bunched enemy', `Observers out: ${L.map(o => o.call).join(', ') || 'none'}`, `Replacements left: FO ${left('fo')}, FAC ${left('fac')}`] }, { id: 'opahud' });
+// a row for the status terminal (top left): Observation Post Alpha
+function crtRowOpa() {
+  const O = G && G.opa; if (!O || SCREEN !== 'play') return null;
+  const L = (G.ops || []).filter(o => o.alive && o.opa), left = k => OPA.maxRepl - G.opa.used[k], f = clamp(O.hp / O.max, 0, 1);
+  return { id: 'opahud', label: 'OP ALPHA', text: O.dead ? 'DESTROYED' : null, bad: O.dead, bar: O.dead ? null : f, fn: () => { if (!O.dead) camCentre(O.x, O.y); },
+    info: { title: 'Observation Post Alpha', sub: O.dead ? 'Destroyed' : `Condition ${Math.ceil(O.hp)} / ${O.max} · cannot be repaired`, lines: [O.dead ? 'The battery is firing blind' : 'Sees 430 m around and calls its battery onto bunched enemy', `Observers out: ${L.map(o => o.call).join(', ') || 'none'}`, `Replacements left: FO ${left('fo')}, FAC ${left('fac')}`] } };
 }
 // a specialist's hide: dug in low under a scrim net, a few cut branches over it, a dark slit
 // facing east toward the enemy and a radio whip. Easy to see once you know where to look.

@@ -106,6 +106,7 @@ function recruitOp(t, kind) {
   const o = { kind, home: t, x: t.x + rand(-6, 6), y: t.y + 8, ang: 0, walk: 0, hp: D.hp, max: D.hp, st: 'out', alive: true, cd: 1, num: G.opN[kind], heat: 0, name: pick(NATO_NAMES), law: kind === 'gb' ? 3 : 0, m203: 0, partisans: [] };
   o.call = `${D.call} ${o.num}`; o.site = opSite(o);
   (G.ops = G.ops || []).push(o); AU.click(); G.menu = null;
+  if (G.opDead) { const i = G.opDead.findIndex(d => d.kind === kind && d.home === t), j = i >= 0 ? i : G.opDead.findIndex(d => d.kind === kind); if (j >= 0) G.opDead.splice(j, 1); }   // the replacement fills the gap
   RADIO.say(o.call, { fo: 'Forward observer moving out. I will set up an OP overlooking their road.', fac: 'TACP moving forward. Find me a hill and I will find you targets.', gb: 'Moving out. I will find some locals who want to fight and make the Soviets\' lives difficult.' }[kind], { col: D.col, pri: 1 });
   return true;
 }
@@ -132,6 +133,9 @@ function opSpotted(o, dt) {
 }
 function opLost(o) {
   o.alive = false; G.ops = G.ops.filter(p => p !== o); opaLost(o);
+  /* make a loss obvious (James, 2 Dec): a KIA marker where he fell, and a greyed, pulsing icon in the specialist strip until he is replaced */
+  (G.kia = G.kia || []).push({ x: o.x, y: o.y, call: o.call, t: G.t });
+  if (!o.opa && o.home && o.home.type === 'dz') (G.opDead = G.opDead || []).push({ kind: o.kind, call: o.call, home: o.home, t: G.t });
   for (const p of o.partisans) if (p.alive) { p.alive = false; FX.puffDust(p.x, p.y, 3, .5); }
   RADIO.say('cmd', `We have lost contact with ${o.call}, ${OPS[o.kind].name.toLowerCase()}. Presumed killed.`, { pri: 2 });
 }
@@ -380,6 +384,13 @@ function drawOpActivity() {
     const P = o.partisans.filter(p => p.alive && !p.hidden && opActive(p));
     if (P.length) { const cx = P.reduce((s, p) => s + p.x, 0) / P.length, cy = P.reduce((s, p) => s + p.y, 0) / P.length, last = Math.max(...P.map(p => p.actT)); tags.push({ x: cx, y: cy, at: P[0].actAt, txt: 'WOLVERINES AMBUSH', a: clamp((ACT_SHOW - (G.t - last)) / 2, 0, 1), long: false, col: '#d8d090' }); }
   }
+  // a specialist under half health pulses red, so you can see who needs pulling out
+  for (const o of G.ops) if (o.alive && !o.opa && !opGone(o) && o.hp < o.max * .5) { ctx.save(); ctx.strokeStyle = '#ff4a3a'; ctx.lineWidth = 2 * z; ctx.globalAlpha = .9 * (1 - pulse); ctx.beginPath(); ctx.arc(o.x, o.y - 4, (7 + pulse * 12) * z * 1.2, 0, TAU); ctx.stroke(); ctx.restore(); }
+  // where a specialist fell: a red cross and his callsign for 20 seconds
+  if (G.kia) { G.kia = G.kia.filter(k => G.t - k.t < 20); for (const k of G.kia) { const a = clamp((20 - (G.t - k.t)) / 5, 0, 1); ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#ff4a3a'; ctx.lineWidth = 3 * z; const r = 6 * z;
+    ctx.beginPath(); ctx.moveTo(k.x - r, k.y - r); ctx.lineTo(k.x + r, k.y + r); ctx.moveTo(k.x + r, k.y - r); ctx.lineTo(k.x - r, k.y + r); ctx.stroke();
+    const f = 12 * z; ctx.font = `${f}px ${FH}`; const s = k.call + ' KIA', w = ctx.measureText(s).width + 8 * z; ctx.fillStyle = 'rgba(10,12,8,.78)'; ctx.fillRect(k.x - w / 2, k.y - r - 20 * z, w, 15 * z);
+    ctx.fillStyle = '#ff6a4a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, k.x, k.y - r - 12.5 * z); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.restore(); } }
   // tags that would sit on top of each other are stacked upwards instead
   const fs = 13 * z; ctx.font = `${fs}px ${FH}`; const placed = [];
   tags.sort((p, q) => q.y - p.y);
@@ -396,6 +407,39 @@ function drawOpActivity() {
       ctx.restore();
     }
   }
+}
+// the specialist lights beside the call-in buttons: a column of three (more columns if there are more), each flashing red while that
+// specialist is under attack and showing a skull and crossbones once he is killed, until he is replaced (James, 2 Dec)
+const opUnderFire = o => G.t - (o.hitT || -99) < 1.5 || G.t - (o.shelledT || -99) < 1.5 || G.enemies.some(e => e.alive && e.hunter && dist(e.x, e.y, o.x, o.y) < 150);
+function drawSkull(x, y, s, col) {   // a little pixel skull and crossbones, s = pixel size
+  const P = ['..XXXXX..', '.XXXXXXX.', '.X..X..X.', '.XXXXXXX.', '..XX.XX..', '...XXX...', 'X.......X', '.XX...XX.', '...XXX...', '.XX...XX.', 'X.......X'];
+  ctx.fillStyle = col; P.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === 'X') ctx.fillRect(Math.round(x + (i - 4.5) * s), Math.round(y + (j - 5.5) * s), Math.ceil(s), Math.ceil(s)); });
+}
+function drawOpStrip() {
+  UI.abR2 = 0; if (!G || SCREEN !== 'play') return;
+  if (G.opDead) G.opDead = G.opDead.filter(d => G.towers.includes(d.home));   // a lost DZ cannot replace anyone
+  const L = (G.ops || []).filter(o => o.alive && !o.opa).map(o => ({ o })).concat((G.opDead || []).map(d => ({ d }))).slice(0, 9);
+  if (!L.length) return;
+  const x0 = (UI.abR || 10) + 30, yTop = UI.hudLift ? 586 : 628, gap = UI.hudLift ? 44 : 30, r = UI.hudLift ? 16 : 12, blink = Math.floor(performance.now() / 250) % 2;
+  L.forEach((it, i) => {
+    const x = x0 + Math.floor(i / 3) * (r * 2 + 12), y = yTop + (i % 3) * gap, k = it.o ? it.o.kind : it.d.kind, D = OPS[k], col = D.col, id = 'ops' + i, hv = isHover(id);
+    ctx.fillStyle = 'rgba(10,12,8,.85)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    if (it.o) {
+      const o = it.o, f = clamp(o.hp / o.max, 0, 1), fire = opUnderFire(o);
+      if (fire && blink) { ctx.fillStyle = 'rgba(255,60,40,.85)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = fire ? '#ff4a3a' : col; ctx.lineWidth = hv ? 3 : 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+      T(D.short, x, y + 1, r > 13 ? 13 : 11, fire && blink ? '#fff2e0' : col, 'center', FH, 1);
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x + r + 3, y - r + 2, 3, r * 2 - 4); ctx.fillStyle = f > .5 ? '#a8e070' : f > .25 ? '#ffd84a' : '#ff4a3a'; const hh = Math.round((r * 2 - 4) * f); ctx.fillRect(x + r + 3, y + r - 2 - hh, 3, hh);   // health, as a thin upright bar
+      const st = opGone(o) ? 'In the air: skyhook pickup' : o.xt ? 'Waiting for the skyhook' : fire ? 'UNDER ATTACK' : o.st === 'op' ? 'In position' : 'Moving';
+      hitC(x, y, r + 2, () => camCentre(o.x, o.y), { title: `${o.call} · ${D.name}`, sub: st, lines: [`Health ${Math.ceil(o.hp)} / ${o.max}`, f < .5 ? 'Badly hurt: pull him out by skyhook from the DZ' : 'Tap to look'] }, { id });
+    } else {
+      const d = it.d;
+      ctx.strokeStyle = '#7a2a20'; ctx.lineWidth = hv ? 3 : 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+      drawSkull(x, y, r > 13 ? 2.4 : 1.8, '#e8e0c8');
+      hitC(x, y, r + 2, () => { camCentre(d.home.x, d.home.y); G.menu = { kind: 'tower', tower: d.home }; }, { title: `${d.call} · ${D.name}`, sub: 'Killed in action', lines: [`Replacement: ${D.cost} supply at the DZ`, 'Tap to open the DZ'] }, { id });
+    }
+  });
+  UI.abR2 = x0 + (Math.floor((L.length - 1) / 3) + 1) * (r * 2 + 12);
 }
 // ======================= the hunt: Spetsnaz go after our specialists =======================
 // every fire mission, air strike call and ambush puts a specialist on the air or in sight.
@@ -434,6 +478,7 @@ function updHunter(e, F, dt, stopped) {
 }
 function opHit(v, o, dmg, src) {
   if (!v.alive) return; if (src === 'blast' || src === 'shilka') dmg *= .5; if (o && o.xt) dmg *= .5;   /* lying low in cover for the Fulton pickup */ v.hp -= dmg; v.hitT = G.t;
+  if (v === o && !o.opa && !o.warnHurt && v.hp > 0 && v.hp < v.max * .5) { o.warnHurt = true; RADIO.say(o.call, pick(['I am hit. Still working, but I will not last long out here.', 'Wounded and taking fire. Recommend you pull me out.']), { col: OPS[o.kind].col, pri: 2 }); }   // time to pull him out by skyhook
   if (v.hp > 0) return; v.alive = false; FX.puffDust(v.x, v.y, 4, .6);
   if (v === o) { o.deathBy = src; opLost(o); } else RADIO.say(o.call, pick(['Lost one of the Wolverines.', 'They got one of my Wolverines.']), { col: OPS[o.kind].col, key: 'pdn' + o.call, gap: 10, pri: 0 });
 }

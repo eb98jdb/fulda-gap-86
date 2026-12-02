@@ -65,8 +65,8 @@ const RADIO = {
   draw() {
     const vis = G.radio.filter(m => m.t >= 0 && !m.closed).slice(-2); // only the two newest messages on screen
     // collapse tab
-    if (SCREEN === 'play' && (vis.length || UI.radioMin)) { const tx = 12, ty = 610, tw = UI.radioMin ? 150 : 112, hv = isHover('radtab'); panel(tx, ty, tw, 20, hv ? 1 : .85); const fresh = UI.radioMin && vis.some(m => m.t < 4); T(UI.radioMin ? `RADIO (${vis.length}) ▴ SHOW` : 'RADIO ▾ HIDE', tx + 8, ty + 10, 14, fresh && Math.floor(performance.now() / 300) % 2 ? '#ffe08a' : '#c8c0a8', 'left', FH, 0); hitR(tx, ty, tw, 20, () => { UI.radioMin = !UI.radioMin; }, { title: UI.radioMin ? 'Show radio messages' : 'Hide radio messages', sub: 'Hotkey M', lines: ['Messages keep arriving while hidden', 'Click × on a message to dismiss it'] }, { id: 'radtab' }); }
-    if (SCREEN === 'play' && (G.radioLog || []).length) { const lx = 12 + (UI.radioMin ? 150 : 112) + 6, hv = isHover('radlog'); panel(lx, 610, 52, 20, hv || UI.radioLog ? 1 : .85); T('LOG', lx + 26, 620, 14, UI.radioLog ? '#ffe08a' : '#c8c0a8', 'center', FH, 0); hitR(lx, 610, 52, 20, () => { UI.radioLog = !UI.radioLog; }, { title: 'Radio log', sub: 'Hotkey L', lines: ['The last 60 messages, newest at the bottom', 'Click one with a place in it to look there'] }, { id: 'radlog' }); }
+    if (SCREEN === 'play' && (vis.length || UI.radioMin)) { const tx = 12, ty = 610 - (UI.hudLift || 0), tw = UI.radioMin ? 150 : 112, hv = isHover('radtab'); panel(tx, ty, tw, 20, hv ? 1 : .85); const fresh = UI.radioMin && vis.some(m => m.t < 4); T(UI.radioMin ? `RADIO (${vis.length}) ▴ SHOW` : 'RADIO ▾ HIDE', tx + 8, ty + 10, 14, fresh && Math.floor(performance.now() / 300) % 2 ? '#ffe08a' : '#c8c0a8', 'left', FH, 0); hitR(tx, ty, tw, 20, () => { UI.radioMin = !UI.radioMin; }, { title: UI.radioMin ? 'Show radio messages' : 'Hide radio messages', sub: 'Hotkey M', lines: ['Messages keep arriving while hidden', 'Click × on a message to dismiss it'] }, { id: 'radtab' }); }
+    if (SCREEN === 'play' && (G.radioLog || []).length) { const lx = 12 + (UI.radioMin ? 150 : 112) + 6, hv = isHover('radlog'), ly = 610 - (UI.hudLift || 0); panel(lx, ly, 52, 20, hv || UI.radioLog ? 1 : .85); T('LOG', lx + 26, ly + 10, 14, UI.radioLog ? '#ffe08a' : '#c8c0a8', 'center', FH, 0); hitR(lx, ly, 52, 20, () => { UI.radioLog = !UI.radioLog; }, { title: 'Radio log', sub: 'Hotkey L', lines: ['The last 60 messages, newest at the bottom', 'Click one with a place in it to look there'] }, { id: 'radlog' }); }
     if (UI.radioLog && SCREEN === 'play') { this.drawLog(); return; }
     /* the messages turn see-through while any of our positions or the enemy are underneath them, and come back when the
        pointer goes over them (James, 1 Dec: radio messages were hiding units in the bottom left). Worked out against
@@ -84,7 +84,7 @@ const RADIO = {
     const aiming = G && (G.aim || G.rally || G.ceSel || G.menu);
     UI.radioFade = lerp(UI.radioFade ?? 1, aiming && (under || hov) ? .12 : under && !hov ? .22 : 1, .12);
     UI.radioRect = null; if (!vis.length || UI.radioMin) return;
-    let y = 606; const x = 12, w = 352;
+    const lift = UI.hudLift || 0; let y = 606 - lift; const x = 12, w = 352;
     for (let i = vis.length - 1; i >= 0 && y > 330; i--) {
       const m = vis[i], shown = Math.floor(m.t * 48), txt = m.text.slice(0, shown), lines = wrap(m.text, w - 24, 19), h = 30 + lines.length * 18;
       y -= h + 4;
@@ -104,7 +104,7 @@ const RADIO = {
       let left = txt; lines.forEach((l, j) => { const part = left.slice(0, l.length); left = left.slice(l.length + 1); if (part) T(part, x + 12, y + 32 + j * 18, 19, '#e8e4d4', 'left', FU, 1); });
       ctx.globalAlpha = 1;
     }
-    UI.radioRect = [x, y, x + w, 632];   // where the messages actually are, so an info panel can keep off them
+    UI.radioRect = [x, y, x + w, 632 - lift];   // where the messages actually are, so an info panel can keep off them
   },
 };
 const PLURAL = { inf: 'dismounts', brdm: 'BRDM scout cars', bmp: 'BMPs', t72: 'T-72s', t80: 'T-80s', shilka: 'Shilkas', hind: 'Hinds', vdv: 'VDV paratroopers', boss: 'a command T-80' };

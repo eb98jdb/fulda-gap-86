@@ -156,13 +156,12 @@ function updCBShell(p, dt) {
   if (A.str <= 0) { A.dead = true; A.respawn = 110 * (typeof foOut === 'function' && foOut() ? 1.6 : 1); A.located = 0; A.cbSaid = false; G.supply += 40; floater(wX(LW - 180), wY(160), '+40 BATTERY SILENCED', '#ffd84a', 2.2, 22); RADIO.say('arty', 'Counter-battery: good effect on target. Enemy battery is silenced!', { pri: 2 }); }
   return false;
 }
-function drawSovArtyHUD() {
-  const A = G.sart; if (!A) return;
-  const x = 12, y = 146, hv = isHover('sart'); panel(x, y, 200, 30, hv ? 1 : .88);
-  T('ENEMY ARTY', x + 10, y + 15, 16, '#a8a088', 'left', FH, 1);
-  if (A.dead && !spotterAlive()) T('SILENCED', x + 190, y + 16, 18, '#a8e070', 'right');
-  else { ctx.fillStyle = '#2a0c08'; ctx.fillRect(x + 128, y + 10, 60, 10); ctx.fillStyle = A.located > 0 ? (Math.floor(performance.now() / 200) % 2 ? '#ffd84a' : '#d8301e') : '#d8301e'; ctx.fillRect(x + 128, y + 10, 60 * clamp(A.str / 100, 0, 1), 10); }
-  hitR(x, y, 200, 30, () => { }, { title: 'Soviet divisional artillery', sub: A.dead ? 'Silenced, a new battery will move up' : `Strength ${Math.max(0, Math.round(A.str))}%` + (A.located > 0 ? '  ·  LOCATED' : ''), lines: ['Barrages shell your positions every 30–40s', 'Each barrage gives the battery away: your artillery fires back for 14s', 'Counter-battery: M109 6–18, 8-inch 30–40, MLRS 35–45 per mission', spotterAlive() ? 'A PRP-3 spotter is directing fire: barrages come three times as often!' : ''].filter(Boolean) }, { id: 'sart' });
+// a row for the status terminal (top left): enemy artillery strength
+function crtRowSart() {
+  const A = G.sart; if (!A) return null;
+  const quiet = A.dead && !spotterAlive();
+  return { id: 'sart', label: 'ENEMY ARTY', text: quiet ? 'SILENCED' : null, ok: quiet, bar: quiet ? null : clamp(A.str / 100, 0, 1), barWarn: true, flash: A.located > 0,
+    info: { title: 'Soviet divisional artillery', sub: A.dead ? 'Silenced, a new battery will move up' : `Strength ${Math.max(0, Math.round(A.str))}%` + (A.located > 0 ? '  ·  LOCATED' : ''), lines: ['Barrages shell your positions every 30–40s', 'Each barrage gives the battery away: your artillery fires back for 14s', 'Counter-battery: M109 6–18, 8-inch 30–40, MLRS 35–45 per mission', spotterAlive() ? 'A PRP-3 spotter is directing fire: barrages come three times as often!' : ''].filter(Boolean) } };
 }
 // ------------------------------- new bosses ---------------------------------
 function updBossExtras(dt) {

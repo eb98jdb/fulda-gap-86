@@ -73,22 +73,55 @@ function rangeCircle(x, y, r, col = '255,226,150') {
   ctx.setLineDash([10, 6]); ctx.lineDashOffset = -performance.now() / 60; ctx.lineWidth = 2; ctx.strokeStyle = `rgba(${col},.95)`; ctx.stroke(); ctx.restore();
 }
 // ------------------------------ HUD ---------------------------------------
+/* the status terminal, top left (James, 2 Dec): lives, supply, wave, weather, kills and every status line in one 1980s green-screen
+   field terminal: olive-drab casing, phosphor-green text with a faint glow, scanlines, amber for warnings, red for alarms */
+const CRT = { g: '#7dff9a', gd: '#3d9a56', gx: '#c8ffd4', amb: '#ffb84a', red: '#ff5a3a', bg: '#041209' };
+function drawStatusCRT() {
+  const W = wx(), nx = G.forecast[G.wave], blink = Math.floor(performance.now() / 300) % 2;
+  const rows = [];
+  const tlab = G.satT > 0 ? `${abLv('sat') === 1 ? 'SR-71' : 'KH-11'} PASS` : G.thermT > 0 ? 'THERMAL' : null;
+  if (tlab) rows.push({ id: 'crtTimer', label: tlab, text: `${Math.ceil(G.satT > 0 ? G.satT : G.thermT)}s`, ok: true });
+  rows.push({ id: 'wx', label: 'WEATHER', text: W.name.toUpperCase() + (nx && G.wave < WAVES.length && WX[nx].name !== W.name ? `  > ${WX[nx].name.toUpperCase()}` : ''), info: { title: 'Weather: ' + W.name, sub: nx && G.wave < WAVES.length ? 'Next wave: ' + WX[nx].name : 'Met forecast', lines: W.eff } });
+  rows.push({ id: 'kills', label: 'KILLS', text: String(G.kills), info: { title: `Confirmed kills: ${G.kills}`, sub: 'By enemy type', lines: (killLines().length ? killLines() : ['Nothing yet.']).concat(G.bonus ? [`Strike bonuses: +${G.bonus} supply  ·  best ${G.bestStrike} in one strike`] : []), desc: 'Three or more kills in one strike earn bonus supply.' } });
+  for (const r of [crtRowSart(), crtRowSat(), crtRowOpa()]) if (r) rows.push(r);
+  const x = 12, y = 12, w = 330, top = 64, rh = 23, h = top + rows.length * rh + 14;
+  // the casing: olive drab with a darker inset, four screws, a stencilled maker's plate and a power light
+  ctx.fillStyle = '#2c3322'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#3a4330'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = '#20261a'; ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
+  ctx.fillStyle = '#5a6448'; for (const [sx, sy] of [[x + 4, y + 4], [x + w - 7, y + 4], [x + 4, y + h - 7], [x + w - 7, y + h - 7]]) ctx.fillRect(sx, sy, 3, 3);
+  // the screen
+  const sx = x + 9, sy = y + 9, sw = w - 18, sh = h - 18;
+  ctx.fillStyle = CRT.bg; ctx.fillRect(sx, sy, sw, sh);
+  const gl = ctx.createRadialGradient(sx + sw / 2, sy + sh / 2, 10, sx + sw / 2, sy + sh / 2, sw * .7); gl.addColorStop(0, 'rgba(40,120,60,.18)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(sx, sy, sw, sh);
+  ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
+  ctx.shadowColor = 'rgba(100,255,140,.55)'; ctx.shadowBlur = 6;
+  // the three big readouts
+  const breach = G.breachT > 0 && Math.floor(G.breachT * 8) % 2;
+  const cols = [['LIVES', String(G.lives), breach ? CRT.red : G.lives <= 5 ? CRT.amb : CRT.g], ['SUPPLY', String(Math.floor(G.supply)), CRT.g], ['WAVE', G.endless ? `${G.wave}/∞` : `${G.wave}/${WAVES.length}`, CRT.g]];
+  cols.forEach(([l, v, c], i) => { const cx = sx + 12 + i * 102; T(l, cx, sy + 11, 15, CRT.gd, 'left', FU, 0); T(v, cx, sy + 36, 34, c, 'left', FU, 0); });
+  ctx.shadowBlur = 0; ctx.fillStyle = CRT.gd; for (let i = sx + 8; i < sx + sw - 8; i += 4) ctx.fillRect(i, sy + top - 12, 2, 1);   // a dashed rule
+  rows.forEach((r, i) => {
+    const ry = sy + top - 2 + i * rh, hv = isHover(r.id);
+    if (hv) { ctx.fillStyle = 'rgba(125,255,154,.12)'; ctx.fillRect(sx + 4, ry - 1, sw - 8, rh - 2); }
+    ctx.shadowBlur = 5; T((hv ? '>' : ' ') + r.label, sx + 6, ry + 10, 19, hv ? CRT.gx : CRT.g, 'left', FU, 0);
+    const vx = sx + sw - 10, col = r.bad ? CRT.red : r.ok ? CRT.g : r.warn ? CRT.amb : CRT.gx;
+    if (r.bar != null) {   // a bar of block characters, like a text-mode gauge
+      const n = 12, k = Math.round(r.bar * n), c = r.flash && blink ? CRT.amb : r.barWarn ? (r.bar > .5 ? CRT.red : CRT.amb) : r.bar > .5 ? CRT.g : r.bar > .25 ? CRT.amb : CRT.red;
+      ctx.shadowBlur = 0; for (let b = 0; b < n; b++) { ctx.fillStyle = b < k ? c : 'rgba(61,154,86,.25)'; ctx.fillRect(vx - (n - b) * 9, ry + 3, 7, 13); }
+    } else if (r.text) { ctx.shadowBlur = 5; T(r.text, vx, ry + 10, 19, r.flash && blink ? CRT.amb : col, 'right', FU, 0); }
+    hitR(sx, ry - 1, sw, rh, r.fn || (() => { }), r.info || null, { id: r.id });
+  });
+  ctx.shadowBlur = 0;
+  // scanlines and a faint flicker
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; for (let i = sy; i < sy + sh; i += 3) ctx.fillRect(sx, i, sw, 1);
+  ctx.fillStyle = `rgba(125,255,154,${.015 + .01 * Math.sin(performance.now() / 90)})`; ctx.fillRect(sx, sy, sw, sh);
+  ctx.restore();
+  ctx.fillStyle = '#7a8264'; ctx.font = `10px ${FU}`; ctx.textAlign = 'right'; ctx.fillText('FIELD STATUS  TS-86', x + w - 12, y + h - 1.5); ctx.textAlign = 'left';   // the stencilled plate
+  ctx.fillStyle = G.breachT > 0 && blink ? '#ff3a2a' : '#3cdc5a'; ctx.fillRect(x + 12, y + h - 5, 4, 3);   // power light
+  UI.crtR = [x, y, x + w, y + h];
+}
 function drawHUD() {
-  panel(12, 12, 360, 48);
-  if (G.breachT > 0 && Math.floor(G.breachT * 8) % 2) { ctx.fillStyle = 'rgba(220,40,20,.45)'; ctx.fillRect(14, 14, 110, 44); }
-  icon(ICONS.shield, 36, 36, 3); T(String(G.lives), 58, 36, 34, G.lives <= 5 ? '#ff6a4a' : '#f0e6c8');
-  icon(ICONS.crate, 140, 36, 3); T(String(Math.floor(G.supply)), 162, 36, 34, '#ffd84a');
-  icon(ICONS.flag, 262, 36, 3); T(G.endless ? `${G.wave}/∞` : `${G.wave}/${WAVES.length}`, 282, 36, 34, '#f0e6c8');
-  // weather
-  { const W = wx(), nx = G.forecast[G.wave], hv = isHover('wx');
-    if (G.thermT > 0 || G.satT > 0) { const lab = G.satT > 0 ? `${abLv('sat') === 1 ? 'SR-71' : 'KH-11'}  ${Math.ceil(G.satT)}s` : `THERMAL  ${Math.ceil(G.thermT)}s`; panel(280, 66, 184, 34, 1); ctx.fillStyle = 'rgba(60,200,100,.2)'; ctx.fillRect(282, 68, 180, 30); T(lab, 372, 83, fitFont(lab, 168, 21, FH), '#90ffb0', 'center', FH, 1); }
-    panel(12, 66, 260, 34, hv ? 1 : .88); icon(ICONS[W.icon], 34, 83, 2); T(W.name.toUpperCase(), 54, 83, 24, '#cfe0f0');
-    if (nx && G.wave < WAVES.length) { T('next', 206, 84, 17, '#7a8a90'); icon(ICONS[WX[nx].icon], 246, 83, 2); }
-    hitR(12, 66, 260, 34, () => { }, { title: 'Weather: ' + W.name, sub: nx && G.wave < WAVES.length ? 'Next wave: ' + WX[nx].name : 'Met forecast', lines: W.eff }, { id: 'wx' }); }
-  // kill tally
-  { const tot = G.kills, hv = isHover('kills'); panel(12, 106, 160, 34, hv ? 1 : .88); icon(ICONS.target, 32, 123, 2); T('KILLS', 50, 123, 20, '#a8a088'); T(String(tot), 160, 123, 24, '#f0e6c8', 'right');
-    hitR(12, 106, 160, 34, () => { }, { title: `Confirmed kills: ${tot}`, sub: 'By enemy type', lines: (killLines().length ? killLines() : ['Nothing yet.']).concat(G.bonus ? [`Strike bonuses: +${G.bonus} supply  ·  best ${G.bestStrike} in one strike`] : []), desc: 'Three or more kills in one strike earn bonus supply.' }, { id: 'kills' }); }
-  drawSovArtyHUD(); drawSatHUD(); drawOpaHUD(); drawIgbHits();
+  drawStatusCRT(); drawIgbHits();
   // top-right buttons
   const bx = LW - 12 - 48, items = [['sound', AU.on ? ICONS.snd : ICONS.mute, () => AU.setOn(!AU.on)], ['speed', ICONS.ff, () => G.speed = G.speed === 1 ? 2 : 1], ['pause', ICONS.pause, () => G.paused = !G.paused], ['restart', ICONS.restart, () => askRestart()]];
   items.forEach(([id, ic, fn], i) => {
@@ -99,9 +132,12 @@ function drawHUD() {
     hitR(x, y, 48, 48, fn, id === 'restart' ? { title: restartArmed() ? 'Click again to restart' : 'Restart mission', sub: `${missionLabel()}  ·  hotkey R`, lines: [restartArmed() ? 'All progress in this attempt will be lost' : 'Click twice to start this mission again from wave 1'] } : null, { id });
   });
   // abilities
-  const abList = ABIL_ORDER.filter(id => has('abil', id) && !ABIL[id].auto); UI.abR = abList.length ? 50 + (abList.length - 1) * 76 + 40 : 0;
+  const abList = ABIL_ORDER.filter(id => has('abil', id) && !ABIL[id].auto); UI.abR = abList.length ? 50 + (Math.min(3, abList.length) - 1) * 76 + 40 : 0;
+  /* call-ins in two rows of three, 1-3 on top and 4-6 below (James, 2 Dec); with three or fewer they stay a single row. The radio
+     messages sit higher when there are two rows (UI.hudLift) */
+  const two = abList.length > 3; UI.hudLift = two ? 76 : 0;
   abList.forEach((id, i) => {
-    const x = 50 + i * 76, y = 666, A = ABIL[id], AS = abil(id), lv = G.abilLv[id], cd = G.abil[id], hv = isHover('ab_' + id), act = G.aim === id;
+    const x = 50 + (i % 3) * 76, y = two && i < 3 ? 590 : 666, A = ABIL[id], AS = abil(id), lv = G.abilLv[id], cd = G.abil[id], hv = isHover('ab_' + id), act = G.aim === id;
     const grounded = (id === 'a10' && !AS.arclight && !wx().a10) || ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) || (id === 'f111' && lv === 1 && false);
     icon(act ? UI.btn.r15a : hv ? UI.btn.r15h : UI.btn.r15, x, y, 2);
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, 25, 0, TAU); ctx.clip();
@@ -314,7 +350,7 @@ function drawInfo(info, avoid) {
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   const cards = G.cards.length ? [LW - 12 - 330, 110, LW, 600] : [0, 0, 0, 0];
   const hr = HINTS.rect();
-  const cands = [[Math.max(476, (UI.abR || 0) + 12), LH - 8 - h], [420, 112], [420, hr ? hr[3] + 10 : 112], avoid ? [avoid[2] + 16, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[3] + 12] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[1] - 12 - h] : null, avoid ? [8, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [LW - 8 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, 112] : null, avoid ? [avoid[2] + 16, 112] : null].filter(Boolean);
+  const cands = [[Math.max(476, (UI.abR2 || UI.abR || 0) + 12), LH - 8 - h], [420, 112], [420, hr ? hr[3] + 10 : 112], avoid ? [avoid[2] + 16, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[3] + 12] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[1] - 12 - h] : null, avoid ? [8, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [LW - 8 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, 112] : null, avoid ? [avoid[2] + 16, 112] : null].filter(Boolean);
   let x = cands[0][0], yy = cands[0][1];
   // if nothing is completely clear, at least keep off the open menu: take the on-screen spot that overlaps it least
   if (avoid) { const ovr = (r, b) => b ? Math.max(0, Math.min(r[2], b[2]) - Math.max(r[0], b[0])) * Math.max(0, Math.min(r[3], b[3]) - Math.max(r[1], b[1])) : 0, rr = !UI.radioHidden && UI.radioRect;
@@ -437,7 +473,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 103;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 104;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -789,7 +825,7 @@ function draw() {
   else {
     const mi0 = SCREEN === 'play' && G.menu && menuItems(), mp0 = mi0 && menuPos(mi0);
     UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300);
-    safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('minimap', drawMinimap); safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel);
+    safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('ops', drawOpStrip); safeDraw('minimap', drawMinimap); safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel);
     if (SCREEN === 'play') {
       safeDraw('hints', () => HINTS.draw()); if (G.tut) safeDraw('tutorial', drawTutorial); safeDraw('menu', drawMenu); safeDraw('banner', drawBanner);
       const h = UI.hover;

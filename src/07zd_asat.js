@@ -143,11 +143,9 @@ function drawAsat(c) {
   }
 }
 // HUD: whether the Soviet satellite is still watching
-function drawSatHUD() {
-  const S = G && G.asat; if (!S || !feat('asat')) return;
-  const x = 12, y = G.sart ? 180 : 146, hv = isHover('sovsat'); panel(x, y, 200, 30, hv ? 1 : .88);
-  T('SOVIET SAT', x + 10, y + 15, 16, '#a8a088', 'left', FH, 1); const inb = S.st === 'run' || S.st === 'warn';
-  if (S.dead) T('DESTROYED', x + 190, y + 16, 18, '#a8e070', 'right');
-  else T(inb ? 'ASAT UP' : 'WATCHING', x + 190, y + 16, 18, inb ? (Math.floor(performance.now() / 300) % 2 ? '#ffd84a' : '#d8a030') : '#e0603a', 'right');
-  hitR(x, y, 200, 30, () => { }, { title: 'Soviet reconnaissance satellite', sub: S.dead ? 'Destroyed by an ASAT missile' : 'Watching your positions', lines: S.dead ? ['FROG and Scud strikes now land well off target', 'Soviet artillery barrages spread wider and pick targets at random'] : ['Guides FROG, Scud and artillery onto your strongest positions', 'Now and then an F-15 fires an ASAT missile at it: you do not control it'] }, { id: 'sovsat' });
+// a row for the status terminal (top left): the Soviet satellite
+function crtRowSat() {
+  const S = G && G.asat; if (!S || !feat('asat')) return null; const inb = S.st === 'run' || S.st === 'warn';
+  return { id: 'sovsat', label: 'SOVIET SAT', text: S.dead ? 'DESTROYED' : inb ? 'ASAT UP' : 'WATCHING', ok: S.dead, warn: !S.dead && !inb, flash: inb,
+    info: { title: 'Soviet reconnaissance satellite', sub: S.dead ? 'Destroyed by an ASAT missile' : 'Photographing your positions', lines: S.dead ? ['FROG and Scud strikes now land well off target', 'Soviet artillery barrages spread wider and pick targets at random'] : ['Its photographs guide FROG, Scud and artillery onto your strongest positions', 'Now and then an F-15 fires an ASAT missile at it: you do not control it'] } };
 }

@@ -189,7 +189,7 @@ const ENEMY_INFO = {
   bmp: { title: 'BMP-2 infantry fighting vehicle', weap: '30mm 2A42 cannon, Konkurs ATGM', weak: 'TOW, Bradleys, MLRS. Carries 2 riflemen' },
   t72: { title: 'T-72A main battle tank', weap: '125mm 2A46 gun, 7.62mm coaxial', weak: 'TOW, Milan, Abrams, mines, A-10, Cobra' },
   t80: { title: 'T-80B main battle tank', weap: '125mm gun, gas-turbine engine', weak: 'Massed anti-tank fire, Abrams, mines' },
-  shilka: { title: 'ZSU-23-4 Shilka', weap: 'Four 23mm radar-guided cannon', weak: 'Halves A-10 and F-111 damage nearby, drives off Cobras and sweeps infantry in the open with cannon fire. Dug-in troops take less. Kill it first.' },
+  shilka: { title: 'ZSU-23-4 Shilka', weap: 'Four 23mm cannon with radar fire control', weak: 'Halves A-10 and F-111 damage nearby, drives off Cobras and sweeps infantry in the open with cannon fire. Dug-in troops take less. Kill it first.' },
   hind: { title: 'Mi-24V Hind', weap: '12.7mm Gatling, 57mm rockets, Shturm ATGM', weak: 'Vulcans, Stingers, Gepards, Bradleys' },
   vdv: { title: 'VDV paratrooper', weap: 'AKS-74, RPG-16', weak: 'Air Defence while descending; any blocker on the ground' },
   boss: { title: 'Guards command T-80', weap: '125mm gun (suppresses positions)', weak: 'Cannot be blocked. Abrams, mines, A-10, Cobras. Smoke makes it miss.' },
@@ -209,7 +209,7 @@ function squadCard(q) {
 }
 function airCard(a) {
   const k = a.id || (a.k === 'huey' && a.med ? 'dustoff' : a.k), I = AIR_ID[k] || [a.k, ''];
-  if (a.isPlane && a.k !== 'an12') return { title: AIR_ID[a.k][0], sub: AIR_ID[a.k][1], lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${a.k === 'su25' ? 'rocket and cannon attack run' : 'fast bombing run'} on ${a.tgt && G.towers.includes(a.tgt) ? towerCall(a.tgt) : 'your positions'}`], desc: 'Air Defence along its path will engage it, and your infantry will call F-15s.' };
+  if (a.isPlane && a.k !== 'an12') return { title: I[0], sub: I[1], lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${a.k === 'su25' ? 'rocket and cannon attack run' : 'fast bombing run'} on ${a.tgt && G.towers.includes(a.tgt) ? towerCall(a.tgt) : 'your positions'}`], desc: 'Air Defence along its path will engage it, and your infantry will call F-15s.' };
   if (a.k === 'an12') return { title: 'An-12BK "Cub"', sub: 'Soviet Military Transport Aviation, carrying a VDV stick', lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${plu(a.n - a.dropped, 'paratrooper')} aboard`], desc: 'Air Defence positions it flies over will engage it. Shoot it down before the drop.' };
   const apDo = a.st === 'hover' ? `Hovering over ${a.q ? unitLabel(a.q) : 'the infantry'}, ${Math.max(0, Math.ceil(a.dur || 0))}s left on station` : a.st === 'in' ? 'Inbound to the infantry' : 'Heading home', nk = n => `${n || 0} kill${n === 1 ? '' : 's'}`;
   const doing = { harrier: a.st === 'deck' ? (a.sorties > 0 ? 'On deck, rearming' : 'On deck, out of Rockeyes') : a.st === 'lift' ? 'Lifting off vertically' : a.st === 'go' ? 'Attack run with Rockeye cluster bombs' : 'Returning to the ship', ch53: a.st === 'deck' ? 'On deck' : a.st === 'drop' ? 'Landing Marines' : a.st === 'back' || a.st === 'land' ? 'Returning to the ship' : 'Carrying Marines ashore', ah64: apDo, mh6: a.loaded ? `Extracting the Green Light team, ${a.loaded} aboard` : 'Flying in to extract the Green Light team', uh60: 'Air-mobile lift: moving a paratroop squad to the fight', a10: 'Gun run with the GAU-8 30mm cannon', f111: 'Low-level cluster-bomb attack', c130: 'Dropping paratroopers', huey: { resup: 'Ammunition and weapons resupply', troops: 'Bringing in a fire team' }[a.mission], dustoff: 'Casualty evacuation', apache: `Hovering in a battle position, ${Math.max(0, Math.ceil(a.dur || 0))}s left on station`, chinook: 'Sling-load lift of a position', f19: 'Stealth laser-guided bombing run', f15: `Hunting Hinds and enemy jets · ${a.msl ?? 0} missiles left · ${nk(a.kills)}`, b52: 'Arc Light carpet-bombing run from 30,000 feet', b1: 'Delivering a B61 tactical nuclear weapon', ac130: `Left-hand orbit, firing into the target circle${a.dur ? ` · ${Math.ceil(a.dur)}s left` : ''}`, an12: 'Paratroop drop behind our line' }[k];
@@ -475,7 +475,7 @@ function drawClaymores(c) {
     }
   }
 }
-HINT_TXT.claymore = ['Claymore mines', 'Riflemen lay M18 Claymores beside the road at their rally point, facing the enemy. When infantry walks into the fan they set it off, then re-lay it about 18 seconds later. Upgraded trenches lay more.'];
+HINT_TXT.claymore = ['Claymore mines', 'Riflemen lay M18 Claymores beside the road at their rally point, facing the enemy. When enemy infantry walk into the fan, the riflemen fire it with the clacker, then re-lay it about 18 seconds later. Upgraded trenches lay more.'];
 
 // a whole VDV stick killed under the canopy: every man who jumped died before he touched the ground
 function checkStick(S) {

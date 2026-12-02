@@ -302,7 +302,7 @@ function updGB(o, dt) {
     if (o.trainT <= 0) {
       o.st = 'ambush'; const n = 5 + (Math.random() < .4 ? 1 : 0);
       for (let i = 0; i < n; i++) o.partisans.push({ x: o.x + rand(-14, 14), y: o.y + rand(-10, 10), ang: 0, walk: 0, hp: 45, max: 45, alive: true, cd: rand(.5, 1.5), mineCd: rand(10, 25), ox: rand(-22, 22), oy: rand(-18, 18), partisan: true });
-      RADIO.say(o.call, `${n} locals armed and trained. Old men and farm boys, but they know every track in these woods. They have picked a name for themselves: the Wolverines.`, { col: OPS.gb.col, pri: 2 });
+      RADIO.say(o.call, `${n} locals armed and trained. Old men and farm boys, but they know every track in these woods. They call themselves the Wolverines.`, { col: OPS.gb.col, pri: 2 });
       RADIO.say('WOLVERINES', 'Wolverines!', { col: '#d8b070', pri: 2, delay: 1 }); G.wolverines = true;   /* the partisans' own call sign (James, 1 Dec) */
       HINTS.add('partisans', 2);
     }

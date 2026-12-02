@@ -20,7 +20,7 @@ const TDEF = {
   },
   arty: {
     name: 'Artillery Battery', names: ['M109 Battery', 'M109A2', 'M109A3'], cost: [125, 160, 230],
-    desc: '155mm self-propelled howitzer. Arcing HE shells that lead the target. Ground only.',
+    desc: 'M109 155mm self-propelled howitzer. Arcing HE shells that lead the target. Ground only.',
     br: {
       A: { name: 'M110 8-inch Howitzer', name5: 'M110A2 — DPICM Rounds', cost: 320, cost5: 260, desc: 'The heaviest gun in V Corps. Huge 203mm shells. DPICM rounds scatter bomblets as well.' },
       B: { name: 'M270 MLRS', name5: 'M270 — Full Ripple', cost: 320, cost5: 260, desc: 'Fires a rippled salvo of 227mm rockets that saturates the road ahead.' },
@@ -28,7 +28,7 @@ const TDEF = {
   },
   aa: {
     name: 'Air Defence', names: ['M163 Vulcan', 'Vulcan II', 'M163 PIVADS'], cost: [90, 120, 170],
-    desc: '20mm Gatling on an M113. Engages helicopters first; ground targets take half damage.',
+    desc: 'M163 Vulcan: a 20mm Gatling on an M113. Engages helicopters first; ground targets take half damage.',
     br: {
       A: { name: 'Stinger Section', name5: 'Stinger-POST', cost: 260, cost5: 220, desc: 'Shoulder-launched heat-seeking missiles. Long range and lethal, but air only.' },
       B: { name: 'Gepard Flak', name5: 'Gepard — Improved FCS', cost: 260, cost5: 220, desc: 'Radar-directed twin 35mm guns. Splash against aircraft and armour-piercing rounds against vehicles.' },
@@ -44,7 +44,7 @@ const TDEF = {
   },
   th: {
     name: 'Tank-Hunter Post', names: ['M901 ITV', 'ITV (Improved TOW)', 'ITV (TOW-2)'], cost: [110, 150, 210],
-    desc: 'TOW missiles in a hammerhead launcher. Goes for the most heavily armoured target. Ground only.',
+    desc: 'TOW missiles from an M901 ITV\'s hammerhead launcher. Goes for the most heavily armoured target. Ground only.',
     br: {
       A: { name: 'Abrams Platoon', name5: 'M1A1 120mm', cost: 330, cost5: 260, desc: 'M1 main battle tanks in hull-down positions. Their gun rounds punch through any armour.' },
       B: { name: 'Bradley Section', name5: 'Bradley + TOW', cost: 330, cost5: 260, desc: 'The 25mm Bushmaster shreds light armour and can also hit helicopters. At L5 it adds TOW.' },
@@ -182,11 +182,11 @@ const ABIL_LV = {
     descs: [null, 'Two A-10s fly the same strafe line one after the other, each hitting every ground target on it. Grounded in fog and storms.', 'A cell of three B-52Gs at 30,000 feet walks 500lb bombs down a long strip along the road. All weather, but the bombs do not care whose troops are underneath.'],
     st: [{ dmg: 180, len: 300, n: 1, cd: 35 }, { dmg: 240, len: 360, n: 2, cd: 35 }, { arclight: true, planes: 3, bombs: 28, len: 560, w: 70, dmg: 120, cd: 90 }] },
   f111: { cost: [260, 450], need: ['stealth', 'nuke'], names: ['F-111 Air Strike', 'F-19 Ghostrider', 'B-1B Nuclear Strike'],
-    up: ['Replace with the F-19 GHOSTRIDER: no aiming. A stealth jet finds the four most dangerous ground units anywhere on the map and puts a laser-guided bomb on each. Shilkas cannot protect them.', 'Replace with B-1B and a B61 tactical nuclear weapon: destroys everything within a wide radius, wrecks positions too close to ground zero. One use per mission, and it costs 5 lives in civilian casualties.'],
-    descs: [null, 'The black jet nobody admits exists. It arrives without a sound, picks the four most dangerous ground units anywhere on the map (command tanks, heavy armour, Shilkas, whatever is closest to breaking through) and drops a 2,000lb guided bomb on each. No aiming needed. Shilka cover does not help them. Fog and storms spoil the laser.', 'A B-1B runs in low and fast and releases a parachute-retarded B61. Everything within the inner ring is destroyed, armour included, and the blast reaches well beyond. Your own positions near ground zero are lost. Release is authorised once per mission, and each use costs 5 lives for the civilians in the town below.'],
+    up: ['Replace with the F-19 GHOSTRIDER: no aiming. A stealth jet finds the four most dangerous ground units anywhere on the map and puts a laser-guided bomb on each. Shilkas cannot protect them.', 'Replace with a B-1B carrying a B61 tactical nuclear weapon: destroys everything within a wide radius and wrecks positions too close to ground zero. One use per mission; each use costs 5 lives, counted as civilian casualties.'],
+    descs: [null, 'The black jet nobody admits exists. It arrives without a sound, picks the four most dangerous ground units anywhere on the map (command tanks, heavy armour, Shilkas, whatever is closest to breaking through) and drops a 2,000lb guided bomb on each. No aiming needed. Shilka cover does not help them. Fog and storms spoil the laser.', 'A B-1B runs in low and fast and releases a parachute-retarded B61. Everything within the inner ring is destroyed, armour included, and the blast reaches well beyond. Your own positions near ground zero are lost. Release is authorised once per mission; each use costs 5 lives, for the civilians in the town below.'],
     st: [{ n: 14, dmg: 75, r: 85, cd: 55 }, { stealth: true, bombs: 4, r: 160, dmg: 900, cd: 65 }, { nuke: true, r: 190, r2: 300, cd: 240, once: true }] },
   mines: { cost: [140, 380], need: [null, 'sadm'], names: ['Minefield', 'Minefield', 'Green Light SADM'], up: ['Second mine: 2 heavy mines of 780 AT damage', 'GREEN LIGHT: a 10th Special Forces team jumps in, plants a W54 Special Atomic Demolition Munition on the road, waits in a hide until enough of the enemy are on it, then fires it. Slow recharge: 200s.'],
-    descs: [null, null, 'A Green Light team from the 10th Special Forces Group at Bad Tölz jumps from an MC-130 Combat Talon, runs to the road and plants a W54 atomic demolition charge, then waits in a hide until enough of the enemy are on top of it before firing it and calling an MH-6 Little Bird of the 160th SOAR for extraction. Far smaller than the B61, but it destroys everything near ground zero and leaves a huge crater across the road. It recharges slowly (200s), and every detonation costs 2 lives in civilian casualties.'],
+    descs: [null, null, 'A Green Light team from the 10th Special Forces Group at Bad Tölz jumps from an MC-130 Combat Talon, runs to the road and plants a W54 atomic demolition charge. The team waits in a hide until enough of the enemy are on top of it, fires it, then calls an MH-6 Little Bird of the 160th SOAR for extraction. The W54 is far smaller than the B61, but it destroys everything near ground zero and leaves a huge crater across the road. It recharges slowly (200 seconds); each detonation costs 2 lives, counted as civilian casualties.'],
     st: [{ n: 1, dmg: 680, cd: 20 }, { n: 2, dmg: 780, cd: 20 }, { sadm: true, cd: 200, r: 95, r2: 165, n: 4, hp: 140 }] },
   para: { cost: [180, 320], need: [null, 'spectre'], names: ['Paratroopers', 'Paratroopers', 'AC-130 Spectre'],
     up: ['Reinforced platoon: 6 troopers, 110 HP, 3 LAWs each', 'Replace with AC-130H SPECTRE: the gunship orbits a point for 20s, firing its 105mm howitzer, 40mm Bofors and 20mm Vulcans into the circle.'],

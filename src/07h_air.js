@@ -10,7 +10,7 @@ const SOVJET = {
 const PLANE_NAME = { an12: 'An-12 transport', su25: 'Su-25 Frogfoot', mig23: 'MiG-23 Flogger', su22: 'Su-22 Fitter' };
 Object.assign(AIR_ID, { su22: [SOVJET.su22.name + ' (enemy)', SOVJET.su22.unit], f14: ['F-14A Tomcat', 'US Navy fighter squadron, carrier air wing in the North Sea'], phantom: ['Phantom FGR.2', 'No. 92 Squadron, RAF Germany, Wildenrath'], tornado: ['Tornado GR.1', 'No. 17 Squadron, RAF Germany, Brüggen'], su25: [SOVJET.su25.name + ' (enemy)', SOVJET.su25.unit], mig23: [SOVJET.mig23.name + ' (enemy)', SOVJET.mig23.unit], f15: ['F-15C Eagle', '36th Tactical Fighter Wing, Bitburg'] });
 HINT_TXT.sovAir = ['Soviet air strikes', 'Su-25s rocket your positions low and slow; Su-22s and MiG-23s make fast bombing runs. Air Defence along their approach can shoot them down, and your infantry will call F-15s to hunt them.'];
-HINT_TXT.f15 = ['F-15 Eagles', 'Your infantry call fighters themselves when Hinds or Soviet jets threaten them: usually F-15 Eagles, sometimes US Navy Tomcats or RAF Phantoms. They hunt aircraft only, with Sidewinder and Sparrow missiles.'];
+HINT_TXT.f15 = ['F-15 Eagles', 'Your infantry call fighters themselves when Hinds or Soviet jets threaten them: usually F-15 Eagles, sometimes US Navy Tomcats or RAF Phantoms. They hunt aircraft only, with Sidewinders, and Sparrows (Skyflash on the RAF Phantoms).'];
 // ------------------------- Soviet strike aircraft ----------------------------
 function updSovAir(dt) {
   if (!feat('sovAir') || !G.wave || !(G.spawning || G.enemies.length) || !G.towers.length) return;

@@ -3,7 +3,7 @@
 // Now and then, outside your control, Space Command sends an F-15 up in a zoom climb to fire a Vought ASM-135
 // anti-satellite missile at it. A hit leaves FROG, Scud and artillery fire scattered for the rest of the mission.
 // ---------------------------------------------------------------------------
-HINT_TXT.asat = ['Anti-satellite strike', 'A Soviet reconnaissance satellite is watching your positions and guiding their missiles and guns. Now and then Space Command sends an F-15 to fire an ASAT missile at it. If it hits, Soviet missile strikes and artillery scatter for the rest of the mission.'];
+HINT_TXT.asat = ['Anti-satellite strike', 'A Soviet reconnaissance satellite is photographing your positions for their missile and artillery planners. Now and then Space Command sends an F-15 to fire an ASAT missile at it. If it hits, Soviet missile strikes and artillery are less accurate for the rest of the mission.'];
 const ASAT = { chance: .7, first: [60, 120], retry: [70, 100], hit: .75, shot: .12, dud: .15, warn: 7 };
 /* each launch can now go wrong three ways (James, 1 Dec): a Soviet long-range SAM gets the Eagle in its climb (12%),
    the old motor breaks up after launch (15%: cracked propellant), or the kill vehicle misses (25% of the rest).

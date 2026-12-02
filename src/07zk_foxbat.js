@@ -11,6 +11,10 @@ Object.assign(SOVJET, { mig25: { name: 'MiG-25 "Foxbat"', unit: '931st Independe
 PLANE_NAME.mig25 = 'MiG-25 Foxbat';
 WINGCUT.mig25 = { x0: 10, x1: 30, hw: 6 };
 AIR_ID.mig25 = [SOVJET.mig25.name + ' (enemy)', SOVJET.mig25.unit];
+/* two versions (review, 2 Dec): the reconnaissance MiG-25RB carried cameras and no air-to-air missiles, so the AWACS hunts are
+   flown by the MiG-25PD interceptor from an air-defence regiment. Same picture, same performance in the game */
+AIR_ID.mig25rb = ['MiG-25RB "Foxbat-B" reconnaissance (enemy)', '931st Independent Guards Reconnaissance Regiment, 16th Air Army'];
+AIR_ID.mig25pd = ['MiG-25PD "Foxbat-E" interceptor (enemy)', 'Fighter regiment of the Soviet Air Defence Forces'];
 function mig25Sprite() {
   // the MiG-25 from above (redrawn 1 Dec): a long thin nose, then the huge box intakes that make the front of the
   // fuselage its widest part, big straight-edged wings set well back, two large fins set wide and leaning out,
@@ -50,7 +54,7 @@ function launchFoxbat(job, E, warned) {
   const y0 = job === 'hunt' ? clamp(E.y + rand(-200, 200), 60, WH - 60) : rand(.2, .8) * WH;
   if (!warned && job === 'recon' && awacsWarn('mig25', WW * .5, y0, () => launchFoxbat(job, E, true))) return;
   const D = SOVJET.mig25, hp = Math.round(D.hp * DIFF.hpLevel);
-  const a = { k: 'mig25', spr: 'mig25', enemy: true, isPlane: true, job, x: WW + 220, y: y0, sx: WW + 220, sy: y0, ux: -1, uy: 0, ang: Math.PI, p: 0, spd: D.spd, hp, max: hp, alive: true, air: true, r: 22, z: 0, arm: 1, tgt: E || null, msl: [] };
+  const a = { k: 'mig25', spr: 'mig25', enemy: true, isPlane: true, job, x: WW + 220, y: y0, sx: WW + 220, sy: y0, ux: -1, uy: 0, ang: Math.PI, p: 0, spd: D.spd, hp, max: hp, alive: true, air: true, r: 22, z: 0, arm: 1, tgt: E || null, msl: [], id: job === 'hunt' ? 'mig25pd' : 'mig25rb' };
   if (job === 'recon') { const y1 = clamp(y0 + rand(-160, 160), 40, WH - 40), L = Math.hypot(WW + 440, y1 - y0); a.ux = -(WW + 440) / L; a.uy = (y1 - y0) / L; a.ang = Math.atan2(a.uy, a.ux); }
   G.air.push(a); AU.jet(WW, 0, 2.2);
   if (job === 'recon') RADIO.say('scout', pick(['Foxbat! High and very fast, a MiG-25 photographing our positions!', 'Recon Foxbat coming over at Mach two! Get something on it before it gets home with those pictures!']), { col: '#ff8a6a', pri: 2 });
@@ -110,4 +114,4 @@ function drawFoxbatMissiles(c) {
   }
   for (const a of G.air) if (a.k === 'e3' && a.hurt && !a.down && Math.random() < .5) FX.blob(a.x + rand(-4, 4), a.y + rand(-4, 4), RAMP.smoke, 1.5, rand(3, 5), rand(1, 1.6), { a: .6 });
 }
-HINT_TXT.foxbat = ['MiG-25 Foxbat', 'The fastest thing in the sky. On a recon run it photographs your positions: if it gets away, their artillery and FROGs are far more accurate for over a minute. It also hunts your AWACS: two missile hits bring the Sentry down. Air defence on its track, or Eagles up, are the answer.'];
+HINT_TXT.foxbat = ['MiG-25 Foxbat', 'The fastest thing in the sky, in two versions. The MiG-25RB reconnaissance jet photographs your positions: if it gets away, their artillery and FROGs are far more accurate for over a minute. The MiG-25PD interceptor hunts your AWACS: two missile hits bring the Sentry down. Air defence on its track, or Eagles up, are the answer.'];

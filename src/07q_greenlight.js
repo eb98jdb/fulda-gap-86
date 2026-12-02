@@ -166,7 +166,7 @@ function drawSADM(c) {
   c.fillStyle = '#2a2a20'; c.fillRect(x - 3, y - 2, 6, 5); c.fillStyle = '#5a6236'; c.fillRect(x - 2, y - 2, 4, 4); c.fillStyle = '#e8c838'; c.fillRect(x - 1, y - 1, 2, 2);
   if (Math.floor(G.t * (D && D.mode !== 'wait' ? 8 : 2)) % 2) { c.fillStyle = '#ff3a2a'; c.fillRect(x + 2, y - 3, 1, 1); }
 }
-HINT_TXT.sadm = ['Atomic demolition', 'The Green Light team\'s W54 has cratered the road. Vehicles crawl through it for the rest of the mission, and anything near ground zero is gone. It costs 2 lives in civilian casualties.'];
+HINT_TXT.sadm = ['Atomic demolition', 'The Green Light team\'s W54 has cratered the road. Vehicles crawl through it for the rest of the mission, and anything near ground zero is destroyed. Each detonation costs 2 lives, counted as civilian casualties.'];
 
 // the device's kill zone, and how close the Green Light team is to firing it
 function drawSadmRing() {

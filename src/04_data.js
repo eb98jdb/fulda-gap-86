@@ -169,7 +169,7 @@ const ABIL = {
   sat: { name: 'SR-71 Blackbird Pass', key: '5', cd: 70, instant: true, desc: 'An SR-71 from RAF Mildenhall crosses the sector at Mach 3 and 80,000 feet. Its radar picture reveals every enemy on the map, through fog of war and bad weather.' },
   therm: { name: 'Thermal Sights', key: '6', cd: 60, instant: true, desc: 'All positions switch to thermal imagers: 50% more vision, and weather no longer cuts tower range.' },
   apache: { name: 'AH-1F Cobra Team', key: '7', cd: 75, desc: 'Two attack helicopters hover where you click and hunt armour with TOW missiles and 20mm cannon. Shilka fire drives them off early. Grounded in storms and blizzards.' },
-  chinook: { name: 'CH-47 Chinook Lift', key: '8', cd: 60, desc: 'Click one of your positions, then an empty slot. A Chinook sling-loads the whole position, upgrades included, to its new spot. Grounded in storms and blizzards.' },
+  chinook: { name: 'CH-47 Weapons Drop', key: '8', cd: 60, desc: 'Called in by your infantry under heavy pressure: drops heavy weapons and a jeep crew. Grounded in storms and blizzards.' },
   mines: { name: 'Minefield', key: '3', cd: 20, desc: 'Lays a heavy anti-tank mine on the road, powerful enough to destroy a tank outright. Only vehicles set it off, and it is only armed for 30 seconds. Upgrades lay a second and third mine.' },
 };
 
@@ -202,7 +202,7 @@ ABIL_LV.therm = { cost: [160, 240], names: ['Thermal Sights', 'Thermal Target Cu
   descs: [null, 'Thermals plus target cueing: the most dangerous enemy units glow red with their health shown, and your positions hit 10% harder while thermals are on.', 'Hunter-killer thermals: everything at level II, plus anti-tank and artillery positions engage the most dangerous target in range first and hit 20% harder.'],
   st: [{ dur: 25, cd: 60, dmg: 1 }, { dur: 30, cd: 60, dmg: 1.1, cue: true }, { dur: 35, cd: 60, dmg: 1.2, cue: true, hunt: true }] };
 ABIL_LV.apache = { cost: [260, 380], up: ['Longer on station: 28s', 'Three-ship: a third Cobra joins, cooldown 65s'], st: [{ n: 2, dur: 20, cd: 75 }, { n: 2, dur: 28, cd: 75 }, { n: 3, dur: 28, cd: 65 }] };
-ABIL_LV.chinook = { cost: [140, 220], up: ['Second Chinook on standby: cooldown 40s', 'Ammunition pallet: every lift brings 60 supply'], st: [{ cd: 60, drop: 0 }, { cd: 40, drop: 0 }, { cd: 40, drop: 60 }] };
+ABIL_LV.chinook = { cost: [140, 220], up: ['Second Chinook on standby: cooldown 40s', 'Ammunition pallet: every drop also brings 60 supply'], st: [{ cd: 60, drop: 0 }, { cd: 40, drop: 0 }, { cd: 40, drop: 60 }] };
 const abMax = id => ABIL_LV[id].st.length;
 function abLv(id) { return (G && G.abilLv) ? G.abilLv[id] : 1; }
 function abName(id) { const N = ABIL_LV[id].names; return N ? N[abLv(id) - 1] : ABIL[id].name; }

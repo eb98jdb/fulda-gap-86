@@ -251,4 +251,3 @@ function updApacheRequests(dt) {
 }
 HINT_TXT.apAuto = ['Cobras on call', 'Your riflemen call the Cobras themselves when tanks reach them. Keep trenches where the armour will come.'];
 HINT_TXT.chAuto = ['Chinook heavy drop', 'A trench under heavy pressure has called the Chinook. Its riflemen get heavy weapons, and a jeep is dropped whose crew goes wherever they are needed.'];
-HINT_TXT.apReq = ['Cobras requested', 'Infantry facing tanks are asking for Cobras. The Cobra button is flashing: press it or 7 to send the gunships straight to them.'];

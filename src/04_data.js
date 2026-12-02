@@ -14,7 +14,7 @@ const TDEF = {
     name: 'Infantry Trench', names: ['Rifle Trench', 'Reinforced Trench', 'Fortified Position'], cost: [85, 90, 130],
     desc: 'Dug-in riflemen. They leave the trench to block the road and pin infantry and light vehicles in place.',
     br: {
-      A: { name: 'Milan Anti-Tank Team', name5: 'Milan 2 Hunter Team', cost: 220, cost5: 200, desc: 'Wire-guided Milan missiles. These teams are trained to stop tanks and Shilkas on the road.' },
+      A: { name: 'Dragon Anti-Tank Team', name5: 'Dragon II Hunter Team', cost: 220, cost5: 200, desc: 'M47 Dragon wire-guided missiles, the US infantry platoon\'s own tank killer. These teams are trained to stop tanks and Shilkas on the road.' },
       B: { name: 'M60 Gun Nest', name5: 'Hardened Gun Nest', cost: 220, cost5: 200, desc: 'Four riflemen and a sandbagged M60. Its sustained fire pins and slows whatever comes down the road.' },
     },
   },
@@ -102,7 +102,7 @@ function statLines(type, lv, br) {
   const s = towerStats(type, lv, br), L = [];
   if (type === 'trench') {
     L.push(`Soldiers ${s.soldiers}  ·  HP ${s.hp}  ·  Respawn ${s.respawn}s`, `Rifle ${s.dmg} dmg / ${s.rate}s (small arms)`);
-    if (s.milan) L.push(`Milan ${s.milan.dmg} AT / ${s.milan.cd}s  ·  range ${s.milan.range}  ·  blocks tanks`);
+    if (s.milan) L.push(`Dragon ${s.milan.dmg} AT / ${s.milan.cd}s  ·  range ${s.milan.range}  ·  blocks tanks`);
     if (s.m60) L.push(`M60 ${s.m60.dmg} / ${s.m60.rate}s  ·  range ${s.m60.range}  ·  slows ${Math.round(s.m60.slow * 100)}%`);
   } else if (type === 'arty') {
     if (s.mlrs) L.push(`${s.rockets} rockets × ${s.dmg} HE  ·  splash ${s.splash}`, `Salvo every ${s.reload}s  ·  range ${s.range}`);
@@ -140,7 +140,7 @@ const THREAT = {
   inf: 'Soft target. Anything kills them. Trenches pin them on the road.',
   brdm: 'Fast, lightly armoured scout car. Hit it early or it slips past.',
   bmp: 'Medium armour. Dismounts 2 riflemen when destroyed.',
-  t72: 'Heavy armour shrugs off small arms. Use Tank-Hunters, Milan teams, mines and the A-10.',
+  t72: 'Heavy armour shrugs off small arms. Use Tank-Hunters, Dragon teams, mines and the A-10.',
   t80: 'Faster and tougher than the T-72. Needs massed anti-tank fire.',
   shilka: 'Units near a Shilka take half damage from A-10 and F-111 strikes, and its four cannon shred anyone on foot in the open: riflemen, paratroopers, engineers, Special Forces. Kill it first.',
   hind: 'Flies over trenches. Strafes infantry, rockets positions, fires missiles at vehicles and can land troops. Air Defence and Bradleys can hit it.',

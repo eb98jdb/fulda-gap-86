@@ -18,7 +18,7 @@ const CHAT = {
     const at = placeName(e.x, e.y), n = NAME1[e.type], k = t.type + (t.branch || '');
     const L = {
       trench: [`Contact front! ${cap(n)} ${at}!`, `Dismounts on the road ${at}, engaging!`, `We see them, ${at}. Rifles up!`],
-      trenchA: [`Tank ${at}. Milan away!`, `Tracking ${n} ${at}. Firing!`],
+      trenchA: [`Tank ${at}. Dragon away!`, `Tracking ${n} ${at}. Firing!`],
       trenchB: [`Sixty is talking. ${cap(n)} ${at}, keep them pinned!`, `Gun up! Hosing the road ${at}.`],
       arty: [`Fire mission, ${at}. Shot, over.`, `Adjusting onto the road ${at}. Fire for effect.`],
       artyA: [`Eight-inch, fire mission ${at}. Shot, over.`],
@@ -48,7 +48,7 @@ const CHAT = {
     tsay(by, pick(L), { k: 'k', gap: 8 });
   },
   soldierDown(t) { if (t.type === 'sf') { RADIO.say('GREEN LIGHT', pick(['Man down! Keep moving!', 'We lost one. Carry the device!']), { key: 'sfDown', gap: 6, pri: 1, col: '#c8e0a0' }); return; } if (t.type === 'para') paraSay(t, pick(t.call ? ['Crewman down!', 'Man down, man down!'] : ['Trooper down!', 'Man down, man down!']), { key: 'paraDown', gap: 12, pri: 0 }); else tsay(t, pick(['Man down! Medic!', 'We have a casualty!', 'Lost one, we are pulling him back!']), { k: 'd', gap: 14 }); },
-  blocking(t, e) { if (e.arm >= 3 || e.type === 'shilka') tsay(t, pick([`Tank right on top of us ${placeName(e.x, e.y)}!`, `It is in our trench line! Get the Milan on it!`]), { k: 'bl', gap: 18 }); },
+  blocking(t, e) { if (e.arm >= 3 || e.type === 'shilka') tsay(t, pick([`Tank right on top of us ${placeName(e.x, e.y)}!`, `It is in our trench line! Get the Dragon on it!`]), { k: 'bl', gap: 18 }); },
   suppressed(t) { tsay(t, pick(['Taking 125 mil fire! We are buttoned up!', 'Incoming main gun rounds! Heads down!', 'We are suppressed, cannot return fire!']), { k: 's', gap: 12, pri: 1, col: '#ff8a6a' }); },
   strikeDone(a) {
     const n = a.kills || 0;

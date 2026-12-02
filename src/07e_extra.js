@@ -45,11 +45,12 @@ function drawTOD() {
   ctx.save(); if (QUAL.lv < 2) { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(${g.tint[0] | 0},${g.tint[1] | 0},${g.tint[2] | 0},${Math.min(1, g.tint[3] * 3.2).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
   ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(${g.tint[0] | 0},${g.tint[1] | 0},${g.tint[2] | 0},${(g.tint[3] * .35).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); ctx.restore();
 }
+let NIGHT2 = true;   /* richer night lighting (flag kept for before/after comparisons) */
 function drawNight() {
   const n = Math.max(WXV.night, G && SCREEN !== 'title' ? todGrade().dark : 0); if (n < .02 || !G) return;
   const k = QUAL.lv >= 1 ? .5 : 1;   // the darkness is soft: half resolution is invisible and a quarter of the work
   if (!NIGHT_CV || NIGHT_CV.width !== LW * k) NIGHT_CV = mkCanvas(LW * k, LH * k);
-  const c = NIGHT_CV.getContext('2d'), cx = camX(), cy = camY(), th = G.thermT > 0, LS = lightSpr(), few = QUAL.lv >= 1;
+  const c = NIGHT_CV.getContext('2d'), cx = camX(), cy = camY(), th = G.thermT > 0 || (typeof satFalseK === 'function' && satFalseK() > .5), LS = lightSpr(), few = QUAL.lv >= 1;
   c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, LW, LH);
   c.fillStyle = `rgba(4,8,20,${(n * (th ? .25 : .74)).toFixed(3)})`; c.fillRect(0, 0, LW, LH);
   c.globalCompositeOperation = 'destination-out';
@@ -58,21 +59,23 @@ function drawNight() {
   // at reduced quality only the brightest lights are drawn: dozens of overlapping muzzle flashes look the same as a few
   const lam = L => clamp(L.a * (1 - L.t / L.life), 0, .9), capL = QUAL.lv >= 2 ? 16 : QUAL.lv >= 1 ? 28 : 1e9;
   const LL = capL < FX.L.length ? FX.L.filter(L => lam(L) >= .12).sort((p, q) => lam(q) * q.r - lam(p) * p.r).slice(0, capL) : FX.L;
-  for (const L of LL) hole(L.x, L.y - (L.z || 0), Math.min(260, L.r * 1.3), lam(L));
-  for (const t of TF.burning) hole(t.x, t.y, 70, .7);
+  const N2 = NIGHT2 && !th, wf = w => w.t < 9 ? 1 : N2 ? clamp(1 - (w.t - 9) / 9, 0, 1) : w.t < 12 ? 1 : 0;   /* night: a burning wreck keeps lighting its patch for half a minute, fading */
+  for (const L of LL) hole(L.x, L.y - (L.z || 0), Math.min(N2 ? 320 : 260, L.r * (N2 && L.kind === 'hot' ? 1.9 : 1.3)), N2 ? Math.min(.95, lam(L) * 1.25) : lam(L));
+  for (const t of TF.burning) hole(t.x, t.y, N2 ? 95 : 70, N2 ? .8 : .7);
   for (const t of G.towers) hole(t.x, t.y, 34, .35);
   if (G.igb) for (const T of G.igb.towers) if (T.alive) { const a = Math.PI + Math.sin(G.t * .45 + T.lit) * .7; for (let j = 1; j <= 5; j++) hole(T.x + Math.cos(a) * 28 * j, T.y + Math.sin(a) * 17 * j, 10 + 7 * j, .3 + .08 * j); }   /* East German searchlights sweeping the strip */
-  for (const w of G.wrecks) if (w.t < 12 && !(w.fall > 0)) hole(w.x, w.y, 60, .5);
+  for (const w of G.wrecks) if (!(w.fall > 0)) { const f = wf(w); if (f > 0) hole(w.x, w.y, N2 ? 80 : 60, (N2 ? .65 : .5) * f); }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   if (k < 1) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(NIGHT_CV, 0, 0, LW, LH); ctx.restore(); } else ctx.drawImage(NIGHT_CV, 0, 0);
   // fires throw a warm orange pool, flares a cold white one, so the eye finds the fight in the dark
   if (!th && QUAL.lv < 3) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
     const glow = (x, y, r, col, a) => { r *= ZOOM; const sx = (x - cx) * ZOOM, sy = (y - cy) * ZOOM; if (a < .01 || sx < -r || sy < -r || sx > LW + r || sy > LH + r) return; ctx.globalAlpha = Math.min(1, a * n); ctx.drawImage(lightSpr(col), sx - r, sy - r, r * 2, r * 2); };
-    for (const w of G.wrecks) if (w.t < 12 && !(w.fall > 0)) glow(w.x, w.y, 55, '255,120,40', .16 * (.85 + .15 * Math.sin(G.t * 13 + w.x)));
-    for (const t of TF.burning) glow(t.x, t.y, 60, '255,110,30', .14);
+    for (const w of G.wrecks) if (!(w.fall > 0)) { const f = wf(w); if (f > 0) glow(w.x, w.y, N2 ? 70 : 55, '255,120,40', (N2 ? .3 : .16) * f * (.8 + .2 * Math.sin(G.t * 13 + w.x) * Math.sin(G.t * 7.3 + w.y))); }
+    for (const t of TF.burning) glow(t.x, t.y, N2 ? 85 : 60, '255,110,30', (N2 ? .26 : .14) * (.85 + .15 * Math.sin(G.t * 11 + t.x)));
     if (G.igb) for (const T of G.igb.towers) if (T.alive) { const a = Math.PI + Math.sin(G.t * .45 + T.lit) * .7; glow(T.x + Math.cos(a) * 140, T.y + Math.sin(a) * 85, 46, '230,240,255', .3); }
-    for (const L of (few ? LL.slice(0, 16) : FX.L)) if (L.kind === 'warm') glow(L.x, L.y - (L.z || 0), Math.min(200, L.r), '255,150,60', clamp(L.a * (1 - L.t / L.life), 0, 1) * .22);
+    for (const L of (few ? LL.slice(0, 16) : FX.L)) if (L.kind === 'warm') glow(L.x, L.y - (L.z || 0), Math.min(N2 ? 240 : 200, L.r * (N2 ? 1.2 : 1)), '255,150,60', clamp(L.a * (1 - L.t / L.life), 0, 1) * (N2 ? .36 : .22));
+      else if (N2 && L.kind === 'hot') glow(L.x, L.y - (L.z || 0), Math.min(240, L.r * 1.6), '255,214,140', clamp(L.a * (1 - L.t / L.life), 0, 1) * .4);   /* gun flashes and blasts throw a brief yellow-white pool over the men and vehicles beside them */
     for (const f of G.flares || []) glow(f.x + (f.sw || 0), f.y - f.z * .3, 190, '230,235,255', .1 * (f.br ?? 1));
     // tracer glows in the dark: each live tracer is redrawn as a soft streak over the night
     ctx.lineCap = 'round'; for (const p of FX.P) if (p.k === 'ln') { const f = 1 - p.t / p.life; if (f <= 0) continue; const x0 = (p.x - cx) * ZOOM, y0 = (p.y - cy) * ZOOM, x1 = (p.x2 - cx) * ZOOM, y1 = (p.y2 - cy) * ZOOM;

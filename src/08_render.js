@@ -240,6 +240,7 @@ function renderWorld() {
   const th = SCREEN === 'play' && G.thermT > 0 ? thermK() : 0;
   if (th < 1) { if (SCREEN !== 'title') FOW.draw(c); wxDrawPixel(c); }
   if (th > 0) thermalPass(c, th);
+  else if (SCREEN === 'play') { const fk = satFalseK(); if (fk > 0) falseColourPass(c, fk); }
 }
 // ------------------------------ THERMAL VIEW --------------------------------
 // White-hot imager: the scene is crushed to near-black greys and every heat
@@ -274,7 +275,27 @@ function thermInit() {
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, S, S); THERM.heat = h;
 }
-function heat(c, x, y, r, a) { c.globalAlpha = clamp(a, 0, 1); c.drawImage(THERM.heat, Math.round(x / 2 - r), Math.round(y / 2 - r), r * 2, r * 2); }
+// KH-11 at level 3: a false-colour thermal mosaic from the satellite's infrared channel. Cold ground goes deep blue,
+// warm things climb through purple, red and orange to yellow, and the hottest engines and fires burn white.
+function satFalseK() { if (G.satT <= 0 || G.thermT > 0) return 0; const S = abil('sat'); if (!S.sigint) return 0; const on = S.dur - G.satT; return clamp(Math.min(on / .6, G.satT / .8), 0, 1); }
+function falseColourPass(c, k) {
+  if (!THERM.lut) thermInit();
+  if (!THERM.fc) {
+    const S = 48, h = mkCanvas(S, S), x = h.getContext('2d'), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    for (const [o, col] of [[0, 'rgba(255,255,255,1)'], [.12, 'rgba(255,250,170,1)'], [.28, 'rgba(255,190,40,.95)'], [.46, 'rgba(240,70,30,.85)'], [.66, 'rgba(170,30,150,.6)'], [.84, 'rgba(60,40,170,.3)'], [1, 'rgba(20,20,120,0)']]) g.addColorStop(o, col);
+    x.fillStyle = g; x.fillRect(0, 0, S, S); THERM.fc = h;
+  }
+  c.save(); c.globalAlpha = k;
+  c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, PW, PH);
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = '#26326a'; c.fillRect(0, 0, PW, PH);
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = '#8a9cc4'; c.fillRect(0, 0, PW, PH);
+  c.restore();
+  const hs = THERM.heat; THERM.heat = THERM.fc; THERM.rs = 1.6; thermHeat(c, k); THERM.heat = hs; THERM.rs = 1;
+  // the picture is built up line by line as the bird passes: a faint raster and a slow-moving bright scan band
+  c.save(); c.globalAlpha = .1 * k; c.fillStyle = '#000'; for (let y = 0; y < PH; y += 3) c.fillRect(0, y, PW, 1);
+  const by = ((G.t * 40) % (PH + 40)) - 20; c.globalCompositeOperation = 'lighter'; c.globalAlpha = .06 * k; c.fillStyle = '#6a8aff'; c.fillRect(0, by, PW, 6); c.restore();
+}
+function heat(c, x, y, r, a) { r *= THERM.rs || 1; c.globalAlpha = clamp(a, 0, 1); c.drawImage(THERM.heat, Math.round(x / 2 - r), Math.round(y / 2 - r), r * 2, r * 2); }
 function thermalPass(c, k) {
   if (!THERM.lut) thermInit();
   if (THERM.mode === 'lut') return thermalLUT(c, k);

@@ -6,7 +6,7 @@ const HINT_TXT = {
   arty: ['Artillery Battery', 'Long-range shells that hit everything in a circle. Great against packed columns, but slow. Put it behind your trenches where the enemy bunches up.'],
   th: ['Tank-Hunter Post', 'TOW missiles that go for the most heavily armoured target. Your main answer to BMPs and, later, tanks.'],
   aa: ['Air Defence', 'The M163 Vulcan engages helicopters first. Hinds fly straight over trenches, so place it on their route.'],
-  trenchA: ['Milan teams', 'At level 3 a trench can become a Milan anti-tank team. Milan soldiers are the only infantry that can block tanks and Shilkas.'],
+  trenchA: ['Dragon teams', 'At level 3 a trench can become a Dragon anti-tank team. Dragon gunners are the only infantry that can block tanks and Shilkas.'],
   trenchB: ['M60 gun nest', 'The other trench specialisation: four soldiers and a machine gun that slows everything it hits.'],
   artyA: ['M110 8-inch', 'Huge single shells. Best against tanks bunched behind your blockers.'],
   artyB: ['M270 MLRS', 'A salvo of rockets that saturates an area. Brilliant against infantry waves and BMPs.'],
@@ -116,7 +116,7 @@ function natoUnit(t) {
   const sq = 1 + ((t.num || 1) - 1) % 3, tr = TROOP[sq][((t.num || 1) - 1) % 3], acr = `${ord(sq)} Squadron, 11th ACR`;   // short form: the card subtitle has to fit on one line
   const k = t.type + (t.branch || '');
   return {
-    trench: `${ord(randi(1, 3))} Platoon, Troop ${tr}, ${acr}`, trenchA: 'Milan team, Panzergrenadierbataillon 52 (Bundeswehr)', trenchB: `Weapons Platoon, Troop ${tr}, ${acr}`,
+    trench: `${ord(randi(1, 3))} Platoon, Troop ${tr}, ${acr}`, trenchA: `Dragon team, Weapons Squad, ${ord(randi(1, 3))} Platoon, Troop ${tr}, ${acr}`, trenchB: `Weapons Platoon, Troop ${tr}, ${acr}`,
     dz: 'A-Team, 1st Battalion, 10th Special Forces Group',
     arty: `Howitzer Battery, ${acr}`, artyA: '8-inch battery, V Corps Artillery', artyB: 'MLRS battery, V Corps Artillery',
     aa: 'Air Defense Battery, 11th ACR', aaA: 'Stinger section, Air Defense Battery, 11th ACR', aaB: 'Gepard battery, 5th Panzer Division (Bundeswehr)',
@@ -187,7 +187,7 @@ const ENEMY_INFO = {
   inf: { title: 'Motor Rifleman', weap: 'AK-74 rifle, RPG-7', weak: 'Anything. Trenches pin them in place.' },
   brdm: { title: 'BRDM-2 scout car', weap: '14.5mm KPVT machine gun', weak: 'Small arms at range, Vulcans, mines' },
   bmp: { title: 'BMP-2 infantry fighting vehicle', weap: '30mm 2A42 cannon, Konkurs ATGM', weak: 'TOW, Bradleys, MLRS. Carries 2 riflemen' },
-  t72: { title: 'T-72A main battle tank', weap: '125mm 2A46 gun, 7.62mm coaxial', weak: 'TOW, Milan, Abrams, mines, A-10, Cobra' },
+  t72: { title: 'T-72A main battle tank', weap: '125mm 2A46 gun, 7.62mm coaxial', weak: 'TOW, Dragon, Abrams, mines, A-10, Cobra' },
   t80: { title: 'T-80B main battle tank', weap: '125mm gun, gas-turbine engine', weak: 'Massed anti-tank fire, Abrams, mines' },
   shilka: { title: 'ZSU-23-4 Shilka', weap: 'Four 23mm cannon with radar fire control', weak: 'Halves A-10 and F-111 damage nearby, drives off Cobras and sweeps infantry in the open with cannon fire. Dug-in troops take less. Kill it first.' },
   hind: { title: 'Mi-24V Hind', weap: '12.7mm Gatling, 57mm rockets, Shturm ATGM', weak: 'Vulcans, Stingers, Gepards, Bradleys' },
@@ -198,7 +198,7 @@ function enemyCard(e) {
   const I = ENEMY_INFO[e.type], D = e.def, st = [];
   if (e.para) st.push('Descending under canopy'); if (e.stopped) st.push('Pinned by blocker'); if (e.slowT > 0) st.push('Slowed'); if (e.aura && e.type !== 'shilka') st.push('Under Shilka cover');
   if (G.smokes.some(s => dist(s.x, s.y, e.x, e.y) < s.r)) st.push('In smoke');
-  return { title: I.title, sub: e.unit.unit, lines: [`HP ${Math.ceil(Math.max(0, e.hp))} / ${e.max}  ·  armour ${ARM_NAMES[e.arm]}  ·  speed ${Math.round(e.cs)}`, `${e.unit.id}  ·  commander ${e.unit.cmd}`, `Weapons: ${I.weap}`, `Blockable: ${D.block === 'yes' ? 'yes' : D.block === 'at' ? 'only by Milan teams' : 'no'}  ·  breach costs ${D.lives} ${D.lives > 1 ? 'lives' : 'life'}`].concat(st.length ? ['Status: ' + st.join(', ')] : []), desc: 'Counter: ' + I.weak };
+  return { title: I.title, sub: e.unit.unit, lines: [`HP ${Math.ceil(Math.max(0, e.hp))} / ${e.max}  ·  armour ${ARM_NAMES[e.arm]}  ·  speed ${Math.round(e.cs)}`, `${e.unit.id}  ·  commander ${e.unit.cmd}`, `Weapons: ${I.weap}`, `Blockable: ${D.block === 'yes' ? 'yes' : D.block === 'at' ? 'only by Dragon teams' : 'no'}  ·  breach costs ${D.lives} ${D.lives > 1 ? 'lives' : 'life'}`].concat(st.length ? ['Status: ' + st.join(', ')] : []), desc: 'Counter: ' + I.weak };
 }
 function squadCard(q) {
   const live = q.soldiers.filter(s => !s.away);

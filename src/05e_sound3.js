@@ -110,7 +110,7 @@ Object.assign(AU, {
 // cues the player acts on can be heard, without touching the loud end.
 // ---------------------------------------------------------------------------
 const MIX_TRIM = {
-  missile: 2.5,    // ATGM launches (TOW, Milan, Kobra, Spandrel): were 16 dB under a tank gun
+  missile: 2.5,    // ATGM launches (TOW, Dragon, Kobra, Spandrel): were 16 dB under a tank gun
   whistle: 2,      // incoming shell: the warning that artillery is about to land
   alarm: 2.5,      // missile strikes, breaches: an alert has to cut through
   breech: 3,       // the howitzer crew loading: was barely there

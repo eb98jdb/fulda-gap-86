@@ -7,17 +7,18 @@
 # Run it once by hand first ("Run Script") and read the log.
 #
 # The repository is private, so the script needs a read-only GitHub token:
-#   GitHub > Settings > Developer settings > Fine-grained tokens > Generate new token
+#   GitHub > Settings > Developer settings > Personal access tokens (fine-grained)
 #   Repository access: only this repository.  Permissions: Contents = Read-only.
-# Put the token on its own line in the file named in TOKEN_FILE below (on the USB flash,
-# so it survives reboots). Do not paste it into this script.
+# Put the token on its own line in the file named in TOKEN_FILE below. It lives in its own
+# folder next to the game, NOT inside appdata/fulda-gap, because nginx serves that folder
+# to the whole network. Do not paste it into this script.
 #
 # It only downloads when GitHub has a newer file than the one installed, so frequent
 # runs cost almost nothing.
 
 REPO="eb98jdb/fulda-gap-86"
 DEST="/mnt/user/appdata/fulda-gap"
-TOKEN_FILE="/boot/config/fulda-gap-github-token"
+TOKEN_FILE="/mnt/user/appdata/fulda-gap-private/github-token"
 ASSET="fulda-gap-86-voices.zip"
 STATE="$DEST/.installed-release"
 

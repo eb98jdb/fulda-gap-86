@@ -118,7 +118,7 @@ class PM {
   blit(src, ox, oy) { for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) { const c = src.d[y * src.w + x]; if (cA(c)) this.set(ox + x, oy + y, c); } return this; }
   map(fn) { for (let i = 0; i < this.d.length; i++) if (cA(this.d[i])) this.d[i] = fn(this.d[i], i % this.w, (i / this.w) | 0); return this; }
   canvas() {
-    const cv = document.createElement('canvas'); cv.width = this.w; cv.height = this.h;
+    const cv = mkCanvas(this.w, this.h);   /* mkCanvas, so a graphics reset on any sprite or icon is noticed */
     const cx = cv.getContext('2d'); const id = cx.createImageData(this.w, this.h);
     new Uint32Array(id.data.buffer).set(this.d); cx.putImageData(id, 0, 0); return cv;
   }
@@ -243,7 +243,13 @@ function pline(c, x0, y0, x1, y1, col) {
   }
   flush();
 }
-function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function mkCanvas(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  /* when the graphics driver resets, Chrome hands back every offscreen canvas blank (icons, panels, radio text, minimap) and only says so
+     on the canvases themselves. Any one of them coming back means they all need redrawing (the vanishing interface, 2 Dec) */
+  c.addEventListener('contextrestored', () => { if (typeof CANVAS_GUARD !== 'undefined') CANVAS_GUARD.soon('restored'); });
+  return c;
+}
 
 // on-screen notifications (threat cards, Field Manual hints, radio): visible this long, then fade
 const NOTE = { hold: 5, fade: .8, hintMax: 10, wps: 4.5 };

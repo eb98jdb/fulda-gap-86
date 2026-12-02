@@ -473,7 +473,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 107;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 108;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -1088,7 +1088,7 @@ const PERF = { on: false, iv: [], up: [], dr: [], show: null, t: 0,
     ctx.fillText(`${S.fps.toFixed(0)} fps  (slowest 5%: ${S.low.toFixed(0)})`, 16, 28);
     ctx.fillStyle = '#e8e0c8'; ctx.fillText(`logic ${S.up.toFixed(1)} ms  draw (CPU) ${S.dr.toFixed(1)} ms`, 16, 48);
     ctx.fillText(`worst ${S.worst.toFixed(0)} ms  q${QUAL.lv}  ${cvs.width}x${cvs.height}`, 16, 68);
-    ctx.fillText(`puffs ${FX.P.length}  units ${G && G.enemies ? G.enemies.length : 0}  build ${GAME_BUILD}`, 16, 88);
+    ctx.fillText(`puffs ${FX.P.length}  units ${G && G.enemies ? G.enemies.length : 0}  build ${GAME_BUILD}${CANVAS_GUARD.n ? `  gfx resets ${CANVAS_GUARD.n}` : ""}`, 16, 88);
     if (FAULTS.last) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 100, 236, 52); ctx.fillStyle = '#ff8a6a'; ctx.font = '11px monospace'; const m = `${FAULTS.d || 0}x ${FAULTS.last}`; for (let i = 0; i < 3; i++) ctx.fillText(m.slice(i * 36, i * 36 + 36), 14, 116 + i * 13); }
     ctx.restore();
   } };

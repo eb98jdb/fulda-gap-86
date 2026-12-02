@@ -59,19 +59,24 @@ function lightSpr(col = '0,0,0') {
 // vanish, and panels show black bars. Chrome says so with 'contextlost'/'contextrestored'; other browsers do
 // not, so a painted sentinel canvas is also sampled every few seconds. Either way everything is rebuilt.
 // ---------------------------------------------------------------------------
-const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false,
+const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false, pending: null, last: -1e9, hooked: false,
+  soon(why) { this.pending = this.pending || why; this.t = 0; },
   init() {
     this.s = mkCanvas(320, 320); const x = this.s.getContext('2d'); x.fillStyle = '#2a8a5a'; x.fillRect(0, 0, 320, 320);   // big enough to be GPU-backed, like the sprite sheets
-    try { this.probe = mkCanvas(1, 1).getContext('2d', { willReadFrequently: true }); } catch (e) { this.probe = null; }
-    for (const c of [this.s, typeof cvs !== 'undefined' ? cvs : null]) if (c && c.addEventListener) c.addEventListener('contextrestored', () => this.rebuild('restored'));
+    try { this.probe = mkCanvas(1, 1).getContext('2d', { willReadFrequently: true }); this.probe2 = mkCanvas(16, 16).getContext('2d', { willReadFrequently: true }); } catch (e) { this.probe = null; }
+    if (!this.hooked && typeof cvs !== 'undefined' && cvs.addEventListener) { this.hooked = true; cvs.addEventListener('contextrestored', () => this.soon('screen restored')); }
   },
   check(dt) {
     if (!this.s || !this.probe) return; this.t -= dt; if (this.t > 0) return; this.t = 3;
+    if (this.pending) { if (performance.now() - this.last < 4000) { this.t = .5; return; } const w = this.pending; this.pending = null; this.rebuild(w); return; }
     let ok = true; try { const p = this.probe; p.clearRect(0, 0, 1, 1); p.drawImage(this.s, 160, 160, 1, 1, 0, 0, 1, 1); const d = p.getImageData(0, 0, 1, 1).data; ok = d[3] > 200 && d[1] > 100; } catch (e) { ok = true; }
     if (!ok) this.rebuild('sentinel');
+    else { /* a second sentinel: one of the real icons. Some drivers drop only part of the canvases */
+      try { const ic = typeof ICONS !== 'undefined' && ICONS.pause; if (ic && ic.width && this.probe2) { const p = this.probe2, w = Math.min(ic.width, 16), h = Math.min(ic.height, 16); p.clearRect(0, 0, 16, 16); p.drawImage(ic, 0, 0, w, h, 0, 0, w, h); const d = p.getImageData(0, 0, w, h).data; let k = 0; for (let i = 3; i < d.length; i += 4) k += d[i] > 0; if (!k) this.rebuild('icons'); } } catch (e) { }
+    }
   },
   rebuild(why) {
-    if (this.busy) return; this.busy = true; this.n++;
+    const now = performance.now(); if (this.busy || now - this.last < 4000) return; this.busy = true; this.n++; this.last = now; this.why = why;
     try { console.warn('Canvas contents were lost (' + why + '); rebuilding the terrain, sprites and icons.');
       buildBlobs(); buildLights(); buildSprites(); buildWeatherTex(); buildUI();
       const P = FX.P; FX.init(); if (P) FX.P = P;   // the scorch marks are gone; the live smoke and fire carry on
@@ -80,6 +85,12 @@ const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false,
       if (typeof TERRAIN !== 'undefined' && TERRAIN.pm) TERRAIN.canvas = TERRAIN.pm.canvas(); else if (typeof TERRAIN !== 'undefined' && PATHS && PATHS.length) buildTerrain();
       FX.ground();   // the new, empty decal layer starts from the restored terrain
       if (typeof UI !== 'undefined') UI.briefMap = null;
+      /* the smaller caches that are built on first use: forget them so they are drawn again */
+      if (typeof panel !== 'undefined') panel.pat = null;
+      if (typeof THERM !== 'undefined') { THERM.lut = null; THERM.fc = null; THERM.nz = null; }
+      if (typeof SILH !== 'undefined') for (const k in SILH) delete SILH[k];
+      if (typeof FX !== 'undefined') FX.stC = null;
+      if (typeof NIGHT_CV !== 'undefined') NIGHT_CV = null;
       if (typeof MM !== 'undefined') MM.img = null;
       if (typeof FOW !== 'undefined' && FOW.reset) FOW.reset();
     } catch (e) { console.error('rebuild', e); }

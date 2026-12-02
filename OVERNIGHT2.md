@@ -7,11 +7,11 @@ Commit locally after each pass (git, author James Brown, Claude co-author lines)
 Passes (tick when done):
 - [x] A. Release schedule audit: new units must arrive gradually. Op Alpha (mission 1) air strikes are A-10s only.
       Gate Nail's Phantom / F-111 / F-19 / Arc Light, and check every recent addition's first mission. Table in the report.
-- [ ] 1. Rendered play-through of all 30 missions (tools: /tmp/dz/auto_render.js, /tmp/perf/prof.py): faults (FAULTS.last), stalls, slow frames. Fix findings.
-- [ ] 2. Drawing speed-ups: cache static HUD panels etc. Pixel-identical checks against /tmp/old.html style comparisons.
-- [ ] 3. DZ side-by-side: same missions/seeds, DZ + specialists vs same supply in Tank-Hunter Posts. Report only.
-- [ ] 4. Re-test open balance points (missions 3, 9-10, 14, 17-19; table overnight/bal/table.md); apply clear, modest fixes.
-- [ ] 5. iPad: voice packs fetched per mission reached (sw.js cache); long press on the build number toggles the frame meter.
+- [x] 1. Rendered play-through of all 30 missions (tools: /tmp/dz/auto_render.js, /tmp/perf/prof.py): faults (FAULTS.last), stalls, slow frames. Fix findings.
+- [x] 2. Drawing speed-ups: cache static HUD panels etc. Pixel-identical checks against /tmp/old.html style comparisons.
+- [x] 3. DZ side-by-side: same missions/seeds, DZ + specialists vs same supply in Tank-Hunter Posts. Report only.
+- [x] 4. Re-test open balance points (missions 3, 9-10, 14, 17-19; table overnight/bal/table.md); apply clear, modest fixes.
+- [x] 5. iPad: voice packs fetched per mission reached (sw.js cache); long press on the build number toggles the frame meter.
 - [ ] 6. Full bug test (lint, boot, clickfuzz, soak all missions, invariants, voice coverage), build 101, publish, send files, morning report.
 
 ## Voice lines to record before the morning build

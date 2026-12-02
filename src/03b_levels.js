@@ -196,7 +196,7 @@ function unlockedAt(li) {
   return U;
 }
 function firstLevelWith(kind, v) { for (let i = 0; i < UNLOCKS.length; i++) if ((UNLOCKS[i][kind] || []).includes(v)) return i; return 99; }
-const LVLHP = [1.4, .54, 1, .9, 1.16, .88, 1.02, 1.34, 1.5, 1.42, 1.32, 1.38, 1.34, 1.5, 1.54, 1.52, 1.44, 1.42, 1.56, 1.27, .74, 1.18, 1.1, 1.3, 1.43, 1.2, 1.46, 1.22, 1.6, 1.66];   // build 78: 7-10, 16, 19, 27, 29, 30 up (the bot held them without losses); 11, 12, 15, 17, 22, 26 down (losses), smoothing the 10-11 step
+const LVLHP = [1.4, .54, 1.08, .9, 1.16, .88, 1.02, 1.34, 1.56, 1.34, 1.32, 1.38, 1.34, 1.5, 1.54, 1.52, 1.44, 1.48, 1.62, 1.27, .74, 1.18, 1.1, 1.3, 1.43, 1.2, 1.46, 1.22, 1.6, 1.66];   // build 78: 7-10, 16, 19, 27, 29; build 101: 3 +8%, 9 +4%, 10 -6% (the 9 to 10 jump), 18 +4%, 19 +4%, 30 up (the bot held them without losses); 11, 12, 15, 17, 22, 26 down (losses), smoothing the 10-11 step
 const LVLSUPPLY = [200, 290, 290, 270, 280, 310, 285, 290, 290, 290, 295, 300, 300, 345, 330, 320, 320, 330, 330, 400, 480, 400, 430, 400, 400, 420, 410, 430, 420, 375];
 const LVLWAVES = [8, 7, 7, 8, 8, 9, 9, 10, 11, 12, 12, 12, 13, 13, 14, 13, 14, 14, 15, 14, 12, 15, 15, 16, 14, 15, 15, 15, 16, 16];
 let LV = 9, UNL = null; // current level index and its unlocks

@@ -47,7 +47,7 @@ const TDEF = {
     desc: 'TOW missiles from an M901 ITV\'s hammerhead launcher. Goes for the most heavily armoured target. Ground only.',
     br: {
       A: { name: 'Abrams Platoon', name5: 'M1A1 120mm', cost: 330, cost5: 260, desc: 'M1 main battle tanks in hull-down positions. Their gun rounds punch through any armour.' },
-      B: { name: 'Bradley Section', name5: 'Bradley + TOW', cost: 330, cost5: 260, desc: 'The 25mm Bushmaster shreds light armour and can also hit helicopters. At L5 it adds TOW.' },
+      B: { name: 'M3 Bradley Section', name5: 'M3 Bradley + TOW', cost: 330, cost5: 260, desc: 'M3 Cavalry Fighting Vehicles, the scout version of the Bradley used by the 11th ACR. The 25mm Bushmaster shreds light armour and can also hit helicopters. At L5 it adds TOW.' },
     },
   },
 };

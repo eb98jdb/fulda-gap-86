@@ -11,7 +11,7 @@ const HINT_TXT = {
   artyA: ['M110 8-inch', 'Huge single shells. Best against tanks bunched behind your blockers.'],
   artyB: ['M270 MLRS', 'A salvo of rockets that saturates an area. Brilliant against infantry waves and BMPs.'],
   thA: ['Abrams platoon', 'Fast, hard-hitting gun rounds. The best single-target tank killer you have.'],
-  thB: ['Bradley section', 'A 25mm cannon that shreds light armour and can also hit helicopters.'],
+  thB: ['M3 Bradley section', 'Cavalry Fighting Vehicles: the scout Bradley, with two scouts and extra missiles in the back instead of an infantry squad. Its 25mm cannon shreds light armour and can also hit helicopters.'],
   aaA: ['Stinger section', 'Long-range heat-seeking missiles. Air only, but deadly to Hinds.'],
   aaB: ['Gepard flak', 'West German radar-guided twin 35mm. Hits helicopters and ground targets, and weather does not reduce its range.'],
   mines: ['Minefield (key 3)', 'Lay anti-tank mines on the road. Only vehicles set them off, and they stay armed for 30 seconds, so lay them just ahead of an armoured column.'],

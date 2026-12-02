@@ -7,7 +7,7 @@
 const F4 = {
   spd: 560, gap: 420,             // the wingman flies this far behind his lead on the same line
   bombs: 2, len: 70, w: 26,       // each canister splashes a strip this long and wide along the flight path
-  life: 8,                         // seconds a strip burns
+  life: 8, smoulder: 25,   // seconds of smoke from the blackened strip after the flames die                         // seconds a strip burns
   dps: [90, 45, 30, 8],            // damage a second inside the fire by armour class
   slow: .45,                        // drivers ease off through burning fuel
 };
@@ -59,20 +59,31 @@ function updNapalm(dt) {
       let fx = n.x + n.ux * F4.len * .35, fy = n.y + n.uy * F4.len * .35, fux = n.ux, fuy = n.uy;
       // burning fuel runs along the road surface and ditches: on a bend, the strip follows the road
       const nr = nearestRoad(fx, fy); if (nr.d < 70) { fx = lerp(fx, nr.x, .8); fy = lerp(fy, nr.y, .8); const s1 = Math.cos(nr.ang) * n.ux + Math.sin(nr.ang) * n.uy < 0 ? -1 : 1; fux = Math.cos(nr.ang) * s1; fuy = Math.sin(nr.ang) * s1; }
-      const f = { x: fx, y: fy, ux: fux, uy: fuy, t: 0, src: n.src };
+      /* a definite line of fire (James, 2 Dec): flames stand at fixed points all along the strip and burn there, then the
+         ground is left as a blackened band that smokes for a while after */
+      const f = { x: fx, y: fy, ux: fux, uy: fuy, t: 0, src: n.src, seed: randi(1, 1e6), pts: [] };
+      const np = Math.round(F4.len / 5); for (let k = 0; k < np; k++) f.pts.push({ s: (k + .5) / np * F4.len - F4.len / 2 + rand(-1.5, 1.5), w: rand(-.32, .32) * F4.w, r: rand(.7, 1.3) });
       keep.push(f);
       for (let k = 0; k < 14; k++) { const s = rand(-.5, .5) * F4.len, w = rand(-.5, .5) * F4.w; FX.blob(f.x + f.ux * s - f.uy * w, f.y + f.uy * s + f.ux * w, RAMP.fire, 3, rand(7, 12), rand(.6, 1.1), { vz: rand(30, 80), a: .95 }); }
-      for (let k = -2; k <= 2; k++) FX.scorch(f.x + f.ux * k * F4.len * .2, f.y + f.uy * k * F4.len * .2, 9);
-      FX.light(f.x, f.y, 150, 1.2, 'hot', 1); G.shake = Math.max(G.shake || 0, 4);
+      napalmBand(f);
+      FX.light(f.x, f.y, 110, .8, 'hot', .7); G.shake = Math.max(G.shake || 0, 4);
       AU.noiseHit({ x: f.x, f: 220, dec: .9, gain: .7 }); AU.noiseHit({ x: f.x, f: 900, dec: .35, gain: .4 });
       continue;
     }
-    n.t += dt; if (n.t > F4.life) continue;
+    n.t += dt; if (n.t > F4.life + F4.smoulder) continue;
+    if (n.t > F4.life) {   // burnt out: thin smoke curling up from the blackened strip, thinning as it goes
+      const k = 1 - (n.t - F4.life) / F4.smoulder;
+      if (Math.random() < dt * 5 * k) { const p = n.pts[randi(0, n.pts.length - 1)]; FX.blob(n.x + n.ux * p.s - n.uy * p.w, n.y + n.uy * p.s + n.ux * p.w, RAMP.smoke, 3, rand(5, 9), rand(2, 3.2), { vz: rand(14, 26), a: .28 + .2 * k }); }
+      if (Math.random() < dt * 2 * k) { const p = n.pts[randi(0, n.pts.length - 1)]; FX.blob(n.x + n.ux * p.s - n.uy * p.w, n.y + n.uy * p.s + n.ux * p.w, RAMP.fire, 1, rand(1, 2), rand(.3, .6), { a: .7 }); }   // the odd ember
+      keep.push(n); continue;
+    }
     const fade = 1 - n.t / F4.life;
+    // the line of fire: every point along the strip keeps burning, lower and patchier as the fuel goes
+    for (const p of n.pts) if (Math.random() < dt * 7 * (.35 + .65 * fade) * p.r) { const j = rand(-2, 2); FX.blob(n.x + n.ux * (p.s + j) - n.uy * p.w, n.y + n.uy * (p.s + j) + n.ux * p.w, RAMP.fire, 2, rand(3, 6) * (.45 + .55 * fade) * p.r, rand(.35, .7), { vz: rand(25, 55), a: .92 }); }
+    if ((n.lt = (n.lt || 0) - dt) <= 0) { n.lt = .3; for (const q of [-.33, 0, .33]) FX.light(n.x + n.ux * q * F4.len, n.y + n.uy * q * F4.len, 45 + 35 * fade, .35, 'warm', .3 * fade); }   // a steady glow along the line, not a flare
     // flames and a glow that dies down as the fuel burns off
-    if (Math.random() < dt * 30 * fade + dt * 4) { const s = rand(-.5, .5) * F4.len, w = rand(-.5, .5) * F4.w * fade; FX.blob(n.x + n.ux * s - n.uy * w, n.y + n.uy * s + n.ux * w, RAMP.fire, 2, rand(3, 7) * (.5 + fade * .5), rand(.4, .8), { vz: rand(20, 50), a: .9 }); }
+    if (Math.random() < dt * 12 * fade + dt * 2) { const s = rand(-.5, .5) * F4.len, w = rand(-.5, .5) * F4.w * fade; FX.blob(n.x + n.ux * s - n.uy * w, n.y + n.uy * s + n.ux * w, RAMP.fire, 2, rand(3, 7) * (.5 + fade * .5), rand(.4, .8), { vz: rand(20, 50), a: .9 }); }
     if (Math.random() < dt * 6 * fade) FX.blob(n.x + rand(-20, 20), n.y + rand(-12, 12), RAMP.smoke, 4, 12, rand(1.5, 2.5), { vz: 30, a: .5 });
-    if (Math.random() < dt * 8) FX.light(n.x, n.y, 70 + 60 * fade, .3, 'warm', .8 * fade);
     // everything on the ground inside the strip burns
     LASTBY = { strike: { k: 'f4', fac: true, src: n.src } };
     for (const e of G.enemies) {
@@ -86,6 +97,20 @@ function updNapalm(dt) {
     keep.push(n);
   }
   G.nape = keep;
+}
+// the blackened band the fire leaves on the ground: dark in the middle, ragged and feathered at the edges, flecked with ash
+function napalmBand(f) {
+  const cx = f.x / 2, cy = f.y / 2, L2 = F4.len / 4, W2 = F4.w / 4, R = Math.ceil(L2 + W2 + 3), bx = Math.floor(cx - R), by = Math.floor(cy - R), N = 2 * R + 2, P = new Float32Array(N * N * 4);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const dx = bx + i + .5 - cx, dy = by + j + .5 - cy, al = dx * f.ux + dy * f.uy, ac = -dx * f.uy + dy * f.ux;
+    const wn = W2 * (.7 + .55 * hash2(Math.round(al / 2), 3, f.seed)), ln = L2 * (.88 + .2 * hash2(Math.round(ac), 5, f.seed));
+    const u = Math.abs(al) / ln, v = Math.abs(ac) / wn; if (u >= 1 || v >= 1) continue;
+    const h = hash2(bx + i, by + j, f.seed), edge = Math.min(1, (1 - Math.max(u, v)) * 4);
+    let a = (.5 + .3 * (1 - v)) * edge * (.75 + .25 * h); if (h > .93) a *= .4;   // gaps where the fuel did not catch
+    const ash = h < .12, c = ash ? [58, 50, 42] : [14, 11, 9], o = (j * N + i) * 4;
+    P[o] = c[0] / 255 * a; P[o + 1] = c[1] / 255 * a; P[o + 2] = c[2] / 255 * a; P[o + 3] = a;
+  }
+  FX.stamp(bx, by, N, N, P);
 }
 // the canisters in the air: little silver tumbling cylinders
 function drawNapalm(c) {

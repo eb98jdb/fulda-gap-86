@@ -394,11 +394,12 @@ function drawCards() {
   });
 }
 function drawBanner() {
-  const b = G.banner; if (!b) return; const t = b.t, a = t < .3 ? t / .3 : t > 2.4 ? 1 - (t - 2.4) / .6 : 1, off = t < .3 ? (1 - t / .3) * 40 : 0;
-  ctx.globalAlpha = clamp(a, 0, 1);
-  ctx.fillStyle = 'rgba(10,8,4,.82)'; ctx.fillRect(0, 214, LW, 96);   // dark enough to read over snow
-  ctx.fillStyle = '#a02818'; ctx.fillRect(0, 214, LW, 2); ctx.fillRect(0, 308, LW, 2);
-  T(b.text, LW / 2 - off, 252, 60, '#f0e6c8', 'center', FH, 4); T(b.sub.toUpperCase(), LW / 2 + off, 290, 26, '#ffb070', 'center');
+  /* a compact strip at the top centre, so the battlefield stays visible while the wave rolls in (was a full-width band across the middle) */
+  const b = G.banner; if (!b) return; const t = b.t, a = t < .25 ? t / .25 : t > 2.4 ? 1 - (t - 2.4) / .6 : 1, drop = t < .25 ? (1 - t / .25) * 24 : 0;
+  const sub = b.sub.toUpperCase(), w = Math.max(300, Math.min(520, 60 + sub.length * 11)), h = 58, x = Math.round(LW / 2 - w / 2), y = (G.boss && G.boss.alive ? 64 : 12) - drop;
+  ctx.globalAlpha = clamp(a, 0, 1) * .94;
+  panel(x, y, w, h, .95); ctx.fillStyle = '#a02818'; ctx.fillRect(x + 2, y + 2, w - 4, 2); ctx.fillRect(x + 2, y + h - 4, w - 4, 2);
+  T(b.text, LW / 2, y + 21, 28, '#f0e6c8', 'center', FH, 2); T(sub, LW / 2, y + 43, 15, '#ffb070', 'center');
   ctx.globalAlpha = 1;
 }
 function drawBoss() {
@@ -473,7 +474,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 111;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 112;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);

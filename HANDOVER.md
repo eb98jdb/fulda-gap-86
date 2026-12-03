@@ -1,0 +1,35 @@
+# Fulda Gap '86 — handover for a new chat
+
+Read this first. It replaces re-reading old conversations.
+
+## Where things are
+- Sources: `src/*.js` (concatenated in filename order). `./build.sh` produces `out/` (single HTML, iPad zip, voices folder and zip).
+- Current build: see `GAME_BUILD` in `src/09_ui.js` (112 at time of writing).
+- GitHub: private repo `eb98jdb/fulda-gap-86`, branch `main`. **Push after every build** (James approved automatic pushes). Each push of game changes triggers `.github/workflows/release.yml`, which publishes a `build-N` release.
+- Unraid (192.168.1.120, "BrownFlix3.0") runs User Script `fulda-gap-update` every 30 min: downloads the newest release into `/mnt/user/appdata/fulda-gap` (served by nginx at 192.168.1.86, also `https://fuldagap.cc`). Token lives in `/mnt/user/appdata/fulda-gap-private/github-token` (never inside the served folder).
+- Claude artifact (private copy, voices version): slug `c92ea063-de9b-4a8d-92e2-a40ca231ba55`, publish with `publish_files` mode `patch`; send only `index.html` unless voice packs changed (then all 35 files). Never republish the original public artifact `3876d0d2`.
+- Commits: author `James Brown <eb98jdb@users.noreply.github.com>`.
+
+## Routine for a change
+1. Edit `src/`, bump `GAME_BUILD`.
+2. `./build.sh`, then `python3 /tmp/boot.py` (or a quick Playwright load) and `python3 test/clickfuzz.py` for UI changes.
+3. Gameplay/balance changes: `python3 test/soak4.py <missions> <skills> <seeds>` (e.g. `20,29 0.6,0.8 1,2,3,4`) and compare wins/lives.
+4. Commit, push, publish to the artifact, send James the three files from `out/` only if he asks (Unraid updates itself).
+- Voice lines: new spoken lines need the voice pipeline (`tools/voice/build_packs.py newlines`, need-script pattern in `/tmp/vox`). Briefings and hints are not voiced.
+- One-line code: use `/* */` comments, never `//` mid-line. Watch apostrophes inside single-quoted strings.
+
+## James's decisions (keep)
+- British English. Ask before changes when he asks for confirmation; mock-ups before look changes.
+- Mi-26 carries T-72/T-64; Tu-95 drops the AN602 Tsar Bomba (both deliberate).
+- No MiG-31 Firefox lookalike. Dragon (not Milan) for US infantry. Bradley is the M3 cavalry version.
+- Tanks crushing riflemen who fail to dodge is deliberate (`07y_crush.js`); other vehicles push men aside (`07zn_spacing.js`).
+- KH-11 level 3 has the false-colour heat view; thermal stays white-hot.
+- Restart lives in the pause menu (and R twice), not the top bar.
+
+## Open items
+- Missions 20 and 29 lose games through one sudden collapse (10–20 lives and several positions in one wave), not wave size. Find the event before changing numbers.
+- Unexplained jargon in hints (AWACS, FROG, MLRS, LAW, HOT, TOW, counter-battery) — James did not pick this; ask if wanted.
+- Balance items only to test, not change: M60 gun nest, GEMSS vs demolition, Bradley vs Abrams, Aist/Mi-26 bounties.
+- Graphics-reset recovery (build 108): if the interface vanishes again, ask James for the frame meter's "gfx resets" count.
+- Future units noted in `tools/review/FUTURE_UNITS.md` (BMP-1, M3 CFV, 2S1/2S3).
+- ChatGPT review packs: `/tmp/gpt/` (pack 2 = balance, campaign, new-player text). Findings handled in builds 109–110.

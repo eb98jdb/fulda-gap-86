@@ -130,6 +130,7 @@ function updMH6(a, dt) {
   return true;
 }
 function detonateSADM(x, y) {
+  G.atomUsed = true;   /* a nuclear release for medals, stats and the newspaper (the B-1B's once-only rule still uses G.nukeUsed) */
   G.sadmAt = placeName(x, y);
   const A = ABIL_LV.mines.st.find(s => s.sadm);
   G.flash = .8; G.shake = 26; G.lives = Math.max(0, G.lives - 2); G.breachT = 1;   // the SADM: 2 lives

@@ -84,7 +84,7 @@ const RADIO = {
     const aiming = G && (G.aim || G.rally || G.ceSel || G.menu);
     UI.radioFade = lerp(UI.radioFade ?? 1, aiming && (under || hov) ? .12 : under && !hov ? .22 : 1, .12);
     UI.radioRect = null; if (!vis.length || UI.radioMin) return;
-    const lift = UI.hudLift || 0; let y = 606 - lift; const x = 12, w = 352;
+    const lift = UI.hudLift || 0; let y = 606 - lift; const x = 12, w = 330;   /* same width as the status terminal above it */
     for (let i = vis.length - 1; i >= 0 && y > 330; i--) {
       const m = vis[i], shown = Math.floor(m.t * 48), txt = m.text.slice(0, shown), lines = wrap(m.text, w - 24, 19), h = 30 + lines.length * 18;
       y -= h + 4;

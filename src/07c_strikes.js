@@ -40,7 +40,7 @@ function updB52(a, dt) {
 // --------------------------------- B-1B / B61 --------------------------------
 function castNuke(x, y) {
   if (G.nukeUsed) { RADIO.say('cmd', 'Negative. National Command Authority has authorised one release only. There will not be another.', { key: 'nk2', gap: 6, pri: 1 }); return false; }
-  G.nukeUsed = true;
+  G.nukeUsed = true; G.atomUsed = true;
   const A = abil('f111'), a = (Math.random() < .5 ? 0 : Math.PI) + rand(-.3, .3);
   G.air.push({ k: 'b1', tx: x, ty: y, ux: Math.cos(a), uy: Math.sin(a), p: -1600, spd: 820, dropped: false });
   G.abil.f111 = A.cd; AU.jet(x - Math.cos(a) * 900, x + Math.cos(a) * 900, 2.4);

@@ -29,7 +29,7 @@ function statRecord(r) {
   C.kills += G.kills; for (const k in G.killsBy) add(C.killsBy, k, G.killsBy[k]); for (const k in G.killsW || {}) add(C.killsW, k, G.killsW[k]);
   for (const k in G.builtN || {}) add(C.built, k, G.builtN[k]); for (const k in G.abilN || {}) add(C.abil, k, G.abilN[k]);
   for (const c of G.combos || []) { C.combos++; C.comboKills += c.n; if (!C.best || c.n > C.best.n) C.best = { n: c.n, src: c.src, m: LV + 1 }; }
-  C.livesLost += 20 - G.lives; C.secs += Math.round(G.t); if (G.nukeUsed) C.nukes++;
+  C.livesLost += 20 - G.lives; C.secs += Math.round(G.t); if (G.atomUsed) C.nukes++;
   for (const t of G.towers.concat(G.sold || [])) if ((t.kills || 0) > 0) C.fav.push({ call: towerCall(t), name: towerName(t), kills: t.kills, rank: RANKS[t.rank || 0].name, m: LV + 1 });
   C.fav.sort((a, b) => b.kills - a.kills); C.fav = C.fav.slice(0, 12);
   C.missions[LV] = { kills: G.kills, lives: G.lives, r };

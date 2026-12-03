@@ -123,13 +123,13 @@ function drawStatusCRT() {
 function drawHUD() {
   drawStatusCRT(); drawIgbHits();
   // top-right buttons
-  const bx = LW - 12 - 48, items = [['sound', AU.on ? ICONS.snd : ICONS.mute, () => AU.setOn(!AU.on)], ['speed', ICONS.ff, () => G.speed = G.speed === 1 ? 2 : 1], ['pause', ICONS.pause, () => G.paused = !G.paused]];   /* restart lives in the pause menu (and R twice), not on the top bar */
+  const BW = 64, bx = LW - 12 - BW, items = [['sound', AU.on ? ICONS.snd : ICONS.mute, () => AU.setOn(!AU.on)], ['speed', ICONS.ff, () => G.speed = G.speed === 1 ? 2 : 1], ['pause', ICONS.pause, () => G.paused = !G.paused]];   /* restart lives in the pause menu (and R twice), not on the top bar */
   items.forEach(([id, ic, fn], i) => {
-    const x = bx - i * 56, y = 12, hv = isHover(id), on = id === 'speed' && G.speed === 2;
-    panel(x, y, 48, 48, hv ? 1 : .9); if (on) { ctx.fillStyle = 'rgba(240,200,90,.25)'; ctx.fillRect(x + 2, y + 2, 44, 44); }
-    const armed = id === 'restart' && restartArmed(); if (armed) { ctx.fillStyle = 'rgba(220,60,30,.35)'; ctx.fillRect(x + 2, y + 2, 44, 44); }
-    icon(ic, x + 24, y + 24, 3); if (id === 'speed') T(G.speed === 2 ? '×2' : '×1', x + 37, y + 37, 14, '#ffd84a', 'center');   // clear of the button's border
-    hitR(x, y, 48, 48, fn, id === 'restart' ? { title: restartArmed() ? 'Click again to restart' : 'Restart mission', sub: `${missionLabel()}  ·  hotkey R`, lines: [restartArmed() ? 'All progress in this attempt will be lost' : 'Click twice to start this mission again from wave 1'] } : null, { id });
+    const x = bx - i * (BW + 8), y = 12, hv = isHover(id), on = id === 'speed' && G.speed === 2;   /* 3 × 64 + 2 × 8 = 208, the minimap's width */
+    panel(x, y, BW, 48, hv ? 1 : .9); if (on) { ctx.fillStyle = 'rgba(240,200,90,.25)'; ctx.fillRect(x + 2, y + 2, BW - 4, 44); }
+    const armed = id === 'restart' && restartArmed(); if (armed) { ctx.fillStyle = 'rgba(220,60,30,.35)'; ctx.fillRect(x + 2, y + 2, BW - 4, 44); }
+    icon(ic, x + BW / 2, y + 24, 3); if (id === 'speed') T(G.speed === 2 ? '×2' : '×1', x + BW - 13, y + 37, 14, '#ffd84a', 'center');   // clear of the button's border
+    hitR(x, y, BW, 48, fn, id === 'restart' ? { title: restartArmed() ? 'Click again to restart' : 'Restart mission', sub: `${missionLabel()}  ·  hotkey R`, lines: [restartArmed() ? 'All progress in this attempt will be lost' : 'Click twice to start this mission again from wave 1'] } : null, { id });
   });
   // abilities
   const abList = ABIL_ORDER.filter(id => has('abil', id) && !ABIL[id].auto); UI.abR = abList.length ? 50 + (Math.min(3, abList.length) - 1) * 76 + 40 : 0;
@@ -167,11 +167,11 @@ function drawHUD() {
   });
   // next-wave button
   if (waveReady()) {
-    const bx = LW - 12 - 172, by = 68, hv = isHover('waveBtn'), pulse = Math.floor(performance.now() / 400) % 2;
-    panel(bx, by, 172, 40, hv ? 1 : .92); if (pulse || hv) { ctx.fillStyle = 'rgba(200,40,30,.25)'; ctx.fillRect(bx + 2, by + 2, 168, 36); }
-    icon(ICONS.wave, bx + 22, by + 20, 2); T(`WAVE ${G.wave + 1}`, bx + 42, by + 21, 20, '#ffd84a', 'left', FH, 1); if (G.wave === 0) T('START', bx + 162, by + 21, 16, '#e8e0c8', 'right');
-    if (G.countdown !== null) T(Math.ceil(G.countdown) + 's', bx + 162, by + 21, 18, '#e8e0c8', 'right');
-    hitR(bx, by, 172, 40, () => startWave(), null, { id: 'waveBtn', wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
+    const WB = MM.w, bx = LW - 12 - WB, by = 68, hv = isHover('waveBtn'), pulse = Math.floor(performance.now() / 400) % 2;
+    panel(bx, by, WB, 40, hv ? 1 : .92); if (pulse || hv) { ctx.fillStyle = 'rgba(200,40,30,.25)'; ctx.fillRect(bx + 2, by + 2, WB - 4, 36); }
+    icon(ICONS.wave, bx + 22, by + 20, 2); T(`WAVE ${G.wave + 1}`, bx + 42, by + 21, 20, '#ffd84a', 'left', FH, 1); if (G.wave === 0) T('START', bx + WB - 10, by + 21, 16, '#e8e0c8', 'right');
+    if (G.countdown !== null) T(Math.ceil(G.countdown) + 's', bx + WB - 10, by + 21, 18, '#e8e0c8', 'right');
+    hitR(bx, by, WB, 40, () => startWave(), null, { id: 'waveBtn', wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
   }
   // wave call icons
   if (waveReady()) {
@@ -473,7 +473,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 110;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 111;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -872,7 +872,7 @@ function askRestart() { if (restartArmed()) { RST = 0; restartMission(); AU.clic
 let CHEAT = '';
 function idkfa() {
   for (const k in G.abil) G.abil[k] = 0;
-  G.f15cd = 0; G.nukeUsed = false; G.sairT = Math.max(G.sairT || 0, 20);
+  G.f15cd = 0; G.nukeUsed = false; G.atomUsed = false; G.sairT = Math.max(G.sairT || 0, 20);
   UNL = unlockedAt(LAST); FOW.on = feat('fow');
   G.supply += 10000; AU.coin(); setTimeoutG(.15, () => AU.coin());
   floater(wX(LW / 2), wY(220), '+10,000 SUPPLY  ·  EVERYTHING UNLOCKED', '#ffd84a', 3, 26);

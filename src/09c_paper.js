@@ -28,8 +28,8 @@ const MEDALS = [
   { id: 'blizzard', name: 'Frostbite', desc: 'Win a mission that had a blizzard', why: 'winning through a blizzard', rib: ['#c8d8e8', '#4a6a8a', '#c8d8e8'], test: (r) => r === 'win' && (G.wxSeen || []).includes('blizzard') },
   { id: 'night', name: 'Night Owl', desc: 'Win a mission that had a night attack', why: 'winning through a night attack', rib: ['#1a1a3a', '#8a8ac8', '#1a1a3a'], test: (r) => r === 'win' && (G.wxSeen || []).includes('night') },
   { id: 'veteran', name: 'Old Hands', desc: 'A position reaches the top veterancy rank', why: 'raising a position to the top veterancy rank', rib: ['#5a3a6a', '#ffd84a', '#5a3a6a'], test: () => G.towers.some(t => (t.rank || 0) >= RANKS.length - 1) },
-  { id: 'clean', name: 'Clean Hands', desc: 'Win a mission from 12 onwards without nuclear release', why: 'winning without a nuclear release', rib: ['#e8e8e8', '#3a8a4a', '#e8e8e8'], test: (r) => r === 'win' && LV >= 11 && !G.nukeUsed },
-  { id: 'mushroom', name: 'Broken Arrow', desc: 'Authorise a nuclear release', why: 'authorising a nuclear release', rib: ['#ffd84a', '#1a1a1a', '#ffd84a'], test: () => !!G.nukeUsed },
+  { id: 'clean', name: 'Clean Hands', desc: 'Win a mission from 12 onwards without nuclear release', why: 'winning without a nuclear release', rib: ['#e8e8e8', '#3a8a4a', '#e8e8e8'], test: (r) => r === 'win' && LV >= 11 && !G.atomUsed },
+  { id: 'mushroom', name: 'Broken Arrow', desc: 'Authorise a nuclear release', why: 'authorising a nuclear release', rib: ['#ffd84a', '#1a1a1a', '#ffd84a'], test: () => !!G.atomUsed },
   { id: 'engineer', name: 'Sapper', desc: 'Ditch two cross-country routes in one mission', why: 'ditching two cross-country routes in one mission', rib: ['#7a5a2a', '#c8a030', '#7a5a2a'], test: () => FLANKS.filter(f => f.ditched).length >= 2 },
   { id: 'code', name: 'Comrade in Arms', desc: 'Win a mission played from a mission code', why: 'winning a mission played from a mission code', rib: ['#2a8a8a', '#e8e8e8', '#2a8a8a'], test: (r) => r === 'win' && G.fromCode },
   { id: 'endless', name: 'Long Watch', desc: 'Hold 20 waves in Endless', why: 'holding 20 waves in Endless', rib: ['#3a3a3a', '#c83a2a', '#3a3a3a'], test: () => G.endless && G.wave >= 20 },
@@ -68,7 +68,7 @@ function pressPhoto() {
 }
 function makePaper(r) {
   let head2 = null, date2 = null;
-  const L = LEVELS[LV], place = (G.endless ? 'FULDA' : L.name.toUpperCase()), nuke = !!G.nukeUsed;
+  const L = LEVELS[LV], place = (G.endless ? 'FULDA' : L.name.toUpperCase()), nuke = !!G.atomUsed;
   const ph = newsPhase(G.endless ? 15 : LV).name, win = r === 'win';
   const head = G.endless ? `BLACKHORSE HELD ${Math.max(0, G.wave - 1)} WAVES` : win
     ? (LV === LAST ? 'THE RHINE HOLDS' : nuke ? `NUCLEAR STRIKE AS ${place} HOLDS` : G.tsarRes ? `THE LINE HOLDS UNDER THE BOMB AT ${place}` : LV === 14 ? 'FRANKFURT SAVED ON CHRISTMAS EVE' : LV === 0 ? 'WAR: BORDER UNDER ATTACK' : pick([`BLACKHORSE HOLDS AT ${place}`, `SOVIET THRUST HALTED AT ${place}`, `${place}: THE LINE HOLDS`, `${place} STANDS FIRM`, `CAVALRY BLUNTS SOVIET ATTACK AT ${place}`, `RED ARMY STOPPED COLD AT ${place}`, `"WE HELD": CAVALRY STAND AT ${place}`]))

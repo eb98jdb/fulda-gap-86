@@ -326,7 +326,7 @@ function genWaves(li, Uo) {
   const scale = .42 + .068 * Math.min(li, 12.6);
   const waves = [];
   for (let w = 0; w < n; w++) {
-    let budget = (12 + 8 * w + .3 * w * w) * scale * (LEVELS[li].budK || 1) * (w === n - 1 && LEVELS[li].lastK ? LEVELS[li].lastK : 1);   // lastK: a gentler final wave where one spiked
+    let budget = (12 + 8 * w + .3 * w * w) * scale * (LEVELS[li].budK || 1) * (w === n - 1 && LEVELS[li].lastK ? LEVELS[li].lastK : 1) * ((LEVELS[li].waveK || {})[w + 1] || 1);   /* waveK: soften one named wave (balance test, 3 Dec) */   // lastK: a gentler final wave where one spiked
     const groups = [];
     // the newest enemy type is introduced from the middle of the mission
     let pool = types.filter(t => (!fresh.includes(t) || w >= Math.floor(n * .35)) && (w >= 2 || THREAT_PTS[t] < 5));

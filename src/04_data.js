@@ -70,7 +70,7 @@ function towerStats(type, lv, br) {
   }
   if (type === 'aa') {
     if (lv <= 3) return [null, { dmg: 5, rate: .1, range: 170 }, { dmg: 7, rate: .1, range: 175 }, { dmg: 10, rate: .1, range: 190 }][lv];
-    if (br === 'A') return { stinger: true, dmg: 240, reload: lv === 5 ? 1.5 : 1.8, range: 300, volley: lv === 5 ? 2 : 1 };
+    if (br === 'A') return { stinger: true, dmg: 240, reload: 1.8, range: 300, volley: lv === 5 ? 2 : 1 };
     return { gepard: true, dmg: lv === 5 ? 36 : 26, splash: 22, rate: .3, range: lv === 5 ? 245 : 210 };
   }
   if (lv <= 3) return [null, { dmg: 80, reload: 2.2, range: 190 }, { dmg: 120, reload: 2.2, range: 190 }, { dmg: 170, reload: 2.2, range: 200 }][lv];

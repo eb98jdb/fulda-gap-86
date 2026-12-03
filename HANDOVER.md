@@ -4,7 +4,7 @@ Read this first. It replaces re-reading old conversations.
 
 ## Where things are
 - Sources: `src/*.js` (concatenated in filename order). `./build.sh` produces `out/` (single HTML, iPad zip, voices folder and zip).
-- Current build: see `GAME_BUILD` in `src/09_ui.js` (112 at time of writing).
+- Current build: see `GAME_BUILD` in `src/09_ui.js` (113 at time of writing).
 - GitHub: private repo `eb98jdb/fulda-gap-86`, branch `main`. **Push after every build** (James approved automatic pushes). Each push of game changes triggers `.github/workflows/release.yml`, which publishes a `build-N` release.
 - Unraid (192.168.1.120, "BrownFlix3.0") runs User Script `fulda-gap-update` every 30 min: downloads the newest release into `/mnt/user/appdata/fulda-gap` (served by nginx at 192.168.1.86, also `https://fuldagap.cc`). Token lives in `/mnt/user/appdata/fulda-gap-private/github-token` (never inside the served folder).
 - Claude artifact (private copy, voices version): slug `c92ea063-de9b-4a8d-92e2-a40ca231ba55`, publish with `publish_files` mode `patch`; send only `index.html` unless voice packs changed (then all 35 files). Never republish the original public artifact `3876d0d2`.

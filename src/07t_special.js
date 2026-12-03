@@ -415,6 +415,21 @@ function drawSkull(x, y, s, col) {   // a little pixel skull and crossbones, s =
   const P = ['..XXXXX..', '.XXXXXXX.', '.X..X..X.', '.XXXXXXX.', '..XX.XX..', '...XXX...', 'X.......X', '.XX...XX.', '...XXX...', '.XX...XX.', 'X.......X'];
   ctx.fillStyle = col; P.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === 'X') ctx.fillRect(Math.round(x + (i - 4.5) * s), Math.round(y + (j - 5.5) * s), Math.ceil(s), Math.ceil(s)); });
 }
+function opReplaceBlock(d) {   // why a dead specialist cannot be replaced right now, or null
+  if (!G.towers.includes(d.home)) return 'DZ lost';
+  if ((G.ops || []).some(o => o.alive && o.home === d.home && o.kind === d.kind)) return 'one already out';
+  if (dzOps(d.home) >= d.home.st.ops) return 'DZ full';
+  if (G.supply < OPS[d.kind].cost) return 'not enough supply';
+  return null;
+}
+const opArmed = d => G.opArm && G.opArm.d === d && performance.now() - G.opArm.t < 3000;
+function opReplaceClick(d, x, y) {
+  const why = opReplaceBlock(d);
+  if (!opArmed(d)) { G.opArm = { d, t: performance.now() }; AU.click(); return; }
+  G.opArm = null;
+  if (why) { floater(wX(x), wY(y) - 24, why === 'DZ full' ? 'DZ FULL: UPGRADE IT OR WAIT' : why.toUpperCase(), '#ff6a4a', 1.4, 18); return; }
+  const m = G.menu; if (recruitOp(d.home, d.kind)) floater(wX(x), wY(y) - 24, `${OPS[d.kind].short} REPLACED`, '#a8e070', 1.4, 18); else G.menu = m;
+}
 function drawOpStrip() {
   UI.abR2 = 0; if (!G || SCREEN !== 'play') return;
   if (G.opDead) G.opDead = G.opDead.filter(d => G.towers.includes(d.home));   // a lost DZ cannot replace anyone
@@ -436,7 +451,10 @@ function drawOpStrip() {
       const d = it.d;
       ctx.strokeStyle = '#7a2a20'; ctx.lineWidth = hv ? 3 : 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
       drawSkull(x, y, r > 13 ? 2.4 : 1.8, '#e8e0c8');
-      hitC(x, y, r + 2, () => { camCentre(d.home.x, d.home.y); G.menu = { kind: 'tower', tower: d.home }; }, { title: `${d.call} · ${D.name}`, sub: 'Killed in action', lines: [`Replacement: ${D.cost} supply at the DZ`, 'Tap to open the DZ'] }, { id });
+      /* click the skull to send a replacement from his DZ, with a second click to confirm (James, 3 Dec) */
+      const why = opReplaceBlock(d), armed = opArmed(d);
+      if (armed) { ctx.strokeStyle = why ? '#ff6a4a' : '#ffe08a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r + 4 + Math.sin(performance.now() / 120) * 2, 0, TAU); ctx.stroke(); T(why ? why.toUpperCase() : `REPLACE? ${D.cost}`, x - r, y - r - 10, 13, why ? '#ff6a4a' : '#ffe08a', 'left', FH, 1); }
+      hitC(x, y, r + 2, () => opReplaceClick(d, x, y), { title: `${d.call} · ${D.name}`, sub: 'Killed in action', lines: why ? [`Replacement: ${D.cost} supply`, `Cannot replace: ${why}`] : armed ? ['Click again to confirm', `Sends a new ${D.name.toLowerCase()} from his DZ for ${D.cost} supply`] : [`Replacement: ${D.cost} supply`, 'Click to replace (asks to confirm)'] }, { id });
     }
   });
   UI.abR2 = x0 + (Math.floor((L.length - 1) / 3) + 1) * (r * 2 + 12);

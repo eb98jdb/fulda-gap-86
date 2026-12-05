@@ -208,7 +208,7 @@ function drawWaveTip(h) {
   const bonus = G.countdown !== null ? wrap(`Bonus +${Math.round(G.countdown * 2)} supply · ${Math.ceil(G.countdown)}s left`, inner, 20) : [];
   const head = G.wave === 0 ? 'WAVE 1 — CLICK TO START' : `WAVE ${G.wave + 1} — CALL EARLY`, hs = fitFont(head, inner, 22, FH);
   const hh = 40 + lines.length * 21 + (bonus.length ? 6 + bonus.length * 21 : 0) + 8;
-  const right = G.cards.length ? LW - 12 - 330 - 10 : LW - 10;
+  const right = rightCol() ? LW - 12 - 330 - 10 : LW - 10;
   const x = clamp(Math.min(W.x - 34, right) - w, 10, LW - w - 10), hr = HINTS.rect();
   let y = clamp(W.y - hh / 2, 70, 620 - hh); if (hr && x < hr[2] && x + w > hr[0] && y < hr[3] + 8) y = Math.min(hr[3] + 10, Math.max(70, 620 - hh));
   panel(x, y, w, hh, 1);
@@ -305,7 +305,7 @@ function menuPos(M) {
     if (cx + RE > 1080) cy = Math.max(cy, 134 + RE);      // top-right buttons and wave button
     if (cx - RE < 470) cy = Math.min(cy, LH - 96 - DN);   // call-in buttons, bottom-left
     if (cx + RE > 1048) cy = Math.min(cy, MM.y - 8 - DN); // minimap, bottom-right
-    if (G.cards.length && cx > 860) cx = Math.min(cx, LW - 12 - 330 - RE - 4); // threat cards
+    if (rightCol() && cx > 860) cx = Math.min(cx, LW - 12 - 330 - RE - 4); // threat cards
     const hr = HINTS.rect && HINTS.rect(); if (hr && cx + RE > hr[0] && cx - RE < hr[2] && cy - RE < hr[3] + 6) cy = Math.max(cy, hr[3] + RE + 8); // field manual tip at the top
     return [cx, cy];
   }
@@ -317,7 +317,7 @@ function menuPos(M) {
   if (cx > 990) cy = Math.min(cy, MM.y - 126);          // minimap, bottom-right
   if (cx < 560) cy = Math.max(cy, 204);                 // lives/supply/weather panels, top-left
   if (cx > 1000) cy = Math.max(cy, 208);                // top-right buttons and wave button
-  if (G.cards.length && cx > 860) cx = Math.min(cx, LW - 12 - 330 - 90); // threat cards
+  if (rightCol() && cx > 860) cx = Math.min(cx, LW - 12 - 330 - 90); // threat cards
   return [cx, cy];
 }
 function drawMenu() {
@@ -348,7 +348,7 @@ function drawInfo(info, avoid) {
   const h = 34 + sub.length * 18 + (lines.length ? 6 + lines.length * 21 : 0) + (desc.length ? 6 + desc.length * 19 : 0) + 8;
   // choose a spot that keeps clear of the open menu and the HUD
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
-  const cards = G.cards.length ? [LW - 12 - 330, 110, LW, 600] : [0, 0, 0, 0];
+  const cards = rightCol() ? [LW - 12 - 330, 110, LW, 600] : [0, 0, 0, 0];
   const hr = HINTS.rect();
   const cands = [[Math.max(476, (UI.abR2 || UI.abR || 0) + 12), LH - 8 - h], [420, 112], [420, hr ? hr[3] + 10 : 112], avoid ? [avoid[2] + 16, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[3] + 12] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[1] - 12 - h] : null, avoid ? [8, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [LW - 8 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, 112] : null, avoid ? [avoid[2] + 16, 112] : null].filter(Boolean);
   let x = cands[0][0], yy = cands[0][1];
@@ -370,8 +370,10 @@ function drawInfo(info, avoid) {
 }
 function towerInfo(t) { const I = towerInfo0(t); if (t.type === 'ce') I.lines.splice(2, 0, `Obstacles: ${(G.obst || []).filter(o => o.t === t && !o.crater).length} teeth  ·  ${(G.wire || []).filter(o => o.t === t).length} wire  ·  ${(G.apm || []).filter(o => o.t === t).length} AP minefields (${plu((G.apm || []).filter(o => o.t === t).reduce((a, f) => a + f.n, 0), 'mine')})`); return I; }
 function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${(G.engs || []).filter(en => en.home === t).length} engineers on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(hasTargeting(t) ? ['Targeting: ' + TMODE_NAME[tmode(t)]] : []).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
+/* the right-hand column: field manual on top, NEW THREAT cards under it */
+const rightCol = () => G.cards.length > 0 || !!HINTS.box();
 function drawCards() {
-  let y = 118;
+  const hb = HINTS.box(); let y = hb ? hb.y + hb.hh + 8 : 118;
   G.cards.forEach((c, i) => {
     c.hov = isHover('card' + i) || isHover('cardx' + i); if (c.hov) c.t = Math.max(c.t, NOTE.fade);
     const fold = !c.hov && (c.age || 0) > 4.5, w = 330, x = LW - 12 - w, txt = wrap(THREAT[c.type], w - 104, 18), h = fold ? 34 : 52 + Math.max(2, txt.length) * 18, a = Math.min(1, c.t / NOTE.fade);   // after the first read it folds to a title bar; hover opens it
@@ -474,7 +476,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 115;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 116;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);

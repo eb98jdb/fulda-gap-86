@@ -64,20 +64,24 @@ const HINTS = {
     const h = G.hintQ[0]; if (!h) return;
     if (G.hintQ.length > 2 && h.life > NOTE.hold + NOTE.fade) h.life = Math.max(h.t + NOTE.fade, NOTE.hold + NOTE.fade);   // backlog: minimum time each
     if (h.t >= 0 && h.t < dt * 1.5 && !h.held) { const busy = G.cards.some(c => c.t > NOTE.fade) || G.radio.filter(m => m.t >= 0 && !m.closed && m.t < m.life).length >= 2; if (busy && (G.t || 0) - h.at < 20) { h.t = 0; return; } h.held = true; }   // the manual waits for a quieter moment
-    if (UI.hover && UI.hover.id === 'hint') h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
+    if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
   },
-  rect() { if (G && G.tut && TUT_STEPS[G.tut.step]) return [340, 62, 940, 62 + 92 + wrap(TUT_STEPS[G.tut.step].text, 560, 21).length * 22]; const h = !HINTS_OFF && G && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const lines = wrap(h.text, 372, 19); return [480, 62, 880, 62 + 40 + lines.length * 19 + 8]; },
+  /* the manual sits at the top of the right-hand column, above the NEW THREAT cards, in the same card style with its blue stripe (James, 3 Dec) */
+  box() { const h = !HINTS_OFF && G && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const w = 330, x = LW - 12 - w, y = 118, lines = wrap(h.text, w - 32, 18), tl = wrap(h.title.toUpperCase(), w - 32, 20); return { h, x, y, w, lines, tl, hh: 40 + tl.length * 22 + lines.length * 18 + 10 }; },
+  rect() { if (G && G.tut && TUT_STEPS[G.tut.step]) return [340, 62, 940, 62 + 92 + wrap(TUT_STEPS[G.tut.step].text, 560, 21).length * 22]; const b = this.box(); return b ? [b.x, b.y, b.x + b.w, b.y + b.hh] : null; },
   draw() {
-    const h = !HINTS_OFF && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return;
-    const lines = wrap(h.text, 372, 19), x = 480, y = 62, w = 400, hh = 40 + lines.length * 19 + 8;
+    const b = this.box(); if (!b) return; const { h, x, y, w, lines, tl, hh } = b;
     const a = Math.min(1, h.t * 4, (h.life - h.t) / NOTE.fade); ctx.globalAlpha = clamp(a, 0, 1);
-    panel(x, y, w, hh, 1); ctx.fillStyle = '#3a6ab0'; ctx.fillRect(x + 2, y + 2, 4, hh - 4);
-    T('FIELD MANUAL', x + 16, y + 15, 14, '#90b8ff', 'left', FH, 1); T(h.title.toUpperCase(), x + 16, y + 32, fitFont(h.title.toUpperCase(), 250, 20, FH), '#ffd84a', 'left', FH, 1);
-    T(UI.touch ? 'tap to dismiss' : 'click to dismiss · H hides all', x + w - 12, y + 15, 14, '#8a8a74', 'right');
+    panel(x, y, w, hh, .95); ctx.fillStyle = '#3a6ab0'; ctx.fillRect(x + 2, y + 2, 4, hh - 4);
+    T('FIELD MANUAL', x + 16, y + 16, 15, '#90b8ff', 'left', FH, 1);
+    if (!UI.touch) T('H hides all', x + w - 30, y + 16, 13, '#8a8a74', 'right');
+    { const cx = x + w - 13, cy = y + 15, hv = isHover('hintx'); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4); ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); ctx.stroke(); }
+    tl.forEach((l, j) => T(l, x + 16, y + 38 + j * 22, 20, '#ffd84a', 'left', FH, 1));
+    lines.forEach((l, j) => T(l, x + 16, y + 40 + tl.length * 22 + 4 + j * 18, 18, '#d8d0b8'));
     { const f = 1 - h.t / h.life; ctx.fillStyle = 'rgba(144,184,255,.5)'; ctx.fillRect(x + 6, y + hh - 4, Math.max(0, (w - 12) * f), 2); }   // time left before it clears
-    lines.forEach((l, i) => T(l, x + 16, y + 52 + i * 19, 19, '#e8e0c8'));
     ctx.globalAlpha = 1;
     hitR(x, y, w, hh, () => { G.hintQ.shift(); }, null, { id: 'hint' });
+    hitR(x + w - 26, y + 3, 24, 24, () => { G.hintQ.shift(); }, null, { id: 'hintx' });
   },
   missionStart() {
     const u = UNLOCKS[LV] || {};

@@ -34,7 +34,7 @@ function makeForecast() {
 }
 function setWeather(k, silent) {
   const prev = G.wx; G.wx = k; if (!silent && prev !== k) HINTS.add(k, 1);
-  if (!silent && prev !== k) RADIO.say('MET', WX[k].met, { col: '#9ab8d8', key: 'met' });
+  if (!silent && prev !== k) RADIO.say('MET', typeof wxMet === 'function' ? wxMet(k) : WX[k].met, { col: '#9ab8d8', key: 'met' });
 }
 // tileable value noise for scrolling textures
 function vnoiseT(x, y, px, py, s) {

@@ -900,13 +900,33 @@ function startWave() {
   const wg = divertWave(w);
   for (const [st, type, n, iv, path] of wg) { if (type === 'vdv' || type === 'bmd') { G.spawns.push({ t: st, type: 'drop', n, path, kind: type }); continue; } /* VDV and BMDs only ever arrive by An-12 */ for (let i = 0; i < n; i++) G.spawns.push({ t: st + i * iv, type, path }); }
   G.spawns.sort((a, b) => a.t - b.t);
-  G.banner = { t: 0, text: 'WAVE ' + G.wave, sub: G.wave === WAVES.length ? 'GUARDS COMMAND TANK SIGHTED' : waveSub(G.wave) };
+  G.banner = { t: 0, text: 'WAVE ' + G.wave, sub: waveSub(G.wave) };
   G.waveLog.push({ wave: G.wave, livesStart: G.lives, killsStart: G.kills });
   setWeather(G.forecast[G.wave - 1]); (G.wxSeen = G.wxSeen || []).push(G.forecast[G.wave - 1]); waveRadio(G.wave - 1, wg);
   AU.horn(); if (G.wave === 1 && MAP.town && !G.tut) AU.siren();
   return true;
 }
-function waveSub(n) { return ['Recon elements crossing the border', 'Scout cars probing the gap', 'BMPs moving up', 'Hinds overhead', 'Tanks on the north road', 'Shilkas cover the armour', 'Air assault', 'The main thrust', 'T-80s identified', 'Everything they have', 'Second echelon'][n - 1] || ''; }
+/* the wave title describes what is really in that wave, not a fixed list by wave number (James, 3 Dec: "Hinds overhead" came up on waves with no Hinds) */
+const WAVE_NEW = { brdm: 'Scout cars probing the gap', bmp: 'BMPs moving up', btr70: 'BTRs moving up', hind: 'Hinds overhead', t72: 'Tanks moving up', shilka: 'Shilkas cover the armour', vdv: 'Paratroopers in the air', bmd: 'Airborne armour dropping in', t80: 'T-80s identified', eng: 'Combat engineers up front', t64: 'T-64s in the column', pt76: 'Amphibious tanks', grad: 'Rocket launchers moving up', sa13: 'SAMs moving with the column', sa8: 'SAMs moving with the column', r145: 'A command post moving up', hip: 'Air assault', at5: 'Missile carriers in the column' };
+function waveSub(n) {
+  const w = WAVES[n - 1]; if (!w) return '';
+  const cnt = {}; for (const g of w) cnt[g[1]] = (cnt[g[1]] || 0) + g[2];
+  const has = k => !!cnt[k], tanks = ['t72', 't80', 't64', 'pt76'].reduce((a, k) => a + (cnt[k] || 0), 0), all = Object.values(cnt).reduce((a, b) => a + b, 0);
+  if (has('boss') || has('bossSpot') || has('bossCmd')) return 'GUARDS COMMAND TANK SIGHTED';
+  if (n === 1) return LEVELS[LV] && LEVELS[LV].border ? 'Recon elements crossing the border' : 'Recon elements on the move';
+  const seen = new Set(); for (let i = 0; i < n - 1; i++) for (const g of WAVES[i] || []) seen.add(g[1]);
+  const fresh = Object.keys(WAVE_NEW).filter(k => has(k) && !seen.has(k)).sort((a, b) => (THREAT_PTS[b] || 5) - (THREAT_PTS[a] || 5))[0];
+  if (fresh) return WAVE_NEW[fresh];   // something they have not sent before in this mission
+  if (n === WAVES.length) return 'Everything they have';
+  if (has('vdv') || has('bmd')) return 'Paratroopers in the air';
+  if (has('hind') && cnt.hind >= 3) return 'Hinds overhead';
+  if (has('shilka') && tanks) return 'Shilkas cover the armour';
+  if (tanks >= 8) return 'The main thrust';
+  if (tanks) return n % 2 ? 'Armour on the road' : 'Tanks moving up';
+  if ((cnt.inf || 0) >= all * .6) return 'Motor rifles on foot';
+  if (has('bmp') || has('btr70')) return 'BMPs moving up';
+  return 'Second echelon';
+}
 function nextWavePaths() { const w = WAVES[G.wave]; if (!w) return []; return [...new Set(w.map(g => g[4]))]; }
 function waveSummary(idx) { const w = WAVES[idx]; if (!w) return []; const m = {}; for (const g of w) m[g[1]] = (m[g[1]] || 0) + g[2]; return Object.entries(m).map(([k, v]) => `${v} × ${EDEF[k].name}`); }
 function waveReady() { return !G.spawning && G.wave < WAVES.length && (G.wave === 0 || G.countdown !== null); }

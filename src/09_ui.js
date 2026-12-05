@@ -81,7 +81,7 @@ function drawStatusCRT() {
   const rows = [];
   const tlab = G.satT > 0 ? `${abLv('sat') === 1 ? 'SR-71' : 'KH-11'} PASS` : G.thermT > 0 ? 'THERMAL' : null;
   if (tlab) rows.push({ id: 'crtTimer', label: tlab, text: `${Math.ceil(G.satT > 0 ? G.satT : G.thermT)}s`, ok: true });
-  rows.push({ id: 'wx', label: 'WEATHER', text: W.name.toUpperCase() + (nx && G.wave < WAVES.length && WX[nx].name !== W.name ? `  > ${WX[nx].name.toUpperCase()}` : ''), info: { title: 'Weather: ' + W.name, sub: nx && G.wave < WAVES.length ? 'Next wave: ' + WX[nx].name : 'Met forecast', lines: W.eff } });
+  rows.push({ id: 'wx', label: 'WEATHER', text: W.name.toUpperCase() + (nx && G.wave < WAVES.length && WX[nx].name !== W.name ? `  > ${WX[nx].name.toUpperCase()}` : ''), info: { title: 'Weather: ' + W.name, sub: nx && G.wave < WAVES.length ? 'Next wave: ' + WX[nx].name : 'Met forecast', lines: typeof wxEff === 'function' ? wxEff(G.wx) : W.eff } });
   rows.push({ id: 'kills', label: 'KILLS', text: String(G.kills), info: { title: `Confirmed kills: ${G.kills}`, sub: 'By enemy type', lines: (killLines().length ? killLines() : ['Nothing yet.']).concat(G.bonus ? [`Strike bonuses: +${G.bonus} supply  ·  best ${G.bestStrike} in one strike`] : []), desc: 'Three or more kills in one strike earn bonus supply.' } });
   for (const r of [crtRowSart(), crtRowSat(), crtRowOpa()]) if (r) rows.push(r);
   const x = 12, y = 12, w = 330, top = 64, rh = 23, h = top + rows.length * rh + 14;
@@ -203,7 +203,7 @@ function drawKillRow(y) {
 }
 function drawWaveTip(h) {
   const W = h.wave, F = WX[G.forecast[G.wave]] || WX.clear, w = 340, inner = w - 28;
-  const raw = W.lines.map(l => '· ' + l).concat(['Forecast: ' + F.name + (F.a10 ? '' : ' · A-10 grounded') + (F.para ? '' : ' · C-130 grounded')]);
+  const raw = W.lines.map(l => '· ' + l).concat(['Forecast: ' + F.name + (() => { const g = wxGrounded(G.forecast[G.wave] || 'clear', wxAir())[1]; return g.length ? ' · ' + andList(g) + ' grounded' : ''; })()]);
   const lines = raw.flatMap(l => wrap(l, inner, 20));
   const bonus = G.countdown !== null ? wrap(`Bonus +${Math.round(G.countdown * 2)} supply · ${Math.ceil(G.countdown)}s left`, inner, 20) : [];
   const head = G.wave === 0 ? 'WAVE 1 — CLICK TO START' : `WAVE ${G.wave + 1} — CALL EARLY`, hs = fitFont(head, inner, 22, FH);
@@ -474,7 +474,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 113;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 115;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);

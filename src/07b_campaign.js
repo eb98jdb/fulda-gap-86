@@ -54,7 +54,7 @@ const HINTS = {
   add(key, delay = 0) {
     if (!G || G.tut || !HINT_TXT[key] || (G.hintSeen && G.hintSeen[key])) return;
     G.hintSeen = G.hintSeen || {}; G.hintSeen[key] = true;
-    const [title, text] = HINT_TXT[key]; G.hintQ.push({ title, text, t: -delay, life: hintLife(text), at: G.t || 0 });   // time to read it, then it clears itself like the radio
+    const [title, text] = typeof HINT_TXT[key] === 'function' ? HINT_TXT[key]() : HINT_TXT[key];   /* some notes are written for what you have on call */ G.hintQ.push({ title, text, t: -delay, life: hintLife(text), at: G.t || 0 });   // time to read it, then it clears itself like the radio
   },
   update(dt) {
     if (!G.hintQ) return;

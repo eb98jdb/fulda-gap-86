@@ -36,3 +36,4 @@ Read this first. It replaces re-reading old conversations.
 - Graphics-reset recovery (build 108): if the interface vanishes again, ask James for the frame meter's "gfx resets" count.
 - Future units noted in `tools/review/FUTURE_UNITS.md` (BMP-1, M3 CFV, 2S1/2S3).
 - ChatGPT review packs: `/tmp/gpt/` (pack 2 = balance, campaign, new-player text). Findings handled in builds 109–110.
+- Gemini + ChatGPT review pack (build 116, 5 Dec): built in `/tmp/rp/out` with `tools/review/export_data.py` (game data), `tools/review/screenshots.py`, `tools/review/sim_summary.py` (after `test/soak4.py 1..30 <skill> 1,2,3 > /tmp/rp/sim/soak_<skill>.jsonl`). 270 bot games: 20 of 42 single-wave collapses are on the final wave; final waves are often 1.5–2x the HP of the three before. Missions 25 and 29 hardest (5/9). James will bring the reviews back for checking.

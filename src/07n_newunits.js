@@ -106,11 +106,12 @@ function updT64(e, dt, stopped) {
   if (e.aimT > 0) {
     const t = e.kobraT; e.aimT -= dt;
     if (!G.towers.includes(t)) { e.aimT = 0; return false; }
-    e.tang = turnTo(e.tang, Math.atan2(t.y - e.y, t.x - e.x), 3 * dt);
+    aimAt(e, t.x, t.y, .5, 3);
+    if (e.aimT <= 0 && !onAim(e, t.x, t.y, .12)) e.aimT = .05;
     if (e.aimT <= 0) {
       const L = e.r + 14, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L;
       FX.muzzle(mx, my, e.tang, 2); AU.tankgun(e.x); AU.missile(e.x, 'kobra');
-      G.proj.push({ k: 'shturm', x: mx, y: my, ang: e.tang, spd: 160, acc: 320, max: 340, turn: 3, tw: t, life: 5 });
+      G.proj.push({ k: 'shturm', x: mx, y: my, ang: e.tang, spd: 160, acc: 320, max: 340, turn: 3, tw: t, life: 5 }); sovMark(t, 24, 4);
       if (canSmoke(t) && (t.smokeCd || 0) <= 0 && !smokeCovers(t)) popSmoke(t, true);
       else tsay(t, pick(['Missile from that T-64! It came out of the gun barrel!', 'Gun-launched missile inbound, brace!']), { k: 'kobra', gap: 10, pri: 1 });
       HINTS.add('kobra', 2); e.kobraCd = rand(16, 22);
@@ -118,7 +119,7 @@ function updT64(e, dt, stopped) {
     return true;
   }
   if (stopped || e.kobraCd > 0) return false;
-  const t = G.towers.filter(t => !t.lifted && dist(t.x, t.y, e.x, e.y) < 380 && dist(t.x, t.y, e.x, e.y) > 150).sort((a, b) => b.level - a.level)[0];
+  const t = sovPick(G.towers.filter(t => !t.lifted && dist(t.x, t.y, e.x, e.y) < 380 && dist(t.x, t.y, e.x, e.y) > 150), { cls: 'atgm', x: e.x, y: e.y, r: 380, dmg: 24 });
   if (!t) { e.kobraCd = 1; return false; }
   e.kobraT = t; e.aimT = 2; return true;
 }

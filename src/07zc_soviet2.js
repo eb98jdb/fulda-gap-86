@@ -106,7 +106,7 @@ function updAT5(e, dt, stopped) {
       const a = Math.atan2(t.y - e.y, t.x - e.x), mx = e.x + Math.cos(a) * 8, my = e.y + Math.sin(a) * 8;
       FX.muzzle(mx, my, a, 1.2); for (let i = 0; i < 5; i++) FX.blob(e.x - Math.cos(a) * 10, e.y - Math.sin(a) * 10, RAMP.smokeL, 2, 5, rand(1, 2), { vx: rand(-20, 20), vy: rand(-20, 20), a: .7 });
       AU.missile(e.x, 'kobra');
-      G.proj.push({ k: 'shturm', x: mx, y: my, ox: mx, oy: my, ang: a, spd: 110, acc: 220, max: 230, turn: 2.4, tw: t, life: 7, wire: true });   // the guidance wire trails back to the launcher   // slow and wire-guided
+      G.proj.push({ k: 'shturm', x: mx, y: my, ox: mx, oy: my, ang: a, spd: 110, acc: 220, max: 230, turn: 2.4, tw: t, life: 7, wire: true }); sovMark(t, 24, 6);   // the guidance wire trails back to the launcher   // slow and wire-guided
       A.n--; A.hold = A.n > 0 ? rand(4, 5.5) : 0; A.cd = A.n > 0 ? 0 : 99;
       if (canSmoke(t) && (t.smokeCd || 0) <= 0 && !smokeCovers(t)) popSmoke(t, true);
       else tsay(t, pick(['Missile launch from that BRDM! Spandrel inbound!', 'ATGM coming at us from way out there!', 'Wire-guided missile, it is tracking us!']), { k: 'at5', gap: 8, pri: 1 });
@@ -116,7 +116,7 @@ function updAT5(e, dt, stopped) {
   }
   if (A.hold > 0) { A.hold -= dt; if (A.hold > 0 || A.n <= 0) return A.hold > 0; }
   if (stopped || A.n <= 0 || (A.cd -= dt) > 0) return false;
-  const t = G.towers.filter(t => !t.lifted && dist(t.x, t.y, e.x, e.y) < 430 && dist(t.x, t.y, e.x, e.y) > 170).sort((a, b) => b.level - a.level)[0];
+  const t = sovPick(G.towers.filter(t => !t.lifted && dist(t.x, t.y, e.x, e.y) < 430 && dist(t.x, t.y, e.x, e.y) > 170), { cls: 'atgm', x: e.x, y: e.y, r: 430, dmg: 24 });
   if (!t) { A.cd = .8; return false; }
   e.kobraT = t; e.aimT = 2.2; return true;
 }
@@ -141,7 +141,7 @@ function updFrog(dt) {
   if (G.frogT <= 0 && G.towers.length) {
     G.frogT = rand(FROG.gap[0], FROG.gap[1]);
     const blind = sovBlind(), cand = G.towers.filter(t => !t.lifted);
-    const t = blind ? pick(cand) : cand.sort((a, b) => (b.level + (b.type === 'arty' || b.type === 'dz' ? 1.5 : 0)) - (a.level + (a.type === 'arty' || a.type === 'dz' ? 1.5 : 0)) + rand(-1, 1))[0];
+    const t = blind ? pick(cand) : sovPick(cand, { cls: 'arty', dmg: 120, noise: 1 }); if (t && !blind) sovMark(t, 120, FROG.warn + 2);
     if (t) { const K = frogKind(), o = blind ? blindOffset(60, 170) : [rand(-12, 12) * sovAimMul(), rand(-10, 10) * sovAimMul()]; G.frogs.push({ x: clamp(t.x + o[0], 10, WW - 10), y: clamp(t.y + o[1], 10, WH - 10), t: FROG.warn, K, tw: t, said: 0 });
       RADIO.say('KEYHOLE', blind ? `${K.name} launch detected! Without their satellite they are guessing. Impact in ten seconds, somewhere near ${towerCall(t)}!` : `${K.name} launch detected across the border! Impact in ten seconds on ${towerCall(t)}!`, { col: '#ff6a4a', pri: 3 }); AU.alarm(); HINTS.add('frog', 2);
       tsay(t, pick(['Missile inbound on us? Ten seconds? Move it!', 'They are throwing a rocket at us! Everybody down!']), { k: 'frogt', gap: 0, pri: 2 }); }

@@ -116,7 +116,7 @@ function updSovArty(dt) {
   A.cd -= dt * (spot ? 3 : 1); if (A.cd > 0) return;
   A.cd = rand(30, 42);
   const blind = typeof sovBlind === 'function' && sovBlind() && !spot, cand = G.towers.filter(t => !t.lifted);
-  const T = blind ? pick(cand) : cand.sort((a, b) => (b.level + (b.type === 'arty' ? 2 : 0) + Math.random() * 2) - (a.level + (a.type === 'arty' ? 2 : 0) + Math.random() * 2))[0]; if (!T) return;
+  const T = blind ? pick(cand) : sovPick(cand, { cls: 'arty', dmg: 60, noise: 1 }); if (!T) return; if (!blind) sovMark(T, 60, 8);   /* review C-12: a proper score, not a random sort */
   const n = spot ? 10 : 4 + Math.round(A.str / 20), barrage = { t: T, hit: false };
   RADIO.say('cmd', pick([`Incoming! Artillery ${placeName(T.x, T.y)}!`, 'Shell warning! Get down!', `Rounds inbound on ${towerCall(T)}!`]), { col: '#ff8a6a', pri: 2, key: 'sart', gap: 6 });
   const sp = (blind ? 1.9 : 1) * sovAimMul(); for (let i = 0; i < n; i++) { const x1 = T.x + rand(-55, 55) * sp, y1 = T.y + rand(-45, 45) * sp; G.proj.push({ k: 'sshell', x0: WW + 60, y0: clamp(y1 + rand(-160, 160), 0, WH), x1, y1, t: -i * .28 - .8, T: 1.9, H: 120, x: WW + 60, y: y1, z: 0, barrage }); }

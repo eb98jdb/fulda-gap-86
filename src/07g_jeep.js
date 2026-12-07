@@ -33,7 +33,7 @@ function castChinook(x, y, qq) {
 function updChinook(a, dt) {
   a.rot += dt * 24;
   const goTo = (tx, ty) => { const d = dist(a.x, a.y, tx, ty), sp = Math.min(240, 40 + d * 1.4); a.ang = turnTo(a.ang, Math.atan2(ty - a.y, tx - a.x), 2 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; return d < 8; };
-  if (a.st === 'in') { if (goTo(a.hx, a.hy - 20)) { a.st = 'drop'; a.hov = 2.2; } return true; }
+  if (a.st === 'in') { const R = heliRoute(a, a.hx, a.hy - 20); if (goTo(R[0], R[1]) && !a.via) { a.st = 'drop'; a.hov = 2.2; } return true; }   /* round Shilka/SAM cover (build 119) */
   if (a.st === 'drop') {
     a.hov -= dt; if (Math.random() < dt * 22) FX.puffDust(a.hx + rand(-34, 34), a.hy + rand(-22, 22), 1, 1.1);
     if (a.hov <= 0) { a.st = 'out'; a.cargo = false; chinookDelivers(a); }
@@ -100,7 +100,7 @@ function sovietFireAtJeeps(dt) {
     e.jcd = rand(W.cd[0], W.cd[1]); j.underFire = G.t;
     const moving = dist(j.x, j.y, j.tx, j.ty) > 8, hitP = W.gun ? (moving ? .35 : .7) : (moving ? .55 : .8), hit = Math.random() < hitP;
     const ix = j.x + (hit ? rand(-3, 3) : rand(-28, 28)), iy = j.y + (hit ? rand(-3, 3) : rand(-22, 22));
-    e.tang = Math.atan2(j.y - e.y, j.x - e.x);
+    aimAt(e, j.x, j.y, 1.5, 2);
     if (W.gun) { const L = e.r + 10, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.muzzle(mx, my, e.tang, 1.6); FX.tracer(mx, my, ix, iy, '#ffe8b0'); FX.explode(ix, iy, .6, { silent: true, noShake: true }); AU.tankgun(e.x); }
     else if (W.mg) { for (let k = 0; k < 3; k++) setTimeoutG(k * .06, () => { if (e.alive) FX.tracer(e.x, e.y, ix + rand(-5, 5), iy + rand(-4, 4), '#ffb060'); }); if (Math.random() < .4) AU.autocannon(e.x, e.type !== 'brdm'); }
     else FX.tracer(e.x, e.y, ix, iy, '#ffb060');

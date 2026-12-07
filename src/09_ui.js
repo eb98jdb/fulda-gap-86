@@ -416,6 +416,7 @@ function drawBoss() {
 }
 function drawAim() {
   if (UI.mx < 0) return; const x = wX(UI.mx), y = wY(UI.my);
+  if (CIV.near(x, y, 80)) { const p = .5 + .5 * Math.sin(performance.now() / 140); ctx.strokeStyle = `rgba(255,176,64,${.6 + p * .4})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.arc(UI.mx, UI.my, 80 * ZOOM, 0, TAU); ctx.stroke(); ctx.setLineDash([]); T('CIVILIANS', UI.mx, UI.my - 80 * ZOOM - 12, 15, '#ffb040', 'center', FH, 1); }   /* refugees in the strike area (build 120) */
   if (G.aim === 'a10' && !abil('a10').arclight) {
     const nr = nearestRoad(x, y), hl = abil('a10').len / 2; let cx = x, cy = y, ux = 1, uy = 0; if (nr.d <= 45) { cx = nr.x; cy = nr.y; ux = Math.cos(nr.ang + Math.PI); uy = Math.sin(nr.ang + Math.PI); }
     const nx = -uy, ny = ux, x0 = cx - ux * hl, y0 = cy - uy * hl, x1 = cx + ux * hl, y1 = cy + uy * hl;
@@ -476,7 +477,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 117;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 120;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -660,7 +661,7 @@ function drawEnd(win) {
 }
 function drawAAR() {
   const x = 150, y = 196, w = 980, h = 420; panel(x, y, w, h, .98);
-  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${G.kills} kills  ·  ${Math.round(G.t / 60)} min`, x + w - 20, y + 27, 18, '#a8a088', 'right');
+  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${G.kills} kills  ·  ${Math.round(G.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + w - 20, y + 27, 18, '#a8a088', 'right');
   // positions
   const pos = G.towers.concat(G.sold || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => (b.kills || 0) - (a.kills || 0)).slice(0, 11);
   T('POSITION', x + 20, y + 62, 15, '#8a8a74', 'left', FH, 1); T('KILLS', x + 380, y + 62, 15, '#8a8a74', 'right', FH, 1); T('RANK', x + 400, y + 62, 15, '#8a8a74', 'left', FH, 1);
@@ -829,7 +830,7 @@ function draw() {
   else {
     const mi0 = SCREEN === 'play' && G.menu && menuItems(), mp0 = mi0 && menuPos(mi0);
     UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300);
-    safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('ops', drawOpStrip); safeDraw('minimap', drawMinimap); safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel);
+    safeDraw('underfire', drawUnderFire); safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('ops', drawOpStrip); safeDraw('minimap', drawMinimap); safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel);
     if (SCREEN === 'play') {
       safeDraw('hints', () => HINTS.draw()); if (G.tut) safeDraw('tutorial', drawTutorial); safeDraw('menu', drawMenu); safeDraw('banner', drawBanner);
       const h = UI.hover;

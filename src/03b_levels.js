@@ -352,6 +352,13 @@ function genWaves(li, Uo) {
     groups.sort((a, b) => a[0] - b[0]);
     waves.push(groups);
   }
+  /* the final wave is a climax, not a cliff (build 118): boss included, it may be at most 1.4x the HP of the
+     three waves before it; the biggest groups are trimmed first, never below half. Before this it ran 1.5-2x and caused most collapses */
+  if (waves.length >= 4) {
+    const hpOf = g => g.reduce((a, x) => a + (EDEF[x[1]] ? EDEF[x[1]].hp * x[2] : 0), 0), L = waves[waves.length - 1];
+    const ref = waves.slice(-4, -1).reduce((a, g) => a + hpOf(g), 0) / 3 * 1.4, floor = new Map(L.map(x => [x, Math.ceil(x[2] / 2)]));   // the boss counts, but the escort keeps at least half
+    for (let k = 0; k < 60 && hpOf(L) > ref; k++) { const g = L.filter(x => EDEF[x[1]] && !EDEF[x[1]].boss && x[2] > floor.get(x)).sort((a, b) => EDEF[b[1]].hp * b[2] - EDEF[a[1]].hp * a[2])[0]; if (!g) break; g[2]--; }
+  }
   return waves;
 }
 // ---------------------------------------------------------------------------

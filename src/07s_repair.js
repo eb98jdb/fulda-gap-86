@@ -21,7 +21,7 @@ function syncTowerHp(t) {
 }
 function damageTower(t, dmg, why) {
   if (!t || !(dmg > 0) || t.lifted || !G.towers.includes(t)) return;
-  syncTowerHp(t); t.thp -= dmg; t.hitT = G.t;
+  syncTowerHp(t); t.thp -= dmg; t.hitT = G.t; if (dmg > 0 && dmg < 1e8) HINTS.add('underFire', 2);
   if (t.thp <= 0) { destroyTower(t, why); return; }
   if (why === false) return;
   const f = t.thp / t.tmax;
@@ -50,9 +50,12 @@ function updArmourFire(dt) {
   for (const e of G.enemies) {
     const W = TFIRE[e.type]; if (!W || !e.alive || e.air || e.vis === false) continue;
     e.tfCd = (e.tfCd ?? rand(3, 8)) - dt; if (e.tfCd > 0) continue;
-    const nm = G.wx === 'night' ? .7 : 1; let t = null, bd = W.r; for (const o of G.towers) { if (o.lifted) continue; const d = dist(o.x, o.y, e.x, e.y); if (d < (nm < 1 && towerLit(o) ? W.r : W.r * nm) && d < bd) { bd = d; t = o; } }
+    const nm = G.wx === 'night' ? .7 : 1, inR = o => !o.lifted && dist(o.x, o.y, e.x, e.y) < (nm < 1 && towerLit(o) ? W.r : W.r * nm);
+    let t = e.tfT && G.towers.includes(e.tfT) && inR(e.tfT) ? e.tfT : null;   // keep the target while the gun comes round
+    if (!t) { t = sovPick(G.towers.filter(inR), { cls: 'armour', x: e.x, y: e.y, r: W.r, dmg: W.dmg }); e.tfT = t; }   /* the most effective target, not just the nearest (build 118) */
     if (!t) { e.tfCd = 1; continue; }
-    e.tfCd = rand(10, 15) * (W.gun ? 1 : .6); e.tang = Math.atan2(t.y - e.y, t.x - e.x);
+    aimAt(e, t.x, t.y, 2, 2); if (!onAim(e, t.x, t.y)) { e.tfCd = .15; continue; }
+    e.tfT = null; sovMark(t, W.dmg, 2.5); e.tfCd = rand(10, 15) * (W.gun ? 1 : .6);
     const L = e.r + (W.gun ? 12 : 6), mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L;
     if (W.gun) { FX.muzzle(mx, my, e.tang, 2); AU.tankgun(e.x, e.y); } else { FX.muzzle(mx, my, e.tang, .7); if (Math.random() < .5) AU.autocannon(e.x, e.type !== 'brdm'); }
     if (smokeCovers(t)) { const ex = t.x + rand(-60, 60), ey = t.y + rand(-50, 50); FX.tracer(mx, my, ex, ey, '#ffe8b0'); if (W.gun) FX.explode(ex, ey, .6, { silent: true, noShake: true }); continue; }

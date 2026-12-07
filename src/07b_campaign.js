@@ -28,7 +28,7 @@ const HINT_TXT = {
   abilUp: ['Call-in upgrades', 'The small + on a call-in button buys a better version. What improves depends on the call-in: more aircraft or mines, more firepower, better intelligence, or something new altogether.'],
   fow: ['Fog of war', 'You only see what your units can see. Towers cannot fire at enemies they cannot see, so artillery needs other positions to spot for it.'],
   huey: ['Helicopter support', 'Hueys now visit battered infantry. They bring weapons, carry the wounded out and return them healed (dustoff), or bring extra riflemen.'],
-  smoke: ['Smoke dischargers', 'Level 4 and 5 vehicles can fire a smoke screen. It slows enemies and makes the command tank\'s gun miss.'],
+  smoke: ['Smoke dischargers', 'Level 4 and 5 vehicles can fire a smoke screen. It slows enemies, and tank guns, the command tank and anti-tank missiles cannot aim through it: pop smoke on a position under fire.'],   /* review I-01 */
   stingerCall: ['Stinger teams on call', 'Infantry who spot a Hind nearby call a Stinger team forward. The team fires two missiles and then returns to the rear.'],
   maxLv2: ['Upgrades', 'Click a position to upgrade it. Upgrades cost supply but make the position much stronger.'],
   maxLv3: ['Level 3', 'Positions can now be upgraded to level 3.'],
@@ -146,10 +146,11 @@ const AIR_ID = {
 // ---------------------------------------------------------------------------
 function updApache(a, dt) {
   a.rot += dt * 32; a.sway += dt;
+  if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, a.ah64 ? AH64.call : 'SNAKE 6', '#9ad0ff');   /* look for Shilkas and SAMs before settling (build 119) */
   if (a.st === 'in') { const d = dist(a.x, a.y, a.hx, a.hy), sp = Math.min(280, 50 + d * 1.6); a.ang = turnTo(a.ang, Math.atan2(a.hy - a.y, a.hx - a.x), 2.6 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; if (d < 8) { a.st = 'hover'; } return true; }
   if (a.st === 'hover') {
     a.dur -= dt; a.x = a.hx + Math.sin(a.sway * 1.3) * 3; a.y = a.hy + Math.cos(a.sway) * 2;
-    const tgtA = a.ah64 ? null : firstOf(inRange(a.x, a.y, 320, e => !e.air && e.arm >= 2)), tgt = a.ah64 ? null : tgtA || firstOf(inRange(a.x, a.y, 240, e => !e.air));
+    const tgtA = a.ah64 ? null : safeArmour(a, 320), tgt = a.ah64 ? null : tgtA || firstOf(inRange(a.x, a.y, 240, e => !e.air));
     ah64Weapons(a, dt);
     if (tgt) a.ang = turnTo(a.ang, Math.atan2(tgt.y - a.y, tgt.x - a.x), 3 * dt);
     a.mcd -= dt; a.gcd -= dt;
@@ -362,17 +363,17 @@ function updHind(e, dt) {
   if (e.rkCd <= 0 && LV < 4) e.rkCd = 99;
   if (e.atCd <= 0 && LV < 5) e.atCd = 99;
   if (e.rkCd <= 0) {
-    const pt = e.pack && e.pack.P.tg, t = (pt && dist(pt.x, pt.y, e.x, e.y) < 220 && (pt.o !== G.opa || !G.opa.dead)) ? { x: pt.x, y: pt.y, o: pt.o } : G.towers.filter(t => !t.lifted && dist(t.x, t.y, e.x, e.y) < 220).sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y))[0];
-    if (t) { e.rkCd = rand(7, 10); const salvo = { hit: false, t }; for (let i = 0; i < 6; i++) G.proj.push({ k: 'hrocket', x0: e.x + rand(-6, 6), y0: e.y, z0: e.z, x1: t.x + rand(-34, 34), y1: t.y + rand(-26, 26), t: -i * .09, T: .55, x: e.x, y: e.y, z: e.z, tt: 0, salvo }); AU.missile(e.x); AU.missile(e.x); }
+    const pt = e.pack && e.pack.P.tg, t = (pt && dist(pt.x, pt.y, e.x, e.y) < 220 && (pt.o !== G.opa || !G.opa.dead)) ? { x: pt.x, y: pt.y, o: pt.o } : sovPick(G.towers.filter(t => !t.lifted && dist(t.x, t.y, e.x, e.y) < 220), { cls: 'air', x: e.x, y: e.y, r: 220, dmg: 30 });
+    if (t) { e.rkCd = rand(7, 10); if (G.towers.includes(t)) sovMark(t, 30, 2); const salvo = { hit: false, t }; for (let i = 0; i < 6; i++) G.proj.push({ k: 'hrocket', x0: e.x + rand(-6, 6), y0: e.y, z0: e.z, x1: t.x + rand(-34, 34), y1: t.y + rand(-26, 26), t: -i * .09, T: .55, x: e.x, y: e.y, z: e.z, tt: 0, salvo }); AU.missile(e.x); AU.missile(e.x); }
     else e.rkCd = 1;
   }
   // Shturm ATGM at a vehicle position
   if (e.atCd <= 0) {
     const jt = (G.jeeps || []).find(j => j.alive && dist(j.x, j.y, e.x, e.y) < 260 && Math.random() < .5);
-    const t = jt || G.towers.filter(t => !t.lifted && t.type !== 'trench' && !(t.type === 'aa' && t.branch === 'A') && dist(t.x, t.y, e.x, e.y) < 280)[0];
+    const t = jt || sovPick(G.towers.filter(t => !t.lifted && t.type !== 'trench' && !(t.type === 'aa' && t.branch === 'A') && dist(t.x, t.y, e.x, e.y) < 280), { cls: 'atgm', x: e.x, y: e.y, r: 280, dmg: 24 });
     if (t) {
       e.atCd = rand(10, 14); const ang = Math.atan2(t.y - hy, t.x - e.x);
-      G.proj.push({ k: 'shturm', x: e.x, y: hy, ang, spd: 90, acc: 260, max: 300, turn: 2.5, tw: t, life: 5 });
+      G.proj.push({ k: 'shturm', x: e.x, y: hy, ang, spd: 90, acc: 260, max: 300, turn: 2.5, tw: t, life: 5 }); if (t.type !== 'jeep') sovMark(t, 24, 4);
       FX.blob(e.x, hy, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(e.x, 'shturm');
       if (t.type === 'jeep') RADIO.say(CALLNAME.jeep + ' ' + t.num, 'Missile launch on us! Jink, jink!', { col: CALLCOL.jeep, key: 'jatgm' + t.id, gap: 10, pri: 1 });
       else if (canSmoke(t) && (t.smokeCd || 0) <= 0 && !smokeCovers(t)) popSmoke(t, true);

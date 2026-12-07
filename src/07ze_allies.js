@@ -102,6 +102,7 @@ function launchGazelles(tanks) {
 function updGazelle(a, dt) {
   a.rot += dt * 34; a.sway += dt; a.age = (a.age || 0) + dt;
   if (a.age > 110 && a.st !== 'out') a.st = 'out';
+  if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, GAZELLE.call, GAZELLE.col);   /* look for Shilkas and SAMs before settling (build 119) */
   if (a.st === 'in') {
     const d = dist(a.x, a.y, a.hx, a.hy), sp = Math.min(GAZELLE.spd, 50 + d * 1.5);
     a.ang = turnTo(a.ang, Math.atan2(a.hy - a.y, a.hx - a.x), 2.8 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt;
@@ -114,7 +115,7 @@ function updGazelle(a, dt) {
     a.z += ((a.wire ? 30 : 16) - a.z) * Math.min(1, dt * 2.5);
     const cand = a.hot > 0 ? inRange(a.x, a.y, GAZELLE.hotRange, e => !e.air && e.arm >= 2 && e.vis !== false) : [];
     const free = cand.filter(e => !G.proj.some(p => p.hot && p.tg === e));
-    const tg = (free.length ? free : cand).reduce((b, e) => !b || e.hp < b.hp ? e : b, null);
+    const sc = e => zsuCover(e.x, e.y) * 600 + e.hp, tg = (free.length ? free : cand).reduce((b, e) => !b || sc(e) < sc(b) ? e : b, null);   // weakest armour, preferring targets outside the Shilka umbrella
     if (tg) a.ang = turnTo(a.ang, Math.atan2(tg.y - a.y, tg.x - a.x), 2.4 * dt);
     a.mcd -= dt;
     // wire-guided: the gunner must keep the sight on the target until it hits, so one missile at a time

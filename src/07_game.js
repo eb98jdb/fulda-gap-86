@@ -92,6 +92,7 @@ const TMODE_DESC = { first: 'Furthest along the road', last: 'Newest arrival', s
 const hasTargeting = t => !(t.type === 'trench' && !t.branch) && t.type !== 'ce' && t.type !== 'dz'; // engineers and the DZ do not shoot
 const tmode = t => t.mode || ((t.type === 'th' || (t.type === 'trench' && t.branch === 'A')) ? 'armour' : 'first');
 function pickT(t, l) {
+  if (t.type === 'arty' && (CIV.L.length || CIV.R.length)) l = l.filter(e => !CIV.near(e.x, e.y, 46));   /* guns hold fire where refugees would be caught (build 120) */
   const m = tmode(t); let b = null, s = Infinity;
   if (G.thermT > 0 && (t.type === 'th' || t.type === 'arty') && abil('therm').hunt) { const d = l.filter(dangerous); if (d.length) l = d; }   // hunter-killer: worst threat first
   for (const e of l) { const rem = e.P.len - e.d; const v = m === 'first' ? rem : m === 'last' ? -rem : m === 'strong' ? -e.hp : m === 'weak' ? e.hp : m === 'armour' ? rem - e.arm * 400 : dist(t.x, t.y, e.x, e.y); if (v < s) { s = v; b = e; } }
@@ -295,7 +296,7 @@ function updTrench(t, dt) {
 // sweeps the nearest soldiers within range with a burst; troops dug in at a trench take less, men in the open the full weight
 const ZSU = { range: 190, every: 1.3, dmg: 34, splash: 18, spl: 20, dug: .45 };
 function shilkaBurst(e, tx, ty) {
-  const L = e.r + 8, a = Math.atan2(ty - e.y, tx - e.x); e.tang = a;
+  const L = e.r + 8; aimAt(e, tx, ty, 1.2, 1);   /* the callers fire only once the guns are on: no snapping */
   for (let i = 0; i < 4; i++) setTimeoutG(i * .06, () => { if (!e.alive) return; const sd = (i % 2 ? 1 : -1) * 2.5, mx = e.x + Math.cos(e.tang) * L - Math.sin(e.tang) * sd, my = e.y + Math.sin(e.tang) * L + Math.cos(e.tang) * sd;
     FX.tracer(mx, my, tx + rand(-10, 10), ty + rand(-8, 8), i % 2 ? '#ff9a4a' : '#ffd070'); FX.muzzle(mx, my, e.tang, .55, false); FX.puffDust(tx + rand(-9, 9), ty + rand(-7, 7), 1, .6); });
   AU.autocannon(e.x, true);
@@ -317,9 +318,15 @@ function zsuHit(v, k) {
   else if (v.k === 'how') howBlast(v.x, v.y, 10, k * .5);   // the gun takes splinters, the crew dive for cover
 }
 function shilkaSweep(e, dt) {
-  e.zsuT = (e.zsuT ?? rand(.3, 1.2)) - dt; if (e.zsuT > 0) return;
-  const T = zsuTargets(); let best = null, bd = ZSU.range; for (const v of T) { const d = dist(v.x, v.y, e.x, e.y); if (d < bd) { bd = d; best = v; } }
-  if (!best) { e.zsuT = .4; return; }
+  const b = e.blocker; if (b && b.alive && dist(b.x, b.y, e.x, e.y) <= e.r + 14) return;   // the blocked-fire code has the guns
+  e.zsuT = (e.zsuT ?? rand(.3, 1.2)) - dt;
+  const T = zsuTargets(); let best = null;
+  if (e.zsuTg && G.t < e.zsuHold) best = T.find(v => v.u === e.zsuTg.u && dist(v.x, v.y, e.x, e.y) < ZSU.range) || null;   // keep a target about 2 s
+  if (!best) { let bd = ZSU.range; for (const v of T) { const d = dist(v.x, v.y, e.x, e.y); if (d < bd) { bd = d; best = v; } } e.zsuTg = best; e.zsuHold = G.t + 2; }
+  if (!best) { if (e.zsuT <= 0) e.zsuT = .4; return; }
+  aimAt(e, best.x, best.y, .8, 1);
+  if (e.zsuT > 0) return;
+  if (!onAim(e, best.x, best.y, .15)) { e.zsuT = .08; return; }   // fire only once the guns are on
   e.zsuT = ZSU.every * rand(.85, 1.15); shilkaBurst(e, best.x, best.y);
   const dugIn = so => so.tower && G.towers.includes(so.tower) && !so.target;   // in the trench rather than out on the road
   for (const v of T) { const d = dist(v.x, v.y, best.x, best.y); if (d > ZSU.spl) continue; const k = (v === best ? ZSU.dmg : ZSU.splash) * (v.k === 'sol' && dugIn(v.u) ? ZSU.dug : 1); zsuHit(v, k); }
@@ -498,8 +505,8 @@ function crates(a) { for (let i = 0; i < 2; i++) FX.add({ k: 'c', x: a.x + rand(
 function updHuey(a, dt) {
   a.rot += dt * 30;
   if (a.st === 'in') {
-    const d = dist(a.x, a.y, a.hx, a.hy), sp = Math.min(260, 40 + d * 1.5);
-    a.ang = turnTo(a.ang, Math.atan2(a.hy - a.y, a.hx - a.x), 2.5 * dt);
+    const R = heliRoute(a, a.hx, a.hy), d = dist(a.x, a.y, a.hx, a.hy), sp = Math.min(260, 40 + Math.max(d, a.via ? 200 : 0) * 1.5);   /* round Shilka/SAM cover (build 119) */
+    a.ang = turnTo(a.ang, Math.atan2(R[1] - a.y, R[0] - a.x), 2.5 * dt);
     a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt;
     if (d < 140 && !a.smoked) { a.smoked = true; hueyArrive(a); }
     if (d < 8) { a.st = 'hover'; a.hov = a.med && a.trip === 1 ? 3.2 : 2.4; a.del = false; }
@@ -589,10 +596,10 @@ function updEnemy(e, dt) {
       e.blockT = (e.blockT || 0) + dt;
       if (e.def.r > 6 && e.blockT > 25) { e.blockT = 0; e.noBlockT = G.t + 10; e.blocker = null; b.target = null; }   // a vehicle held up for long by a stream of riflemen shoulders its way past
       stopped = true; b.hp -= e.def.dps * dt;
-      e.fireT -= dt; const aim = Math.atan2(b.y - e.y, b.x - e.x); e.tang = turnTo(e.tang, aim, 5 * dt);
+      e.fireT -= dt; aimAt(e, b.x, b.y, .6, 3);
       if (e.fireT <= 0) {
         if (e.def.r <= 6) { e.fireT = rand(.6, 1); FX.tracer(e.x, e.y, b.x + rand(-3, 3), b.y + rand(-3, 3), '#ffb060'); AU.rifle(e.x, true); }
-        else if (e.type === 'shilka') { e.fireT = rand(.5, .8); shilkaBurst(e, b.x, b.y); }
+        else if (e.type === 'shilka') { if (onAim(e, b.x, b.y, .25)) { e.fireT = rand(.5, .8); shilkaBurst(e, b.x, b.y); } else e.fireT = .1; }
         else if (e.arm >= 3) { e.fireT = rand(1.8, 2.6); const L = e.r + 10, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.muzzle(mx, my, e.tang, 1.6); FX.explode(b.x + rand(-6, 6), b.y + rand(-6, 6), .45, { silent: true, noShake: true }); AU.tankgun(e.x, e.y); }
         else { e.fireT = rand(.25, .4); const L = e.r + 6, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.tracer(mx, my, b.x + rand(-4, 4), b.y + rand(-4, 4), '#ffb060'); FX.muzzle(mx, my, e.tang, .5, false); FX.puffDust(b.x, b.y, 1, .5); AU.autocannon(e.x); }
       }
@@ -616,9 +623,10 @@ function updEnemy(e, dt) {
   }
   spaceLane(e, dt);
   const p = pathAt(e.P, e.d);
+  if (e.air && !e.pack && AIRAVOID[e.type]) airAvoid(e, dt);   /* Hinds and Hips steer away from air defence ahead (build 119) */
   e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane;
   e.ang = turnTo(e.ang, p.ang, (e.air ? 1.5 : 2.6) * dt);
-  if (!stopped) e.tang = turnTo(e.tang, e.ang, 1.5 * dt);
+  if (!e.air) turretStep(e, dt, stopped); else if (!stopped) e.tang = turnTo(e.tang, e.ang, 1.5 * dt);   /* one aim per turret (build 118) */
   if (e.air) { e.bob += dt * 2; e.z = (e.zt ?? 34) + Math.sin(e.bob) * (e.zt < 20 ? 1 : 3); }
   else if (e.def.r > 6 && !stopped) {
     e.trk = (e.trk || 0) + sp * dt; if (e.trk > 3.5) { e.trk = 0; FX.tracks(e.x - Math.cos(e.ang) * e.r * .6, e.y - Math.sin(e.ang) * e.r * .6, e.ang, e.r * .55, !!WHEELED[e.type]); }
@@ -627,11 +635,13 @@ function updEnemy(e, dt) {
   if (e.type === 'boss') {
     e.sup -= dt;
     const near = G.towers.filter(t => dist(t.x, t.y, e.x, e.y) <= 240);
-    if (near.length) e.tang = turnTo(e.tang, Math.atan2(near[0].y - e.y, near[0].x - e.x), 1 * dt);
+    if (near.length && !(e.supT && near.includes(e.supT))) e.supT = sovPick(near, { cls: 'armour', x: e.x, y: e.y, r: 240, dmg: 26 });
+    if (e.supT && near.includes(e.supT)) aimAt(e, e.supT.x, e.supT.y, .5, 2);
     if (e.sup <= 0) {
       e.sup = 6;
-      if (near.length) {
-        const t = pick(near); e.tang = Math.atan2(t.y - e.y, t.x - e.x);
+      if (near.length && e.supT && near.includes(e.supT) && !onAim(e, e.supT.x, e.supT.y, .14)) e.sup = .15;   // wait for the gun to come round
+      else if (near.length && e.supT && near.includes(e.supT)) {
+        const t = e.supT; e.supT = null; sovMark(t, 26, 2.5);
         if (canSmoke(t) && t.smokeCd <= 0 && !smokeCovers(t)) popSmoke(t, true);
         const L = e.r + 24, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L;
         FX.muzzle(mx, my, e.tang, 3); AU.tankgun(e.x, e.y);

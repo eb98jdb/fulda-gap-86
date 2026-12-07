@@ -24,7 +24,7 @@ function sovThreat(t, cls) {
 }
 // fire already on its way to a position: shells in the air, missiles in flight, rounds in the last moments
 function sovInc(t) { if (!t.inc || !t.inc.length) return 0; const now = G.t; t.inc = t.inc.filter(i => i.u > now); return t.inc.reduce((a, i) => a + i.d, 0); }
-function sovMark(t, dmg, dur) { if (t && G.towers.includes(t)) (t.inc = t.inc || []).push({ d: dmg, u: G.t + (dur || 3) }); }
+function sovMark(t, dmg, dur) { if (t && G.towers.includes(t)) (t.inc = t.inc || []).push({ d: +dmg || 0, u: G.t + (dur || 3) }); }   // only fire still in the air: shells, rockets, missiles
 // o: { cls, x, y, r (range, for a mild preference for closer targets), dmg (what this shot does), noise }
 function sovPick(cands, o) {
   let best = null, bs = -1e9;

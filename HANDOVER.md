@@ -4,7 +4,7 @@ Read this first. It replaces re-reading old conversations.
 
 ## Where things are
 - Sources: `src/*.js` (concatenated in filename order). `./build.sh` produces `out/` (single HTML, iPad zip, voices folder and zip).
-- Current build: see `GAME_BUILD` in `src/09_ui.js` (115 at time of writing).
+- Current build: see `GAME_BUILD` in `src/09_ui.js` (122 at time of writing).
 - GitHub: private repo `eb98jdb/fulda-gap-86`, branch `main`. **Push after every build** (James approved automatic pushes). Each push of game changes triggers `.github/workflows/release.yml`, which publishes a `build-N` release.
 - Unraid (192.168.1.120, "BrownFlix3.0") runs User Script `fulda-gap-update` every 30 min: downloads the newest release into `/mnt/user/appdata/fulda-gap` (served by nginx at 192.168.1.86, also `https://fuldagap.cc`). Token lives in `/mnt/user/appdata/fulda-gap-private/github-token` (never inside the served folder).
 - Claude artifact (private copy, voices version): slug `c92ea063-de9b-4a8d-92e2-a40ca231ba55`, publish with `publish_files` mode `patch`; send only `index.html` unless voice packs changed (then all 35 files). Never republish the original public artifact `3876d0d2`.
@@ -19,6 +19,9 @@ Read this first. It replaces re-reading old conversations.
   Without the `/tmp/vox` caches (new container), record only the missing sentences into a small extra pack such as `voice/common5.js` (build 115 did this for MET: kokoro-onnx v1.0 int8 model from the kokoro-onnx GitHub release, same voice and render settings as build_packs.py).
 - Weather text (MET call, weather tooltip, wave-panel forecast, field manual weather notes) is built in `07zo_wxtext.js` from the aircraft on call; wave titles come from each wave's contents (`waveSub` in `07_game.js`).
 - The field manual card sits at the top of the right-hand column with NEW THREAT cards under it (`HINTS.box` in `07b_campaign.js`, `rightCol()` in `09_ui.js`).
+- Builds 117-122 (7 Dec batch): Soviet fire control and one-aim turrets in `07zp_sovaim.js` (`sovPick`, `sovMark`, `aimAt`/`turretStep`/`onAim`; also the "taking fire" marker `drawUnderFire`); helicopter awareness in `07zq_heliaware.js` (`airAvoid` lanes for Hinds/Hips, `heliLookout`/`safeArmour` for Cobras/Gazelles, `heliRoute` for Chinooks/Hueys); civilians rewritten in `07j_civ.js` (collateral via a wrapper on `FX.explode`, crushing, a life per death, `CIV.near` for artillery hold-fire and the amber aim circle; they join the road west of the border); partisan groups in `07zr_partisans.js` (`PGROUP`, `pickPGroup`, `pgFight`, `pgRoadWork`); final waves capped at about 1.4x in `genWaves`; reduce-flashing option `CALM` (pause menu, `06h_quality.js`); voice packs `common5.js` (MET) and `common6.js` (partisans, civilians, helicopters, plus the FÖRSTER/STELLWERK/HEIMAT voices).
+- Late labels: anything that must sit above menus and panels can push a draw function onto `UI.late` (drawn just before the pause screen). Text sweep: `test/overlap.py` records every T() and panel() box over a tour of the screens.
+- Bot note: the bot never sends out Green Berets, so soak games cannot measure partisan value. Smarter Soviet fire made the collapse missions harder (bot 22 -> 18 wins of 30 on missions 10/13/20/25/29); compensations were put to James, not applied.
 - One-line code: use `/* */` comments, never `//` mid-line. Watch apostrophes inside single-quoted strings.
 
 ## James's decisions (keep)

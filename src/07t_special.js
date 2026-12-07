@@ -443,7 +443,7 @@ function drawOpStrip() {
       drawSkull(x, y, r > 13 ? 2.4 : 1.8, '#e8e0c8');
       /* click the skull to send a replacement from his DZ, with a second click to confirm (James, 3 Dec) */
       const why = opReplaceBlock(d), armed = opArmed(d);
-      if (armed) { ctx.strokeStyle = why ? '#ff6a4a' : '#ffe08a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r + 4 + Math.sin(performance.now() / 120) * 2, 0, TAU); ctx.stroke(); T(why ? why.toUpperCase() : `REPLACE? ${D.cost}`, x - r, y - r - 10, 13, why ? '#ff6a4a' : '#ffe08a', 'left', FH, 1); }
+      if (armed) { ctx.strokeStyle = why ? '#ff6a4a' : '#ffe08a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r + 4 + Math.sin(performance.now() / 120) * 2, 0, TAU); ctx.stroke(); { const s = why ? why.toUpperCase() : `REPLACE? ${D.cost}`, cl = why ? '#ff6a4a' : '#ffe08a', lx = x - r, ly = y - r - 10; (UI.late = UI.late || []).push(() => { ctx.font = `13px ${FH}`; const w = ctx.measureText(s).width; ctx.fillStyle = 'rgba(10,12,8,.85)'; ctx.fillRect(lx - 4, ly - 9, w + 8, 18); T(s, lx, ly, 13, cl, 'left', FH, 1); }); } }   /* drawn on top of everything but the pause screen (build 122) */
       hitC(x, y, r + 2, () => opReplaceClick(d, x, y), { title: `${d.call} · ${D.name}`, sub: 'Killed in action', lines: why ? [`Replacement: ${D.cost} supply`, `Cannot replace: ${why}`] : armed ? ['Click again to confirm', `Sends a new ${D.name.toLowerCase()} from his DZ for ${D.cost} supply`] : [`Replacement: ${D.cost} supply`, 'Click to replace (asks to confirm)'] }, { id });
     }
   });

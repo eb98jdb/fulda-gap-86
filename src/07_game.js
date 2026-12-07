@@ -600,6 +600,7 @@ function updEnemy(e, dt) {
       if (e.fireT <= 0) {
         if (e.def.r <= 6) { e.fireT = rand(.6, 1); FX.tracer(e.x, e.y, b.x + rand(-3, 3), b.y + rand(-3, 3), '#ffb060'); AU.rifle(e.x, true); }
         else if (e.type === 'shilka') { if (onAim(e, b.x, b.y, .25)) { e.fireT = rand(.5, .8); shilkaBurst(e, b.x, b.y); } else e.fireT = .1; }
+        else if (!onAim(e, b.x, b.y, .3)) e.fireT = .1;   /* wait for the gun to come round (review, 7 Dec) */
         else if (e.arm >= 3) { e.fireT = rand(1.8, 2.6); const L = e.r + 10, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.muzzle(mx, my, e.tang, 1.6); FX.explode(b.x + rand(-6, 6), b.y + rand(-6, 6), .45, { silent: true, noShake: true }); AU.tankgun(e.x, e.y); }
         else { e.fireT = rand(.25, .4); const L = e.r + 6, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.tracer(mx, my, b.x + rand(-4, 4), b.y + rand(-4, 4), '#ffb060'); FX.muzzle(mx, my, e.tang, .5, false); FX.puffDust(b.x, b.y, 1, .5); AU.autocannon(e.x); }
       }
@@ -641,7 +642,7 @@ function updEnemy(e, dt) {
       e.sup = 6;
       if (near.length && e.supT && near.includes(e.supT) && !onAim(e, e.supT.x, e.supT.y, .14)) e.sup = .15;   // wait for the gun to come round
       else if (near.length && e.supT && near.includes(e.supT)) {
-        const t = e.supT; e.supT = null; sovMark(t, 26, 2.5);
+        const t = e.supT; e.supT = null;
         if (canSmoke(t) && t.smokeCd <= 0 && !smokeCovers(t)) popSmoke(t, true);
         const L = e.r + 24, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L;
         FX.muzzle(mx, my, e.tang, 3); AU.tankgun(e.x, e.y);

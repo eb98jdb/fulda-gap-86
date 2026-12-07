@@ -6,8 +6,8 @@
 HINT_TXT.asat = ['Anti-satellite strike', 'A Soviet reconnaissance satellite is photographing your positions for their missile and artillery planners. Now and then Space Command sends an F-15 to fire an ASAT missile at it. If it hits, Soviet missile strikes and artillery are less accurate for the rest of the mission.'];
 const ASAT = { chance: .7, first: [60, 120], retry: [70, 100], hit: .75, shot: .12, dud: .15, warn: 7 };
 /* each launch can now go wrong three ways (James, 1 Dec): a Soviet long-range SAM gets the Eagle in its climb (12%),
-   the old motor breaks up after launch (15%: cracked propellant), or the kill vehicle misses (25% of the rest).
-   About 56% of launches kill the satellite; with a second window that is about 81% when an attempt is made, 57% a mission */
+   the old motor breaks up after launch (15%: cracked propellant), or the kill vehicle misses (25% of the rest). One roll decides
+   the first two, so 73% fly true and about 55% of launches kill the satellite; with a second window about 79.5% when an attempt is made, 55.7% a mission */
 // true once the Soviet satellite is gone: their long-range fire loses its aim
 function sovBlind() { return !!(G && G.asat && G.asat.dead) && !sovRecon(); }   /* fresh Foxbat photographs make up for the lost satellite */
 // where a blind strike actually lands: well off the aim point, in a random direction

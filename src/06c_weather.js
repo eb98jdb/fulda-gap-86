@@ -20,6 +20,9 @@ const WX = {
 const WXV = { dark: 0, rain: 0, snow: 0, flakes: [], fog: 0, cloud: .15, storm: 0, drops: [], splash: [], flash: 0, bolt: null, boltT: 0, lightT: 6, ox: 0, fx1: 0, fx2: 0, cloudTex: null, fogTex: null, fogTex2: null };
 function wx() { return (G && WX[G.wx]) || WX.clear; }
 function wxRangeMul(type, br) { return (type === 'aa' && br === 'B') ? 1 : wx().range; }
+/* a restart keeps the same map, so it keeps the same weather too (review C-13, 7 Dec) */
+let FC_CACHE = null;
+function forecastFor() { const k = LV + ':' + MAPSEED + ':' + (typeof ENDLESS !== 'undefined' && ENDLESS ? 1 : 0); if (!FC_CACHE || FC_CACHE.k !== k) FC_CACHE = { k, f: makeForecast() }; return FC_CACHE.f.slice(); }
 function makeForecast() {
   if (typeof isNightMission === 'function' && !ENDLESS && NIGHT_LV.includes(LV)) return WAVES.map(() => 'night');
   const W0 = { clear: 30, overcast: 26, rain: 22, fog: 12, storm: 10, snow: 26, blizzard: 10, night: 14 };
@@ -145,5 +148,5 @@ function wxDrawMain() {
   if (WXV.fog > .25 && QUAL.lv >= 3) { const cw = MAP && MAP.theme === 'winter' ? '150,160,176' : '200,206,204'; ctx.fillStyle = `rgba(${cw},${((WXV.fog - .25) * .3).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
   else if (WXV.fog > .25) { const a = (WXV.fog - .25) * .7, cw = MAP && MAP.theme === 'winter' ? '150,160,176' : '200,206,204', g = ctx.createRadialGradient(LW / 2, LH / 2, LH * .32, LW / 2, LH / 2, LW * .62); g.addColorStop(0, `rgba(${cw},0)`); g.addColorStop(1, `rgba(${cw},${a.toFixed(3)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
   drawTOD(); drawNight();
-  if (WXV.flash > 0) { ctx.fillStyle = `rgba(226,232,255,${(WXV.flash * WXV.flash * .55).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
+  if (WXV.flash > 0) { ctx.fillStyle = `rgba(226,232,255,${(WXV.flash * WXV.flash * (typeof CALM !== 'undefined' && CALM ? .08 : .55)).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
 }

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// CAMPAIGN: 15 missions, unlock schedule, map loading, wave generation
+// CAMPAIGN: 30 missions, unlock schedule, map loading, wave generation
 // ---------------------------------------------------------------------------
 // Road control points are authored in the original 1280×720 frame and scaled by MS.
 // Each level: one road (A + C) or two roads (A, B) that merge into C.

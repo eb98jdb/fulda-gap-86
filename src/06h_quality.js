@@ -97,3 +97,5 @@ const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false, pending: n
     this.busy = false; this.init();
   },
 };
+/* reduce flashing (accessibility, 7 Dec): caps the white-out of nuclear, SADM and Tu-95 flashes, lightning and screen shake */
+let CALM = (() => { try { return localStorage.getItem('fuldagap86_calm') === '1'; } catch (e) { return false; } })();

@@ -9,7 +9,7 @@ function newGame() {
     enemies: [], towers: [], proj: [], mines: [], wrecks: [], air: [], floaters: [], cards: [], seen: {},
     abil: { a10: 0, f111: 0, mines: 0, para: 0, sat: 0, therm: 0, apache: 0, chinook: 0 }, aim: null, rally: null, menu: null, speed: 1, paused: false,
     t: 0, shake: 0, banner: null, endT: null, distT: 4, kills: 0, waveLog: [],
-    radio: [], radioNext: 0, squads: [], smokes: [], satT: 0, satScan: -1, thermT: 0, abilLv: { a10: 1, f111: 1, mines: 1, para: 1, sat: 1, therm: 1, apache: 1, chinook: 1 }, forecast: makeForecast(), wx: 'clear', lowWarned: false,
+    radio: [], radioNext: 0, squads: [], smokes: [], satT: 0, satScan: -1, thermT: 0, abilLv: { a10: 1, f111: 1, mines: 1, para: 1, sat: 1, therm: 1, apache: 1, chinook: 1 }, forecast: forecastFor(), wx: 'clear', lowWarned: false,
     level: LV, hintQ: [], hintSeen: {}, sel: null, chinSel: null, killsBy: {}, strikes: [], bonus: 0, bestStrike: 0,
   };
   try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') { VOX.stop(); VOX.forMission(LV); } } catch (e) { } // last mission's radio voice must not carry over
@@ -54,7 +54,7 @@ function refreshTower(t) {
   if (t.type === 'trench') {
     const n = t.st.soldiers, ofs = n === 4 ? [[-11, -8], [11, -8], [-11, 8], [11, 8]] : [[-11, -7], [11, -7], [0, 9]];
     while (t.soldiers.filter(s => !s.temp).length < n) t.soldiers.push({ x: t.x, y: t.y, alive: true, hp: t.st.hp, max: t.st.hp, deadT: 0, target: null, cd: Math.random(), ang: 0, walk: 0, i: t.soldiers.length, tower: t });
-    t.soldiers.filter(s => !s.temp).forEach((s, i) => { s.ox = ofs[i][0]; s.oy = ofs[i][1]; s.max = t.st.hp; if (s.alive) s.hp = t.st.hp; });
+    t.soldiers.filter(s => !s.temp).forEach((s, i) => { s.ox = ofs[i][0]; s.oy = ofs[i][1]; const m0 = s.max || t.st.hp; s.max = t.st.hp; if (s.alive) s.hp = Math.min(s.max, Math.max(1, s.hp + (s.max - m0))); });   /* an upgrade adds toughness, it does not heal the wounded (7 Dec) */
   }
 }
 function upgrade(t, branch) {
@@ -1004,8 +1004,10 @@ function stragglers(dt) {
   if (n !== S.n || G.lives !== S.lv) { S.n = n; S.lv = G.lives; S.t = 0; return; }
   const ds = G.enemies.reduce((a, e) => a + (e.d || 0), 0); if (S.dm === undefined || ds > S.dm + 40) { S.dm = Math.max(S.dm ?? 0, ds); S.t = 0; return; }   /* still advancing: let it come */
   S.t += dt; if (S.t < 120 || n > 4) return;
+  if (G.enemies.some(e => e.def && e.def.boss)) { S.t = 60; return; }   /* never sweep a boss away: he has to be beaten (review C-10, 7 Dec) */
   window.__STALL = G.enemies.map(e => ({ t: e.type, x: Math.round(e.x), y: Math.round(e.y), d: Math.round(e.d || 0), air: !!e.air, st: e.st, pack: e.pack ? e.pack.st : null, alive: e.alive }));
   console.warn('stragglers withdrew', JSON.stringify(window.__STALL));
+  const pay = G.enemies.reduce((a, e) => a + ((e.def && e.def.bounty) || 0), 0); G.supply += pay;   /* they are as good as beaten: pay for them */
   for (const e of G.enemies) e.alive = false; G.enemies = [];
   RADIO.say('scout', 'The last of them are pulling back east. The line holds.', { col: '#a8e070', pri: 2 });
 }
@@ -1016,7 +1018,6 @@ function endGame(r) {
   RADIO.say('cmd', r === 'win' ? (LV === LAST ? 'REFORGER armour is crossing the Rhine. The Federal Republic holds. Outstanding, Blackhorse.' : `${LEVELS[LV].name} is holding. Good work, Blackhorse. Stand by for new orders.`) : `All stations, fall back along ${exitName(LEVELS[LV])}. The line is broken.`);
   if (r === 'win') { const s = G.opa ? opaStars(starsFor(G.lives)) : starsFor(G.lives); G.stars = s; if (!G.tut && s > (PROGRESS.stars[LV] || 0)) { PROGRESS.stars[LV] = s; saveProgress(PROGRESS); } AU.horn(); }
 }
-function bestStars() { try { return +localStorage.getItem('fuldagap85_best') || 0; } catch (e) { return 0; } }
 
 function stingerSoldier(t, so, dt) {
   so.stCd -= dt; const gx = t.rx + so.ox, gy = t.ry + so.oy, d = dist(so.x, so.y, gx, gy);

@@ -476,7 +476,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 116;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 117;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -628,13 +628,14 @@ function drawVolume(x, y) {
 }
 function drawPause() {
   ctx.fillStyle = 'rgba(6,8,4,.6)'; ctx.fillRect(0, 0, LW, LH);
-  panel(460, 196, 360, 402, .96); T('PAUSED', LW / 2, 236, 44, '#ffd84a', 'center', FH, 3);
+  panel(460, 196, 360, 450, .96); T('PAUSED', LW / 2, 236, 44, '#ffd84a', 'center', FH, 3);
   T(missionLabel(), LW / 2, 272, fitFont(missionLabel(), 320, 21, FU), '#a8a088', 'center');
   button(520, 296, 240, 54, 'RESUME', () => G.paused = false, 'p_res', 28);
   button(520, 362, 240, 54, 'RESTART', () => restartMission(), 'p_rst', 28);
   button(520, 428, 240, 54, 'MISSIONS', () => goSelect(), 'p_quit', 28);
   button(520, 494, 240, 40, HINTS_OFF ? 'FIELD MANUAL: OFF' : 'FIELD MANUAL: ON', () => toggleHints(), 'p_hint', 20);
   button(520, 542, 240, 40, PERF.on ? 'FRAME METER: ON' : 'FRAME METER: OFF', () => { PERF.on = !PERF.on; }, 'p_perf', 20);   // for the iPad, which has no ` or F2 key
+  button(520, 590, 240, 40, CALM ? 'FLASHES: REDUCED' : 'FLASHES: FULL', () => { CALM = !CALM; try { localStorage.setItem('fuldagap86_calm', CALM ? '1' : '0'); } catch (e) { } }, 'p_calm', 20);
   drawVolume(840, 196);
 }
 function drawEnd(win) {
@@ -792,7 +793,7 @@ function draw() {
   const s = VIEW.s * VIEW.dpr; ctx.setTransform(s, 0, 0, s, VIEW.ox * VIEW.dpr, VIEW.oy * VIEW.dpr);
   ctx.imageSmoothingEnabled = false;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();
-  const sk = G ? G.shake : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
+  const sk = G ? (CALM ? Math.min(G.shake, 3) : G.shake) : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
   const VX = camX(), VY = camY();
   drawWorldBuf(VX, VY, sx, sy);
   if (!(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) safeDraw('weather', wxDrawMain);
@@ -815,7 +816,7 @@ function draw() {
   }
   ctx.restore();
   safeDraw('floaters', () => { if (G && (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose')) for (const f of G.floaters) { const a = f.t > f.life * .6 ? 1 - (f.t - f.life * .6) / (f.life * .4) : 1; ctx.globalAlpha = clamp(a, 0, 1); T(f.text, sX(f.x), sY(f.y), f.size, f.col, 'center', FU, 2); ctx.globalAlpha = 1; } });
-  if (G && G.flash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
+  if (G && G.flash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(CALM ? Math.min(G.flash, .18) : G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
   if (SCREEN === 'play' && G.thermT > 0) { const k = thermK(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(230,230,210,.55)'; ctx.lineWidth = 2; const cx = LW / 2, cy = LH / 2; ctx.beginPath(); ctx.moveTo(cx - 60, cy); ctx.lineTo(cx - 18, cy); ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 60, cy); ctx.moveTo(cx, cy - 60); ctx.lineTo(cx, cy - 18); ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 60); ctx.stroke(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x0 = cx + sx * 420, y0 = cy + sy * 230; ctx.beginPath(); ctx.moveTo(x0, y0 - sy * 30); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * 30, y0); ctx.stroke(); } T('WHT HOT  ·  TIS  ·  ' + Math.ceil(G.thermT) + 's', cx, cy + 262, 20, 'rgba(230,230,210,.8)', 'center', FU, 0); ctx.globalAlpha = 1; }
   if (SCREEN === 'play' && G.satT > 0 && abLv('sat') > 1) { const p = (G.satT * 40) % (LW + 60) - 30; ctx.save(); ctx.translate(LW - p, 112); icon(ICONS.sat, 0, 0, 3); ctx.restore(); }
   if (SCREEN === 'play' && G.aim) { const msg = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP: click an infantry position · right-click to cancel' : G.aim === 'apache' ? 'COBRA SUPPORT: click an infantry position · right-click to cancel' : abName(G.aim).toUpperCase() + ' — click to strike · right-click to cancel'; T(msg, LW / 2, 590, 22, '#ffd0a0', 'center', FU, 2); }

@@ -20,7 +20,7 @@ function updSkyhookCalls(o) {
   o.xtNoFly = false; o.xtN = (o.xtN || 0) + 1; o.st = 'xwait'; o.xt = { t: rand(SKY.wait[0], SKY.wait[1]), balloon: 0 };
   RADIO.say(o.call, pick([`Request Fulton extraction ${placeName(o.x, o.y)}. Balloon kit ready.`, 'They are closing on me. Requesting skyhook pickup.']), { col: OPS[o.kind].col, pri: 2 });
   setTimeoutG(2, () => { if (o.alive) RADIO.say(SKY.call, `${SKY.call}, Combat Talon out of Rhein-Main. Inbound for your pickup, about ${Math.round(o.xt ? o.xt.t : 20)} seconds. Get that balloon up when you hear us.`, { col: SKY.col, pri: 2 }); });
-  if (o.kind === 'gb' && o.partisans.some(p => p.alive)) setTimeoutG(1, () => RADIO.say(o.call, 'Telling the Wolverines to go to ground. They will keep their heads down till I am back.', { col: OPS[o.kind].col, pri: 1 }));
+  if (o.kind === 'gb' && o.partisans.some(p => p.alive)) setTimeoutG(1, () => RADIO.say(o.call, pgOf(o).hide, { col: OPS[o.kind].col, pri: 1 }));
   HINTS.add('skyhook', 2);
 }
 // called from updOps while a specialist is waiting, airborne, away or coming back down; returns true if it handled him

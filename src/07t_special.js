@@ -129,7 +129,7 @@ function opSpotted(o, dt) {
   let dmg = 0; for (const e of G.enemies) { if (!e.alive || e.air || e.para || e.hunter) continue; const d = dist(e.x, e.y, o.x, o.y), inf = e.def.r <= 6; if (d < (inf ? r : Math.min(r, 50))) dmg += (e.def.dps || 5) * (inf ? .4 : .2); }
   if (dmg <= 0) return;
   const group = [o].concat(o.partisans.filter(p => p.alive && !p.hidden)), v = pick(group); v.hp -= dmg * dt; v.hitT = G.t;
-  if (v.hp <= 0) { v.alive = false; FX.puffDust(v.x, v.y, 4, .6); if (v === o) { o.deathBy = 'spotted'; opLost(o); } else { RADIO.say(o.call, pick(['Lost one of the Wolverines.', 'They got one of my Wolverines.']), { col: OPS[o.kind].col, key: 'pdn' + o.num, gap: 10, pri: 0 }); } }
+  if (v.hp <= 0) { v.alive = false; FX.puffDust(v.x, v.y, 4, .6); if (v === o) { o.deathBy = 'spotted'; opLost(o); } else { RADIO.say(o.call, pick([`Lost one of ${pgOf(o).name}.`, `They got one of ${pgOf(o).name}.`]), { col: OPS[o.kind].col, key: 'pdn' + o.num, gap: 10, pri: 0 }); } }
 }
 function opLost(o) {
   o.alive = false; G.ops = G.ops.filter(p => p !== o); opaLost(o);
@@ -304,33 +304,23 @@ function updGB(o, dt) {
   if (o.st === 'train') {
     o.trainT -= dt; if (Math.random() < dt * 2) FX.puffDust(o.x + rand(-8, 8), o.y + rand(-6, 6), 1, .4);
     if (o.trainT <= 0) {
-      o.st = 'ambush'; const n = 5 + (Math.random() < .4 ? 1 : 0);
-      for (let i = 0; i < n; i++) o.partisans.push({ x: o.x + rand(-14, 14), y: o.y + rand(-10, 10), ang: 0, walk: 0, hp: 45, max: 45, alive: true, cd: rand(.5, 1.5), mineCd: rand(10, 25), ox: rand(-22, 22), oy: rand(-18, 18), partisan: true });
-      RADIO.say(o.call, `${n} locals armed and trained. Old men and farm boys, but they know every track in these woods. They call themselves the Wolverines.`, { col: OPS.gb.col, pri: 2 });
-      RADIO.say('WOLVERINES', 'Wolverines!', { col: '#d8b070', pri: 2, delay: 1 }); G.wolverines = true;   /* the partisans' own call sign (James, 1 Dec) */
-      HINTS.add('partisans', 2);
+      o.st = 'ambush'; o.pg = o.pg || pickPGroup(); const g = pgOf(o), n = randi(g.n[0], g.n[1]);   /* which partisans answer him depends on the ground (build 121) */
+      for (let i = 0; i < n; i++) o.partisans.push({ x: o.x + rand(-14, 14), y: o.y + rand(-10, 10), ang: 0, walk: 0, hp: g.hp, max: g.hp, alive: true, cd: rand(.5, 1.5), mineCd: rand(10, 25), ox: rand(-22, 22), oy: rand(-18, 18), partisan: true, pg: o.pg, rpg: g.rpg });
+      RADIO.say(o.call, g.raise(n), { col: OPS.gb.col, pri: 2 });
+      RADIO.say(g.call, g.shout, { col: g.col, pri: 2, delay: 1 }); G.wolverines = true; (G.pgs = G.pgs || {})[o.pg] = true;
+      HINTS.add('pg_' + o.pg, 2);
     }
     return;
   }
   // partisans: keep near him, shoot what passes, and sneak small mines onto the road
   for (const p of live) {
     opMove(p, o.x + p.ox, o.y + p.oy, 36, dt);
-    p.cd -= dt; if (p.cd <= 0 && p.rpg > 0) { const t = firstOf(inRange(p.x, p.y, 110, e => !e.air && e.arm >= 1 && e.arm <= 2)); if (t) { p.rpg--; p.cd = rand(2.5, 3.5); p.actT = G.t; p.actAt = [t.x, t.y]; const ang = Math.atan2(t.y - p.y, t.x - p.x); LASTBY = { strike: { k: 'partisan', noBonus: true } }; G.proj.push({ k: 'missile', x: p.x, y: p.y - 2, ox: p.x, oy: p.y, ang, spd: 150, acc: 420, max: 300, turn: 2.5, tg: t, dmg: 170, type: 'AT', life: 2.2, owner: LASTBY }); FX.muzzle(p.x, p.y, ang, .8, true); LASTBY = null; o.firedT = G.t; o.heat += 2; } }   /* a captured RPG-7 (James, 1 Dec) */
-    if (p.cd <= 0) { const e = firstOf(inRange(p.x, p.y, 120, e => !e.air && e.arm <= 1)); p.cd = e ? rand(.8, 1.2) : .5; if (e) { p.actT = G.t; p.actAt = [e.x, e.y]; LASTBY = { strike: { k: 'partisan', noBonus: true } }; hurt(e, 8, 'SA', 'sol'); LASTBY = null; if (!e.alive && e.def.r <= 6 && Math.random() < .3) { p.rpg = (p.rpg || 0) + 2; if (!o.rpgSaid) { o.rpgSaid = true; RADIO.say(o.call, 'The Wolverines have picked up an RPG from the dead. Now they can hurt the BMPs.', { col: OPS.gb.col, pri: 1 }); } } if (!e.alive && Math.random() < .35) RADIO.say('WOLVERINES', pick(['Wolverines! Got another one!', 'That one is for Rasdorf!', 'Wolverines! They will not use this road again!']), { col: '#d8b070', key: 'wolv', gap: 30, pri: 0 }); FX.tracer(p.x, p.y, e.x + rand(-3, 3), e.y + rand(-3, 3), '#ffe080'); if (Math.random() < .3) AU.rifle(p.x); o.firedT = G.t; o.heat += 1; } }
-    p.mineCd -= dt;
-    if (p.mineCd <= 0) {
-      p.mineCd = rand(25, 40); const nr = nearestRoad(p.x, p.y);
-      if (nr.d < 140 && !G.enemies.some(e => e.alive && !e.air && dist(e.x, e.y, nr.x, nr.y) < 90) && !(G.apm || []).some(f => dist(f.x, f.y, nr.x, nr.y) < 50)) {
-        (G.apm = G.apm || []).push({ t: null, x: nr.x + rand(-8, 8), y: nr.y + rand(-6, 6), ang: nr.ang, r: 18, n: 2, cd: 0, seed: Math.floor(Math.random() * 1e4), partisan: true });
-        if (!o.mineSaid) { o.mineSaid = true; RADIO.say(o.call, 'The Wolverines have put a couple of mines on the road. Homemade, but they will do.', { col: OPS.gb.col, pri: 1 }); }
-      }
-    }
+    pgFight(o, p, dt); pgRoadWork(o, p, dt);   /* each group fights its own way (build 121) */
   }
   // the ambush: only infantry and light vehicles; tanks go by unmolested
   /* the Wolverines grow: word gets round the villages and another volunteer turns up every minute, up to eight (James, 1 Dec) */
-  o.growT = (o.growT ?? 60) - dt;
-  if (o.growT <= 0) { o.growT = 60; if (live.length < 8) { o.partisans.push({ x: o.x + rand(-14, 14), y: o.y + rand(-10, 10), ang: 0, walk: 0, hp: 45, max: 45, alive: true, cd: rand(.5, 1.5), mineCd: rand(10, 25), ox: rand(-24, 24), oy: rand(-20, 20), partisan: true });
-    RADIO.say(o.call, pick(['Another farm boy has turned up with his grandfather\'s rifle. The Wolverines are growing.', 'Two more volunteers from the village. I have armed them.', 'Word is getting round. Another Wolverine has joined us.']), { col: OPS.gb.col, key: 'grow' + o.num, gap: 50, pri: 0 }); } }
+  { const g = pgOf(o); if (g.grow) { o.growT = (o.growT ?? g.grow) - dt;
+    if (o.growT <= 0) { o.growT = g.grow; if (live.length < g.max) { o.partisans.push({ x: o.x + rand(-14, 14), y: o.y + rand(-10, 10), ang: 0, walk: 0, hp: g.hp, max: g.hp, alive: true, cd: rand(.5, 1.5), mineCd: rand(10, 25), ox: rand(-24, 24), oy: rand(-20, 20), partisan: true, pg: o.pg, rpg: g.rpg }); if (g.grows.length) RADIO.say(o.call, pick(g.grows), { col: OPS.gb.col, pri: 1 }); } } } }
   /* blow the bridge: once a trip, he drops a culvert or small bridge in front of a column on his road. Everything behind it is stuck for a while and bunches up */
   if (!o.demoDone && o.site && PATHS[o.site.path]) {
     const P = PATHS[o.site.path], dP = Math.min(P.len - 40, o.site.d + 60), q = pathAt(P, dP);
@@ -372,7 +362,7 @@ function drawOpPosts(c) {
 const ACT_SHOW = 8;
 const opActive = v => G.t - (v.actT ?? -99) < ACT_SHOW;
 const opShown = o => opActive(o) || o.st === 'out' || /^x/.test(o.st || '') || (G.sel && G.sel.ref === o) || G.t - (o.hitT ?? -99) < 4;
-function opItems(items) { for (const o of G.ops || []) { if (!o.alive) continue; if (!opGone(o) && opShown(o)) items.push({ y: o.y, sol: o }); for (const p of o.partisans) if (p.alive && !p.hidden && opActive(p)) items.push({ y: p.y, sol: p }); } }
+function opItems(items, c) { for (const o of G.ops || []) { if (!o.alive) continue; if (!opGone(o) && opShown(o)) items.push({ y: o.y, sol: o }); for (const p of o.partisans) if (p.alive && !p.hidden && opActive(p)) { const set = pgSprites(p.pg || 'wolv'); items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang); drawRot(c, set, p.x / 2, p.y / 2, p.ang, p.walk | 0); } }); } } }
 const ACT_TXT = { navy: 'NAVAL GUNFIRE', arty: 'FIRE MISSION', air: 'CALLING AIR STRIKE', smoke: 'CALLING SMOKE', fire: 'ENGAGING' };
 // what an active specialist is doing, drawn in world space: a pulse on him, a dashed line to what he is working on, and a tag
 function drawOpActivity() {
@@ -382,7 +372,7 @@ function drawOpActivity() {
     if (!o.alive) continue; const col = (OPS[o.kind] && OPS[o.kind].col) || '#c0e080';
     if (!opGone(o) && opActive(o)) tags.push({ x: o.x, y: o.y, at: o.actAt, txt: ACT_TXT[o.actK] || 'ENGAGING', a: clamp((ACT_SHOW - (G.t - o.actT)) / 2, 0, 1), long: o.actK !== 'fire', col });
     const P = o.partisans.filter(p => p.alive && !p.hidden && opActive(p));
-    if (P.length) { const cx = P.reduce((s, p) => s + p.x, 0) / P.length, cy = P.reduce((s, p) => s + p.y, 0) / P.length, last = Math.max(...P.map(p => p.actT)); tags.push({ x: cx, y: cy, at: P[0].actAt, txt: 'WOLVERINES AMBUSH', a: clamp((ACT_SHOW - (G.t - last)) / 2, 0, 1), long: false, col: '#d8d090' }); }
+    if (P.length) { const cx = P.reduce((s, p) => s + p.x, 0) / P.length, cy = P.reduce((s, p) => s + p.y, 0) / P.length, last = Math.max(...P.map(p => p.actT)); tags.push({ x: cx, y: cy, at: P[0].actAt, txt: pgOf(o).tag, a: clamp((ACT_SHOW - (G.t - last)) / 2, 0, 1), long: false, col: '#d8d090' }); }
   }
   // a specialist under half health pulses red, so you can see who needs pulling out
   for (const o of G.ops) if (o.alive && !o.opa && !opGone(o) && o.hp < o.max * .5) { ctx.save(); ctx.strokeStyle = '#ff4a3a'; ctx.lineWidth = 2 * z; ctx.globalAlpha = .9 * (1 - pulse); ctx.beginPath(); ctx.arc(o.x, o.y - 4, (7 + pulse * 12) * z * 1.2, 0, TAU); ctx.stroke(); ctx.restore(); }
@@ -498,7 +488,7 @@ function opHit(v, o, dmg, src) {
   if (!v.alive) return; if (src === 'blast' || src === 'shilka') dmg *= .5; if (o && o.xt) dmg *= .5;   /* lying low in cover for the Fulton pickup */ v.hp -= dmg; v.hitT = G.t;
   if (v === o && !o.opa && !o.warnHurt && v.hp > 0 && v.hp < v.max * .5) { o.warnHurt = true; RADIO.say(o.call, pick(['I am hit. Still working, but I will not last long out here.', 'Wounded and taking fire. Recommend you pull me out.']), { col: OPS[o.kind].col, pri: 2 }); }   // time to pull him out by skyhook
   if (v.hp > 0) return; v.alive = false; FX.puffDust(v.x, v.y, 4, .6);
-  if (v === o) { o.deathBy = src; opLost(o); } else RADIO.say(o.call, pick(['Lost one of the Wolverines.', 'They got one of my Wolverines.']), { col: OPS[o.kind].col, key: 'pdn' + o.call, gap: 10, pri: 0 });
+  if (v === o) { o.deathBy = src; opLost(o); } else RADIO.say(o.call, pick([`Lost one of ${pgOf(o).name}.`, `They got one of ${pgOf(o).name}.`]), { col: OPS[o.kind].col, key: 'pdn' + o.call, gap: 10, pri: 0 });
 }
 // blast damage from Soviet shells, rockets and bombs reaches our specialists too (called from hurtFriendly)
 function opBlast(x, y, r, dmg) { for (const o of (G && G.ops) || []) { if (!o.alive || opGone(o)) continue; for (const v of [o].concat(o.partisans)) { if (!v.alive) continue; const d = dist(v.x, v.y, x, y); if (d < r + 6) opHit(v, o, dmg * (1 - .5 * d / (r + 6)), 'blast'); } } }

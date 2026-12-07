@@ -15,10 +15,10 @@ const CIV = {
     if (this.active() && this.t <= 0 && this.L.length + this.R.length < 18 && !(G.wave === 1 && G.waveClock > 12)) {
       this.t = rand(2.5, 5.5);
       if (!G.civSaid) { G.civSaid = true; RADIO.say('cmd', pick(['Civilian traffic still on the roads west. Let them through.', 'Refugees on the road. Families heading for Frankfurt. Hold fire until they are clear.']), { pri: 0 }); HINTS.add('civilians', 2); }
-      const P = PATHS[randi(0, BASE_PATHS - 1)], r = Math.random();
-      if (r < .45) { const n = randi(2, 5), sd = Math.random() < .5 ? -1 : 1; for (let i = 0; i < n; i++) this.L.push({ k: 'walk', P, d: -i * 14 - rand(0, 5), lane: sd * rand(14, 19), spd: rand(15, 21), ph: rand(0, TAU), pal: randi(0, 3) }); }
-      else if (r < .85) this.L.push({ k: 'car', P, d: 0, lane: -7, spd: rand(60, 80), pal: randi(0, 5), st: 'drive' });
-      else this.L.push({ k: 'tractor', P, d: 0, lane: -8, spd: rand(26, 32), pal: randi(0, 1), st: 'drive' });
+      const P = PATHS[randi(0, BASE_PATHS - 1)], r = Math.random(), X = G.igb && G.igb.cross.find(c => PATHS[c.pi] === P), d0 = X ? X.s + 70 : 0;   // West Germans: they join the road west of the border, not from beyond it
+      if (r < .45) { const n = randi(2, 5), sd = Math.random() < .5 ? -1 : 1; for (let i = 0; i < n; i++) this.L.push({ k: 'walk', P, d: d0 - i * 14 - rand(0, 5), lane: sd * rand(14, 19), spd: rand(15, 21), ph: rand(0, TAU), pal: randi(0, 3) }); }
+      else if (r < .85) this.L.push({ k: 'car', P, d: d0, lane: -7, spd: rand(60, 80), pal: randi(0, 5), st: 'drive' });
+      else this.L.push({ k: 'tractor', P, d: d0, lane: -8, spd: rand(26, 32), pal: randi(0, 1), st: 'drive' });
     }
     const hurry = G.wave >= 1 ? 1.7 : 1;
     for (const c of this.L) {
@@ -37,6 +37,8 @@ const CIV = {
     for (const p of this.R) { p.t += dt; p.ph += dt * 12; p.x += p.vx * dt; p.y += p.vy * dt; p.ang = Math.atan2(p.vy, p.vx); if (p.t > 2) { p.vx = lerp(p.vx, -36, dt * .5); p.vy *= 1 - dt * .4; } }
     this.R = this.R.filter(p => p.x > -10 && p.y > -10 && p.y < WH + 10 && p.t < 60);
     this.D = this.D.filter(d => (d.t -= dt) > 0);
+    // people on foot get off the road when armour comes up behind them; anyone too slow is caught
+    if (G.enemies.length) for (const c of this.L) { if (c.k !== 'walk' || c.st === 'gone' || c.x === undefined) continue; const e = G.enemies.find(e => e.alive && !e.air && e.def.r > 6 && dist(e.x, e.y, c.x, c.y) < 110); if (e && Math.random() < .85) this.scatter(c, e.x, e.y); }
     // tanks and other heavy vehicles do not stop for anyone on the road
     for (const e of G.enemies) {
       if (!e.alive || e.air || e.def.r <= 6) continue;

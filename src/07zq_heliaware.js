@@ -16,6 +16,8 @@ function aaCover(x, y) {
 function airAvoid(e, dt) {
   if (e.aaAware === undefined) e.aaAware = Math.random() < .75;   // some crews blunder in
   if (!e.aaAware) return;
+  /* the last stretch before the exit can't be dodged: crews run straight for it, so the AA guarding the exit always gets its shot (build 123: on Lauterbach Heath a final wave of Hinds slid past every Vulcan) */
+  if (e.P && e.lane0 !== undefined && e.d > e.P.len - 300) { e.laneT = e.lane0; e.lane += clamp(e.laneT - e.lane, -45 * dt, 45 * dt); return; }
   e.lane0 = e.lane0 ?? e.lane; e.laneT = e.laneT ?? e.lane;   // until the first look ahead, hold the lane
   e.avT = (e.avT ?? rand(0, .5)) - dt;
   if (e.avT <= 0) {
@@ -81,3 +83,4 @@ function heliRoute(a, tx, ty) {
   if (a.via && dist(a.x, a.y, a.via[0], a.via[1]) < 24) a.via = false;   // leg flown
   return a.via || [tx, ty];
 }
+HINT_TXT.hindWarn = ['Hinds next wave', 'Several Hinds are coming. They steer round air defence where they can, but not over the last stretch before the exit: an AA position near the exit always gets its shot. Vulcans, Stingers and Gepards all help.'];

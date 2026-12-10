@@ -40,7 +40,15 @@ function sovPick(cands, o) {
     s += rand(0, o.noise ?? .6);
     if (s > bs) { bs = s; best = t; }
   }
+  if (best && o.cls === 'atgm' && atgmCapped()) return null;
+  if (best && o.cls === 'atgm') (G.atgmBusy = G.atgmBusy || []).push(G.t + 6);
   return best;
+}
+/* a mission may limit how many missile crews are guiding at once (atgmCap, build 123: Lübeck Bay lost a third of its
+   positions to missiles arriving together). Aim is unchanged: the crews that do fire still pick the best target */
+function atgmCapped() {
+  const cap = typeof LV !== 'undefined' && LEVELS[LV] && LEVELS[LV].atgmCap; if (!cap) return false;
+  G.atgmBusy = (G.atgmBusy || []).filter(u => u > G.t); return G.atgmBusy.length >= cap;
 }
 // ---- turret aim: one owner at a time; a higher priority aim keeps the gun until it lapses ----
 const TRAV = { shilka: 3.2, t72: 1.4, t80: 1.5, t64: 1.4, boss: 1.3, bossCmd: 1.3, bossSpot: 1.3, pt76: 1.6, bmp: 2.2, btr70: 2.4, brdm: 2.6 };

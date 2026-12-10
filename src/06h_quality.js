@@ -69,7 +69,7 @@ const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false, pending: n
   check(dt) {
     if (!this.s || !this.probe) return; this.t -= dt; if (this.t > 0) return; this.t = 3;
     if (this.pending) { if (performance.now() - this.last < 4000) { this.t = .5; return; } const w = this.pending; this.pending = null; this.rebuild(w); return; }
-    let ok = true; try { const p = this.probe; p.clearRect(0, 0, 1, 1); p.drawImage(this.s, 160, 160, 1, 1, 0, 0, 1, 1); const d = p.getImageData(0, 0, 1, 1).data; ok = d[3] > 200 && d[1] > 100; } catch (e) { ok = true; }
+    let ok = true; try { const p = this.probe; p.clearRect(0, 0, 1, 1); p.drawImage(this.s, 160, 160, 1, 1, 0, 0, 1, 1); const d = p.getImageData(0, 0, 1, 1).data; ok = d[3] > 200 && d[1] > 100; this.err = 0; } catch (e) { /* a read that throws twice running counts as lost too, but at most one rebuild a minute so a browser that always refuses reads can't loop (ChatGPT review, build 123) */ this.err = (this.err || 0) + 1; ok = !(this.err >= 2 && performance.now() - this.last > 60000); if (!ok) this.err = 0; }
     if (!ok) this.rebuild('sentinel');
     else { /* a second sentinel: one of the real icons. Some drivers drop only part of the canvases */
       try { const ic = typeof ICONS !== 'undefined' && ICONS.pause; if (ic && ic.width && this.probe2) { const p = this.probe2, w = Math.min(ic.width, 16), h = Math.min(ic.height, 16); p.clearRect(0, 0, 16, 16); p.drawImage(ic, 0, 0, w, h, 0, 0, w, h); const d = p.getImageData(0, 0, w, h).data; let k = 0; for (let i = 3; i < d.length; i += 4) k += d[i] > 0; if (!k) this.rebuild('icons'); } } catch (e) { }

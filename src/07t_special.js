@@ -92,7 +92,7 @@ function awacsWarn(kind, x, y, launch) {
 const OPS = {
   fo: { name: 'Artillery Forward Observer', short: 'FO', cost: 140, hp: 160, call: 'STEEL', col: '#ffb070', desc: 'Walks out to an observation post overlooking the enemy road and calls in extra artillery: HE on their columns, and smoke to screen positions under tank fire. He plots the Soviet guns for counter-battery fire: our batteries hit them harder and keep them quiet for longer. From a level 2 base he has three Copperhead laser-guided shells for tanks; from level 3, MLRS rocket ripples.' },
   fac: { name: 'Forward Air Controller', short: 'FAC', cost: 180, hp: 160, call: 'NAIL', col: '#9ad0ff', desc: 'A USAF forward air controller from the Tactical Air Control Party. From his post he talks A-10s onto armour, F-4 Phantoms with firebombs onto bunched infantry and trucks, and F-111s at night or in bad weather. From a level 2 base he can lase for the F-19 at night; from level 3 he can call a B-52 Arc Light on a big column (never over our own positions). While he is out, your own A-10 strikes hit 25% harder.' },
-  gb: { name: 'Green Beret', short: 'SF', cost: 150, hp: 200, call: 'GRIZZLY', col: '#a8d070', desc: 'A 10th Special Forces sergeant with M16 and M203, an M60 and two LAWs. He raises a partisan cell behind the lines, lays small mines, and springs ambushes on infantry and light vehicles, and his LAWs can catch a tank from behind. Sabotage slows the Soviet columns near him. The Wolverines grow by a volunteer a minute (up to eight) and pick up RPGs from the dead, and once a trip he blows a bridge in front of a column.' },
+  gb: { name: 'Green Beret', short: 'SF', cost: 150, hp: 200, call: 'GRIZZLY', col: '#a8d070', desc: 'A 10th Special Forces sergeant with M16 and M203, an M60 and two LAWs. He raises a partisan cell behind the lines, lays small mines, and springs ambushes on infantry and light vehicles, and his LAWs can catch a tank from behind. Sabotage slows the Soviet columns near him. Depending on the area the cell is the Wolverines, the Rhön Foresters, the Kinzig Railwaymen or the Cut-off Reservists, and it grows as volunteers turn up and pick up RPGs from the dead, and once a trip he blows a bridge in front of a column.' },
 };
 /* DZ rework (James, 1 Dec): dearer, tougher and stronger. Operators take half damage from blast and cannon fire (dug in), set up further off the road, and the base itself lends towers near it a spotting bonus while it has a man out */
 const FAC_CD = [20, 24], FO_CD = [8, 11], FAC_R = 550, FO_R = 420, DZ_SPOT = { r: 220, dmg: 1.1 };
@@ -318,7 +318,7 @@ function updGB(o, dt) {
     pgFight(o, p, dt); pgRoadWork(o, p, dt);   /* each group fights its own way (build 121) */
   }
   // the ambush: only infantry and light vehicles; tanks go by unmolested
-  /* the Wolverines grow: word gets round the villages and another volunteer turns up every minute, up to eight (James, 1 Dec) */
+  /* the partisan cell grows: word gets round the villages and another volunteer turns up every minute, up to eight (James, 1 Dec) */
   { const g = pgOf(o); if (g.grow) { o.growT = (o.growT ?? g.grow) - dt;
     if (o.growT <= 0) { o.growT = g.grow; if (live.length < g.max) { o.partisans.push({ x: o.x + rand(-14, 14), y: o.y + rand(-10, 10), ang: 0, walk: 0, hp: g.hp, max: g.hp, alive: true, cd: rand(.5, 1.5), mineCd: rand(10, 25), ox: rand(-24, 24), oy: rand(-20, 20), partisan: true, pg: o.pg, rpg: g.rpg }); if (g.grows.length) RADIO.say(o.call, pick(g.grows), { col: OPS.gb.col, pri: 1 }); } } } }
   /* blow the bridge: once a trip, he drops a culvert or small bridge in front of a column on his road. Everything behind it is stuck for a while and bunches up */
@@ -501,7 +501,6 @@ function opDefend(o, dt) {
     RADIO.say(o.call, pick(['They are onto me. Displacing to a new OP.', 'Moving! Breaking contact, new position in ten.']), { col: OPS[o.kind].col, key: 'disp' + o.call, gap: 6, pri: 1 });
   }
 }
-HINT_TXT.partisans = ['Partisans: the Wolverines', 'A Green Beret has raised a partisan cell, and they call themselves the Wolverines. They ambush infantry and light vehicles near their woods and lay small mines on the road. They leave tanks alone.'];
 // ======================= night missions and flare ships =======================
 // every six or seven missions the fight goes on through the night
 const NIGHT_LV = [5, 11, 18]; // missions 6, 12 and 19

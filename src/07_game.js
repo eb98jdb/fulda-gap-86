@@ -918,6 +918,12 @@ function startWave() {
   return true;
 }
 /* the wave title describes what is really in that wave, not a fixed list by wave number (James, 3 Dec: "Hinds overhead" came up on waves with no Hinds) */
+/* an air raid is announced while you still have time to build for it (build 123, ChatGPT review): three or more Hinds next wave */
+const HIND_WARN = ['Intelligence reports a Hind squadron forming up for the next push. Get air defence on the line.', 'Heavy helicopter traffic behind their lines. Expect Hinds next wave. Check your air defence.'];
+function hindWarn(w) {
+  const n = (w || []).reduce((a, g) => a + (g[1] === 'hind' ? g[2] : 0), 0); if (n < 3) return;
+  RADIO.say('cmd', pick(HIND_WARN), { col: '#ffd060', pri: 2 }); HINTS.add('hindWarn', 1);
+}
 const WAVE_NEW = { brdm: 'Scout cars probing the gap', bmp: 'BMPs moving up', btr70: 'BTRs moving up', hind: 'Hinds overhead', t72: 'Tanks moving up', shilka: 'Shilkas cover the armour', vdv: 'Paratroopers in the air', bmd: 'Airborne armour dropping in', t80: 'T-80s identified', eng: 'Combat engineers up front', t64: 'T-64s in the column', pt76: 'Amphibious tanks', grad: 'Rocket launchers moving up', sa13: 'SAMs moving with the column', sa8: 'SAMs moving with the column', r145: 'A command post moving up', hip: 'Air assault', at5: 'Missile carriers in the column' };
 function waveSub(n) {
   const w = WAVES[n - 1]; if (!w) return '';
@@ -951,7 +957,7 @@ function update(dt) {
   if (G.spawning) {
     if (!(G.igb && G.igb.hold)) G.waveClock += dt;   // at Point Alpha nothing comes through until the wire is blown
     while (G.spawns.length && G.spawns[0].t <= G.waveClock && !(G.igb && G.igb.hold)) { const s = G.spawns.shift(); if (s.type === 'drop') sovietDrop(s.n, s.path, false, s.kind); else spawnEnemy(s.type, s.path); }
-    if (!G.spawns.length) { G.spawning = false; if (G.wave < WAVES.length) G.countdown = 22; }
+    if (!G.spawns.length) { G.spawning = false; if (G.wave < WAVES.length) { G.countdown = 22; hindWarn(WAVES[G.wave]); } }
   } else if (G.countdown !== null) { G.countdown -= dt; if (G.countdown <= 0) { G.countdown = 0; startWave(); } }
   // shilka aura
   const sh = G.enemies.filter(e => e.alive && e.type === 'shilka');

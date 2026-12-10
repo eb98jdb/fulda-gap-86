@@ -4,6 +4,8 @@
 const FH = "'Black Ops One', Impact, 'Arial Narrow', sans-serif";
 const FU = "'VT323', 'Lucida Console', 'Courier New', monospace";
 const UI = { mx: -1, my: -1, hits: [], prev: [], hover: null, hoverSlot: -1, btn: {}, icon: {}, vign: null };
+/* tablets known from the start, not only after the first tap, so touch hints and the low-power frame rule apply at once (ChatGPT review, build 123) */
+try { UI.touch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)); } catch (e) { UI.touch = false; }
 
 function buildUI() {
   const ring = (r, fill, rim, rim2) => { const S = r * 2 + 4, pm = new PM(S, S), c = S / 2; pm.ell(c, c, r + 1, r + 1, hexc('#0c0d08')); pm.ell(c, c, r, r, rim); pm.ell(c, c, r - 1, r - 1, rim2); pm.ell(c, c, r - 2, r - 2, fill); pm.ell(c - 1, c - 1, r - 4, r - 4, (x, y) => clight(fill, .06 + (hash2(x, y, 3) > .9 ? .05 : 0))); pm.ell(c, c, r - 2, r - 2, (x, y) => { const dx = x + .5 - c, dy = y + .5 - c; return Math.hypot(dx, dy) > r - 3 ? cdark(fill, .25) : null; }); return pm.canvas(); };
@@ -477,7 +479,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 122;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 123;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
@@ -488,7 +490,7 @@ function drawTitle() {
   T('AUTUMN 1986 — WEST GERMANY', 274, 270, 26, '#ffd84a', 'left', FH, 1);
   const br = 'The 8th Guards Army has crossed the Inner German Border. Thirty missions take the 11th Armored Cavalry from the wire at Point Alpha to the gates of Frankfurt, north to the Baltic coast and back to the Rhine. New weapons, call-ins and enemy units join as the war goes on.';
   wrap(br, 730, 25).forEach((l, i) => T(l, 274, 304 + i * 25, 25, '#e8e0c8'));
-  const ctl = ['Click a slot to build  ·  click a position to upgrade it  ·  click any unit to identify it', 'Keys 1–6 call-ins  ·  WASD or drag to pan  ·  wheel, pinch or +/− to zoom', 'Space pause  ·  F fast  ·  H field manual'];
+  const ctl = ['Click a slot to build  ·  click a position to upgrade it  ·  click any unit to identify it', 'Keys 1–8 call-ins  ·  WASD or drag to pan  ·  wheel, pinch or +/− to zoom', 'Space pause  ·  F fast  ·  H field manual'];
   ctl.forEach((l, i) => T(l, 274, 410 + i * 23, fitFont(l, 730, i ? 20 : 21, FU), i ? "#98a084" : "#a8b090"));
   button(520, 504, 240, 64, 'CAMPAIGN', () => { AU.init(); SCREEN = 'select'; }, 'deploy', 36, '#ffe9a0');
   const tot = PROGRESS.stars.reduce((a, b) => a + b, 0); T(`${tot} / ${LEVELS.length * 3}`, LW / 2 + 14, 606, 24, '#a8a088', 'left'); icon(ICONS.star, LW / 2 - 14, 606, 3);

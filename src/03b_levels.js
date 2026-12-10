@@ -44,7 +44,7 @@ const LEVELS = [
     A: [[1320, 100], [1180, 140], [1080, 230], [980, 330], [860, 380]], B: [[1320, 420], [1200, 440], [1060, 420], [860, 380]],
     C: [[860, 380], [740, 330], [620, 300], [500, 360], [400, 480], [260, 540], [120, 480], [-40, 440]], river: [[560, -10], [540, 160], [520, 330], [540, 520], [560, 730]],
     names: ['Petersberg', 'Künzell', 'Lehnerz', 'Dirlos', 'Niesig', 'Horas'] },
-  { name: 'Fulda Gap', date: '4 OCTOBER 1986', theme: 'autumn', border: true, exit: 'TO FRANKFURT', fulda: true,
+  { name: 'Fulda Gap', date: '4 OCTOBER 1986', theme: 'autumn', border: true, exit: 'TO FRANKFURT', fulda: true, lastK: .88,
     brief: 'The 8th Guards Army is pushing through the Fulda Gap toward Frankfurt. Hold the line until REFORGER arrives. Twelve waves, and the Guards command tank is coming.' },
   { name: 'Rhön Highlands', date: '18 NOVEMBER 1986', theme: 'winter', forest: true, exit: 'TO GERSFELD',
     brief: 'The Gap held, but the war did not end. Snow has come early to the Rhön. Their second strategic echelon is moving over the high ground.',
@@ -121,7 +121,7 @@ const LEVELS = [
       [[1320, 640], [1180, 620], [1040, 540], [900, 460], [760, 400], [640, 440], [540, 520], [420, 590], [300, 640], [160, 660], [-40, 660]]],
     river: [[440, -10], [460, 180], [430, 380], [450, 560], [430, 730]], names: ['Würzburg', 'Kitzingen', 'Ochsenfurt', 'Karlstadt', 'Marktheidenfeld', 'Veitshöchheim'] },
   // ---- the northern flank: a Blackhorse squadron rushed north to the Baltic and the Elbe ----
-  { name: 'Lübeck Bay', date: '6 JANUARY 1987', theme: 'thaw', budK: 1.2, exit: 'TO HAMBURG', navy: 'dd', relief: .35,
+  { name: 'Lübeck Bay', date: '6 JANUARY 1987', theme: 'thaw', budK: 1.2, atgmCap: 3, exit: 'TO HAMBURG', navy: 'dd', relief: .35,
     brief: 'The north is breaking, and Blackhorse has been sent to shore it up. The Soviet Coastal Front is driving west along the Baltic shore for Lübeck and Hamburg. USS Caron is standing off Travemünde. Get a forward observer out there and her guns are yours.',
     coast: [[-40, 190], [160, 200], [340, 170], [520, 210], [700, 190], [900, 220], [1100, 195], [1320, 210]],
     R: [[[1320, 350], [1180, 360], [1040, 330], [900, 350], [760, 380], [620, 360], [480, 330], [340, 350], [200, 380], [-40, 370]],
@@ -143,7 +143,7 @@ const LEVELS = [
     R: [[[1320, 150], [1160, 180], [1000, 230], [860, 300], [760, 380], [700, 470], [600, 560], [460, 620], [300, 660], [160, 700], [60, 760]],
       [[1100, -40], [1000, 60], [880, 120], [720, 180], [580, 260], [480, 360], [440, 460], [400, 560], [300, 660], [160, 700], [60, 760]]],
     river: [[-10, 420], [300, 400], [640, 430], [980, 400], [1290, 420]], names: ['Altona', 'St. Pauli', 'Wilhelmsburg', 'Veddel', 'Steinwerder', 'Finkenwerder'] },
-  { name: 'Elbe Estuary', date: '8 JANUARY 1987', theme: 'thaw', budK: 1.1, exit: 'TO BREMERHAVEN', navy: 'bb', marines: .75, riverW: 1.3, relief: .3, boss: 1, bossTypes: ['boss'],
+  { name: 'Elbe Estuary', date: '8 JANUARY 1987', theme: 'thaw', budK: 1.1, waveK: { 15: .85 }, exit: 'TO BREMERHAVEN', navy: 'bb', marines: .75, riverW: 1.3, relief: .3, boss: 1, bossTypes: ['boss'],
     brief: "Cuxhaven, where the Elbe meets the North Sea. The Soviets want the estuary to close REFORGER's sea lanes. The battleship Iowa has come in close. Give her an observer and she will shake the ground.",
     coast: [[-40, 180], [180, 200], [380, 170], [560, 190], [760, 160], [960, 190], [1160, 170], [1320, 190]],
     R: [[[1320, 340], [1160, 330], [1000, 360], [860, 380], [720, 360], [580, 340], [440, 370], [300, 390], [160, 370], [-40, 380]],
@@ -196,7 +196,7 @@ function unlockedAt(li) {
   return U;
 }
 function firstLevelWith(kind, v) { for (let i = 0; i < UNLOCKS.length; i++) if ((UNLOCKS[i][kind] || []).includes(v)) return i; return 99; }
-const LVLHP = [1.4, .54, 1.08, .9, 1.16, .88, 1.02, 1.34, 1.56, 1.34, 1.32, 1.38, 1.34, 1.5, 1.54, 1.52, 1.44, 1.48, 1.62, 1.27, .74, 1.18, 1.1, 1.3, 1.43, 1.2, 1.46, 1.22, 1.6, 1.66];   // build 78: 7-10, 16, 19, 27, 29; build 101: 3 +8%, 9 +4%, 10 -6% (the 9 to 10 jump), 18 +4%, 19 +4%, 30 up (the bot held them without losses); 11, 12, 15, 17, 22, 26 down (losses), smoothing the 10-11 step
+const LVLHP = [1.4, .54, 1.08, .9, 1.16, .88, 1.02, 1.34, 1.56, 1.25, 1.32, 1.38, 1.34, 1.5, 1.54, 1.52, 1.44, 1.48, 1.62, 1.27, .74, 1.18, 1.1, 1.3, 1.32, 1.2, 1.46, 1.22, 1.6, 1.66];   // build 78: 7-10, 16, 19, 27. Build 123: m10 1.34→1.25, m25 1.43→1.32 (ChatGPT review), 29; build 101: 3 +8%, 9 +4%, 10 -6% (the 9 to 10 jump), 18 +4%, 19 +4%, 30 up (the bot held them without losses); 11, 12, 15, 17, 22, 26 down (losses), smoothing the 10-11 step
 const LVLSUPPLY = [200, 290, 290, 270, 280, 310, 285, 290, 290, 290, 295, 300, 300, 345, 330, 320, 320, 330, 330, 400, 480, 400, 430, 400, 400, 420, 410, 430, 420, 375];
 const LVLWAVES = [8, 7, 7, 8, 8, 9, 9, 10, 11, 12, 12, 12, 13, 13, 14, 13, 14, 14, 15, 14, 12, 15, 15, 16, 14, 15, 15, 15, 16, 16];
 let LV = 9, UNL = null; // current level index and its unlocks

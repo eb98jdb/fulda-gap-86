@@ -16,6 +16,6 @@ async def main():
                     try: r = await pg.evaluate(JS, [li - 1, sd, sk])
                     except Exception as ex: print(li, sk, 'EXC', str(ex)[:150], flush=True); continue
                     K = json.loads(await pg.evaluate("()=>JSON.stringify(window.__K)")); K["_stall"] = await pg.evaluate("()=>__TD.ev(`window.__STALL ? JSON.stringify(window.__STALL) : null`)"); await pg.evaluate("()=>__TD.ev(`window.__STALL=null`)"); K["_op"] = await pg.evaluate("()=>__TD.ev(`G.opa ? Math.round(G.opa.hp)+'/'+G.opa.max+(G.opa.dead?' DEAD':'')+' repl '+JSON.stringify(G.opa.used) : null`)")
-                    print(json.dumps({'li': li, 'sk': sk, 'end': r['end'], 'lives': r['lives'], 'lbw': r['livesByWave'], 'sup': r['sup'], 'lost': r['lost'], 'K': K}), flush=True)
+                    print(json.dumps({'li': li, 'sk': sk, 'end': r['end'], 'lives': r['lives'], 'lbw': r['livesByWave'], 'sup': r['sup'], 'lost': r['lost'], 'gb': r.get('gb'), 'pg': r.get('pg'), 'pgk': r.get('pgk'), 'K': K}), flush=True)
         print('ERRS', len(errs), errs[:3]); await b.close()
 asyncio.run(main())

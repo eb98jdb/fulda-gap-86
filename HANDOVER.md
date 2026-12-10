@@ -12,7 +12,7 @@ Read this first. It replaces re-reading old conversations.
 
 ## Routine for a change
 1. Edit `src/`, bump `GAME_BUILD`.
-2. `./build.sh`, then `python3 /tmp/boot.py` (or a quick Playwright load) and `python3 test/clickfuzz.py` for UI changes.
+2. `./build.sh`, then `python3 test/run_all.py` (whole suite, PASS/FAIL table, about 50 min; add words to run only matching scripts, e.g. `run_all.py heli civ`). Known failures on build 122 and 123, all old scripts calling functions that have since changed: airsheet, balance, heli, nk, opalpha, regress, scene, sim, sov, strike, waves; coverage and cuts are soaks that time out; m198 is flaky (fires 4-12 times against a threshold of 6).
 3. Gameplay/balance changes: `python3 test/soak4.py <missions> <skills> <seeds>` (e.g. `20,29 0.6,0.8 1,2,3,4`) and compare wins/lives.
 4. Commit, push, publish to the artifact, send James the three files from `out/` only if he asks (Unraid updates itself).
 - Voice lines: new spoken lines need the voice pipeline (`tools/voice/build_packs.py newlines`, need-script pattern in `/tmp/vox`). Briefings and hints are not voiced.
@@ -21,8 +21,10 @@ Read this first. It replaces re-reading old conversations.
 - The field manual card sits at the top of the right-hand column with NEW THREAT cards under it (`HINTS.box` in `07b_campaign.js`, `rightCol()` in `09_ui.js`).
 - Builds 117-122 (7 Dec batch): Soviet fire control and one-aim turrets in `07zp_sovaim.js` (`sovPick`, `sovMark`, `aimAt`/`turretStep`/`onAim`; also the "taking fire" marker `drawUnderFire`); helicopter awareness in `07zq_heliaware.js` (`airAvoid` lanes for Hinds/Hips, `heliLookout`/`safeArmour` for Cobras/Gazelles, `heliRoute` for Chinooks/Hueys); civilians rewritten in `07j_civ.js` (collateral via a wrapper on `FX.explode`, crushing, a life per death, `CIV.near` for artillery hold-fire and the amber aim circle; they join the road west of the border); partisan groups in `07zr_partisans.js` (`PGROUP`, `pickPGroup`, `pgFight`, `pgRoadWork`); final waves capped at about 1.4x in `genWaves`; reduce-flashing option `CALM` (pause menu, `06h_quality.js`); voice packs `common5.js` (MET) and `common6.js` (partisans, civilians, helicopters, plus the FÖRSTER/STELLWERK/HEIMAT voices).
 - Late labels: anything that must sit above menus and panels can push a draw function onto `UI.late` (drawn just before the pause screen). Text sweep: `test/overlap.py` records every T() and panel() box over a tour of the screens.
-- Bot note: the bot never sends out Green Berets, so soak games cannot measure partisan value. Smarter Soviet fire made the collapse missions harder (bot 22 -> 18 wins of 30 on missions 10/13/20/25/29); compensations were put to James, not applied.
+- Bot note: since build 123 the bot sends a Green Beret first from every other DZ, and soak lines carry `gb` (Green Berets sent), `pg` (most partisans alive at once) and `pgk` (groups). Difficulty soaks: pass `PROGRESS.diff='recruit'` (or 'veteran') as soak4's fourth argument. Smarter Soviet fire made the collapse missions harder (bot 22 -> 18 wins of 30 on missions 10/13/20/25/29); compensations were put to James, not applied.
 - One-line code: use `/* */` comments, never `//` mid-line. Watch apostrophes inside single-quoted strings.
+
+- Build 123 (10 Dec, ChatGPT build-122 review): heavy-tank bounties T-72 39, T-64 49, T-80 58 (+30%); m10 LVLHP 1.25 and lastK .88; m25 LVLHP 1.32 and `atgmCap: 3` (no more than three missile crews guiding at once, see `atgmCapped` in `07zp_sovaim.js`); m29 `waveK {15: .85}`; Hinds stop dodging AA over the last 300 px before the exit (`airAvoid`); HQ warns of three or more Hinds next wave (`hindWarn`, voiced in `voice/common7.js`); touchscreens detected at start-up (`UI.touch`); the canvas sentinel counts two failed reads in a row as lost (at most one rebuild a minute); stale Wolverines text and "Keys 1–6" fixed.
 
 ## James's decisions (keep)
 - British English. Ask before changes when he asks for confirmation; mock-ups before look changes.

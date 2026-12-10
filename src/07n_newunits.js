@@ -5,7 +5,7 @@
 // Mi-8 Hip carrying a Spetsnaz team that sabotages your positions.
 // ---------------------------------------------------------------------------
 Object.assign(EDEF, {
-  t64: { name: 'T-64BV MBT', hp: 640, spd: 32, arm: 3, bounty: 38, lives: 2, block: 'at', dps: 18, r: 13 },
+  t64: { name: 'T-64BV MBT', hp: 640, spd: 32, arm: 3, bounty: 49, lives: 2, block: 'at', dps: 18, r: 13 },
   pt76: { name: 'PT-76 Light Tank', hp: 220, spd: 46, arm: 2, bounty: 18, lives: 1, block: 'yes', dps: 12, r: 12 },
   grad: { name: 'BM-21 Grad', hp: 170, spd: 42, arm: 1, bounty: 30, lives: 1, block: 'yes', dps: 4, r: 11 },
   sa8: { name: 'SA-8 Gecko', hp: 260, spd: 40, arm: 1, bounty: 35, lives: 1, block: 'yes', dps: 5, r: 11 },

@@ -31,7 +31,7 @@
       if (T.upgrade(cand, cand.level === 3 && cand.type !== 'dz' ? brFor(cand) : cand.branch)) continue; break;
     }
     // Special Forces: an observer first (he also calls the navy), then the air controller, then a Green Beret
-    for (const dz of g.towers.filter(t => t.type === 'dz')) for (const k of ['fo', 'fac', 'gb']) { if (g.supply < 240 || g.towers.length < 7) break; try { if (!(g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) recruitOp(dz, k); } catch (e) { } }
+    for (const [di, dz] of g.towers.filter(t => t.type === 'dz').entries()) for (const k of (di % 2 ? ['fo', 'fac', 'gb'] : ['gb', 'fo', 'fac'])) {   /* build 123: every other DZ sends a Green Beret first, so partisans get played */ if (g.supply < 240 || g.towers.length < 7) break; try { if (!(g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) recruitOp(dz, k); } catch (e) { } }
     // call-in upgrades once the line is built: no nuclear release (F-111 level 3) and no SADM (mines level 3)
     if (g.wave >= 3 && g.towers.length >= 7) for (const id of ['a10', 'para', 'f111', 'mines', 'therm', 'sat']) { if (!U.abil.has(id)) continue; const L = g.abilLv[id], cap = id === 'f111' || id === 'mines' ? 2 : 3; if (L >= cap || L >= abMax(id)) continue; const c = ABIL_LV[id].cost[L - 1]; if (g.supply > c + 260) { try { upgradeAbil(id); } catch (e) { } } }
     if (Math.random() > skill) return;
@@ -45,7 +45,7 @@
     if (has('therm') && en.length >= 8) T.cast('therm');
     if (has('sat') && en.length >= 8 && feat('fow')) T.cast('sat');
   }
-  const log = [];
+  const log = []; let pgMax = 0;
   let lw = 0;
   while (step < 30 * 60 * 30) {
     step++;
@@ -53,9 +53,10 @@
     if (!started && step > 30 * 10) { T.startWave(); started = true; }
     if (started && G().countdown !== null && G().countdown < 22 - 8 * skill) T.startWave(); // impatient players call early
     T.update(dt);
+    if (step % 30 === 0) for (const o of G().ops || []) if (o.kind === 'gb' && o.alive) pgMax = Math.max(pgMax, (o.partisans || []).filter(p => p.alive).length);
     if (G().wave !== lw) { lw = G().wave; log.push(G().lives); }
     if (T.screen !== 'play') break;
   }
   const g = G();
-  return { li: li + 1, lost: g.lostTowers || 0, end: T.screen, wave: g.wave + '/' + T.WAVES.length, lives: g.lives, livesByWave: log.join(' '), sup: Math.floor(g.supply), towers: g.towers.map(t => t.type.slice(0, 2) + t.level + (t.branch || '')).join(' '), t: Math.round(g.t), br: Object.entries((g.breaches||[]).reduce((m,b)=>{const k=b.split('@')[0]; m[k]=(m[k]||0)+1; return m;},{})).map(x=>x.join(':')).join(' ') };
+  return { gb: (g.opN || {}).gb || 0, pg: pgMax, pgk: (g.ops || []).filter(o => o.kind === 'gb').map(o => o.pg).join(','), li: li + 1, lost: g.lostTowers || 0, end: T.screen, wave: g.wave + '/' + T.WAVES.length, lives: g.lives, livesByWave: log.join(' '), sup: Math.floor(g.supply), towers: g.towers.map(t => t.type.slice(0, 2) + t.level + (t.branch || '')).join(' '), t: Math.round(g.t), br: Object.entries((g.breaches||[]).reduce((m,b)=>{const k=b.split('@')[0]; m[k]=(m[k]||0)+1; return m;},{})).map(x=>x.join(':')).join(' ') };
 }

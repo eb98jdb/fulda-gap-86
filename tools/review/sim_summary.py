@@ -1,12 +1,12 @@
 import json, glob, collections, statistics as st
 R = []
-for f in sorted(glob.glob('/tmp/rp/sim/soak_*.jsonl')):
+for f in sorted(glob.glob('/tmp/rv/sim/soak_*.jsonl')):
     for l in open(f):
         if l.startswith('{'): R.append(json.loads(l))
 by = collections.defaultdict(list)
 for r in R: by[(r['li'], r['sk'])].append(r)
 sk = sorted({r['sk'] for r in R}); mis = sorted({r['li'] for r in R})
-DD = json.load(open('/tmp/rp/out/data/game_data_full.json'))['missions']; names = {m['mission']: m['name'] for m in DD}; nw = {m['mission']: len(m['waves']) for m in DD}; wv = {m['mission']: m['waves'] for m in DD}
+DD = json.load(open('/tmp/rv/out/data/game_data_full.json'))['missions']; names = {m['mission']: m['name'] for m in DD}; nw = {m['mission']: len(m['waves']) for m in DD}; wv = {m['mission']: m['waves'] for m in DD}
 o = ["# Bot play-through summary (build 116, Regular difficulty)", "",
      f"{len(R)} games: missions 1–30 × bot skill {', '.join(map(str, sk))} × seeds 1, 2, 3. Raw results are one JSON line per game in `soak_<skill>.jsonl`:",
      "`li` mission, `sk` skill, `end` win/lose, `lives` left (of 20), `lbw` lives at the start of each wave, `sup` supply left, `lost` positions destroyed, `K` kills by source (positions, call-ins, specialists; `_stall` = a stuck-unit report if any; `_op` = OP Alpha's HP and replacements).",
@@ -47,4 +47,4 @@ for r in R:
 tot = sum(K.values()); o += [f"| source | kills | share |", "|---|---|---|"] + [f"| {k} | {v} | {100*v/tot:.1f}% |" for k, v in K.most_common(30)]
 stalls = [(r['li'], r['sk'], r['K'].get('_stall')) for r in R if r['K'].get('_stall')]
 o += ["", "## Stuck-unit reports", "", (f"{len(stalls)} games reported a stalled unit:" if stalls else "None.")] + [f"- mission {m}, skill {s}: `{str(x)[:200]}`" for m, s, x in stalls]
-open('/tmp/rp/out/sim/SIM_SUMMARY.md', 'w').write('\n'.join(o) + '\n'); print(len(R), 'games;', len(coll_all), 'collapses')
+open('/tmp/rv/out/sim/SIM_SUMMARY.md', 'w').write('\n'.join(o) + '\n'); print(len(R), 'games;', len(coll_all), 'collapses')

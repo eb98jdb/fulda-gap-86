@@ -20,7 +20,7 @@ async def main():
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         await pg.goto('file://' + HTML + '?test'); await pg.wait_for_timeout(900)
         d = json.loads(await pg.evaluate(JS)); print('errs', errs)
-        O = '/tmp/rp/out/data/'
+        O = '/tmp/rv/out/data/'
         json.dump(d, open(O + 'game_data_full.json', 'w'), indent=1)
         # flat CSVs for spreadsheet-style analysis
         with open(O + 'waves.csv', 'w', newline='') as f:

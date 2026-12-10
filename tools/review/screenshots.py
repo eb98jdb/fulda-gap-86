@@ -1,6 +1,6 @@
 import asyncio
 from playwright.async_api import async_playwright
-O = '/tmp/rp/out/screenshots/'
+O = '/tmp/rv/out/screenshots/'
 BATTLE = """(()=>{ loadLevel(%d, 5); newGame(); SCREEN='play'; G.hintQ=[]; G.supply=4000; UNL=unlockedAt(%d);
   const types=['trench','arty','th','aa','ce','dz'].filter(t=>UNL.towers.has(t)); let i=0;
   SLOTS.forEach((s,k)=>{ if (k %% 2) return; const ty=types[i++ %% types.length]; const t=build(k, ty); if (t && Math.random()<.6) upgrade(t); });

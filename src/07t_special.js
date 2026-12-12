@@ -418,7 +418,7 @@ function opReplaceClick(d, x, y) {
   if (!opArmed(d)) { G.opArm = { d, t: performance.now() }; AU.click(); return; }
   G.opArm = null;
   if (why) { floater(wX(x), wY(y) - 24, why === 'DZ full' ? 'DZ FULL: UPGRADE IT OR WAIT' : why.toUpperCase(), '#ff6a4a', 1.4, 18); return; }
-  const m = G.menu; if (recruitOp(d.home, d.kind)) floater(wX(x), wY(y) - 24, `${OPS[d.kind].short} REPLACED`, '#a8e070', 1.4, 18); else G.menu = m;
+  const m = G.menu; if (recruitOp(d.home, d.kind)) (G.opMsgs = G.opMsgs || []).push({ s: `${OPS[d.kind].short} REPLACED`, wx: wX(x), wy: wY(y) - 24, t: performance.now() }); else G.menu = m;
 }
 function drawOpStrip() {
   UI.abR2 = 0; if (!G || SCREEN !== 'play') return;
@@ -543,3 +543,11 @@ function updFlareShip(a, dt) {
 // positions under a Soviet flare are lit up for their gunners
 const towerLit = t => (G.flares || []).some(f => f.sov && dist(f.x, f.y, t.x, t.y) < 200);
 HINT_TXT.nightMission = ['Night mission', 'Visibility is very short. Flare ships light the road for a while; Soviet flares over your positions let their gunners shoot back harder. Thermal sights are worth their weight in gold tonight.'];
+
+/* the REPLACED confirmation goes on the top layer with a dark backing, like the REPLACE? prompt, so smoke, units and panels can't cover it (build 124) */
+function drawOpMsgs() {
+  if (!G.opMsgs || !G.opMsgs.length) return; const now = performance.now();
+  G.opMsgs = G.opMsgs.filter(m => now - m.t < 1600);
+  for (const m of G.opMsgs) { const a = (now - m.t) / 1600, x = sX(m.wx), y = sY(m.wy) - a * 24;
+    (UI.late = UI.late || []).push(() => { ctx.save(); ctx.globalAlpha = a < .75 ? 1 : (1 - a) * 4; ctx.font = `16px ${FH}`; const w = ctx.measureText(m.s).width; ctx.fillStyle = 'rgba(10,12,8,.85)'; ctx.fillRect(x - w / 2 - 5, y - 11, w + 10, 22); T(m.s, x, y, 16, '#a8e070', 'center', FH, 1); ctx.restore(); }); }
+}

@@ -17,9 +17,9 @@ SKIP = {
     # screenshots only, nothing to check
     'art', 'badges', 'branch', 'fx', 'play', 'raw', 'terr', 'tips',
     # tools, wrappers and long soaks: run these by hand
-    'run_all', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak',
+    'run_all', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak', 'coverage', 'cuts', 'sim',
 }
-ARGS = {'regress': ['0,9,24'], 'specfreq': ['9'], 'waves': ['0,9,24']}
+ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
 
 

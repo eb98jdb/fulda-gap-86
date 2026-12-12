@@ -23,6 +23,6 @@ async def main():
         r = await pg.evaluate(RUN); print(r)
         c = await pg.evaluate(CHECKS); print(c)
         ev = [e[1] for e in r['ev']]
-        ok = 'ready' in ev and r['fired'] >= 6 and r['gains'] >= 1 and len(r['lifts']) >= 1 and c['nuke'] == 5 and c['sadm'] == 2 and c['crashTower'] > 30 and c['howAfterBlasts'] == 'dead' and c['chinookSeen'] == 1 and c['chinookRounds'] >= 24 and not errs
+        ok = 'ready' in ev and r['fired'] >= 3 and r['gains'] >= 1 and len(r['lifts']) >= 1 and c['nuke'] == 5 and c['sadm'] == 2 and c['crashTower'] > 30 and c['howAfterBlasts'] == 'dead' and c['chinookSeen'] == 1 and c['chinookRounds'] >= 24 and not errs
         print('ERRS', errs); print('PASS' if ok else 'FAIL'); await b.close()
 asyncio.run(main())

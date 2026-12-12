@@ -12,6 +12,8 @@
   const plan = []; // build sequence
   const seq = ['trench', 'th', 'arty', 'trench', 'th', 'aa', 'arty', 'th', 'dz', 'th', 'ce', 'trench', 'aa', 'th', 'arty', 'ce', 'trench', 'th', 'aa', 'arty'];
   for (const t of seq) if (types.includes(t)) plan.push(t);
+  /* controlled partisan trials (build 124): both arms build the DZ fourth; __GBEARLY sends only a Green Beret, as soon as it can, and replaces him; __NOGB sends nobody */
+  const AB = window.__GBEARLY || window.__NOGB; if (AB) { const i = plan.indexOf('dz'); if (i > 3) { plan.splice(i, 1); plan.splice(3, 0, 'dz'); } }
   // specialisations alternate between A and B by build order, so both branches get exercised
   const brFor = t => (t.num || 1) % 2 ? 'A' : 'B';
   let bi = 0, oi = 0;
@@ -31,7 +33,8 @@
       if (T.upgrade(cand, cand.level === 3 && cand.type !== 'dz' ? brFor(cand) : cand.branch)) continue; break;
     }
     // Special Forces: an observer first (he also calls the navy), then the air controller, then a Green Beret
-    for (const [di, dz] of g.towers.filter(t => t.type === 'dz').entries()) for (const k of (di % 2 ? ['fo', 'fac', 'gb'] : ['gb', 'fo', 'fac'])) {   /* build 123: every other DZ sends a Green Beret first, so partisans get played */ if (g.supply < 240 || g.towers.length < 7) break; try { if (!(g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) recruitOp(dz, k); } catch (e) { } }
+    if (window.__GBEARLY) for (const dz of g.towers.filter(t => t.type === 'dz')) { if (g.supply >= 150 && !(g.ops || []).some(o => o.alive && o.home === dz && o.kind === 'gb')) try { recruitOp(dz, 'gb'); } catch (e) { } }
+    if (!AB) for (const [di, dz] of g.towers.filter(t => t.type === 'dz').entries()) for (const k of (di % 2 && !window.__GBALL ? ['fo', 'fac', 'gb'] : ['gb', 'fo', 'fac'])) {   /* build 123: every other DZ sends a Green Beret first, so partisans get played; window.__GBALL = true makes every DZ do it */ if (g.supply < 240 || g.towers.length < 7) break; try { if (!(g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) recruitOp(dz, k); } catch (e) { } }
     // call-in upgrades once the line is built: no nuclear release (F-111 level 3) and no SADM (mines level 3)
     if (g.wave >= 3 && g.towers.length >= 7) for (const id of ['a10', 'para', 'f111', 'mines', 'therm', 'sat']) { if (!U.abil.has(id)) continue; const L = g.abilLv[id], cap = id === 'f111' || id === 'mines' ? 2 : 3; if (L >= cap || L >= abMax(id)) continue; const c = ABIL_LV[id].cost[L - 1]; if (g.supply > c + 260) { try { upgradeAbil(id); } catch (e) { } } }
     if (Math.random() > skill) return;

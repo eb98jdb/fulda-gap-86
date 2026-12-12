@@ -348,17 +348,17 @@ function drawInfo(info, avoid) {
   const lines = (info.lines || []).flatMap(l => wrap(l, inner, 20));
   const desc = info.desc ? wrap(info.desc, inner, 19) : [];
   const h = 34 + sub.length * 18 + (lines.length ? 6 + lines.length * 21 : 0) + (desc.length ? 6 + desc.length * 19 : 0) + 8;
-  // choose a spot that keeps clear of the open menu and the HUD
+  /* build 124 (James): the info panel always sits along the bottom of the screen, between the call-in bar and the minimap,
+     sliding left or right to keep clear of the open menu; it never jumps into the middle of the map */
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
-  const cards = rightCol() ? [LW - 12 - 330, 110, LW, 600] : [0, 0, 0, 0];
-  const hr = HINTS.rect();
-  const cands = [[Math.max(476, (UI.abR2 || UI.abR || 0) + 12), LH - 8 - h], [420, 112], [420, hr ? hr[3] + 10 : 112], avoid ? [avoid[2] + 16, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[3] + 12] : null, avoid ? [clamp((avoid[0] + avoid[2]) / 2 - w / 2, 8, LW - 8 - w), avoid[1] - 12 - h] : null, avoid ? [8, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [LW - 8 - w, clamp((avoid[1] + avoid[3]) / 2 - h / 2, 112, LH - 140 - h)] : null, avoid ? [avoid[0] - 16 - w, 112] : null, avoid ? [avoid[2] + 16, 112] : null].filter(Boolean);
-  let x = cands[0][0], yy = cands[0][1];
-  // if nothing is completely clear, at least keep off the open menu: take the on-screen spot that overlaps it least
-  if (avoid) { const ovr = (r, b) => b ? Math.max(0, Math.min(r[2], b[2]) - Math.max(r[0], b[0])) * Math.max(0, Math.min(r[3], b[3]) - Math.max(r[1], b[1])) : 0, rr = !UI.radioHidden && UI.radioRect;
-    // nothing completely clear: keep off the open menu above all, then the radio messages and the bottom bar
-    let best = 1e12; for (const [cx0, cy0] of cands) { if (cx0 < 8 || cx0 + w > LW - 8 || cy0 < 104 || cy0 + h > LH - 8) continue; const r = [cx0, cy0, cx0 + w, cy0 + h], o = ovr(r, avoid) * 4 + ovr(r, rr) + ovr(r, [0, LH - 92, Math.max(470, UI.abR || 0), LH]) + ovr(r, [MM.x - 4, MM.y - 4, LW, LH]) + ovr(r, cards) * 2; if (o < best) { best = o; x = cx0; yy = cy0; } } }
-  for (const [cx0, cy0] of cands) { const r = [cx0, cy0, cx0 + w, cy0 + h]; if (cx0 < 8 || cx0 + w > LW - 8 || cy0 < 104) continue; if (avoid && hit(r, avoid)) continue; if (hit(r, cards)) continue; if (hr && hit(r, hr)) continue; if (!UI.radioHidden && G.radio.some(m => m.t >= 0) && hit(r, [0, 300, 370, 612])) continue; if (cy0 + h > LH - 100 && (hit(r, [0, LH - 92, Math.max(470, UI.abR || 0), LH]) || hit(r, [MM.x - 4, MM.y - 4, LW, LH]))) continue; x = cx0; yy = cy0; break; }
+  const L0 = Math.max(476, (UI.abR2 || UI.abR || 0) + 12), R0 = Math.max(L0 + w, Math.min(LW - 8, MM.x - 12)), yy = LH - 8 - h;
+  /* keep clear of the menu's actual buttons and labels, not its whole bounding area, so it only slides when it would really cover one */
+  if (avoid && G.menu) { const M = menuItems(); if (M && M.items.length) { const [mx, my] = menuPos(M); avoid = [1e9, 1e9, -1e9, -1e9]; for (const it of M.items) { const bx = mx + it.dx, by = my + it.dy; avoid = [Math.min(avoid[0], bx - 60), Math.min(avoid[1], by - 44), Math.max(avoid[2], bx + 60), Math.max(avoid[3], by + 48)]; } } }
+  const fit = x0 => clamp(x0, L0, R0 - w), cands = [fit((L0 + R0) / 2 - w / 2)];
+  if (avoid) cands.push(fit(avoid[2] + 16), fit(avoid[0] - 16 - w), clamp(avoid[2] + 16, 8, LW - 8 - w), clamp(avoid[0] - 16 - w, 8, LW - 8 - w));
+  const ovr = (r, q) => Math.max(0, Math.min(r[2], q[2]) - Math.max(r[0], q[0])) * Math.max(0, Math.min(r[3], q[3]) - Math.max(r[1], q[1]));
+  let x = cands[0], best = 1e12;
+  for (const cx0 of cands) { const r = [cx0, yy, cx0 + w, yy + h], o = (avoid ? ovr(r, avoid) * 8 : 0) + ovr(r, [0, LH - 92, L0 - 12, LH]) + ovr(r, [MM.x - 4, MM.y - 4, LW, LH]); if (o < best - .5) { best = o; x = cx0; } }
   panel(x, yy, w, h, 1);
   let cy = yy + 19;
   T(title, x + pad, cy, ts, '#ffd84a', 'left', FH, 1);
@@ -479,7 +479,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 124;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 125;
 function drawTitle() {
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);

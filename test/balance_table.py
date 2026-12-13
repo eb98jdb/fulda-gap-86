@@ -9,7 +9,8 @@ difference means gameplay changed.
 
 Flags (thresholds are a starting point for James to tune):
   HARD    the best bot (skill 1.0) wins under 75% of its games
-  EASY    from mission 5 on, the weakest bot (skill 0.6) wins every game and keeps 18+ lives on average
+  EASY    the weakest bot (skill 0.6) wins every game and keeps 16+ of 20 lives on average (James, 13 Dec: no
+          mission should be too easy; the training mission is separate and not soaked)
   COSTLY  the best bot wins but loses 6+ lives on average (a wave that breaks through)
 """
 import json, os, sys
@@ -45,7 +46,7 @@ def table(games):
         avg = sum(lives) / len(lives) if lives else 0
         if best and sum(g['end'] == 'win' for g in best) / len(best) < .75: flags.append('HARD')
         weak = by[li][min(skills)]
-        if li >= 5 and weak and all(g['end'] == 'win' for g in weak) and sum(g.get('lives') or 0 for g in weak) / len(weak) >= 18: flags.append('EASY')
+        if weak and all(g['end'] == 'win' for g in weak) and sum(g.get('lives') or 0 for g in weak) / len(weak) >= 16: flags.append('EASY')
         if lives and 20 - avg >= 6: flags.append('COSTLY')
         if any(g['end'] == 'EXC' for s in skills for g in by[li][s]): flags.append('ERROR')
         flags_all += [(li, f) for f in flags]

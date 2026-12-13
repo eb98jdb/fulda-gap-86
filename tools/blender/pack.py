@@ -3,7 +3,7 @@
     python3 tools/blender/pack.py RENDERS [--no-outline]
 
 1. Each frame is shrunk 4x to the game's own sprite size (Lanczos), its edge made hard like the rest of the pixel
-   art (alpha at 50%), and given the game's 1-pixel dark outline. Frames go into one strip per set, 32 headings.
+   art (a pixel is solid once a quarter covered, so thin barrels survive), and given the game's 1-pixel dark outline. Frames go into one strip per set, 32 headings.
 2. Shadow strips come from each frame's silhouette in the game's shadow colour; wrecks are the hull strip charred.
 3. out/fulda-gap-86-blender-test.html is the normal build with these strips added and a small script that puts
    them in place of the mission 1 sprites every time the game builds its sprites. The normal build is untouched.
@@ -15,6 +15,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SRC = sys.argv[1]; OUTLINE = '--no-outline' not in sys.argv
 OUT_DIR = os.path.join(ROOT, 'preview', 'mission1'); os.makedirs(OUT_DIR, exist_ok=True)
 SHADOW = (8, 10, 6, 95); EDGE = (14, 12, 10, 235)
+# A pixel becomes solid when at least this much of it is covered (0-255). Half (128) drops barrels under a pixel
+# wide whenever they lie along a row or column, so they flicker in and out as a turret turns; a quarter keeps them.
+CUT = 64
 
 
 def shrink(im, k=4):
@@ -26,7 +29,7 @@ def shrink(im, k=4):
     for y in range(H):
         for x in range(W):
             R, G, B, A = px[x, y]
-            if A >= 128: o[x, y] = (min(255, R * 255 // A), min(255, G * 255 // A), min(255, B * 255 // A), 255)
+            if A >= CUT: o[x, y] = (min(255, R * 255 // A), min(255, G * 255 // A), min(255, B * 255 // A), 255)
     return out
 
 

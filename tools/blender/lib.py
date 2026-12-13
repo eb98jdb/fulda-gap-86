@@ -115,8 +115,11 @@ def rig(samples=48, sun=3.4, sky=.4):
 
 def shoot(cam, path, w_m, h_m, ppm, cx=0., cy=0.):
     """Render a w_m by h_m metre window centred on game point (cx, cy) at ppm pixels a metre."""
-    R = SC.render; R.resolution_x = int(round(w_m * ppm)); R.resolution_y = int(round(h_m * ppm))
-    cam.data.ortho_scale = max(w_m, h_m); cam.location = (cx, -cy, 40); R.filepath = path
+    # sizes are rounded up to a multiple of 8 pixels (2x the 4x shrink), and the window widened to match, so the
+    # centre of every frame lands exactly on a pixel boundary at game size and turning parts don't jitter
+    R = SC.render; rx = -(-int(round(w_m * ppm)) // 8) * 8; ry = -(-int(round(h_m * ppm)) // 8) * 8
+    R.resolution_x, R.resolution_y = rx, ry
+    cam.data.ortho_scale = max(rx, ry) / ppm; cam.location = (cx, -cy, 40); R.filepath = path
     bpy.ops.render.render(write_still=True)
 
 

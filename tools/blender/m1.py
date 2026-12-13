@@ -54,7 +54,7 @@ def bmp():
     cyl(T(-.2, -.35, 1.9), T(-.2, -.35, 1.98), .28, 'paint2', 'tur', bevel=.015); cyl(T(-.2, .3, 1.9), T(-.2, .3, 1.96), .24, 'paint2', 'tur', bevel=.015)
     for sd in (-1, 1):
         for k in range(3): a = sd * (1.25 + k * .18); cyl(T(math.cos(a) * .8, math.sin(a) * .8, 1.7), T(math.cos(a) * .95, math.sin(a) * .95, 1.8), .045, 'steel', 'tur', verts=10)
-    return dict(hull=group('hull', lib.PARTS['hull']), tur=group('tur', lib.PARTS['tur'], (.3, 0)), pivot=.3, size=(8.0, 8.0), tsize=(5.6, 5.6))
+    return dict(hull=group('hull', lib.PARTS['hull']), tur=group('tur', lib.PARTS['tur'], (.3, 0)), pivot=.3, size=(8.0, 8.0), tsize=(7.6, 7.6))   # the turret frame must hold the whole barrel at every angle (tip 3.45 m from the pivot)
 
 
 # ------------------------------------------------------------------------------------------------ BRDM-2

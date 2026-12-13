@@ -1,0 +1,83 @@
+# The fast quality gate (13 Dec). Runs on every pull request and every push to a branch other than main,
+# and release.yml runs it first on main, so a build that fails it is never published (and never reaches
+# Unraid or fuldagap.cc). The full suite (python3 test/run_all.py, ~50 min) stays a manual step before itch.io.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install tools
+        run: |
+          npm ci
+          pip install playwright==1.63.0
+          # older test scripts open the page by an absolute path from the Claude workspace: point those at this checkout
+          sudo mkdir -p /home/claude
+          sudo ln -sfn "$GITHUB_WORKSPACE" /home/claude/fulda-gap-86
+          sudo ln -sfn "$GITHUB_WORKSPACE" /home/claude/fg
+
+      - name: Build
+        run: bash ./build.sh
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Fast tests (unit, golden replays, smoke and quick checks, in Chrome)
+        run: python3 test/run_all.py --fast
+
+      - name: Keep the logs and screenshots of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-logs
+          path: |
+            /tmp/run_all/
+            /tmp/smoke/
+          if-no-files-found: ignore
+
+  cross-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright browsers
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps firefox webkit
+      - name: Build
+        run: bash ./build.sh
+      - name: Smoke test in Chrome, Firefox and WebKit (Safari's engine)
+        run: SMOKE_BROWSERS=chromium,firefox,webkit python3 test/smoke.py
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: /tmp/smoke/
+          if-no-files-found: ignore

@@ -1,0 +1,14 @@
+{
+  "name": "fulda-gap-86",
+  "private": true,
+  "description": "Fulda Gap '86: Hold the Line. Dev tools only; the game itself is built by build.sh.",
+  "scripts": {
+    "lint": "bash tools/lint/lint.sh",
+    "test:fast": "bash build.sh && python3 test/run_all.py --fast",
+    "test": "bash build.sh && python3 test/run_all.py"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "globals": "^16.0.0"
+  }
+}

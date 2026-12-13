@@ -3,6 +3,7 @@
     python3 test/run_all.py              # everything, two at a time
     python3 test/run_all.py heli civ     # only scripts whose names contain one of these words
     python3 test/run_all.py -j 1         # one at a time (slower, steadier timings)
+    python3 test/run_all.py --fast       # the quick gate only (about 4 minutes): what CI runs on every push
 
 Run it from anywhere: it changes to the repo root first, because the scripts open out/fulda-gap-86.html by a
 relative path. Build first (./build.sh). A script FAILS if it exits non-zero, times out, prints FAIL, or reports
@@ -19,6 +20,10 @@ SKIP = {
     # tools, wrappers and long soaks: run these by hand
     'run_all', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak', 'coverage', 'cuts', 'sim',
 }
+# The fast gate (13 Dec): unit checks, golden replays, the smoke test with real rendering, plus quick existing
+# scripts that cover mission 1, the quality settings, touch input and the offline package. Keep it under ~5 minutes
+# so it is never worth skipping; everything else runs in the full suite before an itch.io release.
+FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'pwa']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
 
@@ -37,9 +42,12 @@ def run(name):
 
 def main():
     a = sys.argv[1:]; jobs = 2
+    fast = '--fast' in a
+    if fast: a.remove('--fast')
     if '-j' in a: i = a.index('-j'); jobs = int(a[i + 1]); del a[i:i + 2]
     if not os.path.exists(os.path.join(ROOT, 'out', 'fulda-gap-86.html')): sys.exit('Build first: ./build.sh')
     names = sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, 'test')) if f.endswith('.py') and f[:-3] not in SKIP)
+    if fast: names = [n for n in FAST if n in names]
     if a: names = [n for n in names if any(w in n for w in a)]
     print(f'{len(names)} scripts, {jobs} at a time, {len(SKIP)} skipped')
     res = []

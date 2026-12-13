@@ -2,6 +2,7 @@
 # downloads as a GitHub release named after the build number (build-95, build-96 ...).
 # A re-push with the same build number replaces that release's files.
 # The Unraid script in deploy/ installs the newest one.
+# Since 13 Dec the fast test gate (test.yml) runs first: if it fails, nothing is published.
 name: Build and release
 
 on:
@@ -18,7 +19,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tests:
+    uses: ./.github/workflows/test.yml
+
   release:
+    needs: tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

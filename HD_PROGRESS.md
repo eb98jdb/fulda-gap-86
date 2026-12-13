@@ -1,0 +1,17 @@
+# HD branch (hd-blender): progress notes
+
+James asked (13 Dec, 23:57): a branch of the game with everything rendered in detailed Blender art (terrain,
+trees, units, towers, rivers), drawn at full screen resolution with deeper zoom. Missions 1-3 first, finished to
+a high standard; the rest only after James has judged them. Work runs unattended; an hourly check-in resumes it.
+
+## Plan
+1. [ ] Direct render mode behind a flag (HD): world drawn straight to the screen canvas with camera and zoom,
+       not into the 832x468 pixel buffer; zoom to 6x; pixel art still works; HD images drawn at native density.
+       Buffer users to handle: drawWorldBuf (09_ui), upscaler GL path, paper (09c_paper reads pbuf), FX.decal.
+2. [ ] Terrain: export each map's data (ground, roads, rivers, trees, towns, slots) from the game; Blender scene per
+       map; render at high resolution; draw it instead of TERRAIN.canvas in HD mode.
+3. [ ] Units and towers in missions 1-3 at high resolution (32 headings), incl. infantry and aircraft.
+4. [ ] HD test build, screenshots of missions 1-3 at several zooms, tests pass, playable page, PR, report to James.
+
+## Log
+- 13 Dec 23:59: branch made from balance-no-easy-missions plus tools/blender and preview from the art branch.

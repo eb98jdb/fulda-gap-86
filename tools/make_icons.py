@@ -1,4 +1,6 @@
 # renders the home-screen icons with the game's own fonts and sprites
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'test'))   # for fgpaths
+from fgpaths import ROOT, CHROME
 import asyncio, base64
 from playwright.async_api import async_playwright
 JS = r"""()=>{
@@ -18,10 +20,10 @@ JS = r"""()=>{
   return out; }"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page()
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1500)
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page()
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1500)
         await pg.evaluate("()=>document.fonts.ready")
         r = await pg.evaluate(JS)
-        for n, u in r.items(): open(f'/home/claude/fg/assets/icon-{n}.png', 'wb').write(base64.b64decode(u.split(',')[1]))
+        for n, u in r.items(): open(f'{ROOT}/assets/icon-{n}.png', 'wb').write(base64.b64decode(u.split(',')[1]))
         await b.close()
 asyncio.run(main())

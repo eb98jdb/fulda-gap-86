@@ -1,3 +1,4 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 JS = r"""(li)=>__TD.ev(`(()=>{
@@ -36,9 +37,9 @@ JS2 = r"""(li)=>__TD.ev(`(()=>{
 })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]+' '+(e.stack or '')[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
         print(await pg.evaluate(JS, 12))
         print(await pg.evaluate(JS2, 7))
         await pg.evaluate("()=>__TD.ev(`loadLevel(11,77); newGame(); SCREEN='play'; G.hintQ=[]; G.supply=99999; UNL=unlockedAt(LAST); const a=build(3,'th'), c=build(4,'ce'); for(let i=0;i<60;i++) update(1/30); a.thp=a.tmax*.35; a.hitT=G.t; for(let i=0;i<30*4;i++) update(1/30); camCentre(a.x,a.y); G.menu={kind:'tower',tower:a}; draw();`)")

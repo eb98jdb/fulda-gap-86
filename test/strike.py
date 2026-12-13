@@ -1,12 +1,13 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 from PIL import Image
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
-        await pg.goto('file:///home/claude/fulda-gap-86/out/fulda-gap-86.html?level=12'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=12'); await pg.wait_for_timeout(1200)
         setup = """const T=__TD,G=T.G; G.supply=99999; G.hintQ=[]; FOW.on=false; for(let i=0;i<14;i++) spawnEnemy(i%3?'bmp':'t72', i%2, 350+i*25); for(let i=0;i<30;i++)T.update(1/60); const e=G.enemies[6];"""
         r = await pg.evaluate("()=>{"+setup+""" T.build(4,'th'); G.abilLv.f111=3; G.abilLv.para=3; G.abil.f111=0; const ok=T.cast('f111',e.x,e.y); camCentre(e.x,e.y);
            let i=0; for(;i<60*12;i++){T.update(1/60); if(G.proj.some(p=>p.src==='b52') && G.air.some(a=>a.k==='b52' && a.next>14)) break;} return [ok, G.kills, i]}""")

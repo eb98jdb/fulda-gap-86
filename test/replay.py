@@ -7,6 +7,7 @@ look at the difference and approve it with
 
 Otherwise it is a regression. Build first (./build.sh).
 """
+from fgpaths import ROOT, CHROME
 import json, os, sys
 from playwright.sync_api import sync_playwright
 

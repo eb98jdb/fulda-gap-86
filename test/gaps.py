@@ -1,8 +1,9 @@
 """Forced scenarios for code no other test reached (found by the coverage run), each with the game rules from
 test/invariants.js checked while it runs. Prints one line per scenario and PASS/FAIL."""
+from fgpaths import ROOT, CHROME
 import asyncio, json
 from playwright.async_api import async_playwright
-INV = open('/home/claude/fg/test/invariants.js').read()
+INV = open(f'{ROOT}/test/invariants.js').read()
 SETUP = lambda li: f"""(()=>{{ loadLevel({li}, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; UNL=unlockedAt(LAST); UNL.feat.delete('fow'); G.wx='clear';
   for (let i=0;i<30;i++) update(1/30); return 1; }})()"""
 RUN = lambda secs: f"for (let i=0;i<30*{secs};i++){{ G.lives=99; G.wx='clear'; update(1/30); }}"
@@ -45,9 +46,9 @@ CASES = {
 }
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         await pg.evaluate("()=>{ window.requestAnimationFrame=()=>0; }")
         await pg.evaluate("(s)=>__TD.ev(s)", INV)
         bad = 0

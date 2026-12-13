@@ -1,4 +1,5 @@
 """OP Alpha special operation: setup, battery fire, Soviet pressure, observer loss and parachute replacement, the tower falling."""
+from fgpaths import ROOT, CHROME
 import asyncio, json
 from playwright.async_api import async_playwright
 JS = r"""async (mode)=>{ loadLevel(0); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.supply=1e4;
@@ -14,10 +15,10 @@ JS = r"""async (mode)=>{ loadLevel(0); newGame(); SCREEN='play'; G.hintQ=[]; HIN
 }"""
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=await b.new_page(viewport={'width':1280,'height':720})
+        b=await p.chromium.launch(executable_path=CHROME); pg=await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fulda-gap-86/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
-        await pg.add_script_tag(content=open('/home/claude/fulda-gap-86/test/invariants.js').read())
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
+        await pg.add_script_tag(content=open(f'{ROOT}/test/invariants.js').read())
         R = {}
         for m in ('kill','strong','weak'):
             R[m] = await pg.evaluate(JS, m); print(json.dumps(R[m]))

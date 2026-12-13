@@ -1,4 +1,5 @@
 """Field manual card sits at the top of the right-hand column with NEW THREAT cards stacked under it (build 114)."""
+from fgpaths import ROOT, CHROME
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 HTML = sys.argv[1] if len(sys.argv) > 1 else 'out/fulda-gap-86.html'
@@ -7,7 +8,7 @@ SETUP = r"""()=>__TD.ev(`(()=>{ loadLevel(12, 5); newGame(); SCREEN='play'; HINT
   for (const k of ['t72','hind']) { G.cards.push({type:k, t:99, age:0}); } return 1; })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         await pg.goto('file://' + os.path.abspath(HTML) + '?test'); await pg.wait_for_timeout(900)
         await pg.evaluate(SETUP); await pg.wait_for_timeout(400)

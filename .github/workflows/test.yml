@@ -34,10 +34,6 @@ jobs:
         run: |
           npm ci
           pip install playwright==1.63.0
-          # older test scripts open the page by an absolute path from the Claude workspace: point those at this checkout
-          sudo mkdir -p /home/claude
-          sudo ln -sfn "$GITHUB_WORKSPACE" /home/claude/fulda-gap-86
-          sudo ln -sfn "$GITHUB_WORKSPACE" /home/claude/fg
 
       - name: Build
         run: bash ./build.sh

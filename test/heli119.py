@@ -1,4 +1,5 @@
 """Build 119: a Hind steers away from Vulcan cover ahead; a Cobra moves its hover spot out of Shilka cover; a Chinook routes round it."""
+from fgpaths import ROOT, CHROME
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 HTML = sys.argv[1] if len(sys.argv) > 1 else 'out/fulda-gap-86.html'
@@ -16,7 +17,7 @@ JS = r"""()=>__TD.ev(`(()=>{ const r = {}; loadLevel(7, 5); newGame(); SCREEN='p
   return JSON.stringify(r); })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         await pg.goto('file://' + os.path.abspath(HTML) + '?test'); await pg.wait_for_timeout(900)
         r = json.loads(await pg.evaluate(JS)); print(r, errs[:1])

@@ -1,12 +1,13 @@
+from fgpaths import ROOT, CHROME
 import asyncio, sys
 from playwright.async_api import async_playwright
 LV = sys.argv[1] if len(sys.argv)>1 else '12'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto(f'file:///home/claude/fg/out/fulda-gap-86.html?level={LV}'); await pg.wait_for_timeout(1500)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level={LV}'); await pg.wait_for_timeout(1500)
         print(await pg.evaluate("()=>__TD.ev('[WW,WH,MS,SLOTS.length,PATHS.length, PATHS.map(p=>Math.round(p.len)).join()]')"))
         await pg.evaluate("()=>__TD.ev('G.hintQ=[]; UNL=unlockedAt(14); setZoom(0)')"); await pg.wait_for_timeout(400)
         await pg.screenshot(path='test/zoom_out.png')

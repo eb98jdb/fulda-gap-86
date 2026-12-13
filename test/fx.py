@@ -1,10 +1,11 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 from PIL import Image
-URL='file:///home/claude/fg/out/fulda-gap-86.html?test'
+URL=f'file://{ROOT}/out/fulda-gap-86.html?test'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         await pg.goto(URL); await pg.wait_for_timeout(800)
         await pg.evaluate("()=>{const T=__TD;FX.explode(900,300,1.7,{metal:true}); T.G.wrecks.push({x:900,y:300,ang:2.6,set:SPR.t72.wreck,tur:{set:SPR.t72.wreckTur,ang:1,ox:3,oy:-2},t:0,big:1.7});}")

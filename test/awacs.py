@@ -1,10 +1,11 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]+' '+(e.stack or '')[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         # does the E-3 always fly nose-first? compare its heading with its actual direction of travel, orbit and exit
         print('heading', await pg.evaluate("""()=>__TD.ev(`(()=>{ loadLevel(8,77); newGame(); SCREEN='play'; G.hintQ=[]; G.wave=1; launchE3(); const a = G.air.find(a=>a.k==='e3'); let worst = 0, n = 0, px = a.x, py = a.y, gone = false, exitAng = [];
           for (let i=0;i<30*100;i++){ update(1/30); if (!G.air.includes(a)) { gone = true; break; } const dx = a.x - px, dy = a.y - py; if (Math.hypot(dx,dy) > .5) { let d = Math.abs(angDiff(a.ang, Math.atan2(dy, dx))); worst = Math.max(worst, d); n++; } px = a.x; py = a.y; }

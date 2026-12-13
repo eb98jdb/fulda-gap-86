@@ -1,5 +1,6 @@
 """Helicopter extraction (build 124): near our lines a wounded specialist gets a Black Hawk; under Shilka cover the Talon;
 in a storm (Talon grounded) the Black Hawk even far out; a Black Hawk hit on the way in turns back and the Talon takes over."""
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 RUN = r"""(mode)=>__TD.ev(`(()=>{ const M='${mode}'; loadLevel(12, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; UNL=unlockedAt(LAST); const W = M==='storm' ? 'storm' : 'clear'; G.wx=W;
@@ -15,9 +16,9 @@ RUN = r"""(mode)=>__TD.ev(`(()=>{ const M='${mode}'; loadLevel(12, 5); newGame()
   return { mode: M, seq: ev, sawHelo, sawTalon, hit, alive: o.alive, hpFull: landHp, home: landD }; })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]+' '+(e.stack or '')[:300]))
-        await pg.goto('file:///home/claude/fulda-gap-86/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         R = {}
         for m in ('near', 'aa', 'storm', 'hit'):
             R[m] = await pg.evaluate(RUN, m); print(R[m])

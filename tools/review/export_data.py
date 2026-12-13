@@ -1,6 +1,8 @@
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', 'test'))   # for fgpaths
+from fgpaths import ROOT, CHROME
 import asyncio, json, csv, os
 from playwright.async_api import async_playwright
-HTML = '/home/claude/fulda-gap-86/out/fulda-gap-86.html'
+HTML = f'{ROOT}/out/fulda-gap-86.html'
 JS = r"""()=>__TD.ev(`(()=>{
   const clean = (o, d=0) => { if (d > 6) return '…'; if (o instanceof Set) return [...o]; if (o instanceof Map) return Object.fromEntries(o); if (typeof o === 'function') { try { const r = o(); return clean(r, d+1); } catch (e) { return '[fn]'; } }
     if (Array.isArray(o)) return o.map(x => clean(x, d+1)); if (o && typeof o === 'object') { if (o instanceof HTMLCanvasElement || o instanceof Image) return '[image]'; const r = {}; for (const k in o) { if (/^(spr|img|cv|canvas|icon|sprite|buf)$/i.test(k)) continue; r[k] = clean(o[k], d+1); } return r; } return o; };
@@ -16,7 +18,7 @@ JS = r"""()=>__TD.ev(`(()=>{
   return JSON.stringify(out); })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page()
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page()
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         await pg.goto('file://' + HTML + '?test'); await pg.wait_for_timeout(900)
         d = json.loads(await pg.evaluate(JS)); print('errs', errs)

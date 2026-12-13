@@ -1,4 +1,5 @@
 """AH-64A Apache: sometimes answers the infantry's gunship call; fires Hellfires, Hydras and the 30 mm; troops react; never twice running."""
+from fgpaths import ROOT, CHROME
 import asyncio, json
 from playwright.async_api import async_playwright
 RUN = r"""()=>__TD.ev(`(()=>{ loadLevel(14, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; UNL=unlockedAt(LAST); G.wx='clear';
@@ -16,9 +17,9 @@ RUN = r"""()=>__TD.ev(`(()=>{ loadLevel(14, 5); newGame(); SCREEN='play'; G.hint
   return JSON.stringify(r); })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         r = json.loads(await pg.evaluate(RUN)); print(json.dumps(r, indent=1))
         ok = r['cast'] and r['n'] >= 2 and r['hf1'] < r['hf0'] and r['hy1'] < r['hy0'] and r['kills'] >= 3 and r['secondIsCobra'] and any('GUNFIGHTER' in t for t in r['radio']) and any(('Apache' in t or 'AH-64' in t) for t in r['radio']) and not errs
         print('ERRS', errs); print('PASS' if ok else 'FAIL'); await b.close()

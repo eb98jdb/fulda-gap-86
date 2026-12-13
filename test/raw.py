@@ -1,3 +1,4 @@
+from fgpaths import ROOT, CHROME
 import asyncio, base64, sys
 from playwright.async_api import async_playwright
 OUT = sys.argv[1] if len(sys.argv)>1 else 'test/raw.png'
@@ -15,9 +16,9 @@ JS = r"""()=>__TD.ev(`(()=>{
  return cv.toDataURL(); })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(800)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(800)
         d = await pg.evaluate(JS)
         open(OUT,'wb').write(base64.b64decode(d.split(',')[1])); await b.close()
 asyncio.run(main())

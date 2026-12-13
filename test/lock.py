@@ -1,11 +1,12 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1200)
         xy = await pg.evaluate("()=>{const G=__TD.G; G.hintQ=[]; const s=__TD.SLOTS[2]; camCentre(s[0],s[1]); return [s[0]-camX(), s[1]-camY()]}")
         await pg.wait_for_timeout(100)
         await pg.mouse.click(*xy); await pg.wait_for_timeout(200)

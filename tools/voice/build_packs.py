@@ -2,10 +2,12 @@
 #   inputs:  /tmp/vox/cap/mNN.json (bot play-throughs), /tmp/vox/scen_need.json (scenario tests)
 #   outputs: voice/common.js and voice/mNN.js, each  VOX.addBank({ "FAMILY|text": base64 mp3 }, POOL)
 # Voices: Kokoro-82M (Apache-2.0), q8 ONNX, rendered to 11 kHz 16 kbps mono MP3, cached in /tmp/vox/c2/.
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', 'test'))   # for fgpaths
+from fgpaths import ROOT, CHROME
 import hashlib, json, sys, os, re, base64, subprocess, collections, tempfile, glob, time
 import numpy as np
 from multiprocessing import Pool
-MODEL = '/tmp/dl/kokoro-q8.onnx'; VOICES = '/tmp/vox/voices.bin'; CACHE = '/tmp/vox/c2'; OUTDIR = '/home/claude/fg/voice'
+MODEL = '/tmp/dl/kokoro-q8.onnx'; VOICES = '/tmp/vox/voices.bin'; CACHE = '/tmp/vox/c2'; OUTDIR = f'{ROOT}/voice'
 # one voice per callsign family: a Kokoro voice or a blend, and a base speed
 V = lambda *m, sp=1.05: (list(m), sp)
 VOICE = {

@@ -1,6 +1,7 @@
 """Real-time audio soak: plays busy missions with sound on and checks the node reaper.
 Fails if a reaped (disconnected) node is ever connected again, if any long-lived node is reaped,
 or if the pending list grows without bound."""
+from fgpaths import ROOT, CHROME
 import asyncio, sys
 from playwright.async_api import async_playwright
 
@@ -20,10 +21,10 @@ CHECK = r"""()=>__TD.ev(`(()=>{ const keep=[AU.master,AU.comp,AU.lim,AU.post,AU.
 async def main():
     secs = int(sys.argv[1]) if len(sys.argv) > 1 else 30
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--autoplay-policy=no-user-gesture-required'])
         pg = await b.new_page(viewport={'width': 1280, 'height': 720})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(800)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(800)
         await pg.evaluate(PATCH)
         fail = False
         for lv in (9, 21):

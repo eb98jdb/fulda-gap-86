@@ -1,4 +1,5 @@
 """Hind packs hunting units off the roads: what they pick, whether they leave the road to get it, what they kill."""
+from fgpaths import ROOT, CHROME
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 JS = r"""(seed)=>{ loadLevel(12, seed); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; G.wx='clear';
@@ -21,9 +22,9 @@ JS = r"""(seed)=>{ loadLevel(12, seed); newGame(); SCREEN='play'; G.hintQ=[]; HI
 }"""
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=await b.new_page(viewport={'width':1280,'height':720})
+        b=await p.chromium.launch(executable_path=CHROME); pg=await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
         for s in (3, 5, 7): print(json.dumps(await pg.evaluate(JS, s)))
         print('ERRS', errs[:3]); await b.close()
 asyncio.run(main())

@@ -1,10 +1,11 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=4'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=4'); await pg.wait_for_timeout(1000)
         r = await pg.evaluate("""()=>__TD.ev(`(()=>{
           SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=9999; startWave(); for(let i=0;i<30*25;i++) update(1/30);
           const P=PATHS[0], q=pathAt(P,P.len*.5); const j=spawnJeep(q.x+60,q.y+40,300);

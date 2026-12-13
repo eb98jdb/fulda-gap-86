@@ -1,11 +1,12 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 from PIL import Image
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(600)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(600)
         await pg.evaluate("""()=>{const T=__TD;T.G.supply=9999;const a=T.build(11,'arty');T.upgrade(a);T.upgrade(a);
           const k=[['th','A',13],['th','B',12],['aa','A',10],['aa','B',9],['arty','A',8],['arty','B',6],['trench','A',7],['trench','B',5]];
           for(const [ty,br,s] of k){const t=T.build(s,ty);T.upgrade(t);T.upgrade(t);T.upgrade(t,br);T.upgrade(t,br);}

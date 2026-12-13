@@ -1,4 +1,5 @@
 """Hind packs: off-road flight, bearings, targeting, AA avoidance, exit. Usage: hindpack.py [level]"""
+from fgpaths import ROOT, CHROME
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 LI = int(sys.argv[1]) if len(sys.argv) > 1 else 12
@@ -15,10 +16,10 @@ CASE = r"""(aa)=>{ window.__aaB=0; if (window.__legacy) PACK.from=99; loadLevel(
   return { aaBuilt: window.__aaB, towerDmg: Math.round(window.__dm), sq: G.towers.reduce((s,t)=>s+t.soldiers.filter(x=>!x.alive).length,0), dbg: H.map(e=>[e.type,Math.round(e.x),Math.round(e.y),!!e.pack,e.hp|0,e.left?1:0]), aa, packs, tgt, offRoadMax: Math.round(off), bearings: bear.size, states: sts, alive: H.filter(e=>e.alive).length, killed: H.filter(e=>!e.alive && !e.left && e.hp<=0).length, breached: (G.breaches||[]).length-l0, t: Math.round(G.t), errs: (window.__INV||{}).fails||0 }; }"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
-        await pg.add_script_tag(content=open('/home/claude/fg/test/invariants.js').read())
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
+        await pg.add_script_tag(content=open(f'{ROOT}/test/invariants.js').read())
         for leg in (0,1):
           await pg.evaluate('(l)=>{window.__legacy=l}', leg)
           for aa in (False, True):

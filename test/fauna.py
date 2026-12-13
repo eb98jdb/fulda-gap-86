@@ -1,12 +1,13 @@
+from fgpaths import ROOT, CHROME
 import asyncio, sys
 from playwright.async_api import async_playwright
 from PIL import Image
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1200)
         for li in [1,4,5,7,11]:
             r = await pg.evaluate(f"""()=>{{__TD.loadLevel({li-1}); __TD.newGame(); const G=__TD.G; G.hintQ=[]; const c={{}}; for(const a of AMB.animals) c[a.kind]=(c[a.kind]||0)+1; for(const b of AMB.birds) c[b.kind]=(c[b.kind]||0)+1;
               const a=AMB.animals.find(a=>a.kind==='cow'||a.kind==='sheep')||AMB.animals[0]; if(a) camCentre(a.x,a.y); return [JSON.stringify(c), a&&[a.x-camX(),a.y-camY()]]}}""")

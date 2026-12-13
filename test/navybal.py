@@ -1,8 +1,9 @@
 """Naval gunfire balance: kills, bounty and lives stopped per fire mission for the destroyer and the Iowa, against everything
 else on the field, over several runs of the same mission with a forward observer in place."""
+from fgpaths import ROOT, CHROME
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-sys.path.insert(0, '/home/claude/fg/test'); from navy import setup
+sys.path.insert(0, f'{ROOT}/test'); from navy import setup
 HOOK = """() => { if (window.killEnemy.__nb) return 0; const ke = window.killEnemy;
   window.killEnemy = function (e) { const b = e.by, s = b && b.strike; const key = s ? 'strike:' + s.k : b && b.type ? 'tower:' + b.type : 'other';
     const a = (window.__val[key] = window.__val[key] || [0, 0, 0]); a[0]++; a[1] += e.def.bounty; a[2] += (e.def.lives || 1);
@@ -15,8 +16,8 @@ RUN = r"""(secs)=>__TD.ev(`(()=>{ const miss=[]; let busy=0;
 async def main():
     which = sys.argv[1:] or ['dd', 'bb']; secs = 420; runs = 3
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         for k in which:
             li = 24 if k == 'dd' else 28; tot = {}; M = F = 0
             for r in range(runs):

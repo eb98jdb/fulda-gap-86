@@ -1,10 +1,11 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':640,'height':360})
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1200)
         for li in [4,10,12,15]:
             r = await pg.evaluate(f"""()=>{{__TD.loadLevel({li-1}); const c={{tot:0,len:0,shape:0,bank:0,wet:0,clash:0,ok:0}}; if(!RIVERP) return 'noriver';
               PATHS.forEach(P=>{{const N=P.pts.length; for(let i=0;i<N;i+=6) for(let j=i+12;j<N;j+=6){{ c.tot++; const a=P.pts[i],b=P.pts[j],dp=P.cum[j]-P.cum[i],e=dist(a[0],a[1],b[0],b[1]);

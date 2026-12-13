@@ -7,6 +7,7 @@ the game clock runs under the real frame loop, and nothing throws. Run three way
 
 Screenshots go to /tmp/smoke/ for a look when something fails.
 """
+from fgpaths import ROOT, CHROME
 import os, sys, tempfile
 from playwright.sync_api import sync_playwright
 

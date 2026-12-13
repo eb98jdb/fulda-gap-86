@@ -6,6 +6,7 @@ and returns a list of problems. Prints one line per check, then PASS or FAIL.
 
 Add a check whenever a bug is fixed: write it so it fails on the old code, then fix the code.
 """
+from fgpaths import ROOT, CHROME
 import json, os, sys
 from playwright.sync_api import sync_playwright
 

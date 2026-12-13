@@ -1,11 +1,12 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1000)
         r = await pg.evaluate("""()=>{ window.requestAnimationFrame=()=>0; return __TD.ev(`loadLevel(20, 99); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; UNL=unlockedAt(LAST);
           const q0=pathAt(PATHS[2], PATHS[2].len*.7); G.abil.para=0; cast('para', q0.x, q0.y);
           for(let i=0;i<8;i++) spawnEnemy(i%2?'t72':'bmp', 0, 10+i*40);

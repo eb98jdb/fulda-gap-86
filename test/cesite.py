@@ -1,4 +1,5 @@
 """Engineer siting (alongRoad is coarse, for information): one click lays a whole obstacle belt (mines, wire, teeth) in that order along the road; bad spots are refused; at the limit the oldest belt moves."""
+from fgpaths import ROOT, CHROME
 import asyncio, json
 from playwright.async_api import async_playwright
 JS = r"""()=>{ loadLevel(4, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; G.wx='clear'; UNL=unlockedAt(LAST);
@@ -19,9 +20,9 @@ JS = r"""()=>{ loadLevel(4, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=
 }"""
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=await b.new_page(viewport={'width':1280,'height':720})
+        b=await p.chromium.launch(executable_path=CHROME); pg=await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
         r = await pg.evaluate(JS); print(json.dumps(r))
         o = r['alongRoad']; ok = r['ok1'] and all(x.endswith('true') for x in r['built']) and r['ok2'] and r['counts'] == {'teeth': 1, 'wire': 1, 'apm': 1} and r['bad'] and not errs
         print('ERRS', errs[:3]); print('PASS' if ok else 'FAIL'); await b.close()

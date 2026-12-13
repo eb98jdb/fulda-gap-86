@@ -1,10 +1,12 @@
 # Render the radio voice bank: Kokoro-82M (q8 ONNX) -> trimmed, levelled, 11 kHz mono MP3 -> src/07pb_voxdata.js
 # usage: build_bank.py capture.json [more.json ...]
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', 'test'))   # for fgpaths
+from fgpaths import ROOT, CHROME
 import hashlib, json, sys, os, re, base64, subprocess, collections, tempfile
 import numpy as np
 from multiprocessing import Pool
 MODEL = '/tmp/dl/kokoro-q8.onnx'; VOICES = '/tmp/vox/voices.bin'
-OUT = '/home/claude/fg/src/07pb_voxdata.js'; CACHE = '/tmp/vox/c11'
+OUT = f'{ROOT}/src/07pb_voxdata.js'; CACHE = '/tmp/vox/c11'
 # speaker voices: a Kokoro voice or a blend of two, and a base speed
 VOICE = {
   'cmd':   ([('am_michael', .7), ('am_onyx', .3)], 1.0),    # squadron commander: steady, lower

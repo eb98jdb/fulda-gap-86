@@ -53,7 +53,9 @@ def run(p, engine, name, opts, errs):
     if title.get('err') or title['colours'] < 12: bad.append(f'title screen looks blank ({title})')
     if not info['built']: bad.append('could not build a position')
     if play.get('err') or play['colours'] < 20: bad.append(f'battle looks blank ({play})')
-    elif play['gameTime'] < 1.5: bad.append(f'game clock barely moved under the frame loop: {play["gameTime"]} s in 4.5 s')
+    # WebKit on Linux CI has no graphics card and draws this game at a few frames a second, so there it only has to
+    # run; a real Safari or iPad is far faster (check frame rate on a device, not here). 13 Dec: 0.3-1.2 s of 4.5.
+    elif play['gameTime'] < (0.15 if engine == 'webkit' else 1.5): bad.append(f'game clock barely moved under the frame loop: {play["gameTime"]} s in 4.5 s')
     print(f"  {'ok  ' if not bad else 'FAIL'}  {tag:<18} title colours {title.get('colours')}, battle colours {play.get('colours')}, game time {play.get('gameTime')} s, canvas {play.get('w')}x{play.get('h')}" + ('' if not bad else '  ' + '; '.join(bad)), flush=True)
     return bad
 

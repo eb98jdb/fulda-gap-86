@@ -15,7 +15,7 @@ PAGE = 'file://' + os.path.join(ROOT, 'preview', 'units.html')
 GOLD = os.path.join(ROOT, 'test', 'golden', 'hd')
 OUT = '/tmp/hdunits'
 CHROME = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
-VIEWS = ['overview', 't72_1', 't72_4', 't72_16', 'a10_4', 'a10_16', 'hind_4', 'hind_16']
+VIEWS = ['overview', 'blender_4', 'blender_8', 't72_1', 't72_4', 't72_16', 'a10_4', 'a10_16', 'hind_4', 'hind_16']
 MEAN_MAX, SHARE_MAX = 1.5, 0.01   # mean difference per channel (0-255), share of pixels differing by more than 40
 
 

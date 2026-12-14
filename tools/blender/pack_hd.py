@@ -88,10 +88,22 @@ def units(src):
             if p == 'hull' and unit in ('bmp', 'brdm', 'btr70'): add(f'{unit}_wreck', [char(f) for f in frames])
     for who in ('sol', 'inf'):   # two walking phases each
         for ph in (0, 1): add(f'{who}{ph}', [rim(grade(shrink(Image.open(os.path.join(src, f'{who}{ph}', f'hull_{i:02d}.png')))), 1.2, .35) for i in range(32)])
-    for k in ('trench1', 'trench2', 'trench3', 'empl', 'slot', 'mine'):
+    # civilians (2 walking phases each), their cars and tractors, farm animals (2 phases)
+    for i in range(4):
+        for ph in (0, 1): add(f'civ{i}_{ph}', [rim(grade(shrink(Image.open(os.path.join(src, f'civ{i}_{ph}', f'hull_{j:02d}.png')))), 1.0, .3) for j in range(32)])
+    for k in [f'car{i}' for i in range(6)] + ['carW', 'tr0', 'tr1', 'trW', 'teeth']:
+        if not os.path.exists(os.path.join(src, k)): continue
+        add(k, [rim(grade(shrink(Image.open(os.path.join(src, k, f'hull_{j:02d}.png')))), 1.5, .4) for j in range(32)])
+    for k in ('cow', 'cowb', 'cowk', 'sheep', 'horse', 'horsew', 'pig', 'deer', 'boar'):
+        for ph in (0, 1): add(f'an_{k}_{ph}', [rim(grade(shrink(Image.open(os.path.join(src, f'an_{k}_{ph}', f'hull_{j:02d}.png')))), .8, .3) for j in range(32)])
+    for k in ('trench1', 'trench2', 'trench3', 'empl', 'slot', 'mine', 'loco', 'boxcar', 'flatcar'):
+        if not os.path.exists(os.path.join(src, k, 'static.png')): continue
         im = grade(shrink(Image.open(os.path.join(src, k, 'static.png')))); w, h = im.size
         if k == 'slot': im.putalpha(im.split()[3].point(lambda v: int(v * .55)))   # an empty slot is a hint, not a hole
         img[k] = url(im); sets[k] = dict(static=True, w=w, h=h)
+    for k in ('gt', 'gt_stump', 'opa_tower', 'opa_stump', 'opa_base'):   # towers.py: side-on towers and OP Alpha's compound
+        f = os.path.join(src, 'towers', k + '.png')
+        if os.path.exists(f): im = grade(shrink(Image.open(f))); img[k] = url(im); sets[k] = dict(static=True, w=im.width, h=im.height)
     data = dict(hk=HK, sets=sets, img=img)
     path = os.path.join(OUT, 'units.js'); open(path, 'w').write('HD_ASSET("units", ' + json.dumps(data) + ');\n')
     print(f'{path}: {len(sets)} sets, {os.path.getsize(path) / 1e6:.2f} MB')

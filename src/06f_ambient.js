@@ -176,6 +176,13 @@ const AMB = {
       const T = this.train, L = T.load;
       for (let i = 0; i <= L.length; i++) {
         const lx = T.x + i * 46, px = Math.floor(lx / 2); if (px < -20 || px > PW + 20) continue; const y = railY(clamp(px, 0, PW - 1));
+        const HT = HDS && HDA.units && HDA.units.img.loco;   /* HD: Blender locomotive and wagons */
+        if (HT) {
+          const k = L[i - 1], img = HDA.units.img[i === 0 ? 'loco' : k === 'troops' ? 'boxcar' : 'flatcar'];
+          c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(px - 10, y - 1.2, 22, 4.6); drawImgC(c, img, px * 2, y * 2);
+          const S = i && k !== 'troops' && SPR[k]; if (S) { drawRot(c, S.hull, px, y - .6, Math.PI); if (S.tur) drawRot(c, S.tur, px + (S.tox ? -S.tox : 0), y - .6, Math.PI); }
+          continue;
+        }
         c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(px - 10, y - 1, 22, 5);
         if (i === 0) { c.fillStyle = '#2e3a2a'; c.fillRect(px - 11, y - 3, 22, 6); c.fillStyle = '#b02a1a'; c.fillRect(px - 11, y - 3, 2, 6); c.fillStyle = '#ffd040'; c.fillRect(px - 11, y - 1, 1, 2); c.fillStyle = '#1a2018'; c.fillRect(px - 5, y - 2, 8, 4); c.fillStyle = '#3e4a38'; c.fillRect(px + 4, y - 2, 6, 4); c.fillStyle = '#d02a1a'; c.fillRect(px + 6, y - 1, 2, 2); continue; }
         const k = L[i - 1];
@@ -186,6 +193,7 @@ const AMB = {
     }
   },
   drawAir(c) {
+    if (HDS) { drawBirdsHD(c, this.birds, this.feathers); return; }
     for (const b of this.birds) {
       const P = FAUNA[b.kind], x = Math.round(b.x / 2), y = Math.round((b.y - b.z) / 2);
       if (b.st === 'dead') { c.fillStyle = P.cols[0]; c.fillRect(x, y, 2, 1); continue; }
@@ -218,6 +226,7 @@ const FAUNA = {
   buzzard: { sz: 2, cols: ['#4a3a2a'] },
 };
 function drawAnimal(c, a) {
+  if (HDS) { drawAnimalHD(c, a); return; }
   const P = FAUNA[a.kind], x = Math.round(a.x / 2), y = Math.round((a.y - (a.z || 0)) / 2);
   const ca = Math.cos(a.ang), sa = Math.sin(a.ang), dx = Math.abs(ca) > .4 ? Math.sign(ca) : 0, dy = Math.abs(sa) > .4 ? Math.sign(sa) : 0;
   const patch = a.kind === 'cow' && a.var < .65; let body = P.cols[0];
@@ -244,6 +253,35 @@ function drawAnimal(c, a) {
   else if (a.kind === 'chicken') { c.fillStyle = P.cols[1]; c.fillRect(x + (dx || 1), y - 1, 1, 1); }
   // legs flicker when moving
   if (leg && L >= 3) { c.fillStyle = 'rgba(30,24,20,.8)'; c.fillRect(x0 + (vert ? 0 : 1), y0 + bh, 1, 1); }
+}
+/* HD: birds as small smooth shapes (wings beating as a V, sitting birds as ovals) */
+function drawBirdsHD(c, birds, feathers) {
+  c.lineCap = 'round';
+  for (const b of birds) {
+    const P = FAUNA[b.kind], x = b.x / 2, y = (b.y - b.z) / 2, big = b.kind === 'buzzard', w = big ? 3.2 : 1.4;
+    if (b.st === 'dead') { c.fillStyle = P.cols[0]; c.beginPath(); c.ellipse(x, y, 1, .5, 0, 0, TAU); c.fill(); continue; }
+    if (b.z > 2) { c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(b.x / 2 + b.z * .15, b.y / 2 + b.z * .2, w * .8, w * .3, 0, 0, TAU); c.fill(); }
+    c.fillStyle = c.strokeStyle = P.cols[0];
+    if (b.st === 'sit') { c.beginPath(); c.ellipse(x, y, (P.sz || 1) * .6, .45, 0, 0, TAU); c.fill(); if (P.cols[1]) { c.fillStyle = P.cols[1]; c.beginPath(); c.arc(x + .5, y - .1, .3, 0, TAU); c.fill(); } continue; }
+    const flap = big ? Math.sin(b.ph * .1) * .5 : Math.sin(b.ph) * .9;
+    c.lineWidth = big ? .7 : .45; c.beginPath(); c.moveTo(x - w, y - flap); c.quadraticCurveTo(x - w * .4, y - .2, x, y); c.quadraticCurveTo(x + w * .4, y - .2, x + w, y - flap); c.stroke();
+  }
+  for (const f of feathers) { c.globalAlpha = clamp(f.life, 0, 1); c.fillStyle = f.col; c.beginPath(); c.ellipse(f.x / 2, (f.y - f.z) / 2, .5, .25, f.x, 0, TAU); c.fill(); } c.globalAlpha = 1;
+}
+/* HD: Blender-rendered beasts (tools/blender/m1.py animal()); poultry are too small for a model and get smooth shapes */
+function drawAnimalHD(c, a) {
+  const k = a.kind === 'cow' ? (a.var < .65 ? 'cow' : a.var > .85 ? 'cowk' : 'cowb') : a.kind === 'horse' ? (a.var > .7 && a.var <= .88 ? 'horsew' : 'horse') : a.kind;
+  const set = HDA.anim && HDA.anim[k], x = a.x / 2, y = (a.y - (a.z || 0)) / 2;
+  if (set) {
+    const run = a.st === 'flee' || a.st === 'walk', ph = run && Math.floor(a.walk / 3) % 2 ? 1 : 0;
+    if (!a.alive) { c.save(); c.globalAlpha = .85; c.filter = 'brightness(.5) saturate(.6)'; drawRot(c, set, x, y, a.ang + Math.PI / 2, 0); c.restore(); return; }
+    if (!a.z) drawRotSh(c, set, x + .6, y + .6, a.ang, ph); else drawRotSh(c, set, a.x / 2 + .6, a.y / 2 + .6, a.ang, ph);
+    drawRot(c, set, x, y, a.ang, ph); return;
+  }
+  const P = FAUNA[a.kind], body = a.kind === 'chicken' && a.var > .6 ? '#9a5a2a' : P.cols[0], L = P.len * .7 + .4, ca = Math.cos(a.ang), sa = Math.sin(a.ang);
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(a.x / 2 + .4, a.y / 2 + .5, L * .6, L * .35, a.ang, 0, TAU); c.fill();
+  c.fillStyle = a.alive ? body : '#6a6056'; c.beginPath(); c.ellipse(x, y, L * .55, L * .32, a.ang, 0, TAU); c.fill();
+  if (a.alive) { c.fillStyle = a.kind === 'chicken' ? P.cols[1] : P.cols[1]; c.beginPath(); c.arc(x + ca * L * .55, y + sa * L * .55, L * .2, 0, TAU); c.fill(); }
 }
 function cmixHex(a, b, t) { const p = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
 // waving pixel flag: pole top at (px, py) in pixel-buffer coordinates

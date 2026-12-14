@@ -9,7 +9,7 @@ const HD_ZMAX = 5;   /* deepest zoom in HD: five screen pixels per world pixel *
    mission N's Blender map. Each is a script that calls HD_ASSET when it arrives, so it loads the same opened from
    disk, on itch.io or on the web. Units load at start-up; a map loads when its mission starts (James, 14 Dec). Until
    an asset arrives, or for anything without one, the pixel art is drawn as before. */
-const HDA = { units: null, maps: {}, asked: {} };
+const HDA = { units: null, maps: {}, asked: {}, anim: null };
 /* missions with a Blender map, and the map seed it was rendered from. A mission's layout is normally reshuffled on
    every start (roads wander, woods move); in HD these missions keep the rendered layout so the map matches. */
 const HD_SEED = { 0: 3, 1: 3, 2: 3 };
@@ -45,6 +45,14 @@ function hdApplyUnits() {
   SPR.a10 = set('a10_hull', SPR.a10);
   SPR.sol = phases('sol0', 'sol1', SPR.sol); SPR.inf.hull = phases('inf0', 'inf1', SPR.inf.hull);
   const stat = k => { const im = U.img[k]; im.hk = U.hk; return im; };
+  if (U.sets.civ0_0 && typeof CIV !== 'undefined') {   /* civilians, their cars and tractors */
+    const civ = CIV.sprites();
+    CIV.S = { p: [0, 1, 2, 3].map(i => phases(`civ${i}_0`, `civ${i}_1`, civ.p[i])), car: [0, 1, 2, 3, 4, 5].map(i => set('car' + i, civ.car[i])), carW: set('carW', civ.carW),
+      tr: [set('tr0', civ.tr[0]), set('tr1', civ.tr[1])], trW: set('trW', civ.trW) };
+  }
+  if (U.sets.teeth) HDA.teeth = set('teeth', null);
+  if (U.sets.an_cow_0) { HDA.anim = {}; for (const k of ['cow', 'cowb', 'cowk', 'sheep', 'horse', 'horsew', 'pig', 'deer', 'boar']) HDA.anim[k] = phases(`an_${k}_0`, `an_${k}_1`, null); }
+  for (const k of ['loco', 'boxcar', 'flatcar']) if (U.img[k]) U.img[k].hk = U.hk;
   SPR.trench[1] = stat('trench1'); SPR.trench[2] = stat('trench2'); SPR.trench[3] = stat('trench3'); SPR.empl = stat('empl'); SPR.slot = stat('slot'); SPR.mine = stat('mine');
 }
 hdLoad('units');

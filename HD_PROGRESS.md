@@ -37,3 +37,9 @@ a high standard; the rest only after James has judged them. Work runs unattended
   rain is fine streaks with ring splashes, snow is round flakes, cloud and fog drift smoothly. Pixel buffer, decals,
   thermal view and classic mode unchanged. Still pixel art in missions 1-3: civilians and farm animals, moving cars,
   OP Alpha and the IGB guard towers, wire/dragon's teeth obstacles, wrecks of the towers.
+- 14 Dec 01:55: the remaining pixel art of missions 1-3 is now Blender or smooth: civilians (4 coats, walking) and their
+  6 cars and 2 tractors (plus wrecks), farm animals and deer/boar (9 kinds, walking), poultry and birds as smooth
+  shapes, the Soviet train (DR V 60 diesel, boxcars, flatcars carrying the HD armour), dragon's teeth, concertina wire
+  as smooth coils, and side-on Blender towers (tools/blender/towers.py): the BT-9 guard towers (standing, toppling,
+  stump) and OP Alpha's lattice tower, compound and stump. The guard, searchlight, flags, fire and damage are still
+  drawn over them. hd/units.js is 6.4 MB.

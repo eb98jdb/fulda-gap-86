@@ -116,6 +116,7 @@ HINT_TXT.opa = ['Observation Post Alpha', 'The tower sees most of the valley and
 // steel, an enclosed cabin with windows all round, antennas and a flag, a sandbagged compound at the foot
 function drawOpaTower(c) {
   const O = G.opa; if (!O) return; const x = Math.round(O.x / 2), y = Math.round(O.y / 2), W = MAP.theme === 'winter';
+  if (HDS && HDA.units && HDA.units.img.opa_tower && !W) { drawOpaTowerHD(c, O, x, y); return; }
   // compound: sandbag ring, a hut, the fence
   c.fillStyle = W ? 'rgba(200,205,200,.7)' : 'rgba(120,110,80,.7)'; c.beginPath(); c.ellipse(x, y + 2, 17, 11, 0, 0, TAU); c.fill();
   for (let k = 0; k < 22; k++) { const a = k / 22 * TAU, sx = Math.round(x + Math.cos(a) * 16), sy = Math.round(y + 2 + Math.sin(a) * 10); c.fillStyle = k % 2 ? '#b8a878' : '#a08e60'; c.fillRect(sx - 1, sy - 1, 3, 2); }
@@ -141,6 +142,20 @@ function drawOpaTower(c) {
   c.fillStyle = '#4a5040'; c.fillRect(x - 10, cy - 3, 21, 3); c.fillStyle = lt; c.fillRect(x - 10, cy - 3, 21, 1);   // roof
   pline(c, x - 6, cy - 3, x - 6, cy - 13, '#c8c8b8'); pline(c, x + 7, cy - 3, x + 7, cy - 9, '#c8c8b8');   // whip antennas
   const sw = Math.round(Math.sin(G.t * 2) * 1); c.fillStyle = '#c8281e'; c.fillRect(x + 8, cy - 9 + sw, 4, 1); c.fillStyle = '#f0e6c8'; c.fillRect(x + 8, cy - 8 + sw, 4, 1); c.fillStyle = '#2a3a8a'; c.fillRect(x + 8, cy - 9 + sw, 2, 2);
+  if (f < .35 && Math.random() < .25) FX.blob(O.x + rand(-8, 8), O.y - (H + 6) * 2, RAMP.smoke, 1, rand(3, 6), rand(1.2, 2), { a: .55 });
+}
+/* HD: Blender compound and tower (tools/blender/towers.py), with the flag, fire and smoke still drawn over it */
+function drawOpaTowerHD(c, O, x, y) {
+  const U = HDA.units, im = (k, ox, oy, top) => { const i = U.img[k], w = i.width / U.hk, h = i.height / U.hk; c.imageSmoothingEnabled = true; c.drawImage(i, ox - w / 2, top ? oy - h / 2 : oy - h, w, h); c.imageSmoothingEnabled = false; };
+  im('opa_base', x, y + 2, true);
+  if (O.dead) { im('opa_stump', x, y + 1); if (Math.random() < .3) FX.blob(O.x + rand(-6, 6), O.y - 16, RAMP.smoke, 1, rand(4, 7), rand(1.4, 2.2), { a: .6 }); return; }
+  const H = 44, f = O.hp / O.max;
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.moveTo(x - 3, y + 1); c.lineTo(x + 3, y + 1); c.lineTo(x + 3 + H * .55, y + 1 + H * .28); c.lineTo(x - 5 + H * .55, y + 1 + H * .28); c.fill();
+  im('opa_tower', x, y + 1);
+  const cy = y - H - 9;
+  if (f < .5) { c.fillStyle = 'rgba(26,22,18,.85)'; c.beginPath(); c.ellipse(x - 3.5, cy + 4, 3, 3.5, 0, 0, TAU); c.fill(); if (Math.random() < .5) { c.fillStyle = '#e8702a'; c.beginPath(); c.arc(x - 3.5, cy + 4.5, .8, 0, TAU); c.fill(); } }
+  const sw = Math.sin(G.t * 2);   /* the flag on the aerial, waving */
+  c.save(); c.translate(x + 7, cy - 10); for (let i = 0; i < 4; i++) { const o = Math.sin(G.t * 7 - i * .9) * .6 * (i / 4) + sw * .5; c.fillStyle = i < 2 ? '#2a3a8a' : '#c8281e'; c.fillRect(i, o, 1.05, 1); c.fillStyle = i < 2 ? '#2a3a8a' : '#f0e6c8'; c.fillRect(i, o + 1, 1.05, 1); } c.restore();
   if (f < .35 && Math.random() < .25) FX.blob(O.x + rand(-8, 8), O.y - (H + 6) * 2, RAMP.smoke, 1, rand(3, 6), rand(1.2, 2), { a: .55 });
 }
 // world-space overlay: the tower's view, its health bar, a pulse while it calls fire

@@ -296,9 +296,148 @@ def mine():
     return dict(hull=group('hull', lib.PARTS['hull']), size=(.9, .9), static=True)
 
 
+
+# ------------------------------------------------------------------------------------------------ civilians, their cars and tractors
+CIV_PALS = [('#6a4a8a', '#3a2a1a'), ('#3a5a8a', '#c8a060'), ('#8a3a2a', '#2a1a10'), ('#a89a6a', '#5a3a20')]   # src/07j_civ.js PALS
+CIV_CARS = ['#c83a2a', '#3a6ab0', '#e8e4d8', '#e0b030', '#6a8a4a', '#8a8a90']
+def person(pal, phase):
+    coat, hair = CIV_PALS[pal]
+    lib.mat('coat', lib.srgb(coat), .85, noise=.15, nscale=9); lib.mat('trou', lib.srgb('#34302c'), .8); lib.mat('skin', lib.srgb('#e0b898'), .6)
+    lib.mat('hair', lib.srgb(hair), .8); lib.mat('case', lib.srgb('#6a4a2a'), .6, dirt=.3)
+    st = .2 if phase else -.2
+    for sd, sgn in ((-1, 1), (1, -1)):
+        box(-.12 + sgn * st, .12 + sgn * st, sd * .12 - .08, sd * .12 + .08, 0, .55, 'trou', bevel=.03, seg=3)
+        box(-.02 + sgn * st, .16 + sgn * st, sd * .12 - .07, sd * .12 + .07, 0, .08, 'dark', bevel=.02)
+    sphere((0, 0, .95), (.2, .3, .36), 'coat'); box(-.18, .14, -.26, .26, .62, 1.0, 'coat', bevel=.08, seg=3)   # coat, to the knee
+    sphere((.02, 0, 1.36), (.14, .14, .15), 'skin', seg=16); sphere((-.02, 0, 1.43), (.15, .15, .1), 'hair', seg=16)
+    box(-.05 + st * .5, .05 + st * .5, .26, .34, .9, 1.15, 'coat', bevel=.03)   # one arm swinging
+    box(-.22, .22, -.42, -.32, .3, .62, 'case', bevel=.03); box(-.04, .04, -.38, -.36, .62, .74, 'dark', bevel=0)   # suitcase in the other hand
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(2.0, 2.0))
+
+def civ_car(col, wreck=False):
+    """A late-70s West German saloon (Golf/Kadett sized): body, glasshouse, wheels, lights."""
+    b = '#2a2622' if wreck else col
+    lib.mat('body', lib.srgb(b), .35 if not wreck else .95, metal=0 if wreck else .3, dirt=.2 if not wreck else .8, noise=.1)
+    lib.mat('glass', lib.srgb('#2a3a44' if wreck else '#8ab0c0'), .05, glass=False); lib.mat('tyre', lib.srgb('#181614'), .9)
+    lib.mat('lamp', lib.srgb('#f0ecd8' if not wreck else '#3a3632'), .2); lib.mat('rear', lib.srgb('#a8201a' if not wreck else '#3a2a26'), .3)
+    poly([(2.0, -.82), (2.0, .82), (-2.0, .82), (-2.0, -.82)], .28, .95, 'body', bevel=.12, top=[.88, .88, .95, .95])
+    poly([(.75, -.72), (.75, .72), (-1.45, .72), (-1.45, -.72)], .95, 1.38, 'glass', bevel=.08, top=[1.32, 1.32, 1.38, 1.38])
+    box(-1.2, .45, -.7, .7, 1.36, 1.42, 'body', bevel=.05)   # roof
+    for x in (1.3, -1.3):
+        for sd in (-1, 1): cyl((x, sd * .72, .3), (x, sd * .9, .3), .3, 'tyre', verts=16)
+    for sd in (-1, 1): box(1.95, 2.03, sd * .6 - .14, sd * .6 + .14, .62, .78, 'lamp', bevel=.02); box(-2.03, -1.95, sd * .6 - .14, sd * .6 + .14, .62, .78, 'rear', bevel=.02)
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(5.0, 3.2))
+
+def tractor(col, wreck=False):
+    lib.mat('body', lib.srgb('#2a2622' if wreck else col), .6 if not wreck else .95, dirt=.5); lib.mat('tyre', lib.srgb('#181614'), .9)
+    lib.mat('rim', lib.srgb('#3a3632' if wreck else '#d8c040'), .5)
+    box(.0, 1.7, -.42, .42, .55, 1.25, 'body', bevel=.08)   # bonnet
+    box(-1.1, .1, -.6, .6, .7, 1.15, 'body', bevel=.06)    # body under the seat
+    for sd in (-1, 1): cyl((-.7, sd * .62, .72), (-.7, sd * 1.05, .72), .72, 'tyre', verts=24); cyl((-.7, sd * 1.06, .72), (-.7, sd * 1.08, .72), .4, 'rim', verts=16)
+    for sd in (-1, 1): cyl((1.25, sd * .45, .42), (1.25, sd * .72, .42), .42, 'tyre', verts=20)
+    for x, y in ((-.2, -.55), (-.2, .55), (-1.25, -.55), (-1.25, .55)): cyl((x, y, 1.15), (x, y, 2.2), .04, 'dark', verts=6)
+    box(-1.3, 0, -.6, .6, 2.15, 2.25, 'body', bevel=.03)   # cab roof
+    cyl((1.2, -.2, 1.2), (1.2, -.2, 1.9), .05, 'dark', verts=8)   # exhaust
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(4.2, 3.0))
+
+
+# ------------------------------------------------------------------------------------------------ farm animals and game (src/06f_ambient.js FAUNA)
+ANIMALS = {   # body colour, head/leg colour, body length/width/height (m), legs, extra
+    'cow': ('#ece6d8', '#2a2420', 2.2, .8, 1.35, 'patch'), 'cowb': ('#8a5a36', '#4a2e1a', 2.2, .8, 1.35, ''), 'cowk': ('#3a3028', '#1a1612', 2.2, .8, 1.35, ''),
+    'sheep': ('#e8e2d2', '#2a2420', 1.3, .7, .85, 'wool'), 'horse': ('#6a4228', '#2a1a10', 2.3, .65, 1.6, 'mane'), 'horsew': ('#c8c0b0', '#6a6258', 2.3, .65, 1.6, 'mane'),
+    'pig': ('#e0a8a0', '#c08880', 1.4, .65, .75, 'snout'), 'deer': ('#8a5a32', '#4a3020', 1.4, .45, 1.05, 'rump'), 'boar': ('#3a3028', '#1a1612', 1.4, .6, .85, 'bristle'),
+}
+def animal(kind, phase):
+    body, head, L, W, H, extra = ANIMALS[kind]
+    lib.mat('fur', lib.srgb(body), .9, noise=.35 if extra in ('wool', 'bristle') else .15, nscale=14 if extra == 'wool' else 6)
+    lib.mat('head', lib.srgb(head), .85); lib.mat('hoof', lib.srgb('#1a1612'), .8)
+    leg_h = H * .5; st = L * .08 * (1 if phase else -1)
+    for fx in (L * .32, -L * .32):
+        for sd in (-1, 1):
+            s = st * (1 if (fx > 0) == (sd > 0) else -1)
+            cyl((fx + s, sd * W * .28, 0), (fx, sd * W * .28, leg_h + .05), W * .1, 'head' if extra in ('mane', 'rump', 'bristle') else 'fur', verts=8)
+    sphere((0, 0, leg_h + (H - leg_h) * .5), (L * .5, W * .5, (H - leg_h) * .55), 'fur', seg=20)
+    if extra == 'patch':
+        lib.mat('patchm', lib.srgb('#2a2420'), .9)
+        for px, py in ((.4, .15), (-.5, -.1), (-.1, .25)): sphere((px, py, leg_h + (H - leg_h) * .75), (.35, .28, .2), 'patchm', seg=12)
+    hx = L * .55; hz = leg_h + (H - leg_h) * (.95 if extra in ('mane',) else .7)
+    if extra == 'mane': cyl((L * .35, 0, leg_h + (H - leg_h) * .7), (hx, 0, hz + .25), W * .22, 'fur', verts=12); hz += .25
+    sphere((hx + L * .08, 0, hz), (L * .14 + .1, W * .22 + .02, .17), 'head', seg=14)
+    if extra == 'snout': cyl((hx + L * .2, 0, hz - .02), (hx + L * .26, 0, hz - .02), .08, 'head', verts=10)
+    if extra == 'rump': sphere((-L * .5, 0, leg_h + (H - leg_h) * .6), (.12, .2, .2), 'fur2' if False else 'hoof', seg=10); lib.mat('rumpw', lib.srgb('#f0e8d8'), .8); sphere((-L * .52, 0, leg_h + (H - leg_h) * .6), (.1, .18, .18), 'rumpw', seg=10)
+    if kind in ('cow', 'cowb', 'cowk'):
+        lib.mat('horn', lib.srgb('#e8e0c8'), .5)
+        for sd in (-1, 1): cyl((hx + L * .05, sd * .1, hz + .12), (hx + L * .02, sd * .26, hz + .2), .03, 'horn', verts=6)
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(L * 1.5, L * 1.5))
+
+ANIMAL_PPM = {'cow': 9, 'cowb': 9, 'cowk': 9, 'sheep': 10, 'horse': 9, 'horsew': 9, 'pig': 10, 'deer': 10, 'boar': 10}   # FAUNA sizes: a cow is about 5 pixels long
+for i in range(4):
+    for ph in (0, 1): PPM[f'civ{i}_{ph}'] = 18.0
+for i, c in enumerate(CIV_CARS): PPM[f'car{i}'] = 13.0
+PPM['carW'] = 13.0; PPM['tr0'] = 14.0; PPM['tr1'] = 14.0; PPM['trW'] = 14.0
+for k, v in ANIMAL_PPM.items():
+    for ph in (0, 1): PPM[f'an_{k}_{ph}'] = float(v)
+
+
+# ------------------------------------------------------------------------------------------------ Soviet military train (src/06f_ambient.js): drawn side-on along the line, so static
+def loco():
+    """A Deutsche Reichsbahn V 60 diesel (the yard and branch-line engine of the East): long and short hoods either
+    side of a raised cab, red buffer beams. Short enough to sit in one wagon's length on the game's line."""
+    lib.mat('lgreen', lib.srgb('#2e3a2a'), .55, dirt=.6, noise=.15); lib.mat('lred', lib.srgb('#b02a1a'), .5, dirt=.4); lib.mat('roof', lib.srgb('#3a3a36'), .6, dirt=.7)
+    lib.mat('win', lib.srgb('#1a2228'), .1); lib.mat('bogie', lib.srgb('#1a1a18'), .8, dirt=.6)
+    box(-6.2, 6.2, -1.5, 1.5, .8, 1.25, 'bogie', bevel=.05)        # frame
+    for x0 in (6.0, -6.4): box(x0, x0 + .4, -1.5, 1.5, .8, 1.3, 'lred', bevel=.03)   # buffer beams
+    box(.6, 5.9, -1.05, 1.05, 1.25, 3.1, 'lgreen', bevel=.18, seg=3)  # long hood
+    box(-5.9, -2.4, -1.05, 1.05, 1.25, 2.9, 'lgreen', bevel=.18, seg=3)  # short hood
+    box(-2.4, .6, -1.5, 1.5, 1.25, 3.9, 'lgreen', bevel=.12, seg=3)   # cab
+    box(-2.42, .62, -1.52, 1.52, 3.2, 3.6, 'win', bevel=.02)
+    box(-2.6, .8, -1.6, 1.6, 3.9, 4.1, 'roof', bevel=.1, seg=3)
+    cyl((4.6, 0, 3.1), (4.6, 0, 3.4), .25, 'dark', verts=12)   # exhaust
+    for x in (-3.8, 3.4): box(x - 1.3, x + 1.3, -1.3, 1.3, .3, .85, 'bogie', bevel=.05)
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(13.4, 4.0), static=True)
+
+def boxcar():
+    lib.mat('plank', lib.srgb('#5a4a36'), .85, dirt=.5, noise=.4, nscale=30); lib.mat('broof', lib.srgb('#4a463e'), .7, dirt=.6); lib.mat('bogie', lib.srgb('#1a1a18'), .8, dirt=.6)
+    box(-6.5, 6.5, -1.45, 1.45, .9, 1.25, 'bogie', bevel=.04)
+    box(-6.3, 6.3, -1.4, 1.4, 1.25, 3.9, 'plank', bevel=.06)
+    for x in range(-6, 7, 2): box(x - .05, x + .05, -1.43, 1.43, 1.25, 3.9, 'bogie', bevel=0)   # ribs
+    poly([(6.4, -1.5), (6.4, 1.5), (-6.4, 1.5), (-6.4, -1.5)], 3.9, 4.3, 'broof', bevel=.2, top=[4.0, 4.0, 4.0, 4.0])
+    box(-1.0, 1.0, -1.46, 1.46, 1.4, 3.6, 'bogie', bevel=.02)   # sliding doors
+    for x in (-4.6, 4.6): box(x - 1.3, x + 1.3, -1.3, 1.3, .3, .9, 'bogie', bevel=.05)
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(13.4, 4.0), static=True)
+
+def flatcar():
+    lib.mat('deck', lib.srgb('#3a3226'), .9, dirt=.6, noise=.3, nscale=25); lib.mat('bogie', lib.srgb('#1a1a18'), .8, dirt=.6)
+    box(-6.5, 6.5, -1.45, 1.45, .85, 1.2, 'bogie', bevel=.04); box(-6.4, 6.4, -1.4, 1.4, 1.2, 1.35, 'deck', bevel=.03)
+    for x in range(-6, 7, 3):
+        for sd in (-1, 1): cyl((x, sd * 1.35, 1.35), (x, sd * 1.35, 1.9), .05, 'bogie', verts=6)
+    for x in (-4.6, 4.6): box(x - 1.3, x + 1.3, -1.3, 1.3, .3, .85, 'bogie', bevel=.05)
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(13.4, 4.0), static=True)
+
+
+# ------------------------------------------------------------------------------------------------ engineers' dragon's teeth across a road (src/07m_engineers.js drawObstacles)
+def teeth():
+    lib.mat('conc', lib.srgb('#c8c4b8'), .9, dirt=.6, noise=.3, nscale=20); lib.mat('spoil', lib.srgb('#5a4630'), .95, noise=.5, nscale=6)
+    for sd in (-1, 1):   # ditch spoil either side
+        for j in range(7): sphere((sd * 1.55 + (j % 2) * .1, -2.6 + j * .87, 0), (.45, .6, .32), 'spoil', seg=10)
+    for j, y in enumerate([-2.45 + i * .92 for i in range(6)]):
+        for r in (-.46, .46):
+            yy = y + (.46 if r > 0 else 0)
+            poly([(r + .32, yy - .32), (r + .32, yy + .32), (r - .32, yy + .32), (r - .32, yy - .32)], 0, .75, 'conc', bevel=.04, top=[.7, .7, .7, .7])
+            sphere((r, yy, .78), (.14, .14, .06), 'conc', seg=8)
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(6.0, 6.0))
+
 MODELS = dict(bmp=bmp, brdm=brdm, ace=ace, a10=a10, trench1=lambda: trench(1), trench2=lambda: trench(2), trench3=lambda: trench(3), empl=empl,
               btr70=btr70, m109=m109, itv=itv, sol0=lambda: soldier_model(0, 'us'), sol1=lambda: soldier_model(1, 'us'),
               inf0=lambda: soldier_model(0, 'ru'), inf1=lambda: soldier_model(1, 'ru'), slot=slot, mine=mine)
+for _i in range(4):
+    for _ph in (0, 1): MODELS[f'civ{_i}_{_ph}'] = (lambda i, ph: lambda: person(i, ph))(_i, _ph)
+for _i, _c in enumerate(CIV_CARS): MODELS[f'car{_i}'] = (lambda c: lambda: civ_car(c))(_c)
+MODELS['teeth'] = teeth; PPM['teeth'] = 13.0
+MODELS['loco'] = loco; MODELS['boxcar'] = boxcar; MODELS['flatcar'] = flatcar; PPM['loco'] = PPM['boxcar'] = PPM['flatcar'] = 6.6   # one wagon fills the game's 23-pixel spacing
+MODELS['carW'] = lambda: civ_car('#000', True); MODELS['tr0'] = lambda: tractor('#3a7a3a'); MODELS['tr1'] = lambda: tractor('#c83a2a'); MODELS['trW'] = lambda: tractor('#000', True)
+for _k in ANIMALS:
+    for _ph in (0, 1): MODELS[f'an_{_k}_{_ph}'] = (lambda k, ph: lambda: animal(k, ph))(_k, _ph)
 
 
 def render(unit):
@@ -322,5 +461,5 @@ def render(unit):
     with open(f'{d}/info.txt', 'w') as f: f.write(f"pivot={spec.get('pivot', 0)}\nppm={ppm}\nair={spec.get('air', False)}\n")
 
 
-for u in (MODELS if UNIT == 'all' else [UNIT]):
+for u in (MODELS if UNIT == 'all' else UNIT.split(',')):
     render(u)

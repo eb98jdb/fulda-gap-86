@@ -265,17 +265,17 @@ def itv():
 
 # ------------------------------------------------------------------------------------------------ soldiers: US rifleman (in positions) and Soviet motor rifleman (enemy), two walking phases
 def soldier_model(phase, side):
-    lib.mat('uni', lib.srgb('#5c6440' if side == 'us' else '#7a6e4a'), .85, dirt=.5, noise=.2, nscale=8)
+    lib.mat('uni', lib.srgb({'us': '#5c6440', 'ru': '#7a6e4a', 'spz': '#5e6a46'}[side]), .85, dirt=.5, noise=.45 if side == 'spz' else .2, nscale=14 if side == 'spz' else 8)
     lib.mat('kit', lib.srgb('#4a4c34' if side == 'us' else '#5e5638'), .85, dirt=.5)
     lib.mat('skin', lib.srgb('#c8946a'), .6)
-    lib.mat('hel', lib.srgb('#4e5636' if side == 'us' else '#4a5634'), .5 if side == 'ru' else .8, dirt=.3)
+    lib.mat('hel', lib.srgb({'us': '#4e5636', 'ru': '#4a5634', 'spz': '#3c4430'}[side]), .5 if side == 'ru' else .8, dirt=.3)
     st = .22 if phase else -.22
     for sd, sgn in ((-1, 1), (1, -1)):   # legs: one ahead, one behind
         box(-.15 + sgn * st, .25 + sgn * st, sd * .14 - .09, sd * .14 + .09, 0, .55, 'uni', bevel=.04, seg=3)
         box(.2 + sgn * st, .36 + sgn * st, sd * .14 - .08, sd * .14 + .08, 0, .12, 'kit', bevel=.03)   # boots
     sphere((0, 0, .95), (.22, .34, .32), 'uni')   # torso and shoulders
     box(-.32, -.12, -.2, .2, .8, 1.15, 'kit', bevel=.05, seg=3)   # pack
-    sphere((.05, 0, 1.35), (.16, .16, .15), 'skin', seg=16); sphere((.05, 0, 1.42), (.2, .2, .1), 'hel', seg=20)   # head and helmet
+    sphere((.05, 0, 1.35), (.16, .16, .15), 'skin', seg=16); sphere((.05, 0, 1.42), (.2, .2, .1) if side != 'spz' else (.16, .16, .07), 'hel', seg=20)   # head and helmet (Spetsnaz: a soft cap)
     for sd in (-1, 1): box(.0, .38, sd * .27 - .07, sd * .27 + .07, .95, 1.08, 'uni', bevel=.03)   # arms forward to the rifle
     box(.05, .95, -.03 + .12, .03 + .12, 1.06, 1.12, 'dark', bevel=.01); box(.6, .95, .07, .17, 1.04, 1.1, 'steel', bevel=0)   # rifle
     return dict(hull=group('hull', lib.PARTS['hull']), size=(2.4, 2.4))
@@ -427,12 +427,44 @@ def teeth():
             sphere((r, yy, .78), (.14, .14, .06), 'conc', seg=8)
     return dict(hull=group('hull', lib.PARTS['hull']), size=(6.0, 6.0))
 
+
+# ------------------------------------------------------------------------------------------------ the aircraft seen over mission 1: a USAF C-130 and a US Army UH-60
+def c130():
+    """C-130H in USAFE 'Europe 1' green/grey: round fuselage, high straight wing, four nacelles, beaver tail, tall fin.
+    The game draws the propellers itself (drawProps)."""
+    lib.mat('herc', lib.srgb('#4a5240'), .6, dirt=.4, noise=.2, nscale=1.5); lib.mat('herc2', lib.srgb('#5a5e58'), .6, dirt=.3)
+    cyl((-9.5, 0, 3.0), (10.5, 0, 3.0), 2.1, 'herc', verts=32)
+    sphere((10.5, 0, 2.9), (2.6, 2.1, 2.0), 'herc', seg=24); box(11.3, 12.2, -.8, .8, 3.5, 4.1, 'glass', bevel=.2)
+    cyl((-9.5, 0, 3.0), (-16.0, 0, 4.3), 2.1, 'herc', r1=.5, verts=24)   # upswept tail cone
+    poly([(3.0, -20.2), (3.0, 20.2), (.6, 20.2), (-1.4, 2.0), (-1.4, -2.0), (.6, -20.2)], 4.9, 5.3, 'herc2', bevel=.12)   # wing
+    for y in (-11.5, -5.5, 5.5, 11.5): cyl((4.8, y, 4.7), (-2.8, y, 4.7), .75, 'herc', verts=16); sphere((4.8, y, 4.7), (.7, .7, .7), 'dark', seg=12)
+    poly([(-12.8, -8.0), (-12.8, 8.0), (-15.0, 8.0), (-16.0, 2.0), (-16.0, -2.0), (-15.0, -8.0)], 4.3, 4.55, 'herc2', bevel=.08)   # tailplane
+    poly([(-11.5, -.2), (-11.5, .2), (-16.2, .2), (-16.2, -.2)], 4.5, 11.6, 'herc', bevel=.1, top=[6.0, 6.0, 11.6, 11.6])   # fin
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(42.0, 42.0), air=True)
+
+def uh60():
+    """UH-60A Black Hawk, olive drab: wide cabin, twin engines on top, long boom, stabilator, canted tail rotor fin.
+    The game draws the main rotor disc itself."""
+    lib.mat('od', lib.srgb('#3a4030'), .65, dirt=.4, noise=.15, nscale=3)
+    poly([(4.0, -.6), (4.6, 0), (4.0, .6), (2.6, 1.15), (-2.6, 1.15), (-3.2, .7), (-3.2, -.7), (-2.6, -1.15), (2.6, -1.15)], .6, 2.6, 'od', bevel=.35, seg=4)   # cabin
+    box(2.7, 4.1, -.9, .9, 1.7, 2.5, 'glass', bevel=.25)   # windscreen
+    for sd in (-1, 1): cyl((1.4, sd * .7, 2.9), (-1.6, sd * .7, 2.9), .4, 'od', verts=16)   # engines
+    box(-1.0, 1.0, -.45, .45, 2.6, 3.2, 'od', bevel=.15); cyl((0, 0, 3.2), (0, 0, 3.6), .25, 'dark', verts=12)   # rotor mast
+    cyl((-3.0, 0, 1.9), (-10.8, 0, 2.3), .55, 'od', r1=.3, verts=16)   # tail boom
+    poly([(-10.0, -2.2), (-10.0, 2.2), (-11.0, 2.2), (-11.0, -2.2)], 2.0, 2.15, 'od', bevel=.05)   # stabilator
+    poly([(-10.6, -.12), (-10.6, .12), (-11.8, .12), (-11.8, -.12)], 2.1, 4.0, 'od', bevel=.05)   # tail fin
+    cyl((-11.4, .2, 3.4), (-11.4, .25, 3.4), 1.2, 'dark', verts=20)   # tail rotor disc
+    for sd in (-1, 1): cyl((2.6, sd * 1.4, .3), (2.6, sd * 1.5, .3), .3, 'dark', verts=12)
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(17.0, 17.0), air=True)
+
 MODELS = dict(bmp=bmp, brdm=brdm, ace=ace, a10=a10, trench1=lambda: trench(1), trench2=lambda: trench(2), trench3=lambda: trench(3), empl=empl,
               btr70=btr70, m109=m109, itv=itv, sol0=lambda: soldier_model(0, 'us'), sol1=lambda: soldier_model(1, 'us'),
               inf0=lambda: soldier_model(0, 'ru'), inf1=lambda: soldier_model(1, 'ru'), slot=slot, mine=mine)
 for _i in range(4):
     for _ph in (0, 1): MODELS[f'civ{_i}_{_ph}'] = (lambda i, ph: lambda: person(i, ph))(_i, _ph)
 for _i, _c in enumerate(CIV_CARS): MODELS[f'car{_i}'] = (lambda c: lambda: civ_car(c))(_c)
+MODELS['c130'] = c130; MODELS['uh60'] = uh60; MODELS['spz0'] = lambda: soldier_model(0, 'spz'); MODELS['spz1'] = lambda: soldier_model(1, 'spz')
+PPM['c130'] = 6.5; PPM['uh60'] = 10.0; PPM['spz0'] = PPM['spz1'] = 25.7
 MODELS['teeth'] = teeth; PPM['teeth'] = 13.0
 MODELS['loco'] = loco; MODELS['boxcar'] = boxcar; MODELS['flatcar'] = flatcar; PPM['loco'] = PPM['boxcar'] = PPM['flatcar'] = 6.6   # one wagon fills the game's 23-pixel spacing
 MODELS['carW'] = lambda: civ_car('#000', True); MODELS['tr0'] = lambda: tractor('#3a7a3a'); MODELS['tr1'] = lambda: tractor('#c83a2a'); MODELS['trW'] = lambda: tractor('#000', True)

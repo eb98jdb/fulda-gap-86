@@ -86,7 +86,9 @@ def units(src):
             frames = [rim(grade(shrink(Image.open(os.path.join(src, unit, f'{p}_{i:02d}.png'))))) for i in range(32)]
             fr = add(f'{unit}_{p}', frames, tox=round(float(inf['pivot']) * ppm / HK, 2) if p == 'tur' else 0)
             if p == 'hull' and unit in ('bmp', 'brdm', 'btr70'): add(f'{unit}_wreck', [char(f) for f in frames])
-    for who in ('sol', 'inf'):   # two walking phases each
+    for k in ('c130', 'uh60'):
+        if os.path.exists(os.path.join(src, k)): add(k + '_hull', [rim(grade(shrink(Image.open(os.path.join(src, k, f'hull_{j:02d}.png')))), 1.5, .3) for j in range(32)])
+    for who in ('sol', 'inf', 'spz'):   # two walking phases each
         for ph in (0, 1): add(f'{who}{ph}', [rim(grade(shrink(Image.open(os.path.join(src, f'{who}{ph}', f'hull_{i:02d}.png')))), 1.2, .35) for i in range(32)])
     # civilians (2 walking phases each), their cars and tractors, farm animals (2 phases)
     for i in range(4):

@@ -43,6 +43,9 @@ function hdApplyUnits() {
   veh(SPR.veh.m109, 'm109', true); veh(SPR.veh.itv, 'itv', true);
   const A = SPR.veh.ace; A.hull = set('ace_hull', A.hull); A.tur = null; if (A.tox0 === undefined) A.tox0 = A.tox || 0; A.tox = 0;   /* the Blender ACE carries its blade on the hull */
   SPR.a10 = set('a10_hull', SPR.a10);
+  if (U.sets.c130_hull) SPR.c130 = set('c130_hull', SPR.c130);
+  if (U.sets.uh60_hull) SPR.uh60 = set('uh60_hull', SPR.uh60);
+  if (U.sets.spz0) SPR.spz.hull = phases('spz0', 'spz1', SPR.spz.hull);
   SPR.sol = phases('sol0', 'sol1', SPR.sol); SPR.inf.hull = phases('inf0', 'inf1', SPR.inf.hull);
   const stat = k => { const im = U.img[k]; im.hk = U.hk; return im; };
   if (U.sets.civ0_0 && typeof CIV !== 'undefined') {   /* civilians, their cars and tractors */

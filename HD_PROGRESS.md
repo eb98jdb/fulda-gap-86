@@ -4,6 +4,10 @@ James asked (13 Dec, 23:57): a branch of the game with everything rendered in de
 trees, units, towers, rivers), drawn at full screen resolution with deeper zoom. Missions 1-3 first, finished to
 a high standard; the rest only after James has judged them. Work runs unattended; an hourly check-in resumes it.
 
+## James's decisions
+- 14 Dec 00:13: yes, redo explosions, smoke, tracers and weather smoothly too (after maps and units).
+- 14 Dec 00:13: yes, load each map only when its mission starts, not packed into the single file.
+
 ## Plan
 1. [x] Direct render mode behind a flag (HD): world drawn straight to the screen canvas with camera and zoom,
        not into the 832x468 pixel buffer; zoom to 6x; pixel art still works; HD images drawn at native density.
@@ -18,3 +22,5 @@ a high standard; the rest only after James has judged them. Work runs unattended
 - 14 Dec 00:25: step 1 done. src/00_hd.js (HD flag, ?classic turns it off; zoom to 5x), drawRot/drawRotSh/drawImgC draw
   HD images (hk = image px per buffer px) smoothly; renderWorld draws TERRAIN.hd when a mission has one; drawWorldBuf
   draws the world straight to the screen (thermal sight falls back to the buffer); paper refills the buffer. Fast gate 7/7.
+- 14 Dec 00:15: step 2 under way: export_map.py (game -> ground, heights, distance fields, objects, fields),
+  terrain_prep.py (albedo, bump, water at 6 px per buffer px), terrain.py (Blender scene). Quarter-size test of m3 rendered.

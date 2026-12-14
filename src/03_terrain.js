@@ -103,12 +103,13 @@ function buildTerrain() {
   const RV = RIVERP ? distField(RIVERP, 16 * RIVER_K) : { D: new Float32Array(PW * PH).fill(1e9) };
   if (RIVERP && RIVER_K !== 1) for (let i = 0; i < RV.D.length; i++) RV.D[i] /= RIVER_K;   // a broad river: everything measured in 'river widths'
   if (COAST) for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const k = y * PW + x, s = (y * 2 + 1 - coastY(x * 2 + 1)) / 2; if (s < RV.D[k]) RV.D[k] = Math.max(0, s); }   // the sea counts as water for everything placed on the land
-  TERRAIN.roadD = roadD; TERRAIN.riverD = RV.D;
+  TERRAIN.roadD = roadD; TERRAIN.riverD = RV.D; if (HD) TERRAIN.roadS = roadS;
   const rv = RV.D;
   // fields: rotated rectangles in logical coords
   const fieldCols = TH.fields.map(h => hexc(h));
   const fields = [];
   for (let i = 0; i < 118; i++) fields.push({ x: rng() * (WW + 20) - 10, y: rng() * (WH + 20) - 10, w: 70 + rng() * 170, h: 50 + rng() * 120, a: (rng() - .5) * 1.1, c: fieldCols[Math.floor(rng() * fieldCols.length)], fa: rng() * Math.PI, ploughed: rng() < .35, stub: rng() < .3 });
+  if (HD) { TERRAIN.fields = fields; TERRAIN.TH = TH; }
   const fid = new Int16Array(PW * PH).fill(-1);
   for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
     const lx = x * 2 + 1, ly = y * 2 + 1;
@@ -321,6 +322,9 @@ function buildTerrain() {
   // puddles (shown in rain), pasture and perch spots for animals
   for (let i = 0; i < 4000 && TERRAIN.puddles.length < 110; i++) { const x = Math.floor(rng() * PW), y = Math.floor(rng() * PH); if (roadD[y * PW + x] < 7 && roadD[y * PW + x] > 1.5) TERRAIN.puddles.push([x, y, 2 + Math.floor(rng() * 3)]); }
   // ----- objects: houses, trees ----------------------------------------
+  /* HD: the bare ground (fields, roads, river, border, railway) before any object, and a list of every object placed,
+     so tools/blender/terrain.py can rebuild the map in 3D */
+  const OBJ = TERRAIN.objs = []; if (HD) TERRAIN.ground = pm.canvas();
   const okSpot = (lx, ly, road, river, slot) => {
     const px = Math.floor(lx / 2), py = Math.floor(ly / 2); if (px < 2 || py < 2 || px >= PW - 28 || py >= PH - 2) return false;
     const k = py * PW + px; if (roadD[k] * 2 < road || rv[k] * 2 < river) return false;
@@ -358,6 +362,7 @@ function buildTerrain() {
     hp.outline(); pm.blit(hp, px - 1, py - 1);
     // garden / yard
   }
+  for (const H of houses) OBJ.push({ k: 'house', x: H.x, y: H.y, w: H.w, h: H.h, rot: !!H.rot, c: H.c });
   // village church with steeple and churchyard
   for (let i = 0; i < 300; i++) {
     const cp0 = MAP.places[1 % MAP.places.length], lx = cp0[1] + (rng() - .5) * 160, ly = cp0[2] + (rng() - .5) * 120; if (!okSpot(lx, ly, 40, 30, 60) || houses.some(h => dist(h.x, h.y, lx, ly) < 34)) continue;
@@ -368,7 +373,7 @@ function buildTerrain() {
     cp.rect(15, 0, 6, 9, hexc('#d8d0bc')); cp.rect(16, 1, 4, 4, hexc('#3a3e46')); cp.rect(17, 2, 2, 2, hexc('#2a2e36')); cp.set(17, 0, PAL.gold); cp.set(18, 0, PAL.gold);
     finish(cp, .15, .25);
     for (let yy = 0; yy < 16; yy++) for (let xx = 0; xx < 22; xx++) if (cA(cp.get(xx, yy)) && yy < 9) { const kk = (y + yy + 3) * PW + x + xx + 3; pm.d[kk] = cdark(pm.d[kk], .3); }
-    pm.blit(cp, x, y); houses.push({ x: lx, y: ly }); break;
+    pm.blit(cp, x, y); houses.push({ x: lx, y: ly }); OBJ.push({ k: 'church', px: x, py: y }); break;
   }
   // windmill near Burghaun
   for (let i = 0; i < 300; i++) {
@@ -386,12 +391,13 @@ function buildTerrain() {
     for (let d = 160; d < P.len - 80; d += 46) { const q = pathAt(P, d), lx = q.x + q.nx * 32, ly = q.y + q.ny * 32; if (okSpot(lx, ly, 24, 22, 42) && !houses.some(h => dist(h.x, h.y, lx, ly) < 16)) poles.push([Math.round(lx / 2), Math.round(ly / 2)]); else poles.push(null); }
     const wire = hexc('#2a2a26');
     for (let i = 0; i < poles.length - 1; i++) { const a = poles[i], b = poles[i + 1]; if (!a || !b) continue; const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= n; k++) { const x = Math.round(lerp(a[0], b[0], k / n)), y = Math.round(lerp(a[1], b[1], k / n)) - 3 + Math.round(Math.sin(k / n * Math.PI) * 1.2); const kk = y * PW + x; if (kk > 0 && kk < pm.d.length) pm.d[kk] = cmix(pm.d[kk], wire, .55); } }
+    OBJ.push({ k: 'poles', pts: poles.filter(Boolean) });
     for (const q of poles) if (q) { const [x, y] = q; for (let k = 1; k <= 4; k++) { const kk = (y + k) * PW + x + k; if (kk < pm.d.length) pm.d[kk] = cdark(pm.d[kk], .35); } pm.set(x, y, hexc('#4a3420')); pm.set(x, y - 1, hexc('#5a4028')); pm.set(x, y - 2, hexc('#5a4028')); pm.set(x - 1, y - 3, hexc('#3a2a18')); pm.set(x, y - 3, hexc('#3a2a18')); pm.set(x + 1, y - 3, hexc('#3a2a18')); }
   }
   // round hay bales in stubble fields
   for (let i = 0, n = 0; TH.hay && i < 700 && n < 56; i++) {
     const lx = rng() * (WW - 60), ly = rng() * WH, px = Math.floor(lx / 2), py = Math.floor(ly / 2), f = fid[py * PW + px];
-    if (f < 0 || !fields[f].stub || !okSpot(lx, ly, 34, 24, 44)) continue; n++;
+    if (f < 0 || !fields[f].stub || !okSpot(lx, ly, 34, 24, 44)) continue; n++; OBJ.push({ k: 'hay', px, py });
     for (let k = 0; k < 3; k++) { const x = px + k * 4 + (k % 2), y = py + (k % 2) * 3; pm.ell(x + 2.5, y + 2.5, 2, 1.6, (xx, yy) => cdark(pm.get(xx, yy), .35)); pm.ell(x + 1.5, y + 1.5, 1.8, 1.8, hexc('#c8a85a')); pm.set(x + 1, y + 1, hexc('#e6cc84')); pm.set(x + 2, y + 2, hexc('#8a7038')); }
   }
   // abandoned civilian cars on the verges
@@ -400,7 +406,7 @@ function buildTerrain() {
       const x = Math.round(lx / 2) - 3, y = Math.round(ly / 2) - 1, col = hexc(carCols[Math.floor(rng() * carCols.length)]), car = new PM(8, 5);
       car.rect(1, 1, 6, 3, col); car.rect(3, 1, 2, 3, hexc('#2a3a44')); car.set(3, 1, hexc('#8ab0c0')); car.set(1, 1, clight(col, .3)); finish(car, .2, .3);
       for (let yy = 0; yy < 5; yy++) for (let xx = 0; xx < 8; xx++) if (cA(car.get(xx, yy))) { const kk = (y + yy + 1) * PW + x + xx + 1; pm.d[kk] = cdark(pm.d[kk], .35); }
-      pm.blit(car, x, y); }
+      pm.blit(car, x, y); OBJ.push({ k: 'car', px: x, py: y, c: col, ang: q.ang }); }
   }
   // trees
   const treePalG = SN ? [['#1a2a1c', '#2a3e2c', '#e4eaee', '#ffffff'], ['#1c2c22', '#2e4232', '#d8e2e8', '#f6f8f8']] : [['#24391a', '#34502a', '#4a6a34', '#64853f'], ['#203418', '#2e4822', '#3e5e2c', '#577a38'], ['#2a3a1c', '#3e5226', '#587034', '#7a9244']];
@@ -420,6 +426,7 @@ function buildTerrain() {
   }
   trees.sort((a, b) => a.y - b.y);
   TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0 }));
+  if (HD) trees.forEach((t, i) => Object.assign(TERRAIN.trees[i], { conifer: t.conifer, bare: !!t.bare, pal: t.pal }));
   TERRAIN.treeGrid = new Map(); for (const t of TERRAIN.trees) { const k = Math.floor(t.x / 64) + ',' + Math.floor(t.y / 64); if (!TERRAIN.treeGrid.has(k)) TERRAIN.treeGrid.set(k, []); TERRAIN.treeGrid.get(k).push(t); }
   for (const t of trees) { // shadows
     const R = t.r + .5; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) { const X = Math.floor(t.x + x + 2.5), Y = Math.floor(t.y + y + 2.5); if (X >= 0 && Y >= 0 && X < PW && Y < PH) { const k = Y * PW + X; pm.d[k] = cdark(pm.d[k], .3); } }

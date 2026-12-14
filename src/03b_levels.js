@@ -315,6 +315,7 @@ function loadLevel(li, seed) {
   if (wasW !== WINTER && SPR.inf) { buildSprites(); buildUI(); }
   buildTerrain(); BASE_PATHS = PATHS.length; genFlanks();
   if (typeof MM !== 'undefined') MM.img = null;
+  if (HD) hdMapFor();
 }
 // ---------------------------------------------------------------------------
 // wave generator: a threat budget that grows with mission and wave number

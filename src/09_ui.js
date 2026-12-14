@@ -503,7 +503,7 @@ function drawTitle() {
 }
 const THEME_COL = { summer: ['#5a7a34', 'Summer'], heath: ['#7a5a6a', 'Heathland'], autumn: ['#b0702a', 'Autumn'], winter: ['#dfe6ee', 'Winter'], thaw: ['#8a9a78', 'January thaw'] };
 function missionLabel() { return `Mission ${LV + 1}: ${LEVELS[LV].name}`; }
-function selectLevel(i) { loadLevel(i); titleInit('brief'); }
+function selectLevel(i) { loadLevel(i, HD ? HD_SEED[i] : undefined); titleInit('brief'); }   /* HD: missions with a Blender map keep the layout it was rendered from */
 const _newGameFromCode = () => { if (UI.fromCode && G) G.fromCode = true; };
 function goSelect() { if (ENDLESS) loadLevel(LV); titleInit('select'); }
 function drawSelect() {
@@ -747,7 +747,15 @@ function upsGL(x0, y0, w, h) {
     return true;
   } catch (e) { console.warn('GPU smoother unavailable, using the CPU one', e); UPS.noGL = true; UPS.gl = null; return false; }
 }
+/* HD: draw the world straight to the screen. The thermal sight reworks the world pixel by pixel, so while it is on
+   the classic buffer path is used. */
+function hdDirect() { return HD && !(G && G.thermT > 0); }
 function drawWorldBuf(VX, VY, sx, sy) {
+  if (hdDirect()) {
+    const p0 = pc; ctx.save(); ctx.scale(2 * ZOOM, 2 * ZOOM); ctx.translate(-(VX - sx) / 2, -(VY - sy) / 2); ctx.imageSmoothingEnabled = false;
+    pc = ctx; HDS = true; try { renderWorld(); } finally { HDS = false; pc = p0; ctx.restore(); }
+    return;
+  }
   const srcX = (VX - sx) / 2, srcY = (VY - sy) / 2, sw = vw() / 2, sh = vh() / 2;
   if (ZOOM < 1.2 || UPS.off || QUAL.lv >= 1) { ctx.drawImage(pbuf, srcX, srcY, sw, sh, 0, 0, LW, LH); return; }
   const x0 = clamp(Math.floor(srcX) - 1, 0, PW - 2), y0 = clamp(Math.floor(srcY) - 1, 0, PH - 2), w = Math.min(PW - x0, Math.ceil(sw) + 3), h = Math.min(PH - y0, Math.ceil(sh) + 3);
@@ -792,7 +800,7 @@ function draw() {
   UI.hits = [];
   if (FAULTS.dirty) { FAULTS.dirty = false; try { if (ctx.reset) ctx.reset(); } catch (e) { } }   // a part that failed last frame may have left a clip or transform behind
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#080906'; ctx.fillRect(0, 0, cvs.width, cvs.height);
-  renderWorld();
+  if (!hdDirect()) renderWorld();
   const s = VIEW.s * VIEW.dpr; ctx.setTransform(s, 0, 0, s, VIEW.ox * VIEW.dpr, VIEW.oy * VIEW.dpr);
   ctx.imageSmoothingEnabled = false;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();

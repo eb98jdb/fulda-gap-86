@@ -66,7 +66,7 @@ const FX = {
   init() { this.decal = mkCanvas(PW, PH); this.dctx = this.decal.getContext('2d'); this.P = []; this.ground(); },
   clear() { this.P.length = 0; this.L.length = 0; if (this.dctx) { this.dctx.clearRect(0, 0, PW, PH); this.ground(); } },
   ground() {
-    this.hasGround = false; const T = typeof TERRAIN !== 'undefined' && TERRAIN.canvas; if (!this.dctx || !T || T.width !== this.decal.width || T.height !== this.decal.height) return;
+    this.hasGround = false; if (HD) return; const T = typeof TERRAIN !== 'undefined' && TERRAIN.canvas; if (!this.dctx || !T || T.width !== this.decal.width || T.height !== this.decal.height) return;
     const c = this.dctx; c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-over'; c.drawImage(T, 0, 0); c.restore(); this.hasGround = true;
   },
   add(o) {
@@ -87,6 +87,7 @@ const FX = {
     for (const l of this.L) {
       const f = l.t / l.life, r = clamp(Math.round(l.r / 2 / 2) * 2, 2, 56), img = LIGHTSPR[l.kind][r / 2 - 1];
       c.globalAlpha = clamp(l.a * Math.pow(1 - f, 1.4) * (.32 + boost * 1.9), 0, 1);
+      if (HDS) { const rr = clamp(l.r / 4, 2, 56) * 1.15; c.imageSmoothingEnabled = true; c.drawImage(hdLight(l.kind), l.x / 2 - rr, (l.y - l.z) / 2 - rr, rr * 2, rr * 2); continue; }
       c.drawImage(img, Math.round(l.x / 2 - r), Math.round((l.y - l.z) / 2 - r));
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
@@ -115,6 +116,7 @@ const FX = {
   },
   draw(c, layer) {
     const vx0 = camX() / 2 - 40, vx1 = vx0 + vw() / 2 + 80, vy0 = camY() / 2 - 60, vy1 = vy0 + vh() / 2 + 100;
+    if (HDS) c.imageSmoothingEnabled = true;
     for (const p of this.P) {
       if (p.layer !== layer || p.delay > 0) continue;
       if (p.k !== 'ln' && (p.x / 2 < vx0 || p.x / 2 > vx1 || p.y / 2 < vy0 || p.y / 2 > vy1)) continue;
@@ -125,11 +127,13 @@ const FX = {
         const img = BLOB[p.ramp[Math.min(ci, p.ramp.length - 1)]][ri - 1];
         let a = (p.a ?? 1) * (f > .55 ? 1 - (f - .55) / .45 : 1); if (p.fadeIn && f < .1) a *= f / .1;
         if (a <= .02) continue;
-        if (a !== c.globalAlpha) c.globalAlpha = a; c.drawImage(img, Math.round(x - ri - 1), Math.round(y - ri - 1));
+        if (a !== c.globalAlpha) c.globalAlpha = a;
+        if (HDS) { const rr = clamp(lerp(p.r0, p.r1, Math.sqrt(f)), 1, 16) + .6, col = p.ramp[Math.min(ci, p.ramp.length - 1)]; c.drawImage(hdPuff(col, (Math.round(p.r1 * 7 + p.life * 13) & 3)), x - rr, y - rr, rr * 2, rr * 2); continue; }
+        c.drawImage(img, Math.round(x - ri - 1), Math.round(y - ri - 1));
       } else if (p.k === 'c') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const ramp = p.ramp, col = ramp[Math.min(ramp.length - 1, Math.floor(f * ramp.length))];
-        c.fillStyle = col; const s = p.s || 1; c.fillRect(Math.round(x), Math.round(y), s, s);
+        c.fillStyle = col; const s = p.s || 1; if (HDS) { c.beginPath(); c.arc(x + s / 2, y + s / 2, s * .6, 0, TAU); c.fill(); } else c.fillRect(Math.round(x), Math.round(y), s, s);
         if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(p.x / 2), Math.round(p.y / 2), s, s); }
       } else if (p.k === 'deb') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
@@ -145,13 +149,15 @@ const FX = {
         c.globalAlpha = 1 - f; pline(c, p.x / 2, p.y / 2, p.x2 / 2, p.y2 / 2, p.col); c.fillStyle = '#fffbe0'; c.fillRect(Math.round(p.x2 / 2), Math.round(p.y2 / 2), 1, 1); c.globalAlpha = 1;
       } else if (p.k === 'rg') {
         const r = lerp(p.r0, p.r1, Math.sqrt(f)) / 2, n = Math.max(12, Math.floor(r * 4)); c.fillStyle = p.col; c.globalAlpha = (1 - f) * (p.a || .7);
-        for (let i = 0; i < n; i++) { const a = i / n * TAU; if ((i + Math.floor(p.t * 30)) % 3 === 0) continue; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .8), 1, 1); }
+        if (HDS) { c.strokeStyle = p.col; c.lineWidth = .8; c.setLineDash([2.2, 1.2]); c.lineDashOffset = -p.t * 30; c.beginPath(); c.ellipse(x, y, r, r * .8, 0, 0, TAU); c.stroke(); c.setLineDash([]); }
+        else for (let i = 0; i < n; i++) { const a = i / n * TAU; if ((i + Math.floor(p.t * 30)) % 3 === 0) continue; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .8), 1, 1); }
         c.globalAlpha = 1;
       } else if (p.k === 'fl') { // flash
-        const r = clamp(Math.round(p.r0 / 2), 1, 16), img = BLOB['#ffffff'][r - 1]; c.globalAlpha = (1 - f) * .75; c.drawImage(img, Math.round(x - r - 1), Math.round(y - r - 1)); c.globalAlpha = 1;
+        const r = clamp(Math.round(p.r0 / 2), 1, 16), img = BLOB['#ffffff'][r - 1]; c.globalAlpha = (1 - f) * .75;
+        if (HDS) { const rr = clamp(p.r0 / 2, 1, 16) * 1.3; c.drawImage(hdLight('hot'), x - rr, y - rr, rr * 2, rr * 2); } else c.drawImage(img, Math.round(x - r - 1), Math.round(y - r - 1)); c.globalAlpha = 1;
       }
     }
-    c.globalAlpha = 1;
+    c.globalAlpha = 1; if (HDS) c.imageSmoothingEnabled = false;
   },
   // ----------------------------------------------------------------------
   explode(x, y, p = 1, o = {}) {

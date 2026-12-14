@@ -8,7 +8,7 @@ const CAM = { x: 192, y: 108 };
 let WINTER = false;
 // ZOOM: screen pixels per world pixel. 1 = native; below 1 shows more of the battlefield, above 1 closes in
 let ZOOM = 1;
-const zMin = () => Math.max(LW / WW, LH / WH), zMax = () => 2;
+const zMin = () => Math.max(LW / WW, LH / WH), zMax = () => HD ? HD_ZMAX : 2;
 const vw = () => LW / ZOOM, vh = () => LH / ZOOM;
 // "1 kill", "2 kills": a count with its noun in the right number
 const plu = (n, w, p = w + 's') => `${n} ${n === 1 ? w : p}`;
@@ -216,20 +216,24 @@ function rotIndex(set, a) { let k = Math.round(a / TAU * set.n) % set.n; if (k <
 // x,y in pixel-buffer coordinates
 // sets made the old way (the voxel trial) keep their frames in one strip
 const rotXY = (set, k) => set.cols ? [(k % set.cols) * set.S, Math.floor(k / set.cols) * set.S] : [k * set.S, 0];
+function drawHK(c, img, k, S, hk, x, y) { const D = S * hk, s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.drawImage(img, k * D, 0, D, D, x - S / 2, y - S / 2, S, S); c.imageSmoothingEnabled = s0; }
 function drawRot(c, set, x, y, a, ph = 0) {
   const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.fr.length) + set.fr.length) % set.fr.length;
+  if (set.hk) return drawHK(c, set.fr[p], k, S, set.hk, x, y);
   if (set.lazy) { if (!set.fr[p][k]) rotFrame(set, p, k); c.drawImage(set.fr[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
   const img = set.fr[p];
   const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 function drawRotSh(c, set, x, y, a, ph = 0) {
   const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.sh.length) + set.sh.length) % set.sh.length;
+  if (set.hk) return drawHK(c, set.sh[p], k, S, set.hk, x, y);
   if (set.lazy) { if (!set.sh[p][k]) rotFrame(set, p, k); c.drawImage(set.sh[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
   const img = set.sh[p];
   const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 // pixel-perfect line onto a 2D context (pixel buffer coords)
 function pline(c, x0, y0, x1, y1, col) {
+  if (HDS) { c.strokeStyle = col; c.lineWidth = .9; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0 + .5, y0 + .5); c.lineTo(x1 + .5, y1 + .5); c.stroke(); return; }   /* HD: a smooth line */
   /* same Bresenham pixels as before, but each straight run is one fillRect instead of one per pixel (frame-rate review, 1 Dec) */
   c.fillStyle = col;
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);

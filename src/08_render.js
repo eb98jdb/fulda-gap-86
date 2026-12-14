@@ -56,7 +56,7 @@ function drawVehicleSh(c, v, x, y, hullAng, turAng, ph = 0, off = 1.5) {
   if (v.hull) drawRotSh(c, v.hull, px, py, hullAng, ph);
   if (v.tur) drawRotSh(c, v.tur, px + Math.cos(hullAng) * (v.tox || 0), py + Math.sin(hullAng) * (v.tox || 0), turAng);
 }
-function drawImgC(c, img, x, y) { c.drawImage(img, Math.round(x / 2 - img.width / 2), Math.round(y / 2 - img.height / 2)); }
+function drawImgC(c, img, x, y) { if (img.hk) { const w = img.width / img.hk, h = img.height / img.hk, s0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.drawImage(img, x / 2 - w / 2, y / 2 - h / 2, w, h); c.imageSmoothingEnabled = s0; return; } c.drawImage(img, Math.round(x / 2 - img.width / 2), Math.round(y / 2 - img.height / 2)); }
 function towerBase(t) {
   if (t.type === 'trench') return t.level <= 3 ? SPR.trench[t.level] : SPR.trench[t.branch];
   if (t.type === 'aa' && t.branch === 'A') return SPR.pit[t.level === 5 ? 1 : 0];
@@ -103,7 +103,8 @@ function hpBar(c, x, y, w, f) {
 }
 function renderWorld() {
   const c = pc; c.imageSmoothingEnabled = false;
-  if (FX.hasGround) c.drawImage(FX.decal, 0, 0); else { c.drawImage(TERRAIN.canvas, 0, 0); c.drawImage(FX.decal, 0, 0); }
+  if (HD && TERRAIN.hd) { c.imageSmoothingEnabled = true; c.drawImage(TERRAIN.hd, 0, 0, PW, PH); c.drawImage(FX.decal, 0, 0); c.imageSmoothingEnabled = false; }
+  else if (FX.hasGround) c.drawImage(FX.decal, 0, 0); else { c.drawImage(TERRAIN.canvas, 0, 0); c.drawImage(FX.decal, 0, 0); }
   const t = G ? G.t : performance.now() / 1000;
   // water glints
   const W = TERRAIN.water; c.fillStyle = '#a8d0e0';
@@ -119,7 +120,7 @@ function renderWorld() {
   AMB.drawGround(c); CIV.draw(c);
   drawBridgeSite(c); drawClaymores(c);
   drawSea(c); drawNavy(c); drawObstacles(c); drawWireMines(c); drawCeWork(c); drawOpPosts(c); drawHowitzer(c); drawSADM(c); drawFrog(c); drawFPF(c);
-  for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; c.drawImage(SPR.mine, Math.round(m.x / 2 - 3.5), Math.round(m.y / 2 - 3.5)); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; c.fillRect(Math.round(m.x / 2), Math.round(m.y / 2) - 1, 1, 1); } c.globalAlpha = 1; }
+  for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; drawImgC(c, SPR.mine, m.x, m.y); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; c.fillRect(Math.round(m.x / 2), Math.round(m.y / 2) - 1, 1, 1); } c.globalAlpha = 1; }
   // wrecks
   for (const w of G.wrecks) {
     c.globalAlpha = 1;

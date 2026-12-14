@@ -101,7 +101,7 @@ function pickT(t, l) {
 const rg = (t, r) => G.thermT > 0 ? r : r * wxRangeMul(t.type, t.branch);
 function firstOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.len - e.d; if (r < s) { s = r; b = e; } } return b; }
 function armourOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.len - e.d - e.arm * 400; if (r < s) { s = r; b = e; } } return b; }
-function muzzle(t, len) { const v = SPR.veh[vehKey(t)], ox = (v && v.tox || 0) * 2, hx = t.x + Math.cos(t.hullAng) * ox, hy = t.y - 4 + Math.sin(t.hullAng) * ox; const L = len ?? (v ? v.barrel : 12); return [hx + Math.cos(t.ang) * L, hy + Math.sin(t.ang) * L]; }
+function muzzle(t, len) { const v = SPR.veh[vehKey(t)], ox = (v && (v.tox0 ?? v.tox) || 0) * 2, hx = t.x + Math.cos(t.hullAng) * ox, hy = t.y - 4 + Math.sin(t.hullAng) * ox; const L = len ?? (v ? v.barrel : 12); return [hx + Math.cos(t.ang) * L, hy + Math.sin(t.ang) * L]; }
 function vehKey(t) {
   if (t.type === 'ce') return 'ace';
   if (t.type === 'arty') return t.branch === 'A' ? 'm110' : t.branch === 'B' ? 'mlrs' : 'm109';

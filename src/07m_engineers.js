@@ -62,6 +62,7 @@ function drawObstacles(c) {
     const x = o.x / 2, y = o.y / 2, nx = -Math.sin(o.ang), ny = Math.cos(o.ang), ux = Math.cos(o.ang), uy = Math.sin(o.ang);
     if (o.tree) { c.fillStyle = '#3a2a18'; for (let k = -11; k <= 11; k++) c.fillRect(Math.round(x + nx * k), Math.round(y + ny * k), 2, 2); c.fillStyle = '#2e4a22'; for (let k = 6; k <= 13; k += 2) { c.fillRect(Math.round(x + nx * k + ux * 2), Math.round(y + ny * k + uy * 2), 2, 1); c.fillRect(Math.round(x + nx * k - ux * 2), Math.round(y + ny * k - uy * 2), 2, 1); } continue; }   /* a felled tree (Rhön Foresters, build 121) */
     if (o.crater) { const k = o.big ? 4.2 : 1; if (o.big) { c.fillStyle = '#6a5a40'; c.beginPath(); c.ellipse(x, y, 7 * k + 3, 5 * k + 2, 0, 0, TAU); c.fill(); } c.fillStyle = '#3a2c1c'; c.beginPath(); c.ellipse(x, y, 7 * k, 5 * k, o.ang, 0, TAU); c.fill(); c.fillStyle = o.big ? '#2a2016' : '#5a4630'; c.beginPath(); c.ellipse(x, y, 4 * k, 3 * k, o.ang, 0, TAU); c.fill(); if (o.big) { c.fillStyle = '#4a4a3a'; c.beginPath(); c.ellipse(x + 2, y + 1, 8, 5, 0, 0, TAU); c.fill(); } continue; }
+    if (HDS && HDA.teeth) { drawRotSh(c, HDA.teeth, x + .5, y + .5, o.ang); drawRot(c, HDA.teeth, x, y, o.ang); continue; }   /* HD: Blender teeth and spoil */
     for (const sd of [-1, 1]) { c.fillStyle = '#4a3a26'; for (let k = -9; k <= 9; k++) c.fillRect(Math.round(x + ux * sd * 5 + nx * k), Math.round(y + uy * sd * 5 + ny * k), 2, 1); }   // ditch spoil
     for (let k = -8; k <= 8; k += 3) for (const r of [-1.5, 1.5]) { const px = Math.round(x + nx * k + ux * r), py = Math.round(y + ny * k + uy * r); c.fillStyle = '#2a2a26'; c.fillRect(px + 1, py + 1, 2, 2); c.fillStyle = '#b8b4a8'; c.fillRect(px, py, 2, 2); c.fillStyle = '#e8e4d8'; c.fillRect(px, py, 1, 1); }   // concrete teeth
   }
@@ -139,6 +140,20 @@ function updWireMines(dt) {
 function drawWireMines(c) {
   for (const w of G.wire || []) {
     const x = w.x / 2, y = w.y / 2, nx = -Math.sin(w.ang), ny = Math.cos(w.ang), ux = Math.cos(w.ang), uy = Math.sin(w.ang), worn = w.hp < 50;
+    if (HDS) {   /* HD: concertina as looping coils with a shadow, pickets at intervals */
+      for (const row of [-2.5, 2.5]) for (const [col, dx, lw] of [['rgba(20,18,14,.45)', .5, .35], ['#c8c8bc', 0, .22]]) {
+        c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); let pen = false;
+        for (let s = -12; s <= 12; s += .2) {
+          if (worn && ((Math.floor(s) * 7 + row * 3) & 3) === 0) { pen = false; continue; }
+          const o = row + Math.sin(s * 2.6) * 1.1, k = s + Math.cos(s * 2.6) * .45, px = x + nx * k + ux * o + dx, py = y + ny * k + uy * o + dx - Math.abs(Math.cos(s * 2.6)) * .5;
+          if (pen) c.lineTo(px, py); else { c.moveTo(px, py); pen = true; }
+        }
+        c.stroke();
+      }
+      c.strokeStyle = '#4a3a26'; c.lineWidth = .4; c.beginPath();
+      for (const k of [-12, -6, 0, 6, 12]) for (const row of [-2.5, 2.5]) { const px = x + nx * k + ux * row, py = y + ny * k + uy * row; c.moveTo(px, py); c.lineTo(px, py - 2); }
+      c.stroke(); continue;
+    }
     for (const row of [-2.5, 2.5]) for (let k = -12; k <= 12; k++) {
       if (worn && ((k * 7 + row * 3) & 3) === 0) continue; // crushed gaps
       const o = row + Math.sin(k * 1.4 + row) * 1.3, px = Math.round(x + nx * k + ux * o), py = Math.round(y + ny * k + uy * o);

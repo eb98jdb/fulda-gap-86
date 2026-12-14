@@ -61,6 +61,7 @@ function drawMedalCabinet() {
 // the battlefield at the end of the mission, as a grainy halftone press photo
 function pressPhoto() {
   const w = 300, h = 170, c = mkCanvas(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = true;
+  if (HD) { try { renderWorld(); } catch (e) { } }   /* HD draws the world straight to the screen; fill the buffer for the photo */
   x.drawImage(pbuf, camX() / 2 + (vw() / 2 - w * .8) / 2, camY() / 2 + (vh() / 2 - h * .8) / 2, w * .8, h * .8, 0, 0, w, h);
   const id = x.getImageData(0, 0, w, h), d = id.data;
   for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const k = (y * w + i) * 4, l = (d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11) / 255, cl = clamp((l - .12) * 1.5, 0, 1), dot = ((i % 3) + (y % 3) * 3 + .5) / 9 > cl ? 34 : 232; d[k] = dot; d[k + 1] = dot - 4; d[k + 2] = dot - 12; }

@@ -48,3 +48,31 @@ function hdApplyUnits() {
   SPR.trench[1] = stat('trench1'); SPR.trench[2] = stat('trench2'); SPR.trench[3] = stat('trench3'); SPR.empl = stat('empl'); SPR.slot = stat('slot'); SPR.mine = stat('mine');
 }
 hdLoad('units');
+
+/* Smooth effects (James, 14 Dec: "yes, redo explosions, smoke, tracers and weather smoothly"). HDS is true only while
+   the world is drawn straight to the screen (HD direct mode), so the pixel buffer, decals and thermal view keep the
+   pixel look. Smoke and fire puffs become soft shaded discs drawn at any size, lights become gradients, tracers and
+   splinters become antialiased lines. Same particles, same timing: only how they are painted changes. */
+let HDS = false;
+const HPUFF = {}, HLIGHT = {};
+function hdPuff(h, v) {
+  const k = h + v; if (HPUFF[k]) return HPUFF[k];
+  const S = 96, c = mkCanvas(S, S), x = c.getContext('2d'), base = hexc(h), r = base & 255, g = (base >> 8) & 255, b = (base >> 16) & 255;
+  const rnd = mulberry(7 + v * 31 + h.length);
+  /* a puff is a few overlapping lobes, lit from the top left like the pixel blobs, with a soft rim */
+  for (let i = 0; i < 6; i++) {
+    const a = rnd() * TAU, d = i ? 10 + rnd() * 9 : 0, cx = S / 2 + Math.cos(a) * d, cy = S / 2 + Math.sin(a) * d, rr = i ? 20 + rnd() * 10 : 30;
+    const gr = x.createRadialGradient(cx - rr * .35, cy - rr * .35, rr * .1, cx, cy, rr);
+    const lt = (k2, m) => `rgba(${Math.min(255, Math.round(r * k2 + m))},${Math.min(255, Math.round(g * k2 + m))},${Math.min(255, Math.round(b * k2 + m))},`;
+    gr.addColorStop(0, lt(1.06, 20) + '.95)'); gr.addColorStop(.4, lt(1, 0) + '.85)'); gr.addColorStop(.7, lt(.86, 0) + '.5)'); gr.addColorStop(1, lt(.8, 0) + '0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, rr, 0, TAU); x.fill();
+  }
+  return (HPUFF[k] = c);
+}
+function hdLight(kind) {
+  if (HLIGHT[kind]) return HLIGHT[kind];
+  const col = { warm: '255,150,60', hot: '255,226,150', cold: '170,190,255' }[kind] || '255,150,60', S = 128, c = mkCanvas(S, S), x = c.getContext('2d');
+  const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0, `rgba(${col},.9)`); g.addColorStop(.3, `rgba(${col},.6)`); g.addColorStop(.6, `rgba(${col},.25)`); g.addColorStop(1, `rgba(${col},0)`);
+  x.fillStyle = g; x.fillRect(0, 0, S, S); return (HLIGHT[kind] = c);
+}

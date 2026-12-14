@@ -753,7 +753,7 @@ function hdDirect() { return HD && !(G && G.thermT > 0); }
 function drawWorldBuf(VX, VY, sx, sy) {
   if (hdDirect()) {
     const p0 = pc; ctx.save(); ctx.scale(2 * ZOOM, 2 * ZOOM); ctx.translate(-(VX - sx) / 2, -(VY - sy) / 2); ctx.imageSmoothingEnabled = false;
-    pc = ctx; try { renderWorld(); } finally { pc = p0; ctx.restore(); }
+    pc = ctx; HDS = true; try { renderWorld(); } finally { HDS = false; pc = p0; ctx.restore(); }
     return;
   }
   const srcX = (VX - sx) / 2, srcY = (VY - sy) / 2, sw = vw() / 2, sh = vh() / 2;

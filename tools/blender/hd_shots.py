@@ -21,6 +21,7 @@ with sync_playwright() as p:
         pg.evaluate('__TD.newGame()'); pg.wait_for_timeout(300)
         pg.evaluate('''__TD.ev(`(() => { const s = SLOTS.slice(0, 6); const k = ['trench', 'ce', 'trench', 'arty', 'th', 'trench'];
             s.forEach((sl, i) => { G.supply = 9999; try { build(i, UNL.towers.has(k[i]) ? k[i] : 'trench'); } catch (e) {} }); })()`)''')
+        if m == 3: pg.evaluate('__TD.ev("setWeather(\'rain\', true)")')   # mission 3 brings rain
         pg.evaluate('__TD.startWave()'); pg.wait_for_timeout(9000)
         pg.screenshot(path=f'{OUT}/m{m}_z1.png')
         tgt = pg.evaluate('__TD.ev("(() => { const e = G.enemies.find(e => e.hp > 0) || SLOTS[0]; return [e.x || e[0], e.y || e[1]]; })()")')

@@ -110,6 +110,7 @@ function wxUpdate(dt) {
 // one wind for the whole map: smoke, snow and spray all lean the same way, harder in storms
 function windXY() { const a = ((MAPSEED * 2654435761 >>> 0) % 628) / 100, s = 9 + WXV.storm * 45 + WXV.rain * 8 + (WXV.snow || 0) * 12; return [Math.cos(a) * s, Math.sin(a) * s * .45]; }
 function wxDrawPixel(c) {
+  if (HDS) c.imageSmoothingEnabled = true;   /* HD: cloud and fog textures drift as soft shapes, not pixel blocks */
   if (WXV.cloud > .02 && WXV.cloudTex) { // drifting cloud shadows
     c.globalAlpha = clamp(WXV.cloud, 0, 1) * .72; const o = Math.floor(WXV.ox) % PW;
     const ct = MAP && MAP.theme === 'winter' && WXV.cloudTexS ? WXV.cloudTexS : WXV.cloudTex; c.drawImage(ct, o, 0); c.drawImage(ct, o - PW, 0); c.globalAlpha = 1;
@@ -125,17 +126,27 @@ function wxDrawPixel(c) {
   if (WXV.flakes.length) {
     const streak = WXV.storm > .25 ? 2 : 0;   // in a blizzard the flakes are driven into short streaks
     if (snowy) { c.fillStyle = 'rgba(46,54,72,.4)'; for (const f of WXV.flakes) c.fillRect(Math.round(f.x) + 1, Math.round(f.y) + 1, f.s + streak, f.s); }   // a faint shadow so flakes show on snow
-    c.fillStyle = 'rgba(244,246,250,.9)'; for (const f of WXV.flakes) c.fillRect(Math.round(f.x), Math.round(f.y), f.s + streak, f.s);
+    c.fillStyle = 'rgba(244,246,250,.9)';
+    if (HDS) { c.beginPath(); for (const f of WXV.flakes) { const r = f.s * .55; c.moveTo(f.x + r + streak, f.y); c.ellipse(f.x + streak / 2, f.y, r + streak / 2, r, 0, 0, TAU); } c.fill(); }
+    else for (const f of WXV.flakes) c.fillRect(Math.round(f.x), Math.round(f.y), f.s + streak, f.s);
   }
   if (WXV.drops.length) {
     c.fillStyle = 'rgba(196,212,230,.75)'; const sl = .22 + WXV.storm * .3;
+    if (HDS) {   /* HD: each drop a fine streak, each splash a small ring */
+      c.strokeStyle = 'rgba(196,212,230,.55)'; c.lineWidth = .45; c.lineCap = 'round'; c.beginPath();
+      for (const d of WXV.drops) { const l = d.l + WXV.storm * 3; c.moveTo(d.x, d.y); c.lineTo(d.x + l * sl, d.y - l); } c.stroke();
+      c.strokeStyle = 'rgba(200,214,228,.6)'; c.lineWidth = .35; c.beginPath();
+      for (const s of WXV.splash) { const r = .4 + Math.min(1, s.t * 8) * 1.1; c.moveTo(s.x + r, s.y); c.ellipse(s.x, s.y, r, r * .55, 0, 0, TAU); } c.stroke();
+    } else {
     for (const d of WXV.drops) { const x = Math.round(d.x), y = Math.round(d.y), l = d.l + Math.round(WXV.storm * 3); for (let i = 0; i < l; i++) c.fillRect(x + Math.round(i * sl), y - i, 1, 1); }
     c.fillStyle = 'rgba(200,214,228,.7)';
     for (const s of WXV.splash) { const x = Math.round(s.x), y = Math.round(s.y); if (s.t < .06) c.fillRect(x, y, 1, 1); else { c.fillRect(x - 1, y, 1, 1); c.fillRect(x + 1, y, 1, 1); c.fillRect(x, y - 1, 1, 1); } }
+    }
   }
   if (WXV.boltT > 0 && WXV.bolt) {
     const P = WXV.bolt; for (let i = 0; i < P.length - 1; i++) { pline(c, P[i][0] + 1, P[i][1], P[i + 1][0] + 1, P[i + 1][1], 'rgba(140,170,255,.6)'); pline(c, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], '#f4f6ff'); }
   }
+  if (HDS) c.imageSmoothingEnabled = false;
 }
 function wxDrawMain() {
   if (WXV.dark > .01) { ctx.fillStyle = `rgba(14,18,28,${WXV.dark.toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }

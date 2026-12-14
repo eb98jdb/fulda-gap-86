@@ -233,6 +233,7 @@ function drawRotSh(c, set, x, y, a, ph = 0) {
 }
 // pixel-perfect line onto a 2D context (pixel buffer coords)
 function pline(c, x0, y0, x1, y1, col) {
+  if (HDS) { c.strokeStyle = col; c.lineWidth = .9; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0 + .5, y0 + .5); c.lineTo(x1 + .5, y1 + .5); c.stroke(); return; }   /* HD: a smooth line */
   /* same Bresenham pixels as before, but each straight run is one fillRect instead of one per pixel (frame-rate review, 1 Dec) */
   c.fillStyle = col;
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);

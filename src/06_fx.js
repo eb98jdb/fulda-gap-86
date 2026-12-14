@@ -66,7 +66,7 @@ const FX = {
   init() { this.decal = mkCanvas(PW, PH); this.dctx = this.decal.getContext('2d'); this.P = []; this.ground(); },
   clear() { this.P.length = 0; this.L.length = 0; if (this.dctx) { this.dctx.clearRect(0, 0, PW, PH); this.ground(); } },
   ground() {
-    this.hasGround = false; const T = typeof TERRAIN !== 'undefined' && TERRAIN.canvas; if (!this.dctx || !T || T.width !== this.decal.width || T.height !== this.decal.height) return;
+    this.hasGround = false; if (HD) return; const T = typeof TERRAIN !== 'undefined' && TERRAIN.canvas; if (!this.dctx || !T || T.width !== this.decal.width || T.height !== this.decal.height) return;
     const c = this.dctx; c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-over'; c.drawImage(T, 0, 0); c.restore(); this.hasGround = true;
   },
   add(o) {

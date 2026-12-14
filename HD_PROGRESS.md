@@ -5,7 +5,7 @@ trees, units, towers, rivers), drawn at full screen resolution with deeper zoom.
 a high standard; the rest only after James has judged them. Work runs unattended; an hourly check-in resumes it.
 
 ## Plan
-1. [ ] Direct render mode behind a flag (HD): world drawn straight to the screen canvas with camera and zoom,
+1. [x] Direct render mode behind a flag (HD): world drawn straight to the screen canvas with camera and zoom,
        not into the 832x468 pixel buffer; zoom to 6x; pixel art still works; HD images drawn at native density.
        Buffer users to handle: drawWorldBuf (09_ui), upscaler GL path, paper (09c_paper reads pbuf), FX.decal.
 2. [ ] Terrain: export each map's data (ground, roads, rivers, trees, towns, slots) from the game; Blender scene per
@@ -15,3 +15,6 @@ a high standard; the rest only after James has judged them. Work runs unattended
 
 ## Log
 - 13 Dec 23:59: branch made from balance-no-easy-missions plus tools/blender and preview from the art branch.
+- 14 Dec 00:25: step 1 done. src/00_hd.js (HD flag, ?classic turns it off; zoom to 5x), drawRot/drawRotSh/drawImgC draw
+  HD images (hk = image px per buffer px) smoothly; renderWorld draws TERRAIN.hd when a mission has one; drawWorldBuf
+  draws the world straight to the screen (thermal sight falls back to the buffer); paper refills the buffer. Fast gate 7/7.

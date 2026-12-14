@@ -120,7 +120,7 @@ function renderWorld() {
   AMB.drawGround(c); CIV.draw(c);
   drawBridgeSite(c); drawClaymores(c);
   drawSea(c); drawNavy(c); drawObstacles(c); drawWireMines(c); drawCeWork(c); drawOpPosts(c); drawHowitzer(c); drawSADM(c); drawFrog(c); drawFPF(c);
-  for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; c.drawImage(SPR.mine, Math.round(m.x / 2 - 3.5), Math.round(m.y / 2 - 3.5)); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; c.fillRect(Math.round(m.x / 2), Math.round(m.y / 2) - 1, 1, 1); } c.globalAlpha = 1; }
+  for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; drawImgC(c, SPR.mine, m.x, m.y); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; c.fillRect(Math.round(m.x / 2), Math.round(m.y / 2) - 1, 1, 1); } c.globalAlpha = 1; }
   // wrecks
   for (const w of G.wrecks) {
     c.globalAlpha = 1;

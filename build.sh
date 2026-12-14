@@ -18,6 +18,8 @@ page() {  # $1 = output file, $2 = 1 to include the voice runtime
 page out/fulda-gap-86.html 0
 echo built $(wc -c < out/fulda-gap-86.html) bytes
 rm -rf out/voices; mkdir -p out/voices/voice; page out/voices/index.html 1; cp voice/*.js out/voices/voice/ 2>/dev/null
+# HD art (Blender renders, tools/blender/pack_hd.py): loaded from hd/ beside the page; without it the game draws pixel art
+rm -rf out/hd; if [ -d hd ]; then cp -r hd out/hd; cp -r hd out/voices/hd; fi
 echo voices build $(wc -c < out/voices/index.html) bytes, $(ls out/voices/voice | wc -l) packs, $(du -sk out/voices/voice | cut -f1) KB
 # iPad / offline packages: the page plus a manifest, icons and an offline cache
 python3 - "$B" <<'PY'

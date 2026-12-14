@@ -503,7 +503,7 @@ function drawTitle() {
 }
 const THEME_COL = { summer: ['#5a7a34', 'Summer'], heath: ['#7a5a6a', 'Heathland'], autumn: ['#b0702a', 'Autumn'], winter: ['#dfe6ee', 'Winter'], thaw: ['#8a9a78', 'January thaw'] };
 function missionLabel() { return `Mission ${LV + 1}: ${LEVELS[LV].name}`; }
-function selectLevel(i) { loadLevel(i); titleInit('brief'); }
+function selectLevel(i) { loadLevel(i, HD ? HD_SEED[i] : undefined); titleInit('brief'); }   /* HD: missions with a Blender map keep the layout it was rendered from */
 const _newGameFromCode = () => { if (UI.fromCode && G) G.fromCode = true; };
 function goSelect() { if (ENDLESS) loadLevel(LV); titleInit('select'); }
 function drawSelect() {

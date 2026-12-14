@@ -32,7 +32,7 @@ a high standard; the rest only after James has judged them. Work runs unattended
   soldiers both sides, trenches 1-3, emplacement, slot, mine); maps m1 and m2 rendered and packed (~1.5 MB each).
   Bug found and fixed: the HD M109 pivot moved where shells leave the gun (golden replay m4 changed). Gameplay keeps
   the original offset (tox0); test/hdart.py checks classic and HD fire from the same muzzle (in the fast gate).
-- 14 Dec 02:00: smooth effects in HD direct mode (HDS flag): smoke/fire puffs are soft shaded discs at any size, lights
+- 14 Dec 01:27: smooth effects in HD direct mode (HDS flag): smoke/fire puffs are soft shaded discs at any size, lights
   and flashes are gradients, tracers/splinters/lightning are antialiased lines, pressure rings are dashed ellipses,
   rain is fine streaks with ring splashes, snow is round flakes, cloud and fog drift smoothly. Pixel buffer, decals,
   thermal view and classic mode unchanged. Still pixel art in missions 1-3: civilians and farm animals, moving cars,

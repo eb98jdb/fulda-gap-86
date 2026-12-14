@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fulda Gap '86: detailed units trial</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #20241a; overflow: hidden; font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #e8e2c8; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+  canvas.drag { cursor: grabbing; }
+  #bar { position: fixed; left: 10px; top: 10px; background: rgba(18,20,14,.88); border: 1px solid #5a6040; border-radius: 6px; padding: 8px 10px; max-width: 360px; }
+  #bar b { color: #ffd84a; letter-spacing: .5px; }
+  #bar button { font: inherit; background: #3a4028; color: #e8e2c8; border: 1px solid #6a7048; border-radius: 4px; padding: 3px 8px; margin: 4px 4px 0 0; cursor: pointer; }
+  #bar button.on { background: #6a7048; }
+  #bar label { display: block; margin-top: 6px; }
+  #zoom { color: #a8d8a0; }
+  .hint { color: #9a9a80; font-size: 12px; margin-top: 6px; }
+  body.shot #bar { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bar">
+  <b>DETAILED UNITS TRIAL</b><br>
+  Zoom <span id="zoom"></span><br>
+  <button data-z="1">Game size</button><button data-z="4">4x</button><button data-z="16">16x</button><button data-z="48">48x</button><button id="fit">Fit</button><br>
+  <button id="anim" class="on">Animate</button><button id="cmp" class="on">Current sprites</button><button id="rot">Turn all</button>
+  <label>Heading <input id="hdg" type="range" min="0" max="360" value="0"></label>
+  <div class="hint">Wheel or pinch to zoom, drag to pan. Top row: the Blender render (left), then the vector art. Bottom row: the game's current sprites at the same size. "Game size" is how big units are in the game at zoom 1.</div>
+</div>
+<script src="hd_units.js"></script>
+<script>
+'use strict';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), Q = new URLSearchParams(location.search);
+const GAME_S = 5.8;   // px per metre in the game at zoom 1 (a T-72 hull is 20 sprite pixels of 2 logical pixels for 6.9 m)
+const UNITS = [{ k: 'blender', x: -17, name: 'T-72A (Blender render)' }, { k: 't72', x: 0, name: 'T-72A' }, { k: 'a10', x: 21, name: 'A-10A' }, { k: 'hind', x: 44, name: 'Mi-24V Hind' }];
+const CUR = { t72: { len: 9.9 }, a10: { len: 17.5 }, hind: { len: 17.6 } };   // the current sprite is scaled to the unit's full length
+for (const k in CUR) { const im = new Image(); im.src = `current_${k}.png`; CUR[k].img = im; }
+// Blender T-72 (blender/t72.py): 32 headings each for hull and turret, rendered at 48 px a metre with the light fixed in
+// the world. Frame i faces i/32 of a turn clockwise; images are centred on the hull centre and on the turret pivot.
+const BL = { n: 32, ppm: 48, pivot: .35, hull: [], tur: [] };
+for (let i = 0; i < BL.n; i++) for (const [a, f] of [[BL.hull, 'hull'], [BL.tur, 'turret']]) { const im = new Image(); im.src = `blender/${f}_${String(i).padStart(2, '0')}.webp`; a.push(im); }
+function drawBlender(x, y, s, ang, turAng) {
+  const fr = a => ((Math.round(a / (Math.PI * 2) * BL.n) % BL.n) + BL.n) % BL.n, k = s / BL.ppm, h = BL.hull[fr(ang)], t = BL.tur[fr(ang + turAng)];
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (h.complete && h.width) ctx.drawImage(h, x - h.width * k / 2, y - h.height * k / 2, h.width * k, h.height * k);
+  const px = x + Math.cos(ang) * BL.pivot * s, py = y + Math.sin(ang) * BL.pivot * s;
+  if (t.complete && t.width) ctx.drawImage(t, px - t.width * k / 2, py - t.height * k / 2, t.width * k, t.height * k);
+}
+const ROW2 = 24;   // metres below the new art
+let W = 0, H = 0, DPR = 1, cam = { x: 22, y: 9, s: 14 }, anim = !Q.has('still'), cmp = true, spinAll = false, hdg = 0, t0 = performance.now(), T = 0;
+
+function resize() { DPR = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
+function zoomTo(z, ax = W / 2, ay = H / 2) { const s = Math.max(2, Math.min(GAME_S * 64, z)); const wx = cam.x + (ax - W / 2) / cam.s, wy = cam.y + (ay - H / 2) / cam.s; cam.s = s; cam.x = wx - (ax - W / 2) / s; cam.y = wy - (ay - H / 2) / s; }
+function fit() { cam = { x: 14, y: cmp ? ROW2 / 2 : 0, s: Math.min(W / 82, H / (cmp ? 52 : 26)) }; }
+
+// ground: soft grass and dirt in screen space, cheap at any zoom
+let ground = null;
+function makeGround() { const g = document.createElement('canvas'); g.width = g.height = 256; const x = g.getContext('2d'); x.fillStyle = '#5b6a3e'; x.fillRect(0, 0, 256, 256);
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 900; i++) { x.fillStyle = r() < .5 ? 'rgba(40,50,25,.18)' : 'rgba(150,140,90,.12)'; const R = 1 + r() * 7, cx = r() * 256, cy = r() * 256; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { x.beginPath(); x.arc(cx + dx, cy + dy, R, 0, 7); x.fill(); } } ground = x.createPattern(g, 'repeat'); }
+
+function state(u, i) {
+  const t = anim ? T : 0, a = (hdg * Math.PI / 180) + (spinAll ? t * .35 : 0);
+  return { ang: a, turAng: anim ? Math.sin(t * .6) * .8 : 0, ph: anim ? t * 2.2 : 0, rot: anim ? t * 21 : .3, spin: anim ? 1 : 0, wobble: anim ? Math.sin(t * 3.1) : 0 };
+}
+function frame(now) {
+  T = (now - t0) / 1000; const t1 = performance.now();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = ground; ctx.save(); ctx.translate(-cam.x * cam.s % 256, -cam.y * cam.s % 256); ctx.fillRect(cam.x * cam.s % 256 - 256, cam.y * cam.s % 256 - 256, W + 512, H + 512); ctx.restore();
+  const sx = x => W / 2 + (x - cam.x) * cam.s, sy = y => H / 2 + (y - cam.y) * cam.s;
+  for (const u of UNITS) { const st = state(u); if (u.k === 'blender') { drawBlender(sx(u.x), sy(0), cam.s, st.ang, st.turAng); continue; } HD.draw(ctx, u.k, Object.assign({ x: sx(u.x), y: sy(0), s: cam.s }, st)); }
+  if (cmp) for (const u of UNITS) { if (!CUR[u.k]) continue; const im = CUR[u.k].img; if (!im.complete || !im.width) continue; const st = state(u), k = CUR[u.k].len * cam.s / im.width;
+    ctx.save(); ctx.translate(sx(u.x), sy(ROW2)); ctx.rotate(st.ang); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); ctx.restore(); }
+  if (cam.s * 3 > 11 && !document.body.classList.contains('shot')) { ctx.fillStyle = 'rgba(232,226,200,.8)'; ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = 'center';
+    for (const u of UNITS) { ctx.fillText(u.k === 'blender' ? u.name : u.name + ' (vector)', sx(u.x), sy(-11)); if (cmp && CUR[u.k]) ctx.fillText(u.name + ' (current sprite)', sx(u.x), sy(ROW2 - 11)); } }
+  const ms = performance.now() - t1;
+  document.getElementById('zoom').textContent = `${(cam.s / GAME_S).toFixed(1)}x game size, ${cam.s.toFixed(1)} px/m, detail level ${HD.lodFor(cam.s)}, draw ${ms.toFixed(1)} ms`;
+  if (!Q.has('shot')) requestAnimationFrame(frame);
+}
+
+// input: wheel and pinch zoom about the pointer, drag to pan
+const ptrs = new Map(); let pinch = null;
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomTo(cam.s * Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false });
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.classList.add('drag'); });
+cv.addEventListener('pointermove', e => { if (!ptrs.has(e.pointerId)) return; const p = ptrs.get(e.pointerId), q = { x: e.clientX, y: e.clientY };
+  if (ptrs.size === 2) { ptrs.set(e.pointerId, q); const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; if (pinch) { zoomTo(cam.s * d / pinch.d, mx, my); cam.x -= (mx - pinch.mx) / cam.s; cam.y -= (my - pinch.my) / cam.s; } pinch = { d, mx, my }; return; }
+  cam.x -= (q.x - p.x) / cam.s; cam.y -= (q.y - p.y) / cam.s; ptrs.set(e.pointerId, q); });
+const up = e => { ptrs.delete(e.pointerId); pinch = null; if (!ptrs.size) cv.classList.remove('drag'); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => zoomTo(GAME_S * +b.dataset.z));
+document.getElementById('fit').onclick = fit;
+document.getElementById('anim').onclick = e => { anim = !anim; e.target.classList.toggle('on', anim); };
+document.getElementById('cmp').onclick = e => { cmp = !cmp; e.target.classList.toggle('on', cmp); };
+document.getElementById('rot').onclick = e => { spinAll = !spinAll; e.target.classList.toggle('on', spinAll); };
+document.getElementById('hdg').oninput = e => hdg = +e.target.value;
+addEventListener('resize', resize);
+
+// Fixed views for the visual-regression test (test/hdunits.py): ?shot=<unit>_<zoom>, still, no labels or panel
+const SHOTS = { overview: [14, 12, 0], blender_4: [-17, 0, 4], blender_8: [-17 + 1.5, 0, 8], vs_t72_8: [-8.5, 0, 3], t72_1: [0, 0, 1], t72_4: [0, 0, 4], t72_16: [1.5, 0, 16], a10_4: [21, 0, 4], a10_16: [21 + 5, 0, 16], hind_4: [44, 0, 4], hind_16: [44 + 7.5, 0, 16] };
+
+// Speed test: ?bench draws many units at once at game size and 4x, and reports milliseconds per unit
+function bench() {
+  const out = {}; anim = true; const R = (() => { let s = 3; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  for (const [kind, n] of [['t72', 60], ['hind', 20], ['a10', 10]]) for (const z of [1, 2, 4]) {
+    const s = GAME_S * z, pos = Array.from({ length: n }, () => [R() * W, R() * H, R() * 6.28]); let best = 1e9;
+    for (let rep = 0; rep < 12; rep++) { const t = performance.now(); for (const [x, y, a] of pos) HD.draw(ctx, kind, { x, y, s, ang: a, turAng: .3, ph: rep, rot: rep, spin: 1 }); ctx.getImageData(0, 0, 1, 1); best = Math.min(best, performance.now() - t); }
+    out[`${kind}_${z}x`] = { units: n, msTotal: +best.toFixed(2), msPerUnit: +(best / n).toFixed(3) };
+  }
+  return out;
+}
+resize(); makeGround(); fit();
+if (Q.has('shot')) { document.body.classList.add('shot'); anim = false; cmp = Q.get('shot') === 'overview'; const v = SHOTS[Q.get('shot')]; if (v) { cam.x = v[0]; cam.y = v[1]; cam.s = v[2] ? GAME_S * v[2] : Math.min(W / 82, H / 52); if (!v[2]) cam.y = ROW2 / 2; }
+  Promise.all([...Object.values(CUR).map(c => c.img), ...BL.hull, ...BL.tur].map(im => im.decode().catch(() => 0))).then(() => { frame(performance.now()); window.__ready = true; }); }
+else if (Q.has('bench')) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); window.__bench = bench(); window.__ready = true; }
+else requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -36,12 +36,12 @@ function hdApplyUnits() {
   const U = HDA.units; if (!HD || !U || typeof SPR === 'undefined' || !SPR.bmp) return;
   const set = (k, old) => { const m = U.sets[k]; return { n: m.n, S: m.S, hk: U.hk, w: old ? old.w : m.S, h: old ? old.h : m.S, lazy: false, fr: [U.img[k]], sh: [U.img[k + '_sh']] }; };
   const phases = (a, b, old) => { const s = set(a, old); s.fr.push(U.img[b]); s.sh.push(U.img[b + '_sh']); return s; };
-  const veh = (V, key, hasTur) => { V.hull = set(key + '_hull', V.hull); if (hasTur) { V.tur = set(key + '_tur', V.tur); V.tox = U.sets[key + '_tur'].tox; } };
+  const veh = (V, key, hasTur) => { V.hull = set(key + '_hull', V.hull); if (hasTur) { V.tur = set(key + '_tur', V.tur); if (V.tox0 === undefined) V.tox0 = V.tox || 0; V.tox = U.sets[key + '_tur'].tox; } };   /* tox0: where shells leave the gun stays as it was, so HD art never changes a battle */
   veh(SPR.bmp, 'bmp', true); SPR.bmp.wreck = set('bmp_wreck', SPR.bmp.wreck);
   veh(SPR.brdm, 'brdm', false); SPR.brdm.wreck = set('brdm_wreck', SPR.brdm.wreck);
   veh(SPR.btr70, 'btr70', true); SPR.btr70.wreck = set('btr70_wreck', SPR.btr70.wreck);
   veh(SPR.veh.m109, 'm109', true); veh(SPR.veh.itv, 'itv', true);
-  const A = SPR.veh.ace; A.hull = set('ace_hull', A.hull); A.tur = null; A.tox = 0;   /* the Blender ACE carries its blade on the hull */
+  const A = SPR.veh.ace; A.hull = set('ace_hull', A.hull); A.tur = null; if (A.tox0 === undefined) A.tox0 = A.tox || 0; A.tox = 0;   /* the Blender ACE carries its blade on the hull */
   SPR.a10 = set('a10_hull', SPR.a10);
   SPR.sol = phases('sol0', 'sol1', SPR.sol); SPR.inf.hull = phases('inf0', 'inf1', SPR.inf.hull);
   const stat = k => { const im = U.img[k]; im.hk = U.hk; return im; };

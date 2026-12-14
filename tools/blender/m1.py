@@ -17,7 +17,9 @@ OUT, UNIT = A[0], A[1]
 def arg(k, d): return type(d)(A[A.index(k) + 1]) if k in A else d
 FRAMES, SAMPLES = arg('--frames', 32), arg('--samples', 48)
 # render density: 4x each sprite's own pixels per metre in the game (sizes from the current sprites)
-PPM = {'bmp': 13.0, 'brdm': 13.9, 'ace': 15.4, 'a10': 10.8, 'trench1': 12.8, 'trench2': 12.8, 'empl': 12.8}
+PPM = {'bmp': 13.0, 'brdm': 13.9, 'ace': 15.4, 'a10': 10.8, 'trench1': 12.8, 'trench2': 12.8, 'trench3': 12.8, 'empl': 12.8,
+       'btr70': 12.3, 'm109': 16.2, 'itv': 16.5, 'sol0': 25.7, 'sol1': 25.7, 'inf0': 25.7, 'inf1': 25.7, 'slot': 12.4, 'mine': 31.0}
+KMUL = arg('--k', 1.0)   # HD: 3 (12x the game's sprite density, shrunk 2x afterwards)
 os.makedirs(OUT, exist_ok=True)
 # At game size (about 3 pixels a metre) a true-scale 30 mm barrel is a tenth of a pixel and vanishes; the pixel art
 # exaggerates guns, so the sprite renders do too. Use --gun 1 for true scale (close-ups).
@@ -199,12 +201,109 @@ def empl():
     return dict(hull=group('hull', lib.PARTS['hull']), size=(14.4, 12.5), static=True)
 
 
-MODELS = dict(bmp=bmp, brdm=brdm, ace=ace, a10=a10, trench1=lambda: trench(1), trench2=lambda: trench(2), empl=empl)
+# ------------------------------------------------------------------------------------------------ BTR-70 (enemy, mission 2 on)
+def btr70():
+    # eight big tyres, the boat-shaped hull, the BPU-1 turret over the second axle
+    for x in (-2.35, -.95, .75, 2.15):
+        for sd in (-1, 1): cyl((x, sd * 1.08, .55), (x, sd * 1.36, .55), .55, 'rubber', verts=32, bevel=.03)
+    hull = [(3.75, -.55), (3.75, .55), (3.0, 1.2), (-3.4, 1.2), (-3.75, .9), (-3.75, -.9), (-3.4, -1.2), (3.0, -1.2)]
+    poly(hull, .55, 1.62, 'paint', top=[1.05, 1.05, 1.62, 1.5, 1.45, 1.45, 1.5, 1.62], bevel=.04)
+    for sd in (-1, 1): box(2.35, 2.75, sd * .4 - .3, sd * .4 + .3, 1.55, 1.66, 'paint2', bevel=.02); box(2.1, 2.35, sd * .4 - .25, sd * .4 + .25, 1.58, 1.64, 'glass', bevel=0)
+    for x in (-.3, -1.4):
+        for sd in (-1, 1): box(x - .35, x + .35, sd * .55 - .3, sd * .55 + .3, 1.6, 1.68, 'paint2', bevel=.02)   # roof hatches
+    box(-3.55, -2.2, -.95, .95, 1.44, 1.47, 'dark', bevel=0)
+    for k in range(13): x = -3.5 + k * .1; box(x, x + .05, -.9, .9, 1.45, 1.5, 'steel', bevel=0)   # engine deck grilles
+    for sd in (-1, 1): box(-1.0, .2, sd * 1.2 - .04, sd * 1.2 + .04, 1.0, 1.4, 'paint2', bevel=.01)   # side doors
+    for sd in (-1, 1): cyl((-.5, sd * 1.15, 1.55), (2.6, sd * 1.15, 1.55), .02, 'steel', verts=8)
+    T = lambda x, y, z: (1.0 + x, y, z)
+    cyl(T(0, 0, 1.62), T(0, 0, 2.05), .72, 'paint', 'tur', r1=.45, verts=48, bevel=.03)
+    cyl(T(.45, 0, 1.88), T(2.0, 0, 1.88), GUN * .055, 'steel', 'tur', verts=12); cyl(T(1.85, 0, 1.88), T(2.05, 0, 1.88), GUN * .07, 'steel', 'tur', verts=12)
+    cyl(T(.45, .16, 1.84), T(1.2, .16, 1.84), GUN * .025, 'steel', 'tur', verts=8)
+    return dict(hull=group('hull', lib.PARTS['hull']), tur=group('tur', lib.PARTS['tur'], (1.0, 0)), pivot=1.0, size=(8.4, 8.4), tsize=(4.8, 4.8))
+
+
+# ------------------------------------------------------------------------------------------------ M109 155 mm howitzer (artillery position)
+def m109():
+    tracks(1.35, -3.05, 2.85, .42, z1=.8)
+    poly([(3.05, -1.25), (3.05, 1.25), (-3.05, 1.25), (-3.05, -1.25)], .45, 1.25, 'nato', top=[1.0, 1.0, 1.25, 1.25], bevel=.04)
+    for sd in (-1, 1): box(-3.0, 2.9, sd * 1.35 - .2, sd * 1.35 + .2, 1.0, 1.05, 'nato2', bevel=.01)   # fenders over the tracks
+    cyl((1.8, -.7, 1.2), (1.8, -.7, 1.3), .28, 'nato2', bevel=.02); box(2.05, 2.15, -.85, -.55, 1.22, 1.3, 'glass', bevel=0)   # driver
+    box(1.1, 2.7, .1, 1.05, 1.2, 1.24, 'dark', bevel=0)
+    for k in range(9): y = .15 + k * .1; box(1.15, 2.65, y, y + .05, 1.21, 1.27, 'steel', bevel=0)   # engine grille, front right
+    box(2.95, 3.2, -.25, .25, 1.0, 1.3, 'steel', bevel=.02)   # travel lock
+    for sd in (-1, 1): box(-3.2, -3.0, sd * .7 - .35, sd * .7 + .35, .6, 1.2, 'nato2', bevel=.02)   # rear spades
+    # the big boxy turret toward the rear, the 155 mm barrel reaching well past the bow
+    T = lambda x, y, z: (-.75 + x, y, z)
+    poly([(.8, -1.45), (.8, 1.45), (-2.4, 1.45), (-2.4, -1.45)], 1.2, 2.5, 'nato', 'tur', top=[2.3, 2.3, 2.5, 2.5], bevel=.06)   # centred on the pivot (-0.75)
+    box(-.75 + 1.5, -.75 + 1.85, -.38, .38, 1.65, 2.05, 'nato2', 'tur', bevel=.04)   # mantlet
+    cyl(T(1.8, 0, 1.85), T(6.4, 0, 1.85), GUN * .085, 'nato2', 'tur', verts=20); cyl(T(3.3, 0, 1.85), T(3.9, 0, 1.85), GUN * .13, 'nato2', 'tur', verts=20)   # barrel, bore evacuator
+    box(-.75 + 6.3, -.75 + 6.7, -GUN * .16, GUN * .16, 1.7, 2.0, 'steel', 'tur', bevel=.03)   # muzzle brake
+    cyl(T(-.5, .75, 2.5), T(-.5, .75, 2.65), .42, 'nato2', 'tur', bevel=.02); cyl(T(-.2, .75, 2.75), T(.9, .75, 2.75), GUN * .03, 'steel', 'tur', verts=8)   # cupola and M2
+    cyl(T(-.6, -.7, 2.5), T(-.6, -.7, 2.58), .3, 'nato2', 'tur', bevel=.015)
+    box(-.75 - 1.95, -.75 - 1.65, -1.2, 1.2, 1.4, 2.2, 'nato2', 'tur', bevel=.04)   # turret bustle stowage
+    return dict(hull=group('hull', lib.PARTS['hull']), tur=group('tur', lib.PARTS['tur'], (-.75, 0)), pivot=-.75, size=(7.2, 7.2), tsize=(15.0, 15.0))
+
+
+# ------------------------------------------------------------------------------------------------ M901 ITV (anti-tank position): M113 with the TOW hammerhead
+def itv():
+    tracks(1.1, -2.45, 2.35, .38, z1=.75)
+    poly([(2.45, -1.32), (2.45, 1.32), (-2.45, 1.32), (-2.45, -1.32)], .45, 1.75, 'nato', top=[1.2, 1.2, 1.75, 1.75], bevel=.05)
+    box(1.95, 2.35, -1.25, 1.25, 1.2, 1.32, 'nato2', bevel=.02)   # trim vane on the nose
+    cyl((1.4, -.75, 1.7), (1.4, -.75, 1.8), .28, 'nato2', bevel=.02)   # driver
+    box(.7, 1.5, .15, 1.1, 1.62, 1.66, 'dark', bevel=0)
+    for k in range(8): y = .2 + k * .11; box(.75, 1.45, y, y + .05, 1.63, 1.68, 'steel', bevel=0)
+    box(-2.5, -2.4, -.8, .8, .7, 1.7, 'nato2', bevel=.02)   # ramp
+    for sd in (-1, 1): box(-1.6, -.3, sd * 1.05 - .2, sd * 1.05 + .2, 1.75, 1.95, 'nato2', bevel=.03)   # stowage on the roof
+    # the cupola and raised hammerhead launcher: two TOW tubes and the sight
+    cyl((0, 0, 1.75), (0, 0, 1.92), .55, 'nato2', 'tur', bevel=.02)
+    box(-.15, .55, -.62, -.18, 1.95, 2.4, 'nato', 'tur', bevel=.03)   # erector arm
+    box(.05, 1.25, -.88, .02, 2.3, 2.75, 'nato', 'tur', bevel=.05)   # hammerhead
+    for y in (-.66, -.24): cyl((1.2, y, 2.52), (1.45, y, 2.52), .17, 'steel', 'tur', verts=16); cyl((1.44, y, 2.52), (1.46, y, 2.52), .11, 'dark', 'tur', verts=16)
+    box(1.1, 1.3, -.88, -.7, 2.4, 2.65, 'glass', 'tur', bevel=0)
+    return dict(hull=group('hull', lib.PARTS['hull']), tur=group('tur', lib.PARTS['tur'], (0, 0)), pivot=0, size=(6.0, 6.0), tsize=(4.0, 4.0))
+
+
+# ------------------------------------------------------------------------------------------------ soldiers: US rifleman (in positions) and Soviet motor rifleman (enemy), two walking phases
+def soldier_model(phase, side):
+    lib.mat('uni', lib.srgb('#5c6440' if side == 'us' else '#7a6e4a'), .85, dirt=.5, noise=.2, nscale=8)
+    lib.mat('kit', lib.srgb('#4a4c34' if side == 'us' else '#5e5638'), .85, dirt=.5)
+    lib.mat('skin', lib.srgb('#c8946a'), .6)
+    lib.mat('hel', lib.srgb('#4e5636' if side == 'us' else '#4a5634'), .5 if side == 'ru' else .8, dirt=.3)
+    st = .22 if phase else -.22
+    for sd, sgn in ((-1, 1), (1, -1)):   # legs: one ahead, one behind
+        box(-.15 + sgn * st, .25 + sgn * st, sd * .14 - .09, sd * .14 + .09, 0, .55, 'uni', bevel=.04, seg=3)
+        box(.2 + sgn * st, .36 + sgn * st, sd * .14 - .08, sd * .14 + .08, 0, .12, 'kit', bevel=.03)   # boots
+    sphere((0, 0, .95), (.22, .34, .32), 'uni')   # torso and shoulders
+    box(-.32, -.12, -.2, .2, .8, 1.15, 'kit', bevel=.05, seg=3)   # pack
+    sphere((.05, 0, 1.35), (.16, .16, .15), 'skin', seg=16); sphere((.05, 0, 1.42), (.2, .2, .1), 'hel', seg=20)   # head and helmet
+    for sd in (-1, 1): box(.0, .38, sd * .27 - .07, sd * .27 + .07, .95, 1.08, 'uni', bevel=.03)   # arms forward to the rifle
+    box(.05, .95, -.03 + .12, .03 + .12, 1.06, 1.12, 'dark', bevel=.01); box(.6, .95, .07, .17, 1.04, 1.1, 'steel', bevel=0)   # rifle
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(2.4, 2.4))
+
+
+# ------------------------------------------------------------------------------------------------ the third trench level, build slot marker, anti-tank mine
+def slot():
+    lib.mat('stake', lib.srgb('#e8e4d8'), .7); lib.mat('tip', lib.srgb('#c8281e'), .6); lib.mat('tape', lib.srgb('#e8e4d8'), .6); lib.mat('cross', lib.srgb('#f08a2a'), .6)
+    oval_mound(4.4, 3.6, .05, 'earth_d', seed=2)
+    pts = [(math.cos(a) * 5.2, math.sin(a) * 4.4) for a in [i / 12 * math.tau for i in range(12)]]
+    for x, y in pts: cyl((x, y, 0), (x, y, .9), .09, 'stake', verts=8); cyl((x, y, .9), (x, y, 1.1), .1, 'tip', verts=8)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]): cyl((x0, y0, .75), (x1, y1, .72), .035, 'tape', verts=6)
+    for sd in (-1, 1): box(-1.1, 1.1, -.08, .08, .05, .12, 'cross', bevel=0).rotation_euler.z = sd * .785
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(11.0, 9.6), static=True)
+def mine():
+    cyl((0, 0, 0), (0, 0, .12), .32, 'paint', verts=32, bevel=.03); cyl((0, 0, .12), (0, 0, .17), .12, 'steel', verts=24, bevel=.01)
+    for k in range(6): a = k / 6 * math.tau; box(math.cos(a) * .22 - .03, math.cos(a) * .22 + .03, math.sin(a) * .22 - .03, math.sin(a) * .22 + .03, .1, .14, 'steel', bevel=0)
+    return dict(hull=group('hull', lib.PARTS['hull']), size=(.9, .9), static=True)
+
+
+MODELS = dict(bmp=bmp, brdm=brdm, ace=ace, a10=a10, trench1=lambda: trench(1), trench2=lambda: trench(2), trench3=lambda: trench(3), empl=empl,
+              btr70=btr70, m109=m109, itv=itv, sol0=lambda: soldier_model(0, 'us'), sol1=lambda: soldier_model(1, 'us'),
+              inf0=lambda: soldier_model(0, 'ru'), inf1=lambda: soldier_model(1, 'ru'), slot=slot, mine=mine)
 
 
 def render(unit):
     lib.reset(); lib.std_materials(); spec = MODELS[unit](); cam = lib.rig(SAMPLES)
-    ppm = PPM[unit]; d = os.path.join(OUT, unit); os.makedirs(d, exist_ok=True)
+    ppm = PPM[unit] * KMUL; d = os.path.join(OUT, unit); os.makedirs(d, exist_ok=True)
     hull, tur = spec['hull'], spec.get('tur')
     if spec.get('static'):
         lib.shoot(cam, f'{d}/static.png', *spec['size'], ppm); return

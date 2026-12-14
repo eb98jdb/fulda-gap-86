@@ -24,7 +24,7 @@ SKIP = {
 # The fast gate (13 Dec): unit checks, golden replays, the smoke test with real rendering, plus quick existing
 # scripts that cover mission 1, the quality settings, touch input and the offline package. Keep it under ~5 minutes
 # so it is never worth skipping; everything else runs in the full suite before an itch.io release.
-FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'pwa']
+FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'pwa', 'hdart']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
 # How long each script took last time (written after every full run). The slowest start first, so the run doesn't

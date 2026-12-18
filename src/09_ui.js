@@ -631,15 +631,35 @@ function drawVolume(x, y) {
 }
 function drawPause() {
   ctx.fillStyle = 'rgba(6,8,4,.6)'; ctx.fillRect(0, 0, LW, LH);
-  panel(460, 196, 360, 450, .96); T('PAUSED', LW / 2, 236, 44, '#ffd84a', 'center', FH, 3);
+  panel(460, 196, 360, 402, .96); T('PAUSED', LW / 2, 236, 44, '#ffd84a', 'center', FH, 3);
   T(missionLabel(), LW / 2, 272, fitFont(missionLabel(), 320, 21, FU), '#a8a088', 'center');
-  button(520, 296, 240, 54, 'RESUME', () => G.paused = false, 'p_res', 28);
+  button(520, 296, 240, 54, 'RESUME', () => { G.paused = false; UI.gfxOpen = false; }, 'p_res', 28);
   button(520, 362, 240, 54, 'RESTART', () => restartMission(), 'p_rst', 28);
   button(520, 428, 240, 54, 'MISSIONS', () => goSelect(), 'p_quit', 28);
   button(520, 494, 240, 40, HINTS_OFF ? 'FIELD MANUAL: OFF' : 'FIELD MANUAL: ON', () => toggleHints(), 'p_hint', 20);
-  button(520, 542, 240, 40, PERF.on ? 'FRAME METER: ON' : 'FRAME METER: OFF', () => { PERF.on = !PERF.on; }, 'p_perf', 20);   // for the iPad, which has no ` or F2 key
-  button(520, 590, 240, 40, CALM ? 'FLASHES: REDUCED' : 'FLASHES: FULL', () => { CALM = !CALM; try { localStorage.setItem('fuldagap86_calm', CALM ? '1' : '0'); } catch (e) { } }, 'p_calm', 20);
+  button(520, 542, 240, 40, UI.gfxOpen ? 'GRAPHICS  ◂' : 'GRAPHICS  ▸', () => { UI.gfxOpen = !UI.gfxOpen; }, 'p_gfx', 20, UI.gfxOpen ? '#ffd84a' : '#f0e6c8');
   drawVolume(840, 196);
+  if (UI.gfxOpen) drawGraphics(140, 196);
+}
+/* the graphics options in one place (James, 18 Dec: "move the graphics options when paused into a single submenu"),
+   opened from GRAPHICS on the pause menu and laid out like the AUDIO panel beside it */
+function drawGraphics(x, y) {
+  const rows = [
+    ['Flashes', CALM ? 'REDUCED' : 'FULL', !CALM, () => { CALM = !CALM; try { localStorage.setItem('fuldagap86_calm', CALM ? '1' : '0'); } catch (e) { } },
+      { title: 'Flashes', sub: 'Click to switch: Full · Reduced', lines: ['Reduced tones down muzzle flashes, explosions and lightning for anyone sensitive to flashing light'] }, 'g_calm'],
+    ['Frame meter', PERF.on ? 'ON' : 'OFF', PERF.on, () => { PERF.on = !PERF.on; },
+      { title: 'Frame meter', sub: 'Click to switch: On · Off', lines: ['Shows frames per second and where the time goes (also the ` or F2 key)'] }, 'g_perf'],
+  ];
+  panel(x, y, 300, 72 + rows.length * 34 + 40, .96); T('GRAPHICS', x + 16, y + 22, 24, '#ffd84a', 'left', FH, 1);
+  rows.forEach(([name, lab, on, fn, tip, id], i) => {
+    const yy = y + 58 + i * 34, hv = isHover(id);
+    T(name, x + 16, yy, 20, '#e8e0c8'); ctx.fillStyle = hv ? '#3a3a2a' : '#22231a'; ctx.fillRect(x + 160, yy - 13, 122, 26);
+    T(lab, x + 221, yy, fitFont(lab, 114, 18, FH), on ? '#a8e070' : '#c8c0a8', 'center', FH, 1);
+    hitR(x + 154, yy - 16, 134, 32, fn, tip, { id });
+  });
+  const yd = y + 58 + rows.length * 34, q = ['FULL', 'HIGH', 'MEDIUM', 'LOW'][QUAL.lv] || 'FULL';
+  T('Detail', x + 16, yd, 20, '#e8e0c8'); T(`AUTO · ${q}`, x + 221, yd, fitFont(`AUTO · ${q}`, 114, 18, FH), '#c8c0a8', 'center', FH, 1);
+  T('Detail steps down by itself if frames drop', x + 16, yd + 28, 15, '#8a8a74');
 }
 function drawEnd(win) {
   ctx.fillStyle = win ? 'rgba(6,10,4,.55)' : 'rgba(20,4,2,.6)'; ctx.fillRect(0, 0, LW, LH);

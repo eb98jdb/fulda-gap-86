@@ -650,7 +650,7 @@ function drawGraphics(x, y) {
     ['Frame meter', PERF.on ? 'ON' : 'OFF', PERF.on, () => { PERF.on = !PERF.on; },
       { title: 'Frame meter', sub: 'Click to switch: On · Off', lines: ['Shows frames per second and where the time goes (also the ` or F2 key)'] }, 'g_perf'],
   ];
-  panel(x, y, 300, 72 + rows.length * 34 + 40, .96); T('GRAPHICS', x + 16, y + 22, 24, '#ffd84a', 'left', FH, 1);
+  panel(x, y, 300, 72 + rows.length * 34 + 74, .96); T('GRAPHICS', x + 16, y + 22, 24, '#ffd84a', 'left', FH, 1);
   rows.forEach(([name, lab, on, fn, tip, id], i) => {
     const yy = y + 58 + i * 34, hv = isHover(id);
     T(name, x + 16, yy, 20, '#e8e0c8'); ctx.fillStyle = hv ? '#3a3a2a' : '#22231a'; ctx.fillRect(x + 160, yy - 13, 122, 26);
@@ -659,7 +659,10 @@ function drawGraphics(x, y) {
   });
   const yd = y + 58 + rows.length * 34, q = ['FULL', 'HIGH', 'MEDIUM', 'LOW'][QUAL.lv] || 'FULL';
   T('Detail', x + 16, yd, 20, '#e8e0c8'); T(`AUTO · ${q}`, x + 221, yd, fitFont(`AUTO · ${q}`, 114, 18, FH), '#c8c0a8', 'center', FH, 1);
-  T('Detail steps down by itself if frames drop', x + 16, yd + 28, 15, '#8a8a74');
+  /* the frame rate during play, just before you paused (QUAL keeps a smoothed frame time; it is not updated while paused) */
+  const fps = Math.round(1000 / Math.max(1, QUAL.iv)), yf = yd + 34;
+  T('Frame rate', x + 16, yf, 20, '#e8e0c8'); T(`${fps} FPS`, x + 221, yf, 18, fps >= 57 ? '#a8e070' : fps >= 45 ? '#ffd84a' : '#ff6a4a', 'center', FH, 1);
+  T('Detail steps down by itself if frames drop', x + 16, yf + 28, 15, '#8a8a74');
 }
 function drawEnd(win) {
   ctx.fillStyle = win ? 'rgba(6,10,4,.55)' : 'rgba(20,4,2,.6)'; ctx.fillRect(0, 0, LW, LH);

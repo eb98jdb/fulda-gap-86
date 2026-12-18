@@ -58,8 +58,8 @@ function updArmourFire(dt) {
     e.tfT = null; e.tfCd = rand(10, 15) * (W.gun ? 1 : .6);   // the round hits at once: thp already shows it, so no incoming mark (review, 7 Dec)
     const L = e.r + (W.gun ? 12 : 6), mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L;
     if (W.gun) { FX.muzzle(mx, my, e.tang, 2); AU.tankgun(e.x, e.y); } else { FX.muzzle(mx, my, e.tang, .7); if (Math.random() < .5) AU.autocannon(e.x, e.type !== 'brdm'); }
-    if (smokeCovers(t)) { const ex = t.x + rand(-60, 60), ey = t.y + rand(-50, 50); FX.tracer(mx, my, ex, ey, '#ffe8b0'); if (W.gun) FX.explode(ex, ey, .6, { silent: true, noShake: true }); continue; }
-    FX.tracer(mx, my, t.x + rand(-6, 6), t.y + rand(-5, 5), W.gun ? '#ffe8b0' : '#ffb060');
+    if (smokeCovers(t)) { const ex = t.x + rand(-60, 60), ey = t.y + rand(-50, 50); FX.tracer(mx, my, ex, ey, trSB()); if (W.gun) FX.explode(ex, ey, .6, { silent: true, noShake: true }); continue; }
+    FX.tracer(mx, my, t.x + rand(-6, 6), t.y + rand(-5, 5), W.gun ? trSB() : trS());
     if (W.gun) FX.explode(t.x + rand(-8, 8), t.y + rand(-6, 6), .7, { silent: true, noShake: true }); else FX.add({ k: 'sp', x: t.x + rand(-6, 6), y: t.y + rand(-5, 5), vx: rand(-60, 60), vy: rand(-60, 60), vz: rand(20, 50), drag: 4, life: .2, ramp: RAMP.spark });
     damageTower(t, W.dmg * (DIFF.hpLevel > 1.3 ? 1.15 : 1) * (towerLit(t) ? 1.15 : 1));
     if (W.gun && G.towers.includes(t) && Math.random() < .3) tsay(t, pick(['Main-gun round on our position!', 'Tank is shelling us!', 'Direct hit, we are taking damage!']), { k: 'tfire', gap: 18 });

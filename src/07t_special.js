@@ -341,7 +341,7 @@ function updGB(o, dt) {
   LASTBY = { strike: { k: 'gb', noBonus: true } };
   if (o.law > 0 && e.arm === 1 && e.def.r > 6) { o.law--; G.proj.push({ k: 'missile', x: o.x, y: o.y - 3, ox: o.x, oy: o.y, ang: o.ang, spd: 160, acc: 500, max: 340, turn: 3, tg: e, dmg: 260, type: 'AT', life: 2.5, owner: LASTBY }); FX.muzzle(o.x, o.y, o.ang, .9); AU.missile(o.x, 'law'); o.cd = 1.2; RADIO.say(o.call, 'LAW out!', { col: OPS.gb.col, key: 'law' + o.num, gap: 5, pri: 0 }); }
   else if ((o.m203 -= 1) <= 0) { o.m203 = 4; const tx = e.x + rand(-6, 6), ty = e.y + rand(-6, 6); G.proj.push({ k: 'bomb', x0: o.x, y0: o.y, x1: tx, y1: ty, t: 0, T: .55, z0: 20, dmg: 45, splash: 26, src: 'gb', p: .45, owner: LASTBY }); o.cd = .5; AU.noiseHit({ x: o.x, f: 500, dec: .06, gain: .2 }); }
-  else { const n = soft.length > 2 ? 3 : 1; for (let k = 0; k < n; k++) { const t2 = soft[k % soft.length]; hurt(t2, soft.length > 2 ? 10 : 14, 'SA', 'gun'); FX.tracer(o.x, o.y, t2.x + rand(-4, 4), t2.y + rand(-4, 4), '#ffe080'); } o.cd = soft.length > 2 ? .2 : .45; if (Math.random() < .4) soft.length > 2 ? AU.autocannon(o.x, false) : AU.rifle(o.x); }
+  else { const n = soft.length > 2 ? 3 : 1; for (let k = 0; k < n; k++) { const t2 = soft[k % soft.length]; hurt(t2, soft.length > 2 ? 10 : 14, 'SA', 'gun'); FX.tracer(o.x, o.y, t2.x + rand(-4, 4), t2.y + rand(-4, 4), trN()); } o.cd = soft.length > 2 ? .2 : .45; if (Math.random() < .4) soft.length > 2 ? AU.autocannon(o.x, false) : AU.rifle(o.x); }
   LASTBY = null;
 }
 // the drop zone itself: a field with a T of orange marker panels, a windsock and a tent
@@ -481,7 +481,7 @@ function updHunter(e, F, dt, stopped) {
   // small arms
   e.tang = Math.atan2(o.y - e.y, o.x - e.x); F.shot = (F.shot || rand(.3, .8)) - dt; if (F.shot > 0) return; F.shot = rand(.6, .9);
   const group = [o].concat(o.partisans.filter(p => p.alive)), v = group.sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y))[0];
-  FX.tracer(e.x, e.y, v.x + rand(-3, 3), v.y + rand(-3, 3), '#ffb060'); if (Math.random() < .3) AU.rifle(e.x, true);
+  FX.tracer(e.x, e.y, v.x + rand(-3, 3), v.y + rand(-3, 3), trS()); if (Math.random() < .3) AU.rifle(e.x, true);
   opHit(v, o, 9, 'hunter');
 }
 function opHit(v, o, dmg, src) {
@@ -495,7 +495,7 @@ function opBlast(x, y, r, dmg) { for (const o of (G && G.ops) || []) { if (!o.al
 // everyone shoots back at a Spetsnaz team; the observer and the air controller pull out to a new post when found
 function opDefend(o, dt) {
   const hunters = G.enemies.filter(e => e.alive && e.hunter && dist(e.x, e.y, o.x, o.y) < 130);
-  if (hunters.length && o.kind !== 'gb') { o.dcd = (o.dcd || 0) - dt; if (o.dcd <= 0) { o.dcd = rand(.5, .7); const e = hunters[0]; LASTBY = { strike: { k: o.kind, noBonus: true } }; hurt(e, 9, 'SA', 'sol'); LASTBY = null; FX.tracer(o.x, o.y, e.x, e.y, '#ffe080'); if (Math.random() < .4) AU.rifle(o.x); } }
+  if (hunters.length && o.kind !== 'gb') { o.dcd = (o.dcd || 0) - dt; if (o.dcd <= 0) { o.dcd = rand(.5, .7); const e = hunters[0]; LASTBY = { strike: { k: o.kind, noBonus: true } }; hurt(e, 9, 'SA', 'sol'); LASTBY = null; FX.tracer(o.x, o.y, e.x, e.y, trN()); if (Math.random() < .4) AU.rifle(o.x); } }
   if (o.kind !== 'gb' && o.st === 'op' && (G.t - (o.shelledT || -99) < 1 || G.enemies.some(e => e.alive && e.hunter && dist(e.x, e.y, o.x, o.y) < 200))) {
     o.st = 'out'; o.site = opSite(o); o.heat = Math.max(0, o.heat - 30); o.cd = Math.max(o.cd, 8);
     RADIO.say(o.call, pick(['They are onto me. Displacing to a new OP.', 'Moving! Breaking contact, new position in ten.']), { col: OPS[o.kind].col, key: 'disp' + o.call, gap: 6, pri: 1 });

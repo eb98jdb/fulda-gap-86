@@ -159,10 +159,10 @@ function updSpectre(a, dt) {
     if (tg.length) {
       const heavy = tg.filter(e => e.arm >= 2 && !e.air), soft = tg.filter(e => e.arm < 2 && !e.air), air = tg.filter(e => e.air);
       const shoot = (e, dmg, sp, T, p, col, big) => { const ex = e.x + rand(-6, 6), ey = e.y + rand(-6, 6); FX.tracer(gx, gy, ex, ey, col); FX.muzzle(gx, gy, Math.atan2(ey - gy, ex - gx), big ? 2.2 : .8); if (big) { FX.light(gx, gy, 70, .15, 'hot', .9, 60); for (let k = 0; k < 4; k++) FX.blob(gx, gy, RAMP.smokeL, 2, rand(4, 7), rand(.6, 1), { z: 60, vx: -Math.cos(a.ang) * 60 + rand(-10, 10), vy: -Math.sin(a.ang) * 60 + rand(-10, 10), a: .6, layer: 1 }); } G.proj.push({ k: 'bomb', x0: gx, y0: gy, x1: ex, y1: ey, t: 0, T, z0: 60, dmg, splash: sp, src: 'ac130', big, p, owner: { strike: a } }); a.lastTg = e; };
-      if (a.c105 <= 0) { a.c105 = 2.4; const e = pick(heavy.length ? heavy : soft.length ? soft : tg); if (!e.air) { shoot(e, 230, 38, .55, 1, '#fff0c0', true); AU.tankgun(a.x); } }
+      if (a.c105 <= 0) { a.c105 = 2.4; const e = pick(heavy.length ? heavy : soft.length ? soft : tg); if (!e.air) { shoot(e, 230, 38, .55, 1, trNB(), true); AU.tankgun(a.x); } }
       // 40mm Bofors in clips: four quick thumps, then a pause to reload
-      if (a.c40 <= 0) { a.clip = (a.clip ?? 4) - 1; if (a.clip > 0) a.c40 = .2; else { a.clip = 4; a.c40 = 1.1; } const e = pick(soft.length ? soft : heavy.length ? heavy : tg); if (!e.air) { shoot(e, 55, 18, .35, .4, '#ffd070'); AU.autocannon(a.x, true); } }
-      if (a.c20 <= 0) { a.c20 = .06; const e = pick(air.length ? air : soft.length ? soft : tg); const ex = e.x + rand(-5, 5), ey = e.y - (e.air ? e.z : 0) + rand(-5, 5); FX.tracer(gx, gy, ex, ey, '#ff9040'); hurt(e, 9, 'AP', 'gun'); if (!e.air) FX.puffDust(ex, ey, 1, .4); if (Math.random() < .3) AU.autocannon(a.x, false); }
+      if (a.c40 <= 0) { a.clip = (a.clip ?? 4) - 1; if (a.clip > 0) a.c40 = .2; else { a.clip = 4; a.c40 = 1.1; } const e = pick(soft.length ? soft : heavy.length ? heavy : tg); if (!e.air) { shoot(e, 55, 18, .35, .4, trN()); AU.autocannon(a.x, true); } }
+      if (a.c20 <= 0) { a.c20 = .06; const e = pick(air.length ? air : soft.length ? soft : tg); const ex = e.x + rand(-5, 5), ey = e.y - (e.air ? e.z : 0) + rand(-5, 5); FX.tracer(gx, gy, ex, ey, trN()); hurt(e, 9, 'AP', 'gun'); if (!e.air) FX.puffDust(ex, ey, 1, .4); if (Math.random() < .3) AU.autocannon(a.x, false); }
     }
     LASTBY = null;
     if (a.dur <= 0) { a.st = 'out'; RADIO.say('SPECTRE', `Spectre is Winchester, ${a.kills || 0} confirmed. Heading home.`, { col: '#c0c8d0', pri: 1 }); }

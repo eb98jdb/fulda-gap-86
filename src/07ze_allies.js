@@ -73,7 +73,7 @@ function updHornet(a, dt) {
     const tg = firstOf(inRange(a.x + Math.cos(a.ang) * 120, a.y + Math.sin(a.ang) * 120, 110, e => !e.air));
     if (tg && a.gcd <= 0) {
       a.gcd = .05; const ex = tg.x + rand(-8, 8), ey = tg.y + rand(-8, 8);
-      FX.tracer(a.x + Math.cos(a.ang) * 18, a.y + Math.sin(a.ang) * 18, ex, ey, '#ffe090');
+      FX.tracer(a.x + Math.cos(a.ang) * 18, a.y + Math.sin(a.ang) * 18, ex, ey, trN());
       LASTBY = { strike: a }; hurt(tg, HORNET.gunDmg, 'AP', 'gun'); LASTBY = null; FX.hit(ex, ey, tg.arm || 1, false); FX.puffDust(ex, ey, 2, .4);
       if (Math.random() < .3) AU.autocannon(a.x, true);
     }
@@ -130,7 +130,7 @@ function updGazelle(a, dt) {
     }
     // Shilkas drive them off, as they do the Cobras
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 220);
-    if (zsu) { a.hp -= dt * .28; if (Math.random() < dt * 8) FX.tracer(zsu.x, zsu.y, a.x + rand(-8, 8), a.y - 8 + rand(-6, 6), '#ff9a60'); }
+    if (zsu) { a.hp -= dt * .28; if (Math.random() < dt * 8) FX.tracer(zsu.x, zsu.y, a.x + rand(-8, 8), a.y - 8 + rand(-6, 6), trS()); }
     if (a.hot <= 0 && !flying && a.dur > 3) a.dur = 3;
     if (a.hp <= 0 || a.dur <= 0) {
       a.st = 'out';

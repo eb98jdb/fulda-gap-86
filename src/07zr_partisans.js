@@ -50,7 +50,7 @@ function pgSprites(k) {
 function pgFight(o, p, dt) {
   const g = pgOf(o); p.cd -= dt;
   if (p.cd <= 0 && p.rpg > 0) { const t = firstOf(inRange(p.x, p.y, 115, e => !e.air && e.arm >= 1 && e.arm <= g.rpgArm)); if (t) { p.rpg--; p.cd = rand(2.5, 3.5); p.actT = G.t; p.actAt = [t.x, t.y]; const ang = Math.atan2(t.y - p.y, t.x - p.x); LASTBY = { strike: { k: 'partisan', noBonus: true } }; G.proj.push({ k: 'missile', x: p.x, y: p.y - 2, ox: p.x, oy: p.y, ang, spd: 150, acc: 420, max: 300, turn: 2.5, tg: t, dmg: g.rpgDmg, type: 'AT', life: 2.2, owner: LASTBY }); FX.muzzle(p.x, p.y, ang, .8, true); LASTBY = null; o.firedT = G.t; o.heat += 2; return; } }
-  if (p.cd <= 0) { const e = firstOf(inRange(p.x, p.y, g.rng, e => !e.air && e.arm <= g.arm)); p.cd = e ? rand(...g.rate) : .5; if (e) { p.actT = G.t; p.actAt = [e.x, e.y]; LASTBY = { strike: { k: 'partisan', noBonus: true } }; hurt(e, g.dmg, 'SA', 'sol'); LASTBY = null; FX.tracer(p.x, p.y, e.x + rand(-3, 3), e.y + rand(-3, 3), '#ffd080'); o.firedT = G.t; o.heat += g.rng > 160 ? .5 : 1; } }
+  if (p.cd <= 0) { const e = firstOf(inRange(p.x, p.y, g.rng, e => !e.air && e.arm <= g.arm)); p.cd = e ? rand(...g.rate) : .5; if (e) { p.actT = G.t; p.actAt = [e.x, e.y]; LASTBY = { strike: { k: 'partisan', noBonus: true } }; hurt(e, g.dmg, 'SA', 'sol'); LASTBY = null; FX.tracer(p.x, p.y, e.x + rand(-3, 3), e.y + rand(-3, 3), trN()); o.firedT = G.t; o.heat += g.rng > 160 ? .5 : 1; } }
 }
 // a partisan's road work: small mines, a felled tree, or a railwayman's heavy charge
 function pgRoadWork(o, p, dt) {

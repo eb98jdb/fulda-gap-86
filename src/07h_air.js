@@ -57,7 +57,7 @@ function updSovJet(a, dt) {
     a.fired = true; const salvo = { hit: false, t };
     if (a.k === 'su25') {
       for (let i = 0; i < 10; i++) G.proj.push({ k: 'hrocket', x0: a.x, y0: a.y, z0: 30, x1: t.x + rand(-36, 36), y1: t.y + rand(-28, 28), t: -i * .07, T: .6, x: a.x, y: a.y, z: 30, tt: 0, salvo });
-      for (let k = 0; k < 8; k++) setTimeoutG(.4 + k * .06, () => { if (a.down) return; FX.tracer(a.x, a.y, t.x + rand(-20, 20), t.y + rand(-16, 16), '#ffb060'); });
+      for (let k = 0; k < 8; k++) setTimeoutG(.4 + k * .06, () => { if (a.down) return; FX.tracer(a.x, a.y, t.x + rand(-20, 20), t.y + rand(-16, 16), trS()); });
       setTimeoutG(.4, () => hurtFriendly(t.x, t.y, 30, 30)); AU.missile(a.x, 'rockets');
     } else {
       for (let i = 0; i < 6; i++) { const s = (i - 2.5) * 22; G.proj.push({ k: 'hrocket', bomb: true, x0: a.x, y0: a.y, z0: 40, x1: t.x + a.ux * s + rand(-10, 10), y1: t.y + a.uy * s + rand(-10, 10), t: -i * .08, T: .8, x: a.x, y: a.y, z: 40, tt: 0, salvo }); }

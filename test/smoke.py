@@ -24,10 +24,18 @@ HOST = '<!doctype html><body style="margin:0;background:#222"><iframe id="g" src
 
 PLAY = r"""() => { loadLevel(0, 5); newGame(); SCREEN = 'play'; G.supply = 1e4; HINTS_OFF = true;
   const t = build(0, 'trench'); window.__smokeT0 = G.t; return { built: !!t, slots: SLOTS.length, roads: PATHS.length }; }"""
-CHECK = r"""() => { const c = document.querySelector('canvas'), x = c.getContext('2d');
-  let d; try { d = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return { err: String(e) }; }
-  const seen = new Set(); for (let i = 0; i < d.length; i += 4 * 997) seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4);
-  return { colours: seen.size, gameTime: +(G.t - window.__smokeT0).toFixed(2), screen: SCREEN, enemies: G.enemies.length, w: c.width, h: c.height }; }"""
+# Look at the canvas just after the game has drawn a frame (two animation frames on), and if it is blank, look again a
+# few times over about three seconds. Why (18 Dec): the automatic quality system steps detail down when frames are
+# slow, which WebKit on CI's graphics-less machine always is, and each step resizes the canvas, which wipes it until
+# the next frame. At a few frames a second the old one-shot look sometimes landed in that gap and saw one colour
+# (CI failures on #5 and #9). A game that really is blank stays blank through every look and still fails.
+CHECK = r"""async (minC) => { const c = document.querySelector('canvas'), x = c.getContext('2d'), frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const look = () => { let d; try { d = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return { err: String(e) }; }
+    const seen = new Set(); for (let i = 0; i < d.length; i += 4 * 997) seen.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return seen.size; };
+  let n = 0, colours = 0;
+  for (; n < 8; n++) { await Promise.race([frame(), new Promise(r => setTimeout(r, 1500))]); colours = look(); if (colours.err || colours >= minC) break; await new Promise(r => setTimeout(r, 250)); }
+  if (colours.err) return colours;
+  return { colours, looks: n + 1, quality: typeof QUAL !== 'undefined' ? QUAL.lv : null, gameTime: +(G.t - window.__smokeT0).toFixed(2), screen: SCREEN, enemies: G.enemies.length, w: c.width, h: c.height }; }"""
 
 
 def run(p, engine, name, opts, errs):
@@ -43,11 +51,11 @@ def run(p, engine, name, opts, errs):
         pg.goto('file://' + host); pg.wait_for_timeout(2500); fr = pg.frame_locator('#g'); f = pg.frames[1]
     else:
         pg.goto('file://' + GAME); pg.wait_for_timeout(2500); f = pg.main_frame
-    title = f.evaluate(CHECK.replace("(G.t - window.__smokeT0)", "(0)"))
+    title = f.evaluate(CHECK.replace("(G.t - window.__smokeT0)", "(0)"), 12)
     info = f.evaluate(PLAY); pg.wait_for_timeout(4000)
     if name == 'phone': pg.touchscreen.tap(300, 200); pg.wait_for_timeout(500)
     else: pg.mouse.click(400, 300); pg.wait_for_timeout(500)
-    play = f.evaluate(CHECK)
+    play = f.evaluate(CHECK, 20)
     os.makedirs(SHOTS, exist_ok=True); pg.screenshot(path=f'{SHOTS}/{engine}_{name}.png')
     c.close(); b.close()
     bad = []
@@ -57,7 +65,7 @@ def run(p, engine, name, opts, errs):
     # WebKit on Linux CI has no graphics card and draws this game at a few frames a second, so there it only has to
     # run; a real Safari or iPad is far faster (check frame rate on a device, not here). 13 Dec: 0.3-1.2 s of 4.5.
     elif play['gameTime'] < (0.15 if engine == 'webkit' else 1.5): bad.append(f'game clock barely moved under the frame loop: {play["gameTime"]} s in 4.5 s')
-    print(f"  {'ok  ' if not bad else 'FAIL'}  {tag:<18} title colours {title.get('colours')}, battle colours {play.get('colours')}, game time {play.get('gameTime')} s, canvas {play.get('w')}x{play.get('h')}" + ('' if not bad else '  ' + '; '.join(bad)), flush=True)
+    print(f"  {'ok  ' if not bad else 'FAIL'}  {tag:<18} title colours {title.get('colours')}, battle colours {play.get('colours')}, game time {play.get('gameTime')} s, canvas {play.get('w')}x{play.get('h')}" + (f", looked {play.get('looks')}x (quality {play.get('quality')})" if (play.get('looks') or 1) > 1 else '') + ('' if not bad else '  ' + '; '.join(bad)), flush=True)
     return bad
 
 

@@ -34,33 +34,104 @@ HINT_TXT.bossCmd = ['Command group', 'The BMP command post rallies everything wi
 // -------------------------------- engineers ---------------------------------
 function rawPath(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])); return { pts, cum, len: cum[cum.length - 1] }; }
 let BASE_PATHS = 0;
-function findBridgeSite() {
-  if (!RIVERP) return null; let best = null;
-  PATHS.forEach((P, pi) => {
-    const N = P.pts.length;
-    for (let i = 0; i < N; i += 6) for (let j = i + 12; j < N; j += 6) {
-      const a = P.pts[i], b = P.pts[j], dp = P.cum[j] - P.cum[i], e = dist(a[0], a[1], b[0], b[1]);
-      if (P.cum[i] < 200 || P.len - P.cum[j] < 220 || dp < 240 || e < 90 || e > 440 || e > dp * .88 || dp - e < 45) continue;
-      if (riverD(a[0], a[1]) < 40 || riverD(b[0], b[1]) < 40) continue;
-      let wet = false, clash = false;
-      for (let k = 1; k < 12; k++) { const x = lerp(a[0], b[0], k / 12), y = lerp(a[1], b[1], k / 12); if (riverD(x, y) < 10) wet = true; if (k > 2 && k < 10 && nearestRoad(x, y).d < 32) clash = true; if (k > 1 && k < 11 && (blockedAt(x, y, 4, true) || inPosition(x, y, 12))) clash = true; }
-      if (!wet || clash) continue;
-      const gain = dp - e; if (!best || gain > best.gain) best = { path: pi, i, j, s1: P.cum[i], gain, a, b };
-    }
+/* Where the sappers bridge (James, 18 Dec). The old rule needed a road that loops back across the river, and no map
+   has one: every road runs across the map and over the river once, at its own bridge, so no pontoon was ever built.
+   Soviet engineers bridged to get round a defended crossing, so the first sapper on the move plans one against the
+   positions you have built then: a track from its road down to the bank, a pontoon straight across the river well
+   away from any road bridge, and a track up the far bank to a road (the same one or another), chosen to skip the
+   most of your guns' fire for at most a modest detour. Tracks may cut through a little woodland, never a house or
+   a position. Before anything is built it takes the shortest crossing it can find. */
+const BR = { detour: 500, fromBridges: 110, track: 300, wood: .25, step: 16 };   // longest extra way, closest a pontoon may be to a road bridge, longest track to the bank, share of a track in woods, river sampling
+function chordFire(a, b, T) { let f = 0; const n = 12, d = dist(a[0], a[1], b[0], b[1]) / n; for (let k = 1; k <= n; k++) { const x = lerp(a[0], b[0], k / n), y = lerp(a[1], b[1], k / n); for (const t of T) if (dist(x, y, t.x, t.y) < t.r) f += d * t.w; } return f; }
+// does a stretch of road between two points get its feet wet (checked every 4 px: the river is narrow)
+function wetBetween(p, q) { const n = Math.max(1, Math.ceil(dist(p[0], p[1], q[0], q[1]) / 4)); for (let k = 0; k <= n; k++) if (riverD(lerp(p[0], q[0], k / n), lerp(p[1], q[1], k / n)) < 8) return true; return false; }
+// where the roads already cross the river
+function roadCrossings() {
+  const out = []; for (const P of PATHS) for (let k = 0; k < P.pts.length - 1; k++) if (wetBetween(P.pts[k], P.pts[k + 1])) { out.push(P.pts[k]); out.push(P.pts[k + 1]); }
+  return out;
+}
+const nearHouse = (x, y, r) => (TERRAIN.houses || []).some(h => Math.abs(h[0] - x) < r && Math.abs(h[1] - y) < r);
+// a straight track a-b over dry land: clear of houses, positions and other roads, through little woodland
+function trackOk(a, b, roadEnds) {
+  const n = Math.max(2, Math.ceil(dist(a[0], a[1], b[0], b[1]) / 6)); let wood = 0;
+  for (let k = 1; k < n; k++) {
+    const x = lerp(a[0], b[0], k / n), y = lerp(a[1], b[1], k / n);
+    if (riverD(x, y) < 9 && k < n - 1) return false;   // a track does not ford the river itself
+    if (inPosition(x, y, 12) || nearHouse(x, y, 20)) return false;
+    if (k > n * .3 && nearestRoad(x, y).d < 24 && roadEnds.every(r => dist(x, y, r[0], r[1]) > 40)) return false;   // nor run along another road
+    if (blockedAt(x, y, 4, true) && ++wood > n * BR.wood) return false;
+  }
+  return true;
+}
+function findBridgeSite(pa = null, from = 200) {
+  if (!RIVERP) return null;
+  const T = (G.towers || []).filter(t => !t.lifted).map(t => ({ x: t.x, y: t.y, r: towerRange(t.type, t.level, t.branch), w: t.type === 'trench' ? .6 : 1 }));
+  const X = roadCrossings(), hw = 8 * RIVER_K + 4;
+  // per road, once: where it next crosses the river, the fire it has run through so far
+  const R = PATHS.map(P => {
+    const N = P.pts.length, nextWet = new Array(N).fill(-1), F = new Array(N).fill(0);
+    for (let k = N - 2; k >= 0; k--) nextWet[k] = wetBetween(P.pts[k], P.pts[k + 1]) ? k + 1 : nextWet[k + 1];
+    for (let k = 1; k < N; k++) { const p = P.pts[k], q = P.pts[k - 1], d = dist(p[0], p[1], q[0], q[1]); let f = 0; for (const t of T) if (dist(p[0], p[1], t.x, t.y) < t.r) f += d * t.w; F[k] = F[k - 1] + f; }
+    return { nextWet, F };
   });
-  return best;
+  const cand = [];
+  for (let s = BR.step; s < RIVERP.len - BR.step; s += BR.step) {
+    const r = pathAt(RIVERP, s); if (r.x < 60 || r.y < 60 || r.x > WW - 60 || r.y > WH - 60) continue;
+    if (X.some(x => dist(x[0], x[1], r.x, r.y) < BR.fromBridges)) continue;   // well away from the road bridges
+    const nx = -Math.sin(r.ang), ny = Math.cos(r.ang), banks = [[r.x - nx * hw, r.y - ny * hw], [r.x + nx * hw, r.y + ny * hw]];
+    if (banks.some(p => nearHouse(p[0], p[1], 20) || inPosition(p[0], p[1], 12))) continue;
+    for (const [near, far] of [[banks[0], banks[1]], [banks[1], banks[0]]]) {
+      PATHS.forEach((A, ia) => { if (pa !== null && ia !== pa) return; const RA = R[ia];
+        for (let i = 0; i < A.pts.length; i++) {
+          const a = A.pts[i], remA = A.len - A.cum[i], l1 = dist(a[0], a[1], near[0], near[1]);
+          if (A.cum[i] < from || remA < 300 || RA.nextWet[i] < 0 || l1 > BR.track || l1 < 20) continue;   // the near road, with the river still ahead
+          if (dist(a[0], a[1], far[0], far[1]) < l1) continue;   // and on the near side
+          PATHS.forEach((B, ib) => { const RB = R[ib];
+            for (let j = 0; j < B.pts.length; j++) {
+              const b = B.pts[j], l2 = dist(b[0], b[1], far[0], far[1]);
+              if (RB.nextWet[j] >= 0 || l2 > BR.track || l2 < 20 || dist(b[0], b[1], near[0], near[1]) < l2) continue;   // across already, on the far side
+              const remB = B.len - B.cum[j]; if (remB < 220) continue;
+              const way = l1 + 2 * hw + l2 + remB, gain = remA - way; if (-gain > BR.detour) continue;
+              const dodge = T.length ? (RA.F[A.pts.length - 1] - RA.F[i]) - chordFire(a, near, T) - chordFire(far, b, T) - (RB.F[B.pts.length - 1] - RB.F[j]) : 0;
+              cand.push({ score: dodge + gain * .25, ia, i, ib, j, near, far, gain, dodge });
+            }
+          });
+        }
+      });
+    }
+  }
+  cand.sort((p, q) => q.score - p.score);
+  const memo = new Map(), ok = (pi, k, q) => { const key = pi + ':' + k + ':' + Math.round(q[0]) + ',' + Math.round(q[1]); if (!memo.has(key)) { const p = PATHS[pi].pts[k]; memo.set(key, trackOk(p, q, [p])); } return memo.get(key); };
+  for (let c = 0; c < cand.length && memo.size < 3000; c++) {   // each track is walked once, however many crossings share it
+    const C = cand[c], a = PATHS[C.ia].pts[C.i], b = PATHS[C.ib].pts[C.j];
+    if (!ok(C.ia, C.i, C.near) || !ok(C.ib, C.j, C.far)) continue;
+    return { path: C.ia, pathB: C.ib, i: C.i, j: C.j, s1: PATHS[C.ia].cum[C.i], gain: C.gain, dodge: C.dodge, score: C.score, a, b, via: [a, C.near, C.far, b] };
+  }
+  return null;
+}
+// a point a fraction f of the way along the crossing (track, pontoon, track)
+function bridgeAt(S, f) {
+  const V = S.via, L = []; let tot = 0; for (let k = 1; k < V.length; k++) { const d = dist(V[k - 1][0], V[k - 1][1], V[k][0], V[k][1]); L.push(d); tot += d; }
+  let s = clamp(f, 0, 1) * tot; for (let k = 0; k < L.length; k++) { if (s <= L[k] || k === L.length - 1) { const t = L[k] ? clamp(s / L[k], 0, 1) : 0; return [lerp(V[k][0], V[k + 1][0], t), lerp(V[k][1], V[k + 1][1], t)]; } s -= L[k]; }
+  return V[V.length - 1];
 }
 function setupEngineers() {
   PATHS.length = BASE_PATHS || PATHS.length; BASE_PATHS = PATHS.length;
-  G.bsite = feat('engineers') ? findBridgeSite() : null;
-  if (G.bsite) Object.assign(G.bsite, { prog: 0, done: false, idx: -1 });
+  G.bsite = null; G.bplan = feat('engineers') && !!RIVERP;   // planned when the first sapper nears the river
+}
+// the first sapper on the move plans the crossing, against the positions as they stand
+function planBridge(e) {
+  if (!G.bplan || G.bsite) return; G.bplan = false;
+  const S = findBridgeSite(e.path, e.d + 60) || findBridgeSite(null, 200);
+  if (S) G.bsite = Object.assign(S, { prog: 0, done: false, idx: -1 });
 }
 function openBridge() {
-  const S = G.bsite, P = PATHS[S.path], pts = P.pts.slice(0, S.i + 1), n = Math.ceil(dist(S.a[0], S.a[1], S.b[0], S.b[1]) / 8);
-  for (let k = 1; k < n; k++) pts.push([lerp(S.a[0], S.b[0], k / n), lerp(S.a[1], S.b[1], k / n)]);
-  for (const p of P.pts.slice(S.j)) pts.push(p);
+  const S = G.bsite, P = PATHS[S.path], pts = P.pts.slice(0, S.i + 1);
+  for (let k = 1; k < S.via.length; k++) { const p = S.via[k - 1], q = S.via[k], n = Math.max(1, Math.ceil(dist(p[0], p[1], q[0], q[1]) / 8)); for (let m = 1; m <= n; m++) pts.push([lerp(p[0], q[0], m / n), lerp(p[1], q[1], m / n)]); }
+  pts.pop();   // (b itself comes next, from the far road)
+  for (const p of PATHS[S.pathB ?? S.path].pts.slice(S.j)) pts.push(p);   // on along the far road (the same one, or another)
   S.done = true; S.idx = PATHS.length; PATHS.push(rawPath(pts));
-  RADIO.say('scout', `They have a pontoon bridge across the river ${placeName(S.a[0], S.a[1])}! Traffic is using the shortcut!`, { col: '#ff8a6a', pri: 2 });
+  RADIO.say('scout', `They have a pontoon bridge across the river ${placeName(S.via[1][0], S.via[1][1])}! Traffic is using the shortcut!`, { col: '#ff8a6a', pri: 2 });
   HINTS.add('bridge'); AU.build(S.a[0]);
 }
 function updEngineer(e, dt) {
@@ -82,11 +153,14 @@ function updEngineer(e, dt) {
     for (const t of G.towers) if (t.clay) for (const c of t.clay) if (c.armed && ahead(c.x, c.y)) { e.task = { kind: 'clay', c, t2: t, x: c.x, y: c.y, t: 1.4 }; return true; }
   }
   // build the pontoon bridge
+  { const B = G.bsite;   // the sappers who planned it died before they reached the bank: the next ones plan for their own road
+    if (B && !B.started && e.path !== B.path && !G.enemies.some(o => o.alive && o.type === 'eng' && o.path === B.path)) { G.bsite = null; G.bplan = true; } }
+  if (G.bplan && e.d > 150) planBridge(e);
   const S = G.bsite;
   if (S && !S.done && e.path === S.path && e.d >= S.s1 - 6) {
-    if (!S.started) { S.started = true; RADIO.say('scout', `Engineers on the riverbank ${placeName(S.a[0], S.a[1])}. They are bringing up bridging pontoons!`, { col: '#ff8a6a', pri: 2 }); }
-    S.prog += dt / 20; e.tang = Math.atan2(S.b[1] - e.y, S.b[0] - e.x);
-    if (Math.random() < dt * 3) FX.puffDust(lerp(S.a[0], S.b[0], S.prog * .5) + rand(-6, 6), lerp(S.a[1], S.b[1], S.prog * .5), 1, .5);
+    if (!S.started) { S.started = true; RADIO.say('scout', `Engineers on the riverbank ${placeName(S.via[1][0], S.via[1][1])}. They are bringing up bridging pontoons!`, { col: '#ff8a6a', pri: 2 }); }
+    S.prog += dt / 20; e.tang = Math.atan2(S.via[1][1] - e.y, S.via[1][0] - e.x);
+    if (Math.random() < dt * 3) { const p = bridgeAt(S, S.prog); FX.puffDust(p[0] + rand(-6, 6), p[1] + rand(-4, 4), 1, .5); }
     if (S.prog >= 1) { openBridge(); e.P = PATHS[S.idx]; e.path = S.idx; return false; }
     return true;
   }
@@ -94,13 +168,12 @@ function updEngineer(e, dt) {
 }
 function drawBridgeSite(c) {
   const S = G && G.bsite; if (!S || (!S.started && !S.done)) return;
-  const f = S.done ? 1 : clamp(S.prog, 0, 1), ax = S.a[0] / 2, ay = S.a[1] / 2, bx = S.b[0] / 2, by = S.b[1] / 2;
-  const ex = lerp(ax, bx, f), ey = lerp(ay, by, f), len = Math.hypot(ex - ax, ey - ay), ux = (bx - ax) / Math.hypot(bx - ax, by - ay), uy = (by - ay) / Math.hypot(bx - ax, by - ay);
-  for (let k = 0; k < len; k++) {
-    const x = ax + ux * k, y = ay + uy * k, wet = RIVERP && riverD(x * 2, y * 2) < 14;
-    c.fillStyle = wet ? (k % 4 < 3 ? '#4a5030' : '#2a2e1c') : '#7a6a48'; c.fillRect(Math.round(x - uy * 2), Math.round(y + ux * 2) - 1, 1, 1);
-    c.fillStyle = wet ? '#5a6038' : '#8a7a56'; c.fillRect(Math.round(x), Math.round(y), 2, 2);
-    c.fillStyle = wet ? '#2a2e1c' : '#6a5a3e'; c.fillRect(Math.round(x + uy * 2), Math.round(y - ux * 2), 1, 1);
+  const f = S.done ? 1 : clamp(S.prog, 0, 1), V = S.via; let tot = 0; for (let k = 1; k < V.length; k++) tot += dist(V[k - 1][0], V[k - 1][1], V[k][0], V[k][1]);
+  for (let s = 0; s < tot * f; s += 2) {   // a dirt track, then grey-green pontoons on the water
+    const [x2, y2] = bridgeAt(S, s / tot), [x3, y3] = bridgeAt(S, Math.min(1, (s + 2) / tot)), ux = (x3 - x2) || 1e-6, uy = (y3 - y2), l = Math.hypot(ux, uy) || 1, nx = -uy / l, ny = ux / l;
+    const x = x2 / 2, y = y2 / 2, wet = riverD(x2, y2) < 9;
+    c.fillStyle = wet ? ((s / 2) % 4 < 3 ? '#4a5030' : '#2a2e1c') : '#6a5a3e'; c.fillRect(Math.round(x + nx * 2), Math.round(y + ny * 2), 1, 1); c.fillRect(Math.round(x - nx * 2), Math.round(y - ny * 2), 1, 1);
+    c.fillStyle = wet ? '#5a6038' : '#8a7a56'; c.fillRect(Math.round(x - .5), Math.round(y - .5), 2, 2);
   }
 }
 // ---------------------------- Soviet artillery ------------------------------

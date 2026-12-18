@@ -63,7 +63,7 @@ function updIgb(dt) {
     const tg = igbTarget(T); if (!tg) { T.cd = .8; continue; }
     T.cd = rand(...IGB.burst); T.fireT = G.t; T.aim = Math.atan2(tg.y - T.y, tg.x - T.x);
     const mx = T.x + Math.cos(T.aim) * 18, my = T.y - 80;
-    for (let k = 0; k < 5; k++) setTimeoutG(k * .08, () => { if (!T.alive) return; FX.tracer(mx, my, tg.x + rand(-7, 7), tg.y + rand(-5, 5), '#ffd890'); });
+    for (let k = 0; k < 5; k++) setTimeoutG(k * .08, () => { if (!T.alive) return; FX.tracer(mx, my, tg.x + rand(-7, 7), tg.y + rand(-5, 5), trS()); });
     AU.mg && AU.mg(T.x);
     if (tg.k === 'so') { tg.u.hp -= IGB.mgDmg; if (tg.u.hp <= 0) killSoldier(tg.u); }
     else if (tg.k === 'eng') zsuHit({ k: 'eng', u: tg.u }, IGB.mgDmg * 1.5);

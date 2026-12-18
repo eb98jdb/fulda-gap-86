@@ -57,6 +57,11 @@ function buildBlobs() {
 }
 const fxParticle = () => ({ k: '', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, delay: 0, layer: 1, drag: 0, g: 0, ramp: null, r0: 0, r1: 0, ri: 0, rs: 0, a: null, fadeIn: false,
   s: 0, rot: 0, spin: 0, len: 0, col: null, col2: null, wheel: false, big: false, burn: 0, bt: 0, hot: 0, stamped: false, trail: 0, tt: 0, trailRamp: null, ember: false, x2: 0, y2: 0 });
+/* tracer colours (James, 18 Dec): NATO tracer burns red and Warsaw Pact tracer green, as they did in 1986, with a
+   little variation within each side. The shade cycles in order rather than by dice, so the game's random numbers
+   (and every replay) are unchanged. Main guns and cannon get a paler, brighter shade of their side's colour. */
+const TRC = { n: 0, nato: ['#ff4630', '#ff6242', '#ff3a26', '#ff7650'], sov: ['#6aff4a', '#8cff6c', '#52e83e', '#a2ff88'] };
+const trN = () => TRC.nato[TRC.n++ & 3], trS = () => TRC.sov[TRC.n++ & 3], trNB = () => '#ffb4a0', trSB = () => '#c8ffb4';
 const FX = {
   P: [], L: [], MAX: 1800, decal: null, dctx: null,
   cap() { return QUAL.lv >= 3 ? 1000 : QUAL.lv >= 2 ? 1400 : this.MAX; },   // a device that is already struggling keeps fewer puffs in the air
@@ -201,7 +206,7 @@ const FX = {
     if (s >= 1) for (let i = 0; i < 3; i++) this.add({ k: 'sp', x, y, vx: Math.cos(ang + rand(-.4, .4)) * rand(200, 320), vy: Math.sin(ang + rand(-.4, .4)) * rand(200, 320), drag: 8, life: .08, ramp: RAMP.spark });
     if (smoke) for (let i = 0; i < Math.ceil(s * 2); i++) this.blob(x + Math.cos(ang) * 4, y + Math.sin(ang) * 4, RAMP.gun, 1, rand(2, 4) * s, rand(.6, 1.2), { vx: Math.cos(ang) * rand(20, 60) * s + rand(-8, 8), vy: Math.sin(ang) * rand(20, 60) * s, vz: 8, drag: 3, a: .6 });
   },
-  tracer(x0, y0, x1, y1, col = '#ffe080') { this.add({ k: 'ln', x: x0, y: y0, x2: x1, y2: y1, col, life: .07, layer: 1 }); },
+  tracer(x0, y0, x1, y1, col = trN()) { this.add({ k: 'ln', x: x0, y: y0, x2: x1, y2: y1, col, life: .07, layer: 1 }); },
   hit(x, y, arm, big) {
     if (arm >= 1) { const n = big ? 6 : 3; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = rand(80, 220); this.add({ k: 'sp', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(0, 80), drag: 6, life: rand(.08, .2), ramp: RAMP.spark }); } if (big) this.blob(x, y, RAMP.fire, 2, 3, .2); if (Math.random() < .3) AU.ricochet(x); }
     else this.puffDust(x, y, 2, .6);

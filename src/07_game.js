@@ -192,12 +192,12 @@ function updTower2(t, dt) {
     const ey = e.y - (e.air ? e.z : 0);
     if (s.gepard) {
       // left and right guns fire alternately: half the interval, half the damage per round
-      t.cd = s.rate / 2; t.gb = -(t.gb || 1); const sd = t.gb, [mx, my] = muzzle(t, 24), ox = -Math.sin(t.ang) * sd * 10, oy = Math.cos(t.ang) * sd * 10; FX.tracer(mx + ox, my + oy, e.x + rand(-5, 5), ey + rand(-5, 5), '#ffe8a0'); FX.muzzle(mx + ox, my + oy, t.ang, .7, false); FX.casing(t.x + ox * .5, t.y - 4 + oy * .5, t.ang);
+      t.cd = s.rate / 2; t.gb = -(t.gb || 1); const sd = t.gb, [mx, my] = muzzle(t, 24), ox = -Math.sin(t.ang) * sd * 10, oy = Math.cos(t.ang) * sd * 10; FX.tracer(mx + ox, my + oy, e.x + rand(-5, 5), ey + rand(-5, 5), trN()); FX.muzzle(mx + ox, my + oy, t.ang, .7, false); FX.casing(t.x + ox * .5, t.y - 4 + oy * .5, t.ang);
       if (e.air) { for (const o of G.enemies) if (o.alive && o.air && dist(o.x, o.y, e.x, e.y) <= s.splash + o.r * .5) hurt(o, s.dmg * .5, 'AP', 'gun'); FX.explode(e.x + rand(-8, 8), e.y + rand(-8, 8), .25, { air: true, z: e.z, silent: true, noShake: true }); }
       else { hurt(e, s.dmg * .5, 'AP', 'gun'); FX.hit(e.x, e.y, e.arm, true); }
       AU.autocannon(t.x);
     } else {
-      t.shotT = G.t; const [mx, my] = muzzle(t, 18); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), '#fff0a0'); FX.muzzle(mx, my, t.ang, .5, Math.random() < .3); if (Math.random() < .5) FX.casing(t.x, t.y - 4, t.ang);
+      t.shotT = G.t; const [mx, my] = muzzle(t, 18); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), trN()); FX.muzzle(mx, my, t.ang, .5, Math.random() < .3); if (Math.random() < .5) FX.casing(t.x, t.y - 4, t.ang);
       if (e.air) hurt(e, s.dmg, 'AP', 'gun'); else hurt(e, s.dmg * .5, 'SA', 'gun');
       if (Math.random() < .3) FX.hit(e.x, ey, e.arm, false);
       AU.buzzOn(t.id, t.x);
@@ -208,7 +208,7 @@ function updTower2(t, dt) {
     if (s.bradley) {
       const e = holdT(t, inRange(t.x, t.y, rg(t, s.range))); if (!e) return;
       const ey = e.y - (e.air ? e.z : 0), ok = aimTurn(t, e.x, ey, dt, 7, .14);
-      if (t.cd <= 0 && ok) { t.cd = s.rate; t.recoil = .3; const [mx, my] = muzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), '#ffd070'); FX.muzzle(mx, my, t.ang, .8); FX.casing(t.x, t.y - 4, t.ang); hurt(e, s.dmg, 'AP', 'gun'); FX.hit(e.x, ey, e.arm || 1, false); AU.bushmaster(t.x); }
+      if (t.cd <= 0 && ok) { t.cd = s.rate; t.recoil = .3; const [mx, my] = muzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), trNB()); FX.muzzle(mx, my, t.ang, .8); FX.casing(t.x, t.y - 4, t.ang); hurt(e, s.dmg, 'AP', 'gun'); FX.hit(e.x, ey, e.arm || 1, false); AU.bushmaster(t.x); }
       if (s.tow && t.cd2 <= 0) { const g = pickT(t, inRange(t.x, t.y, rg(t, 200), x => !x.air)); if (g) { t.cd2 = s.tow.reload; fireTOW(t, g, s.tow.dmg); } }
       return;
     }
@@ -230,7 +230,7 @@ function updTower2(t, dt) {
       const e = pickT(t, inRange(t.x, t.y, rg(t, s.m60.range), e => !e.air)); if (!e) return;
       const ok = aimTurn(t, e.x, e.y, dt, 10);
       if (t.cd > 0 || !ok) return; t.cd = s.m60.rate;
-      const [mx, my] = muzzle(t, 12); FX.tracer(mx, my, e.x + rand(-4, 4), e.y + rand(-4, 4), Math.random() < .3 ? '#ff7a4a' : '#ffe080'); FX.muzzle(mx, my, t.ang, .4, Math.random() < .2); FX.casing(t.x, t.y, t.ang);
+      const [mx, my] = muzzle(t, 12); FX.tracer(mx, my, e.x + rand(-4, 4), e.y + rand(-4, 4), Math.random() < .3 ? trNB() : trN()); FX.muzzle(mx, my, t.ang, .4, Math.random() < .2); FX.casing(t.x, t.y, t.ang);
       hurt(e, s.m60.dmg, 'SA', 'gun'); e.slowT = 1; e.slowF = Math.max(e.slowT > 0 ? e.slowF : 0, s.m60.slow);
       if (Math.random() < .25) FX.hit(e.x, e.y, e.arm, false); AU.mg(t.x);
     }
@@ -298,7 +298,7 @@ const ZSU = { range: 190, every: 1.3, dmg: 34, splash: 18, spl: 20, dug: .45 };
 function shilkaBurst(e, tx, ty) {
   const L = e.r + 8; aimAt(e, tx, ty, 1.2, 1);   /* the callers fire only once the guns are on: no snapping */
   for (let i = 0; i < 4; i++) setTimeoutG(i * .06, () => { if (!e.alive) return; const sd = (i % 2 ? 1 : -1) * 2.5, mx = e.x + Math.cos(e.tang) * L - Math.sin(e.tang) * sd, my = e.y + Math.sin(e.tang) * L + Math.cos(e.tang) * sd;
-    FX.tracer(mx, my, tx + rand(-10, 10), ty + rand(-8, 8), i % 2 ? '#ff9a4a' : '#ffd070'); FX.muzzle(mx, my, e.tang, .55, false); FX.puffDust(tx + rand(-9, 9), ty + rand(-7, 7), 1, .6); });
+    FX.tracer(mx, my, tx + rand(-10, 10), ty + rand(-8, 8), i % 2 ? trS() : trSB()); FX.muzzle(mx, my, e.tang, .55, false); FX.puffDust(tx + rand(-9, 9), ty + rand(-7, 7), 1, .6); });
   AU.autocannon(e.x, true);
 }
 // everyone on foot is fair game for the Shilka's cannon: riflemen and squads (paratroopers, Marines, crews who
@@ -598,11 +598,11 @@ function updEnemy(e, dt) {
       stopped = true; b.hp -= e.def.dps * dt;
       e.fireT -= dt; aimAt(e, b.x, b.y, .6, 3);
       if (e.fireT <= 0) {
-        if (e.def.r <= 6) { e.fireT = rand(.6, 1); FX.tracer(e.x, e.y, b.x + rand(-3, 3), b.y + rand(-3, 3), '#ffb060'); AU.rifle(e.x, true); }
+        if (e.def.r <= 6) { e.fireT = rand(.6, 1); FX.tracer(e.x, e.y, b.x + rand(-3, 3), b.y + rand(-3, 3), trS()); AU.rifle(e.x, true); }
         else if (e.type === 'shilka') { if (onAim(e, b.x, b.y, .25)) { e.fireT = rand(.5, .8); shilkaBurst(e, b.x, b.y); } else e.fireT = .1; }
         else if (!onAim(e, b.x, b.y, .3)) e.fireT = .1;   /* wait for the gun to come round (review, 7 Dec) */
         else if (e.arm >= 3) { e.fireT = rand(1.8, 2.6); const L = e.r + 10, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.muzzle(mx, my, e.tang, 1.6); FX.explode(b.x + rand(-6, 6), b.y + rand(-6, 6), .45, { silent: true, noShake: true }); AU.tankgun(e.x, e.y); }
-        else { e.fireT = rand(.25, .4); const L = e.r + 6, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.tracer(mx, my, b.x + rand(-4, 4), b.y + rand(-4, 4), '#ffb060'); FX.muzzle(mx, my, e.tang, .5, false); FX.puffDust(b.x, b.y, 1, .5); AU.autocannon(e.x); }
+        else { e.fireT = rand(.25, .4); const L = e.r + 6, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.tracer(mx, my, b.x + rand(-4, 4), b.y + rand(-4, 4), trS()); FX.muzzle(mx, my, e.tang, .5, false); FX.puffDust(b.x, b.y, 1, .5); AU.autocannon(e.x); }
       }
       if (b.hp <= 0) killSoldier(b);
     }
@@ -646,8 +646,8 @@ function updEnemy(e, dt) {
         if (canSmoke(t) && t.smokeCd <= 0 && !smokeCovers(t)) popSmoke(t, true);
         const L = e.r + 24, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L;
         FX.muzzle(mx, my, e.tang, 3); AU.tankgun(e.x, e.y);
-        if (smokeCovers(t)) { const mxx = t.x + rand(-70, 70), myy = t.y + rand(-60, 60); FX.tracer(mx, my, mxx, myy, '#ffe8b0'); FX.explode(mxx, myy, .8); floater(t.x, t.y - 30, 'MISSED, SMOKE', '#d8e0e8', 1.4, 18); tsay(t, pick(['Round went wide, they cannot see us in the smoke!', 'Missed us! Smoke is working!']), { k: 'sm2', gap: 10, pri: 1 }); }
-        else { t.supT = 3.5; damageTower(t, 26); FX.tracer(mx, my, t.x, t.y, '#ffe8b0'); FX.explode(t.x + rand(-8, 8), t.y + rand(-6, 6), .9, { silent: true }); AU.explosion(t.x, 1); floater(t.x, t.y - 30, 'SUPPRESSED', '#ff6a4a', 1.6, 18); CHAT.suppressed(t); }
+        if (smokeCovers(t)) { const mxx = t.x + rand(-70, 70), myy = t.y + rand(-60, 60); FX.tracer(mx, my, mxx, myy, trSB()); FX.explode(mxx, myy, .8); floater(t.x, t.y - 30, 'MISSED, SMOKE', '#d8e0e8', 1.4, 18); tsay(t, pick(['Round went wide, they cannot see us in the smoke!', 'Missed us! Smoke is working!']), { k: 'sm2', gap: 10, pri: 1 }); }
+        else { t.supT = 3.5; damageTower(t, 26); FX.tracer(mx, my, t.x, t.y, trSB()); FX.explode(t.x + rand(-8, 8), t.y + rand(-6, 6), .9, { silent: true }); AU.explosion(t.x, 1); floater(t.x, t.y - 30, 'SUPPRESSED', '#ff6a4a', 1.6, 18); CHAT.suppressed(t); }
       }
     }
   }
@@ -712,7 +712,7 @@ function updProj(dt) {
       if (!isFinite(d)) continue;
       const ox = p.x, oy = p.y;
       if (d <= st) { if (tg.alive) hurt(tg, p.dmg, 'AT', 'gun'); FX.explode(p.tx, p.ty, .7, { metal: true, noCrater: !tg.alive ? false : true }); FX.hit(p.tx, p.ty, 3, true); continue; }
-      p.x += (p.tx - p.x) / d * st; p.y += (p.ty - p.y) / d * st; FX.tracer(ox, oy, p.x, p.y, '#fff0c0');
+      p.x += (p.tx - p.x) / d * st; p.y += (p.ty - p.y) / d * st; FX.tracer(ox, oy, p.x, p.y, trNB());
       keep.push(p); continue;
     }
   }

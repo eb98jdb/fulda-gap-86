@@ -156,11 +156,11 @@ function updApache(a, dt) {
     a.mcd -= dt; a.gcd -= dt;
     LASTBY = { strike: a };
     if (tgtA && a.mcd <= 0) { a.mcd = rand(1.8, 2.4); G.proj.push({ k: 'missile', x: a.x, y: a.y - 10, ang: a.ang + rand(-.2, .2), spd: 200, acc: 900, max: 520, turn: 6, tg: tgtA, dmg: 280, type: 'AT', life: 3, owner: { strike: a } }); FX.blob(a.x, a.y - 10, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(a.x, 'hellfire'); }
-    if (tgt && a.gcd <= 0) { a.gcd = .28; const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); FX.tracer(a.x + Math.cos(a.ang) * 14, a.y - 10 + Math.sin(a.ang) * 14, ex, ey, '#ffd070'); hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.autocannon(a.x, true); }
+    if (tgt && a.gcd <= 0) { a.gcd = .28; const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); FX.tracer(a.x + Math.cos(a.ang) * 14, a.y - 10 + Math.sin(a.ang) * 14, ex, ey, trN()); hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.autocannon(a.x, true); }
     LASTBY = null;
     // Shilka fire drives them off
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 200);
-    if (zsu) { a.hp -= dt * .22 * (a.ah64 ? AH64.armour : 1); if (Math.random() < dt * 8) FX.tracer(zsu.x, zsu.y, a.x + rand(-10, 10), a.y - 10 + rand(-8, 8), '#ff9a60'); if (Math.random() < dt * 3) FX.add({ k: 'b', x: a.x, y: a.y, z: 20, vx: rand(-40, 40), vy: rand(-40, 40), vz: -5, drag: 1, ramp: RAMP.spark, r0: 2, r1: 1, life: 1.2, trail: .05, trailRamp: RAMP.smokeL }); }
+    if (zsu) { a.hp -= dt * .22 * (a.ah64 ? AH64.armour : 1); if (Math.random() < dt * 8) FX.tracer(zsu.x, zsu.y, a.x + rand(-10, 10), a.y - 10 + rand(-8, 8), trS()); if (Math.random() < dt * 3) FX.add({ k: 'b', x: a.x, y: a.y, z: 20, vx: rand(-40, 40), vy: rand(-40, 40), vz: -5, drag: 1, ramp: RAMP.spark, r0: 2, r1: 1, life: 1.2, trail: .05, trailRamp: RAMP.smokeL }); }
     if (a.ah64 && a.hf <= 0 && a.hyd <= 0 && a.dur > 4) a.dur = 4;   // out of missiles and rockets: a few more gun runs, then home
     if (a.hp <= 0 || a.dur <= 0) { a.st = 'out'; if (a.i === 0) { if (a.ah64) RADIO.say(AH64.call, a.hp <= 0 ? 'Gunfighter taking ZSU hits, breaking off! Kill those Shilkas!' : `Gunfighter flight egressing, ${(a.kills || 0)} confirmed. Hope they let us keep these.`, { col: '#b8e0ff', pri: 1 }); else RADIO.say('SNAKE 6', a.hp <= 0 ? 'Taking heavy ZSU fire, breaking off! Kill those Shilkas!' : `Winchester. Snake flight egressing, ${(a.kills || 0)} confirmed.`, { col: '#9ad0ff', pri: 1 }); } }
     return true;
@@ -243,7 +243,7 @@ function planeAA(a, dt) {
     } else {
       t.pcd = (t.st.rate || .2) / (t.st.gepard ? 2 : 1); let [mx, my] = muzzle(t, t.st.gepard ? 24 : 18); if (t.st.gepard) { t.gb = -(t.gb || 1); mx += -Math.sin(t.ang) * t.gb * 10; my += Math.cos(t.ang) * t.gb * 10; } const ex = a.x + rand(-14, 14), ey = a.y + rand(-8, 8);
       t.ang = turnTo(t.ang, Math.atan2(a.y - t.y, a.x - t.x), 1);
-      FX.tracer(mx, my, ex, ey, t.st.gepard ? '#ffd080' : '#ffe080'); FX.muzzle(mx, my, t.ang, .5);
+      FX.tracer(mx, my, ex, ey, t.st.gepard ? trNB() : trN()); FX.muzzle(mx, my, t.ang, .5);
       if (Math.random() < .3) FX.add({ k: 'sp', x: ex, y: ey, vx: rand(-80, 80), vy: rand(-80, 80), vz: rand(20, 60), drag: 4, life: .15, ramp: RAMP.spark });
       hurtPlane(a, t.st.dmg * (t.st.gepard ? .65 : 1)); AU.autocannon(t.x, true);
     }
@@ -354,7 +354,7 @@ function updHind(e, dt) {
     for (const j of G.jeeps || []) if (j.alive) { const d = dist(j.x, j.y, e.x, e.y) * .8; if (d < bd) { bd = d; tg = j; } } // a jeep in the open is a juicy target
     if (tg) {
       e.gunCd = rand(2.4, 3.2); e.tang = Math.atan2(tg.y - hy, tg.x - e.x);
-      for (let k = 0; k < 6; k++) setTimeoutG(k * .07, () => { if (!e.alive) return; const mx = e.x + Math.cos(e.ang) * 14, my = e.y - e.z + Math.sin(e.ang) * 14, ex = tg.x + rand(-8, 8), ey = tg.y + rand(-6, 6); FX.tracer(mx, my, ex, ey, '#ffb060'); FX.puffDust(ex, ey, 1, .5); if (k % 2) FX.muzzle(mx, my, Math.atan2(ey - my, ex - mx), .5, false); });
+      for (let k = 0; k < 6; k++) setTimeoutG(k * .07, () => { if (!e.alive) return; const mx = e.x + Math.cos(e.ang) * 14, my = e.y - e.z + Math.sin(e.ang) * 14, ex = tg.x + rand(-8, 8), ey = tg.y + rand(-6, 6); FX.tracer(mx, my, ex, ey, trS()); FX.puffDust(ex, ey, 1, .5); if (k % 2) FX.muzzle(mx, my, Math.atan2(ey - my, ex - mx), .5, false); });
       if (tg.type === 'jeep') { tg.hp -= 45; tg.underFire = G.t; if (tg.hp <= 0 && tg.alive) killJeep(tg); else RADIO.say(CALLNAME.jeep + ' ' + tg.num, 'Hind is strafing us! Floor it!', { col: CALLCOL.jeep, key: 'jhind' + tg.id, gap: 15, pri: 1 }); } else hurtFriendly(tg.x, tg.y, 16, 26); AU.autocannon(e.x, false);
       if (Math.random() < .3) RADIO.pick('cmd', [`Hind strafing our infantry ${placeName(tg.x, tg.y)}!`, 'Taking fire from the Hind! Get your heads down!'], { key: 'hindgun', gap: 25, pri: 0 });
     } else e.gunCd = .5;

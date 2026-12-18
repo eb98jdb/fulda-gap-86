@@ -397,10 +397,16 @@ function buildTerrain() {
   // abandoned civilian cars on the verges
   { const carCols = ['#c83a2a', '#3a6ab0', '#e8e4d8', '#e0b030', '#6a8a4a']; let placed = 0;
     for (let i = 0; i < 120 && placed < 11; i++) { const P = PATHS[i % PATHS.length], q = pathAt(P, 120 + rng() * (P.len - 300)); if (Math.abs(Math.sin(q.ang)) > .25) continue; const sd = rng() < .5 ? 1 : -1, lx = q.x + q.nx * 24 * sd, ly = q.y + q.ny * 24 * sd; if (!okSpot(lx, ly, 18, 30, 44)) continue; placed++;
-      const x = Math.round(lx / 2) - 3, y = Math.round(ly / 2) - 1, col = hexc(carCols[Math.floor(rng() * carCols.length)]), car = new PM(8, 5);
-      car.rect(1, 1, 6, 3, col); car.rect(3, 1, 2, 3, hexc('#2a3a44')); car.set(3, 1, hexc('#8ab0c0')); car.set(1, 1, clight(col, .3)); finish(car, .2, .3);
-      for (let yy = 0; yy < 5; yy++) for (let xx = 0; xx < 8; xx++) if (cA(car.get(xx, yy))) { const kk = (y + yy + 1) * PW + x + xx + 1; pm.d[kk] = cdark(pm.d[kk], .35); }
-      pm.blit(car, x, y); }
+      /* full size, the same car the refugees drive (src/07j_civ.js), not the half-size one they were (James, 18 Dec:
+         "make sure all refugees are full size not mini vehicles"). Same placement and the same random numbers drawn, so
+         every map's layout is unchanged; the facing comes from the spot, not the generator. */
+      const col = hexc(carCols[Math.floor(rng() * carCols.length)]), x = Math.round(lx / 2) - 8, y = Math.round(ly / 2) - 5, car = new PM(16, 10), cy = 5, flip = ((x * 7 + y * 13) & 1) === 1;
+      car.rect(1, cy - 3, 14, 7, col); car.rect(1, cy - 3, 14, 1, clight(col, .2)); car.rect(9, cy - 2, 2, 5, hexc('#8ab0c0')); car.rect(4, cy - 2, 1, 5, hexc('#6a90a0')); car.rect(5, cy - 2, 4, 5, cdark(col, .15));
+      for (const wx of [3, 11]) { car.set(wx, cy - 4, PAL.blk); car.set(wx, cy + 4, PAL.blk); }
+      finish(car, .25, .3);
+      const out = new PM(16, 10); for (let yy = 0; yy < 10; yy++) for (let xx = 0; xx < 16; xx++) out.set(flip ? 15 - xx : xx, yy, car.get(xx, yy));
+      for (let yy = 0; yy < 10; yy++) for (let xx = 0; xx < 16; xx++) if (cA(out.get(xx, yy))) { const kk = (y + yy + 1) * PW + x + xx + 1; if (kk >= 0 && kk < pm.d.length) pm.d[kk] = cdark(pm.d[kk], .35); }   // its shadow
+      pm.blit(out, x, y); }
   }
   // trees
   const treePalG = SN ? [['#1a2a1c', '#2a3e2c', '#e4eaee', '#ffffff'], ['#1c2c22', '#2e4232', '#d8e2e8', '#f6f8f8']] : [['#24391a', '#34502a', '#4a6a34', '#64853f'], ['#203418', '#2e4822', '#3e5e2c', '#577a38'], ['#2a3a1c', '#3e5226', '#587034', '#7a9244']];

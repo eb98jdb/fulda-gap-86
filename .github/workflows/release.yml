@@ -47,7 +47,10 @@ jobs:
             grep -q "GAME_BUILD = $n;" src/09_ui.js
             git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -qam "Build $n"
-            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+            # best effort: if main will not take the commit, the release still goes out as build $n (the next number
+            # always comes from the releases themselves), and the code catches up when someone next changes it
+            pushed=no; for i in 1 2 3; do if git pull -q --rebase origin main && git push -q origin HEAD:main; then pushed=yes; break; fi; sleep 5; done
+            echo "build number committed to main: $pushed"
           fi
 
       - name: Build

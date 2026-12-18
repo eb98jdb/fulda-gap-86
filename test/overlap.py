@@ -1,5 +1,6 @@
 """Text and overlap sweep (build 122): record every T() text box and panel() per frame across a tour of the game's screens,
 in desktop and touch mode, and report text overlapping text, text hidden under a later panel, and text off screen."""
+from fgpaths import ROOT, CHROME
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 HTML = sys.argv[1] if len(sys.argv) > 1 else 'out/fulda-gap-86.html'
@@ -30,7 +31,7 @@ def area(a): return max(1, (a[2] - a[0]) * (a[3] - a[1]))
 async def main():
     issues = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width': 1280, 'height': 720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width': 1280, 'height': 720})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:150]))
         await pg.goto('file://' + os.path.abspath(HTML) + '?test'); await pg.wait_for_timeout(1000)
         await pg.evaluate(HOOK)

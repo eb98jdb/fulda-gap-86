@@ -1,8 +1,9 @@
 """Value of each thing the player can field: kills, bounty and lives stopped per 100 supply, by tower type and upgrade path,
 plus a drop zone with all three specialists and the M198 injected into the bot's games."""
+from fgpaths import ROOT, CHROME
 import asyncio, json, sys
 from playwright.async_api import async_playwright
-JS = open('/home/claude/fg/test/auto.js').read()
+JS = open(f'{ROOT}/test/auto.js').read()
 HOOK = """() => { if (window.killEnemy.__w2) return 0; const ke = window.killEnemy;
   window.killEnemy = function (e) { const b = e.by, s = b && b.strike; let key = null;
     if (s && (s.k === 'fo' || s.k === 'gb' || s.k === 'fac' || s.k === 'm198')) key = 'spec:' + s.k; else if (s && s.fac) key = 'spec:fac'; else if (b && b.type && !s && !b.mine) key = 'tower:' + b.type + (b.branch ? '-' + b.branch : '');
@@ -14,8 +15,8 @@ HOOK = """() => { if (window.killEnemy.__w2) return 0; const ke = window.killEne
 async def main():
     runs = [(8,3),(12,7),(16,3),(20,7),(24,3),(14,7)]
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page()
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1000)
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page()
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1000)
         await pg.evaluate("()=>{ window.__val = {}; window.__inject = true; window.__spend = {}; }"); print('hook', await pg.evaluate(HOOK))
         spend = {}; extra = {'fired': 0, 'repaired': 0, 'dz': 0, 'xt': 0}
         for li, sd in runs:

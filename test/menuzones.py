@@ -1,9 +1,10 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         r = await pg.evaluate("""()=>{const G=__TD.G; G.supply=99999; const bad=[];
           const zones=[[0,628,470,720],[1048,586,1280,720],[0,0,480,104],[1080,0,1280,110]];
           for(let si=0;si<SLOTS.length;si++){ for(const kind of ['build','tower']){

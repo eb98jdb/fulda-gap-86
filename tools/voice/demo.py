@@ -1,5 +1,7 @@
 # Build a stand-alone listening page for the radio voice pilot: one mission's traffic in order,
 # recorded voices through the radio chain, with dry and browser-voice versions to compare.
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', 'test'))   # for fgpaths
+from fgpaths import ROOT, CHROME
 import json, sys, html
 cap = json.load(open(sys.argv[1])); seed = sys.argv[2]; out = sys.argv[3]
 R = cap[seed]
@@ -7,7 +9,7 @@ lines = []
 for c in R['lines']:
     urg = c['stress'] >= 2
     lines.append({'from': 'cmd' if c['src'] == 'cmd' else c['from'], 'who': c['from'], 'text': c['lines'][0 if urg else 1], 'stress': c['stress']})
-vox = open('/home/claude/fg/src/07pa_vox.js').read(); data = open('/home/claude/fg/src/07pb_voxdata.js').read()
+vox = open(f'{ROOT}/src/07pa_vox.js').read(); data = open(f'{ROOT}/src/07pb_voxdata.js').read()
 page = r'''<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fulda Gap '86 — radio voice pilot</title>
 <style>

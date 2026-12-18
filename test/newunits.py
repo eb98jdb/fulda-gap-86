@@ -1,11 +1,12 @@
+from fgpaths import ROOT, CHROME
 import asyncio, sys
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:400])); pg.on('console', lambda m: m.type=='error' and errs.append('console: '+m.text[:200]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=13'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=13'); await pg.wait_for_timeout(1000)
         r = await pg.evaluate("""()=>{ window.requestAnimationFrame=()=>0; return __TD.ev(`G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=99999; UNL=unlockedAt(LAST);
           SLOTS.forEach((s,i)=>{ if(i<14) build(i,['trench','th','aa','arty'][i%4]); });
           const ts=['t64','pt76','grad','sa8','sa13','r145','hip','pt76','t64','hip']; ts.forEach((t,i)=>spawnEnemy(t, i%PATHS.length, 40+i*45));

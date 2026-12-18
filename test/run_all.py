@@ -11,6 +11,7 @@ page errors (an 'ERRS [...]' line that is not empty). Scripts that only take scr
 skipped; scripts that need arguments get the defaults below.
 """
 import os, re, subprocess, sys, time
+import json
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +19,7 @@ SKIP = {
     # screenshots only, nothing to check
     'art', 'badges', 'branch', 'fx', 'play', 'raw', 'terr', 'tips',
     # tools, wrappers and long soaks: run these by hand
-    'run_all', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak', 'coverage', 'cuts', 'sim',
+    'run_all', 'fgpaths', 'balance_table', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak', 'coverage', 'cuts', 'sim',
 }
 # The fast gate (13 Dec): unit checks, golden replays, the smoke test with real rendering, plus quick existing
 # scripts that cover mission 1, the quality settings, touch input and the offline package. Keep it under ~5 minutes
@@ -26,6 +27,9 @@ SKIP = {
 FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'pwa']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
+# How long each script took last time (written after every full run). The slowest start first, so the run doesn't
+# end with one long script going while the other workers sit idle.
+TIMES = os.path.join(ROOT, 'test', 'timings.json')
 
 
 def run(name):
@@ -41,7 +45,7 @@ def run(name):
 
 
 def main():
-    a = sys.argv[1:]; jobs = 2
+    a = sys.argv[1:]; jobs = max(2, os.cpu_count() or 2)
     fast = '--fast' in a
     if fast: a.remove('--fast')
     if '-j' in a: i = a.index('-j'); jobs = int(a[i + 1]); del a[i:i + 2]
@@ -49,12 +53,16 @@ def main():
     names = sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, 'test')) if f.endswith('.py') and f[:-3] not in SKIP)
     if fast: names = [n for n in FAST if n in names]
     if a: names = [n for n in names if any(w in n for w in a)]
+    try: last = json.load(open(TIMES))
+    except Exception: last = {}
+    names.sort(key=lambda n: -last.get(n, 60))
     print(f'{len(names)} scripts, {jobs} at a time, {len(SKIP)} skipped')
-    res = []
+    res, took = [], {}
     with ThreadPoolExecutor(jobs) as ex:
         for name, ok, dt, why, out in ex.map(run, names):
-            res.append((name, ok, why, out)); print(f"  {'PASS' if ok else 'FAIL'}  {name:<22} {dt:5.0f}s  {why}", flush=True)
+            res.append((name, ok, why, out)); took[name] = dt; print(f"  {'PASS' if ok else 'FAIL'}  {name:<22} {dt:5.0f}s  {why}", flush=True)
     fails = [r for r in res if not r[1]]
+    if not a and not fast: json.dump({n: round(t) for n, t in sorted(took.items())}, open(TIMES, 'w'), indent=0)
     os.makedirs('/tmp/run_all', exist_ok=True)
     for name, _, _, out in fails: open(f'/tmp/run_all/{name}.log', 'w').write(out)
     print(f'\n{len(res) - len(fails)} passed, {len(fails)} failed' + (' (full output in /tmp/run_all/)' if fails else ''))

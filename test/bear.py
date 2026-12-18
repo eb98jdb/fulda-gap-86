@@ -1,3 +1,4 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 SETUP = r"""([aa,f15])=>__TD.ev(`(()=>{
@@ -12,9 +13,9 @@ RUN = r"""(secs)=>__TD.ev(`(()=>{ const n0=G.towers.length; const log=[]; const 
   RADIO.say = rs; return { drop, down, towersBefore: n0, towersAfter: G.towers.length, damaged: G.towers.filter(t=>t.thp<t.tmax).length, log: log.filter(l=>/Bear|Detonation|release|weapon/i.test(l)).slice(0,5) }; })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]+' '+(e.stack or '')[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
         print('no AA', await pg.evaluate(SETUP, [False, False]))
         await pg.evaluate("()=>__TD.ev(`for(let i=0;i<30*8;i++) update(1/30); const a=G.air.find(a=>a.k==='tu95'); camCentre(a.x-200,a.y); setZoom(1); draw();`)"); await pg.screenshot(path='/tmp/bear1.png')
         print(await pg.evaluate(RUN, 1))

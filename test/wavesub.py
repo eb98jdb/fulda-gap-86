@@ -1,4 +1,5 @@
 """Wave titles name only what the wave really contains (build 115), and the met report mentions only aircraft on call."""
+from fgpaths import ROOT, CHROME
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 HTML = sys.argv[1] if len(sys.argv) > 1 else 'out/fulda-gap-86.html'
@@ -11,7 +12,7 @@ JS = r"""()=>__TD.ev(`(()=>{ const NEED={'Hinds overhead':['hind'],'Shilkas cove
   return JSON.stringify({bad, seen, met, m2: (loadLevel(1,5), newGame(), UNL=unlockedAt(1), ['clear','overcast','rain'].map(wxMet)), m6: (loadLevel(5,5), newGame(), UNL=unlockedAt(5), ['storm','fog'].map(wxMet).concat(wxEff('storm'))) }); })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page()
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page()
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         await pg.goto('file://' + os.path.abspath(HTML) + '?test'); await pg.wait_for_timeout(900)
         r = json.loads(await pg.evaluate(JS))

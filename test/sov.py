@@ -1,11 +1,12 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
-        await pg.goto('file:///home/claude/fulda-gap-86/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1200)
         for li in [4,9,11,12,13,14,15]:
             r = await pg.evaluate(f"()=>{{__TD.loadLevel({li-1}); __TD.newGame(); const s=__TD.G.bsite; return s?[Math.round(s.s1), Math.round(s.gain), s.path]:null}}")
             print('bridge site L', li, r)

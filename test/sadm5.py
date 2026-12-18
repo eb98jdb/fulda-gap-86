@@ -1,11 +1,12 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--autoplay-policy=no-user-gesture-required'])
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: m.type=='error' and errs.append('console: '+m.text[:200]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=14'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=14'); await pg.wait_for_timeout(1000)
         r = await pg.evaluate("""()=>{ window.requestAnimationFrame=()=>0; return __TD.ev(`AU.init(); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=20; G.supply=9999; G.abilLv.mines=3;
           SLOTS.slice(0,3).forEach((s,i)=>build(i,'trench'));
           const q0=pathAt(PATHS[0], PATHS[0].len*.5); G.abil.mines=0; cast('mines', q0.x, q0.y);

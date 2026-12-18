@@ -1,10 +1,11 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720}); errs=[]
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720}); errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(700)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(700)
         r = await pg.evaluate("""()=>{const T=__TD;T.G.supply=3000;T.G.forecast=T.G.forecast.map(()=> 'clear'); const tr=T.build(7,'trench');T.upgrade(tr);T.upgrade(tr);
           T.startWave(); T.G.resupT=999; for(let i=0;i<60*3;i++)T.update(1/60);
           const st=()=>tr.soldiers.map(s=>(s.temp?'T':'')+(s.away?'A':'')+(s.alive?'+':'x')+Math.round(s.hp)).join(' ');

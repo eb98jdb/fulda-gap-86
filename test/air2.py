@@ -1,11 +1,12 @@
+from fgpaths import ROOT, CHROME
 import asyncio, base64
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=9'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=9'); await pg.wait_for_timeout(1000)
         d = await pg.evaluate("""()=>__TD.ev(`(()=>{const ks=['f15','f14','phantom','f111','tornado','su22','su25','mig23'], cv=document.createElement('canvas'); cv.width=ks.length*300; cv.height=300; const x=cv.getContext('2d'); x.imageSmoothingEnabled=false; x.fillStyle='#556b3a'; x.fillRect(0,0,cv.width,cv.height); ks.forEach((k,i)=>{ const S=SPR[k]; const c2=document.createElement('canvas'); c2.width=c2.height=60; drawRot(c2.getContext('2d'), S, 30, 30, -Math.PI/2); x.drawImage(c2, i*300+10, 10, 280, 280); }); return cv.toDataURL(); })()`)""")
         open('test/air2.png','wb').write(base64.b64decode(d.split(',')[1]))
         # gameplay: force sov air + f15 + huey troops + f111

@@ -1,7 +1,8 @@
 """How often special units and air threats actually appear: the bot plays missions with counters on every launch."""
+from fgpaths import ROOT, CHROME
 import asyncio, sys, json
 from playwright.async_api import async_playwright
-JS = open('/home/claude/fg/test/auto.js').read()
+JS = open(f'{ROOT}/test/auto.js').read()
 HOOK = r"""()=>__TD.ev(`(()=>{ window.__cnt={}; const W=window; const wrap=(n,k)=>{ const f=W[n]; if(typeof f!=='function'||f.__w) return; const g=function(...a){ __cnt[k]=(__cnt[k]||0)+1; (__cnt[k+'_t']=__cnt[k+'_t']||[]).push(Math.round(G.t)); return f.apply(this,a); }; g.__w=1; W[n]=g; };
   wrap('launchTR1','tr1'); wrap('launchE3','e3'); wrap('launchHalo','halo'); wrap('sovietDrop','an12'); wrap('launchSovJet','sovjet'); wrap('cast','callin');
   if (!W.launchBear.__w) { const lb=W.launchBear; W.launchBear=function(w){ if(w) { __cnt.bear=(__cnt.bear||0)+1; } else { __cnt.bearTry=(__cnt.bearTry||0)+1; } return lb.apply(this, arguments); }; W.launchBear.__w=1; }
@@ -11,9 +12,9 @@ async def main():
     levels = [int(x) for x in sys.argv[1].split(',')]; seeds = [int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else '3,7').split(',')]
     force_halo = len(sys.argv) > 3 and sys.argv[3] == 'halo'
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width': 1280, 'height': 720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width': 1280, 'height': 720})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1000)
         for li in levels:
             for sd in seeds:
                 await pg.evaluate(HOOK)

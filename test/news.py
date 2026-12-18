@@ -1,3 +1,4 @@
+from fgpaths import ROOT, CHROME
 import asyncio, random
 from playwright.async_api import async_playwright
 ALL = r"""(li)=>__TD.ev(`(()=>{ const bad=[], seen = {}; loadLevel(${li}, 77);
@@ -17,9 +18,9 @@ SHOT = r"""([li, r, v])=>__TD.ev(`(()=>{ loadLevel(${li}, 77); newGame(); SCREEN
   G.newMedals = MEDALS.slice(0, ${v} ? 2 : 0); makePaper('${r}'); G.paper.t = 2; UI.aar = false; draw(); return G.paper.head; })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
         heads = set(); bad = []
         for li in range(25):
             r = await pg.evaluate(ALL, li); bad += r['bad']; heads |= set(r['heads'])

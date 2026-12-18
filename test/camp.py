@@ -1,9 +1,10 @@
+from fgpaths import ROOT, CHROME
 import asyncio, sys
 from playwright.async_api import async_playwright
-URL='file:///home/claude/fg/out/fulda-gap-86.html'
+URL=f'file://{ROOT}/out/fulda-gap-86.html'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]
         pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)

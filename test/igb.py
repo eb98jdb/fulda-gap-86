@@ -1,4 +1,5 @@
 """Point Alpha border: sappers blow the fence before wave 1 comes through, guard towers machine-gun our troops, artillery brings them down."""
+from fgpaths import ROOT, CHROME
 import asyncio, json
 from playwright.async_api import async_playwright
 JS = r"""async (shots)=>{ loadLevel(0, 3); newGame(); G.hintQ=[]; HINTS_OFF=true; G.supply=1e4;
@@ -16,10 +17,10 @@ JS = r"""async (shots)=>{ loadLevel(0, 3); newGame(); G.hintQ=[]; HINTS_OFF=true
 }"""
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg=await b.new_page(viewport={'width':1280,'height':720})
+        b=await p.chromium.launch(executable_path=CHROME); pg=await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
-        await pg.add_script_tag(content=open('/home/claude/fg/test/invariants.js').read())
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
+        await pg.add_script_tag(content=open(f'{ROOT}/test/invariants.js').read())
         r=await pg.evaluate(JS, False); print(json.dumps(r, indent=0))
         print('INV', await pg.evaluate("()=>JSON.stringify(window.__INV && {fails:__INV.fails, log:(__INV.log||[]).slice(0,3)})"))
         print('ERRS', errs[:3]); await b.close()

@@ -1,12 +1,13 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 from PIL import Image
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1200)
         r = await pg.evaluate("""()=>{const T=__TD,G=T.G; G.supply=9999; G.hintQ=[]; FOW.on=false; const t=T.build(5,'trench'); camCentre(t.x,t.y);
           G.abil.chinook=0; const ok=T.cast('chinook', t.x, t.y); for(let i=0;i<60*10;i++){T.update(1/60); if(G.jeeps.length) break;} for(let i=0;i<30;i++)T.update(1/60);
           return [ok, G.jeeps.length, t.boost&&t.boost.w, t.soldiers.map(s=>s.law||0).join()]}""")

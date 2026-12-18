@@ -1,4 +1,5 @@
 # real-input fuzz: clicks on live buttons and random points, keys, wheel, right-clicks, across every screen
+from fgpaths import ROOT, CHROME
 import asyncio, random, sys
 from playwright.async_api import async_playwright
 SECS = int(sys.argv[1]) if len(sys.argv) > 1 else 150
@@ -7,9 +8,9 @@ KEYS = list('12345678') + ['Escape', ' ', 'f', 'h', 'r', 'w', 'a', 's', 'd', '+'
 async def main():
     random.seed(SEED)
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); TOUCH = '--touch' in sys.argv; ctxb = await b.new_context(viewport={'width': 1180, 'height': 820} if TOUCH else {'width': 1280, 'height': 720}, has_touch=TOUCH, is_mobile=False); pg = await ctxb.new_page()
+        b = await p.chromium.launch(executable_path=CHROME); TOUCH = '--touch' in sys.argv; ctxb = await b.new_context(viewport={'width': 1180, 'height': 820} if TOUCH else {'width': 1280, 'height': 720}, has_touch=TOUCH, is_mobile=False); pg = await ctxb.new_page()
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:240] + ' | ' + (e.stack or '')[:400])); pg.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text[:200]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html'); await pg.wait_for_timeout(1000)
         await pg.evaluate("()=>__TD.ev('PROGRESS.all = true; HINTS_OFF = true')")
         seen = {}; t0 = asyncio.get_event_loop().time(); n = 0
         while asyncio.get_event_loop().time() - t0 < SECS:

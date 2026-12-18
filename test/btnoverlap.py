@@ -1,9 +1,10 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         r = await pg.evaluate("""()=>{const G=__TD.G; G.supply=99999; const bad=new Set();
           // every menu item: button disc (r26) + label box below (y+22..y+44, ~110 wide max) must not hit another item's disc or label
           for(const type of ['trench','arty','aa','th']) for(const br of ['A','B']) for(const lv of [1,2,3,4,5]){

@@ -1,10 +1,11 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720}); errs=[]
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720}); errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(800)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(800)
         print('start', await pg.evaluate("()=>[CAM.x,CAM.y]"))
         await pg.mouse.move(640,400); await pg.wait_for_timeout(500); print('idle', await pg.evaluate("()=>[CAM.x,CAM.y]"))
         await pg.keyboard.down('a'); await pg.wait_for_timeout(300); await pg.keyboard.up('a'); print('A', await pg.evaluate("()=>[CAM.x,CAM.y]"))

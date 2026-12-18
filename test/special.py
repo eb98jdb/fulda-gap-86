@@ -1,3 +1,4 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 DZ = r"""()=>__TD.ev(`(()=>{
@@ -40,9 +41,9 @@ NIGHT = r"""()=>__TD.ev(`(()=>{
   RADIO.say = rs; return out; })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]+' '+(e.stack or '')[:400]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
         for nm, js in [('DZ', DZ), ('FLIGHTS', FLIGHTS), ('NIGHT', NIGHT)]:
             r = await pg.evaluate(js); print('==', nm); [print(' ', k, v) for k, v in r.items()]
             await pg.evaluate("()=>__TD.ev('draw()')"); await pg.screenshot(path=f'/tmp/sp_{nm}.png')

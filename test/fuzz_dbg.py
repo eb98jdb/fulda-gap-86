@@ -1,3 +1,4 @@
+from fgpaths import ROOT, CHROME
 import asyncio, sys
 from playwright.async_api import async_playwright
 LEVELS = [int(x) for x in (sys.argv[1] if len(sys.argv)>1 else '4,10,14,20,22,25').split(',')]
@@ -60,10 +61,10 @@ JS = r"""(li)=>{ window.requestAnimationFrame=()=>0; return __TD.ev(`(()=>{
 })()`) }"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300] + ' ' + (e.stack or '')[:300])); pg.on('console', lambda m: m.type=='error' and errs.append('console: '+m.text[:200]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1200)
         for li in LEVELS:
             try: print(await pg.evaluate(JS, li), flush=True)
             except Exception as e: print('M', li, 'EXCEPTION', str(e)[:600], flush=True)

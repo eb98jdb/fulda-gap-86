@@ -1,4 +1,5 @@
 """Tank tracks: soldiers placed in the path of a moving T-72 either dive clear or are run over; a stopped tank crushes nobody."""
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 RUN = r"""()=>__TD.ev(`(()=>{ loadLevel(3, 1); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; G.wx='clear';
@@ -20,9 +21,9 @@ RUN = r"""()=>__TD.ev(`(()=>{ loadLevel(3, 1); newGame(); SCREEN='play'; G.hintQ
   return { trials, crushed, dodged, stoppedKills, stat: G.crushed, dbg: (G.dbg||[]).join(' ') }; })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]+' '+(e.stack or '')[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         r = await pg.evaluate(RUN); print(r)
         ok = 5 <= r['crushed'] <= 35 and r['dodged'] >= 25 and r['stoppedKills'] == 0 and not errs
         print('ERRS', errs); print('PASS' if ok else 'FAIL'); await b.close()

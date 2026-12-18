@@ -1,4 +1,5 @@
 """Automatic graphics quality: steps down on slow frames, ignores a 30 fps low-power cap on tablets (but not on PCs), steps back up with headroom, caps canvas density."""
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 RUN = r"""()=>__TD.ev(`(()=>{ const R={}; const run=(sec, iv, work)=>{ for (let t=0;t<sec*1000;t+=iv) QUAL.tick(iv, work, true); return QUAL.lv; };
@@ -16,9 +17,9 @@ RUN = r"""()=>__TD.ev(`(()=>{ const R={}; const run=(sec, iv, work)=>{ for (let 
  return JSON.stringify(R); })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1180,'height':820}, device_scale_factor=2)
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1180,'height':820}, device_scale_factor=2)
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         import json; r = json.loads(await pg.evaluate(RUN)); print(r)
         ok = r['fast']==0 and r['lowPower']==0 and r['desk30']>=1 and r['slow3s']==1 and r['slow20s']==3 and r['dprAt3']==1 and r['recover']<3 and r['verySlow']>=1 and r['gpuBound']>=1 and r['lowPowerJitter']==0 and not errs
         print('ERRS', errs); print('PASS' if ok else 'FAIL'); await b.close()

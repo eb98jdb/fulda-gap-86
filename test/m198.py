@@ -1,5 +1,6 @@
 """M198: forced onto a mission; checks the lift, setup, firing, resupply by Huey and Chinook, and destruction.
 Also checks the nuke life costs (B-1 5, SADM 2) and that a crashing plane damages a tower under it."""
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 RUN = r"""()=>__TD.ev(`(()=>{ loadLevel(10, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; UNL=unlockedAt(LAST); G.wx='clear'; UNL.feat.delete('hornet'); UNL.feat.delete('gazelle');   /* the allied air support would take the howitzer's targets */
@@ -17,9 +18,9 @@ CHECKS = r"""()=>__TD.ev(`(()=>{ const out={};
   return out; })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]+' '+(e.stack or '')[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         r = await pg.evaluate(RUN); print(r)
         c = await pg.evaluate(CHECKS); print(c)
         ev = [e[1] for e in r['ev']]

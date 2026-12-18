@@ -1,4 +1,5 @@
 """Dead specialist: clicking the skull asks to confirm, a second click sends a replacement from his DZ (build 113)."""
+from fgpaths import ROOT, CHROME
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 HTML = sys.argv[1] if len(sys.argv) > 1 else 'out/fulda-gap-86.html'
@@ -8,7 +9,7 @@ STATE = r"""()=>__TD.ev(`JSON.stringify({ops:G.ops.filter(o=>o.alive).map(o=>o.k
 CLICK = r"""()=>__TD.ev(`(()=>{ const h=UI.hits.find(h=>h.id==='ops1'); if(!h) return 'nohit'; h.fn(); return 'ok'; })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         import os; await pg.goto('file://' + os.path.abspath(HTML) + '?test'); await pg.wait_for_timeout(900)
         print('setup', await pg.evaluate(SETUP)); await pg.wait_for_timeout(300)

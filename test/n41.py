@@ -1,11 +1,12 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1200)
         r = await pg.evaluate("""()=>{const T=__TD,G=T.G; G.supply=9999; G.hintQ=[]; for(let i=0;i<8;i++){const t=T.build(i,['th','arty','aa','trench'][i%4]); T.upgrade(t);} T.startWave(); setWeather('night'); G.forecast=G.forecast.map(()=> 'night');
            for(let i=0;i<60*25;i++)T.update(1/60); const e=G.enemies.find(e=>!e.air); if(e) camCentre(e.x,e.y); return [G.flares.length, WXV.night.toFixed(2), G.towers.map(t=>t.kills+':'+(t.rank||0)).join(' ')]}""")
         print('night', r); await pg.wait_for_timeout(200); await pg.screenshot(path='test/night.png')

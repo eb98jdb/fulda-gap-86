@@ -1,4 +1,5 @@
 """Specialists show on the minimap only while active: firing, or calling in artillery or aircraft (with a line to the target)."""
+from fgpaths import ROOT, CHROME
 import asyncio, json
 from playwright.async_api import async_playwright
 SETUP = r"""()=>__TD.ev(`(()=>{ loadLevel(14, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; UNL=unlockedAt(LAST); G.wx='clear'; QUAL.tick=()=>{};
@@ -10,9 +11,9 @@ STEP = r"""()=>__TD.ev(`(()=>{ const seen={}; let quietOK=true, firstAct=null; f
  return JSON.stringify({ seen, ops: G.ops.map(o=>o.kind+':'+o.st), act: firstAct ? firstAct.kind : null }); })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         print('ops', await pg.evaluate(SETUP))
         r = json.loads(await pg.evaluate(STEP)); print(r)
         await pg.evaluate("()=>__TD.ev(`G.paused=false; G.speed=0; 1`)"); await pg.wait_for_timeout(400)

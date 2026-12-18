@@ -1,12 +1,13 @@
+from fgpaths import ROOT, CHROME
 import asyncio, json
 from playwright.async_api import async_playwright
-JS=open('/home/claude/fg/test/auto.js').read()
+JS=open(f'{ROOT}/test/auto.js').read()
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1200)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=1'); await pg.wait_for_timeout(1200)
         r = await pg.evaluate(JS, [6, 7, 1]); print(json.dumps(r)[:120])
         print(await pg.evaluate("()=>__TD.ev('[SCREEN, !!G.paper, G.paper && G.paper.head, (G.newMedals||[]).map(m=>m.name).join(), missionCode()]')"))
         await pg.wait_for_timeout(1500); await pg.screenshot(path='test/paper.png')

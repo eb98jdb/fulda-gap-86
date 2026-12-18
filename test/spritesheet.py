@@ -1,5 +1,6 @@
 """Contact sheets of every sprite: ground vehicles (Soviet and NATO), aircraft, infantry and icons.
 Usage: python3 test/spritesheet.py [outdir]"""
+from fgpaths import ROOT, CHROME
 import asyncio, base64, sys, os
 from playwright.async_api import async_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'out/sprites'
@@ -39,9 +40,9 @@ JS = r"""(which)=>__TD.ev(`(()=>{
 async def main():
     os.makedirs(OUT, exist_ok=True)
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width': 1280, 'height': 720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width': 1280, 'height': 720})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
         for w in ['sov', 'nato', 'air', 'inf', 'icons']:
             try:
                 d = await pg.evaluate(JS, w); open(f'{OUT}/{w}.png', 'wb').write(base64.b64decode(d.split(',')[1])); print('wrote', w)

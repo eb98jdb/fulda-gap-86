@@ -1,4 +1,5 @@
 """Navy: destroyer and Iowa fire only for a forward observer; Harriers sortie; Super Stallions land Marine squads; the LST beaches and puts 3 Marine jeeps ashore."""
+from fgpaths import ROOT, CHROME
 import asyncio, json
 from playwright.async_api import async_playwright
 def setup(li, amphib, fo=True):
@@ -13,9 +14,9 @@ RUN = r"""(secs)=>__TD.ev(`(()=>{ let mq=0; for (let i=0;i<30*${secs};i++){ G.wx
     navyKills: G.enemies.length, radio: window.__LOG.filter(t=>/CARON|IOWA|NASSAU|BARNSTABLE|SPADES|SWIFT|BULLDOG|Marines|Volkswagen|THAT/.test(t)).slice(0,5) }); })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(900)
         R = {}
         for name, li, amph, fo in [('dd', 24, None, True), ('ddNoFO', 24, None, False), ('bb', 28, None, True), ('harrier', 26, 'harrier', True), ('stallion', 26, 'stallion', True), ('lst', 26, 'lst', True)]:
             await pg.evaluate(setup(li, amph, fo)); R[name] = json.loads(await pg.evaluate(RUN, 150)); print(name, json.dumps(R[name]))

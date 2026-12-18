@@ -1,3 +1,4 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 JS = r"""()=>__TD.ev(`(()=>{
@@ -30,9 +31,9 @@ JS = r"""()=>__TD.ev(`(()=>{
 })()`)"""
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width':1280,'height':720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)[:300]+' '+(e.stack or '')[:300]))
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1000)
         for k, v in (await pg.evaluate(JS)).items(): print(k, v)
         await pg.screenshot(path='/tmp/wire.png'); print('ERRS', errs); await b.close()
 asyncio.run(main())

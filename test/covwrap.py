@@ -1,8 +1,9 @@
 """Run a scenario test with Chrome coverage on; writes the (file, line, name) of every function that ran. usage: covwrap.py test/x.py [args]"""
+from fgpaths import ROOT, CHROME
 import sys, json, runpy, os, re, bisect
 from playwright.async_api import Page, Browser
 OUT = '/tmp/cov_scen/' + os.path.basename(sys.argv[1]).replace('.py', '.json'); os.makedirs('/tmp/cov_scen', exist_ok=True)
-SRC = max(re.findall(r'<script>(.*?)</script>', open('/home/claude/fg/out/fulda-gap-86.html').read(), re.S), key=len)
+SRC = max(re.findall(r'<script>(.*?)</script>', open(f'{ROOT}/out/fulda-gap-86.html').read(), re.S), key=len)
 MARKS = [(m.start(), m.group(1)) for m in re.finditer(r'/\* ==== src/(\S+) ==== \*/', SRC)]; STARTS = [m[0] for m in MARKS]
 LINES = [0] + [m.end() for m in re.finditer('\n', SRC)]
 def where(off):
@@ -33,5 +34,5 @@ async def close(self, *a, **k):
     json.dump(sorted(RAN), open(OUT, 'w'))
     return await ob(self, *a, **k)
 Browser.close = close
-sys.argv = sys.argv[1:]; os.chdir('/home/claude/fg')
+sys.argv = sys.argv[1:]; os.chdir(f'{ROOT}')
 runpy.run_path(sys.argv[0], run_name='__main__')

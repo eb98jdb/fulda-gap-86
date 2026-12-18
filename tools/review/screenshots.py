@@ -1,3 +1,5 @@
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', 'test'))   # for fgpaths
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 O = '/tmp/rv/out/screenshots/'
@@ -22,9 +24,9 @@ SHOTS = [
 ]
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width': 1280, 'height': 720})
+        b = await p.chromium.launch(executable_path=CHROME); pg = await b.new_page(viewport={'width': 1280, 'height': 720})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-        await pg.goto('file:///home/claude/fulda-gap-86/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1500)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?test'); await pg.wait_for_timeout(1500)
         for name, js in SHOTS:
             try: r = await pg.evaluate("(s)=>__TD.ev(s)", js)
             except Exception as e: r = 'ERR ' + str(e)[:200]

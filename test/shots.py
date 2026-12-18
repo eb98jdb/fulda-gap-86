@@ -1,8 +1,9 @@
+from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 SETUP = "G.hintQ=[]; G.lives=20; UNL=unlockedAt(14); G.supply=99999; FOW.on=false; SLOTS.forEach((s,i)=>{ const t=['th','arty','trench','aa'][i%4]; build(i,t); }); G.towers.forEach(t=>{ for(let k=0;k<2;k++) try{ upgrade(t); }catch(e){} }); G.supply=640;"
 async def scene(pg, name, lv, pre, waves, secs, post, zoom=1, center=None):
-    await pg.goto(f'file:///home/claude/fg/out/fulda-gap-86.html?level={lv}'); await pg.wait_for_timeout(1000)
+    await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level={lv}'); await pg.wait_for_timeout(1000)
     await pg.evaluate("()=>__TD.ev(`"+SETUP+pre+"`)")
     for w in range(waves):
         await pg.evaluate("()=>__TD.ev(`if (waveReady()) startWave(); for(let i=0;i<300;i++) update(1/30);`)")
@@ -11,11 +12,11 @@ async def scene(pg, name, lv, pre, waves, secs, post, zoom=1, center=None):
     await pg.screenshot(path=f'shots/{name}.png')
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        b = await p.chromium.launch(executable_path=CHROME)
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         # title
-        await pg.goto('file:///home/claude/fg/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1000)
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html?level=10'); await pg.wait_for_timeout(1000)
         await pg.evaluate("()=>__TD.ev(`SCREEN='title'; for(let i=0;i<200;i++) update(1/30);`)"); await pg.wait_for_timeout(2500)
         await pg.screenshot(path='shots/01_title.png')
         await scene(pg,'02_battle_autumn',9,"",5,6,"",1.25,"const e=G.enemies.filter(e=>!e.air)[3]||G.enemies[0]; if(e) camCentre(e.x,e.y);")

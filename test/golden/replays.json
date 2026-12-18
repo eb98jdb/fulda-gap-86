@@ -1,9 +1,9 @@
 {
  "m1_seed3_skill1.0": {
   "end": "win",
-  "lives": 7,
+  "lives": 11,
   "livesByWave": "20 20 20 20 20 20 20 20",
-  "sup": 1,
+  "sup": 43,
   "lost": 0
  },
  "m4_seed11_skill0.8": {

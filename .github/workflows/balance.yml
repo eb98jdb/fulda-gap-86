@@ -6,6 +6,7 @@
 # Runs every Sunday night, by hand from the Actions tab, and when the soak machinery itself changes.
 # Cost: about 100 runner minutes a run (private repos get a monthly allowance; weekly uses about 400).
 name: Balance soak
+# Night test 18 Dec: soak run on a draft PR (workflow_dispatch is not available to the assistant token).
 
 on:
   schedule:

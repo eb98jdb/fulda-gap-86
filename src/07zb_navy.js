@@ -47,7 +47,7 @@ function updNavy(dt) {
 function launchAmphib(kind) {
   if (kind === 'lst') { const S = spawnShip('lst'); S.jeepsLeft = 3; S.bx = clamp(WW * rand(.3, .6), 200, WW - 200);
     /* it swings in to the beach across the lane, so it lands clear of every ship already on the gun line */
-    const clear = x => G.ships.every(o => o === S || Math.abs(o.stX - x) > (NAVY[o.k].len + NAVY.lst.len) / 2 + 140);
+    const clear = x => G.ships.every(o => o === S || Math.min(Math.abs(o.stX - x), Math.abs(o.x - x)) > (NAVY[o.k].len + NAVY.lst.len) / 2 + 140);   // clear of where each ship is as well as its station
     for (let i = 0; i < 30 && !clear(S.bx); i++) S.bx = clamp(WW * rand(.2, .8), 200, WW - 200);
     shipSay(S, 'Barnstable County, closing the beach. Three Marine jeeps aboard with TOWs and sixties. Ramp down in two minutes or less.', { pri: 2 }); return; }
   const S = spawnShip('lha'); S.variant = kind;
@@ -137,10 +137,17 @@ function updShip(S, dt) {
     steer(S.x + 40, laneY(S.x + 40) + (S.off || 0), sp); S.vNow = sp;
     if (d < 3) { S.st = S.k === 'lst' ? 'approach' : 'station'; S.stT = 0; AU.shipHorn(S.x, S.k === 'bb' || S.k === 'lha'); }
   } else if (S.st === 'station') {
-    const drift = blockedAhead(S, seaVessels()) ? 0 : 1.2;   // holds position rather than drift into the next ship
+    const drift = blockedAhead(S, seaVessels()) || S.x > S.stX + 60 ? 0 : 1.2;   // holds position rather than drift into the next ship, and stays near its station
     S.stT += dt; S.ang = turnTo(S.ang, Math.atan2(laneY(S.x + 20) - laneY(S.x - 20), 40), .3 * dt); S.x += drift * dt; S.y = lerp(S.y, laneY(S.x) + (S.off || 0), dt * .5); S.vNow = drift;
   } else if (S.st === 'approach') {   // the LST swings in and runs its bow up the beach
     const bowL = N.len / 2, [bx, by] = shipAt(S, bowL, 0), gy = coastY(S.bx) + 8;
+    /* no headway for ten seconds (another ship in the way): pick a beach clear of every ship and run in again
+       (18 Dec night test: 3 LSTs in 12 sat offshore all mission behind a battleship that had drifted onto their line) */
+    if (!S.prog || by > S.prog.by + 4) S.prog = { by, t: 0 }; else if ((S.prog.t += dt) > 10) {
+      const far = x => G.ships.every(o => o === S || Math.abs(o.x - x) > (NAVY[o.k].len + N.len) / 2 + 140);
+      for (let i = 0; i < 30; i++) { const x = clamp(WW * rand(.2, .85), 200, WW - 200); if (far(x)) { S.bx = x; break; } }
+      S.st = 'in'; S.prog = null; return;
+    }
     S.ang = turnTo(S.ang, Math.atan2(gy - by, S.bx - bx), .5 * dt); const sp = clamp((gy - by) * .6, 8, 26); S.x += Math.cos(S.ang) * sp * dt; S.y += Math.sin(S.ang) * sp * dt; S.vNow = sp;
     if (by >= coastY(bx) + 2) { S.st = 'ramp'; S.rampT = 0; S.unT = 1.5; FX.puffDust(bx, by + 6, 10, 1); for (let i = 0; i < 8; i++) FX.blob(bx + rand(-16, 16), by + rand(-4, 6), RAMP.smokeW, 1, rand(3, 6), 1, { a: .5 }); }
   } else if (S.st === 'ramp') {

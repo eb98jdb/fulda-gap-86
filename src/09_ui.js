@@ -338,6 +338,12 @@ function drawMenu() {
   }
   // keep the menu itself "solid" so clicks between buttons don't close it
 }
+// text at one size, narrowed (not shrunk) when it is too long, down to 66% width, so a row of names keeps one height
+function Tn(text, x, y, size, col, maxW, font = FH) {
+  ctx.font = `${size}px ${font}`; const w = ctx.measureText(text).width; let s = size, sx = 1;
+  if (w > maxW) { sx = Math.max(.66, maxW / w); if (w * sx > maxW) s = fitFont(text, maxW / sx, size, font); }
+  ctx.save(); ctx.translate(x, y); ctx.scale(sx, 1); T(text, 0, 0, s, col, 'left', font, 1); ctx.restore();
+}
 function fitFont(text, maxW, size, font, min = 13) { ctx.font = `${size}px ${font}`; while (size > min && ctx.measureText(text).width > maxW) { size--; ctx.font = `${size}px ${font}`; } return size; }
 function drawInfo(info, avoid) {
   const w = 500, top = false, pad = 14, inner = w - pad * 2, hasCost = info.cost !== undefined;
@@ -508,15 +514,15 @@ const _newGameFromCode = () => { if (UI.fromCode && G) G.fromCode = true; };
 function goSelect() { if (ENDLESS) loadLevel(LV); titleInit('select'); }
 function drawSelect() {
   dim(); panel(110, 26, 1060, 680, .95);
-  T('CAMPAIGN', 140, 60, 40, '#ffd84a', 'left', FH, 3); T('11th ACR  ·  1986', 392, 62, 22, '#a8a088', 'left');
-  button(560, 38, 126, 44, 'ENTER CODE', () => enterCode(), 's_code', 18);
+  T('CAMPAIGN', 140, 60, 40, '#ffd84a', 'left', FH, 3); T('11th ACR  ·  1986', 380, 62, 20, '#a8a088', 'left');
+  button(540, 38, 138, 44, 'ENTER CODE', () => enterCode(), 's_code', 17);
   if (UI.codeMsg && performance.now() - UI.codeMsg.t < 4000) T(UI.codeMsg.txt, 640, 622, 18, '#ff8a6a', 'center');
-  const tot = PROGRESS.stars.reduce((a, b) => a + b, 0); icon(ICONS.star, 1060, 60, 3); T(`${tot} / ${LEVELS.length * 3}`, 1084, 60, 24, '#e8e0c8');
-  { const fresh = !PROGRESS.stars.some(s => s > 0), pulse = fresh && Math.floor(performance.now() / 500) % 2; button(694, 38, 118, 44, 'TRAINING', () => { AU.init(); startTutorial(); }, 's_tut', 20, pulse ? '#ffd84a' : '#f0e6c8'); }
-  button(820, 38, 106, 44, 'ROSTER', () => { UI.sp = UI.sp === 'roster' ? null : 'roster'; }, 's_roster', 20, UI.sp === 'roster' ? '#ffd84a' : '#f0e6c8');
-  button(934, 38, 110, 44, 'ENDLESS', () => { UI.sp = UI.sp === 'endless' ? null : 'endless'; }, 's_endless', 20, UI.sp === 'endless' ? '#ffd84a' : '#f0e6c8');
+  { const tot = PROGRESS.stars.reduce((a, b) => a + b, 0), s = `${tot} / ${LEVELS.length * 3}`; ctx.font = `22px ${FU}`; const tw = ctx.measureText(s).width; T(s, 1152, 60, 22, '#e8e0c8', 'right'); icon(ICONS.star, 1152 - tw - 16, 60, 3); }
+  { const fresh = !PROGRESS.stars.some(s => s > 0), pulse = fresh && Math.floor(performance.now() / 500) % 2; button(686, 38, 124, 44, 'TRAINING', () => { AU.init(); startTutorial(); }, 's_tut', 18, pulse ? '#ffd84a' : '#f0e6c8'); }
+  button(818, 38, 108, 44, 'ROSTER', () => { UI.sp = UI.sp === 'roster' ? null : 'roster'; }, 's_roster', 18, UI.sp === 'roster' ? '#ffd84a' : '#f0e6c8');
+  button(934, 38, 116, 44, 'ENDLESS', () => { UI.sp = UI.sp === 'endless' ? null : 'endless'; }, 's_endless', 18, UI.sp === 'endless' ? '#ffd84a' : '#f0e6c8');
   for (let i = 0; i < LEVELS.length; i++) {
-    const rows = Math.ceil(LEVELS.length / 5), RH = Math.min(132, Math.floor(530 / rows)), L = LEVELS[i], c = i % 5, r = Math.floor(i / 5), x = 126 + c * 208, y = 88 + r * RH, w = 196, h = RH - 6, k = h / 124, open = levelOpen(i), id = 'lv' + i, hv = isHover(id) && open;
+    const rows = Math.ceil(LEVELS.length / 5), RH = Math.min(132, Math.floor(516 / rows)), L = LEVELS[i], c = i % 5, r = Math.floor(i / 5), x = 126 + c * 208, y = 88 + r * RH, w = 196, h = RH - 6, k = h / 124, open = levelOpen(i), id = 'lv' + i, hv = isHover(id) && open;
     panel(x, y, w, h, hv ? 1 : .9); if (hv) { ctx.fillStyle = 'rgba(240,200,90,.16)'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
     const th = THEME_COL[L.theme]; ctx.fillStyle = th[0]; ctx.fillRect(x + 2, y + 2, w - 4, 5);
     ctx.globalAlpha = open ? 1 : .45;
@@ -526,21 +532,21 @@ function drawSelect() {
     const MON = { JANUARY: 'JAN', FEBRUARY: 'FEB', SEPTEMBER: 'SEP', OCTOBER: 'OCT', NOVEMBER: 'NOV', DECEMBER: 'DEC' }, dt = cm ? L.date.replace(' 1986', '').replace(' 1987', " '87").replace(/[A-Z]{4,}/, m => MON[m] || m) : L.date.replace(' 1986', '');
     T(dt, x + w - 10, y + Y[0], cm ? 15 : 16, '#a8a088', 'right');
     if (!cm) T(th[1] + (L.boss ? '  ·  BOSS' : ''), x + w - 10, y + Y[1], 15, L.boss ? '#ff8a6a' : '#8a8a74', 'right');
-    ctx.font = `${34 * Math.max(.8, k)}px ${FH}`; const numW = ctx.measureText(String(i + 1)).width;
-    T(L.name.toUpperCase(), x + 12, y + Y[2], fitFont(L.name.toUpperCase(), w - 30, cm ? 18 : 19, FH), '#f0e6c8', 'left', FH, 1);
+    Tn(L.name.toUpperCase(), x + 12, y + Y[2], cm ? 18 : 19, '#f0e6c8', w - 24);
     const nEx = L.X ? new Set(L.X).size : 1, nRd = L.R ? L.R.length : L.D ? 3 : L.B || L.fulda ? 2 : 1;
     { const sep = nEx > 1 ? ' · ' : '  ·  ', st = `${LVLWAVES[i]} waves${sep}${nRd} road${nRd > 1 ? 's' : ''}${nEx > 1 ? `${sep}${nEx} exits` : ''}`; if (cm && L.boss) T('BOSS', x + w - 10, y + Y[3], 14, '#ff8a6a', 'right'); T(st, x + 12, y + Y[3], fitFont(st, w - 24 - (cm && L.boss ? 44 : 0), nEx > 1 ? (cm ? 14 : 15) : (cm ? 15 : 17), FU), nEx > 1 ? '#e0c070' : '#a8b090'); }
-    for (let q = 0; q < 3; q++) icon(q < PROGRESS.stars[i] ? ICONS.star : ICONS.starO, cm ? x + 12 + numW + 18 + q * 17 : x + 22 + q * 26, cm ? y + 13 : y + h - 14, cm ? 1.4 : 2);
+    ctx.font = `${34 * Math.max(.8, k)}px ${FH}`; const num2 = ctx.measureText('30').width;   // every card's stars start where a two-digit number ends
+    for (let q = 0; q < 3; q++) icon(q < PROGRESS.stars[i] ? ICONS.star : ICONS.starO, cm ? x + 12 + num2 + 16 + q * 17 : x + 22 + q * 26, cm ? y + 15 : y + h - 14, cm ? 1.4 : 2);
     ctx.globalAlpha = 1;
-    if (!open) { icon(ICONS.lock, h < 100 ? x + w - 18 : x + w - 22, h < 100 ? y + h - 12 : y + h - 12, h < 100 ? 1.5 : 2); }   // in the stars row, clear of the info line
+    if (!open) { ctx.font = `${cm ? 15 : 16}px ${FU}`; const dw = ctx.measureText(dt).width; icon(ICONS.lock, x + w - 10 - dw - 16, y + Y[0] - 1, cm ? 1.5 : 2); }   // beside the date, clear of BOSS and the info line
     hitR(x, y, w, h, () => { if (open) selectLevel(i); }, null, { id });
   }
   button(126, 640, 200, 52, 'BACK', () => { SCREEN = 'title'; }, 's_back', 26);
   button(900, 640, 254, 52, PROGRESS.all ? 'LOCK MISSIONS' : 'UNLOCK ALL', () => { PROGRESS.all = !PROGRESS.all; saveProgress(PROGRESS); }, 's_all', 24);
   if (UI.sp === 'roster') { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(110, 90, 1060, 530); drawRoster(380, 110); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); }
   if (UI.sp === 'endless') { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(110, 90, 1060, 530); drawEndlessScores(430, 120); T('Fulda Gap map · everything unlocked · waves never stop · boss every 10th wave', LW / 2, 430, 20, '#e8e0c8', 'center'); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); button(540, 460, 200, 60, 'DEPLOY', () => { UI.sp = null; AU.init(); startEndless(); }, 'sp_go', 30, '#ffe9a0'); }
-  T(PROGRESS.all ? 'All missions open. Unlocks still follow each mission.' : 'Win a mission to open the next.', 1154, 624, 19, '#8a8a74', 'right');
-  T('DIFFICULTY', 346, 624, 16, '#a8a088', 'left', FH, 1);
+  T(PROGRESS.all ? 'All missions open. Unlocks still follow each mission.' : 'Win a mission to open the next.', 1154, 622, 18, '#8a8a74', 'right');
+  T('DIFFICULTY', 346, 622, 16, '#a8a088', 'left', FH, 1);
   Object.entries(DIFFS).forEach(([k, D], i) => { const on = (PROGRESS.diff || 'regular') === k, x = 346 + i * 180, id = 'df_' + k; button(x, 640, 170, 52, D.name.toUpperCase(), () => { PROGRESS.diff = k; saveProgress(PROGRESS); loadLevel(LV); }, id, 22, on ? '#ffd84a' : '#8a8a74'); if (on) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2; ctx.strokeRect(x + 3, 643, 164, 46); } UI.hits[UI.hits.length - 1].info = { title: D.name, sub: 'Difficulty', lines: [D.desc, `Enemy strength ×${D.hp} · supply ×${D.supply}`] }; });
 }
 const FEAT_NAME = { fpf: 'Final protective fire: an infantry position about to be overrun may call every gun in reach down on itself', hornet: 'Canadian CF-18 Hornets: when an armoured column bunches up, a pair makes a rocket and gun pass on it', gazelle: 'French Gazelles: when tanks reach your line, two helicopters fire wire-guided HOT missiles from behind the trees', asat: 'Space war: a Soviet satellite guides their missiles and guns, and now and then an F-15 fires an ASAT missile to knock it out', frog: 'Soviet tactical missiles: FROG-7 strikes on your positions, with a ten-second warning', hover: 'Soviet naval infantry: Aist hovercraft may land troops and tanks on the coast', navy: 'Naval gunfire: a destroyer offshore fires for your forward observer', marines: 'US Marines: an amphibious group may turn up offshore', iowa: 'The battleship Iowa: sixteen-inch naval gunfire for your forward observer', flank: 'Soviet armour may leave the roads and cut across country (amber arrows)', divert: 'Soviet columns switch to whichever road you hold weakest', f15: 'Infantry call fighters against Hinds and enemy jets: F-15s, Navy Tomcats or RAF Phantoms', sovAir: 'Soviet air strikes on your positions: Su-25s, Su-22s and MiG-23s', sovArty: 'Soviet artillery barrages; your artillery fires counter-battery', engineers: 'Soviet engineers lift mines and bridge rivers', stealth: 'F-111 call-in can be upgraded to the F-19 Ghostrider stealth jet', arclight: 'A-10 call-in can be upgraded to a B-52 Arc Light strike', spectre: 'Paratrooper call-in can be upgraded to an AC-130 Spectre gunship', nuke: 'Nuclear release: F-19 call-in can be upgraded to a B-1B nuclear strike', sadm: 'Green Light: the Minefield call-in can be upgraded to a Special Forces atomic demolition team', claymore: 'Riflemen lay Claymore mines in front of their position', abilUp: 'Call-in upgrades (the + on each call-in)', fow: 'Fog of war: you only see what your units see', huey: 'Huey flights: resupply, dustoff and reinforcements', smoke: 'Smoke dischargers on level 4+ vehicles', stingerCall: 'Infantry call Stinger teams against Hinds' };

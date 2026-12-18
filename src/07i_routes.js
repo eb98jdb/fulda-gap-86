@@ -42,6 +42,7 @@ function genFlanks() {
       FLANKS.push(mkFlank(pi, c.a, c.b, c.c));
     }
   }
+  genCrossTracks(frozen, big);
   // lanes the Soviet engineers will cut through a wood partway through the mission (one, two on big maps)
   cuts.sort((u, v) => v.sc - u.sc);
   if (!feat('engineers')) return;   // only once Soviet engineers are in the order of battle
@@ -49,6 +50,47 @@ function genFlanks() {
   for (const c of cuts.slice(0, big ? 2 : 1)) { if (FLANKS.some(f => dist(f.c[0], f.c[1], c.c[0], c.c[1]) < 140)) continue; const f = mkFlank(c.pi, c.a, c.b, c.c); f.locked = true; f.trees = c.trees; f.openWave = ow(); FLANKS.push(f); }
   // no wood to cut? then one of the cross-country runs is blocked by hedgerows and ditches until the engineers bulldoze it
   if (!FLANKS.some(f => f.locked) && FLANKS.length) { const f = FLANKS[FLANKS.length - 1]; f.locked = true; f.trees = []; f.hedge = true; f.openWave = ow(); }
+}
+/* Cross-country tracks onto a different road (James, 18 Dec: "there should be a greater ability for the Soviets to
+   move to a totally different road along a cross country track"). A track leaves one road, crosses the fields and
+   joins another road further on, so a column can switch roads mid-battle without going back to the start. Same
+   rules as the other flanks: clear of rivers (unless frozen), the coast, woods, farmhouses, other roads and every
+   position. Its own random numbers, so the bend-cutting flanks are exactly as before. */
+function genCrossTracks(frozen, big) {
+  if (BASE_PATHS < 2) return;
+  const rng = mulberry(9300 + LV * 41 + MAPSEED), best = [];
+  // points along each road, and how far each is from every other road (once, not per pair of points)
+  const S = []; for (let pi = 0; pi < BASE_PATHS; pi++) { const P = PATHS[pi], L = []; for (let d = P.len * .12; d < P.len * .85; d += 30) { const q = pathAt(P, d); L.push({ d, x: q.x, y: q.y, far: [] }); } S.push(L); }
+  for (let pi = 0; pi < BASE_PATHS; pi++) for (const a of S[pi]) for (let pj = 0; pj < BASE_PATHS; pj++) a.far[pj] = pi === pj ? 0 : nearestOnPath(PATHS[pj], a.x, a.y).d;
+  for (let pi = 0; pi < BASE_PATHS; pi++) for (let pj = 0; pj < BASE_PATHS; pj++) {
+    if (pi === pj) continue; const A = PATHS[pi], B = PATHS[pj], cand = [];
+    for (const a of S[pi]) { if (a.d > A.len * .72 || a.far[pj] < 80) continue;   // where the two roads run together there is nothing to cross to
+      for (const b of S[pj]) { if (b.d < B.len * .15 || b.far[pi] < 80) continue;
+        const ch = dist(a.x, a.y, b.x, b.y); if (ch < 180 || ch > 650) continue;
+        const remA = A.len - a.d, remB = B.len - b.d; if (remB < 300 || remB > remA + 150) continue;   // onward, never back the way they came
+        cand.push({ a, b, ch, sc: 400 - ch * .4 + (remA - remB) * .2 + rng() * 60 });
+      } }
+    cand.sort((u, v) => v.sc - u.sc);
+    for (const k0 of cand.slice(0, 160)) {   // the clearance walk only for the most promising few
+      const { a, b, ch } = k0, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, nx = -(b.y - a.y) / ch, ny = (b.x - a.x) / ch; let c = null;
+      for (const k of [0, .18, -.18, .32, -.32]) { const cc = [mx + nx * k * ch, my + ny * k * ch]; if (flankClear(a, b, cc, frozen, 50)) { c = cc; break; } }
+      if (c) { best.push({ pi, pj, a, b, c, sc: k0.sc }); break; }
+    }
+  }
+  best.sort((u, v) => v.sc - u.sc); let n = 0;
+  for (const t of best) {
+    if (n >= (big ? 3 : 2)) break;
+    if (FLANKS.some(f => dist(f.c[0], f.c[1], t.c[0], t.c[1]) < 180)) continue;   // spread them out
+    FLANKS.push(mkCross(t.pi, t.pj, t.a, t.b, t.c)); n++;
+  }
+}
+function mkCross(pi, pj, a, b, c) {
+  const A = PATHS[pi], B = PATHS[pj], pts = [];
+  for (let i = 0; i < A.pts.length && A.cum[i] <= a.d; i++) pts.push(A.pts[i]);
+  const n = Math.ceil(dist(a.x, a.y, b.x, b.y) * 1.2 / 8);
+  for (let k = 0; k <= n; k++) pts.push(qb(a, b, c, k / n));
+  for (let i = 0; i < B.pts.length; i++) if (B.cum[i] > b.d) pts.push(B.pts[i]);
+  return { base: pi, to: pj, cross: true, a, b, c, P: rawPath(pts), used: 0 };
 }
 // candidate cut lanes: a short run through woodland (several trees, but no houses or positions in the way)
 function cutCands(S, frozen, rng) {
@@ -134,12 +176,21 @@ function flankChance(type) {
   return clamp(p, 0, .6);
 }
 function pickFlank(type, path, d) {
-  if (d > 0 || Math.random() >= flankChance(type)) return null;
-  const F = FLANKS.filter(f => f.base === path && !f.locked && !f.ditched); if (!F.length) return null;
-  const f = pick(F); f.used++;
+  if (d > 0) return null;
+  const F = FLANKS.filter(f => f.base === path && !f.locked && !f.ditched);   // (checked after the dice, as before, so missions without cross tracks play exactly as they did)
+  // a track onto a road you hold more weakly than this one is more tempting, and is taken more often
+  const X = F.filter(f => f.cross); let p = flankChance(type), weak = null;
+  if (X.length && G.towers.length && p > 0) {
+    if (!G.strC || G.strC.w !== G.wave || G.strC.n !== G.towers.length) { G.strC = { w: G.wave, n: G.towers.length, s: [] }; for (let i = 0; i < BASE_PATHS; i++) G.strC.s.push(pathStrength(i)); }
+    const S = G.strC.s; weak = X.reduce((m, f) => (!m || S[f.to] < S[m.to] ? f : m), null);
+    if (S[path] > S[weak.to] * 1.3 + 2) p = Math.min(.75, p + .22); else weak = null;
+  }
+  if (Math.random() >= p || !F.length) return null;
+  const f = weak && Math.random() < .6 ? weak : pick(F); f.used++;
   if (!G.flankSaid || G.time - G.flankSaid > 45) {
     G.flankSaid = G.time;
     const nm = EDEF[type].name.split(' ')[0], [mx, my] = qb(f.a, f.b, f.c, .5);
+    if (f.cross) { RADIO.say('scout', pick([`${nm}s leaving the road ${placeName(f.a.x, f.a.y)}, cutting across country to the other road!`, `Armour off the tarmac ${placeName(f.a.x, f.a.y)}. They are switching roads across the fields towards ${placeName(f.b.x, f.b.y)}!`]), { col: '#ff8a6a', pri: 1, at: [mx, my] }); if (!G.flankHint) { G.flankHint = true; HINTS.add && HINTS.add('flank'); } return f.P; }
     RADIO.say('scout', pick([`Armour leaving the road ${placeName(f.a.x, f.a.y)}! ${nm}s going cross-country!`, `They are off the tarmac ${placeName(f.a.x, f.a.y)}, cutting across the fields.`, `Tracks in the fields ${placeName(mx, my)}. Armour flanking the road.`]), { col: '#ff8a6a', at: [mx, my], key: 'flank' });
     if (!G.flankHint) { G.flankHint = true; HINTS.add && HINTS.add('flank'); }
   }

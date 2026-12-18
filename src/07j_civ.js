@@ -5,6 +5,22 @@
 // mines and tanks rolling over them. A hit car or tractor stops and burns, its people get out and run west, away
 // from the road; people near an explosion scatter. Every civilian killed costs the player a life, whoever did it.
 // ---------------------------------------------------------------------------
+/* civilians never run through or under a position (James, 18 Dec): someone heading into one turns along its edge,
+   the way they were already leaning, and anyone who ends up inside is put back on its rim */
+function civAvoid(p, dt) {
+  for (const s of SLOTS) {
+    const sx = s.x ?? s[0], sy = s.y ?? s[1]; if (Math.abs(p.x - sx) > 90 || Math.abs(p.y - sy) > 80) continue;
+    const ax = p.x + p.vx * .7, ay = p.y + p.vy * .7; if (!inPosition(ax, ay, 8, [s])) continue;   // where they will be in a moment
+    const ox = (p.x - sx) / (POS_RX + 8), oy = (p.y - sy) / (POS_RY + 8), ol = Math.hypot(ox, oy) || 1, tx = -oy / ol, ty = ox / ol, sp = Math.hypot(p.vx, p.vy) || 40;
+    const sd = (p.vx * tx + p.vy * ty) >= 0 ? 1 : -1; p.vx = lerp(p.vx, tx * sd * sp + ox / ol * sp * .3, Math.min(1, dt * 8)); p.vy = lerp(p.vy, ty * sd * sp + oy / ol * sp * .3, Math.min(1, dt * 8));
+  }
+}
+function civOut(p) {
+  for (const s of SLOTS) {
+    const sx = s.x ?? s[0], sy = s.y ?? s[1], ex = (p.x - sx) / (POS_RX + 2), ey = (p.y - sy) / (POS_RY + 2), e = Math.hypot(ex, ey);
+    if (e >= 1) continue; const k = 1 / (e || .01); p.x = sx + (p.x - sx) * k + (e ? 0 : POS_RX + 2); p.y = sy + (p.y - sy) * k;
+  }
+}
 const CIV = {
   L: [], R: [], D: [], t: 0,
   active() { return G && !ENDLESS && LV <= 3 && G.wave <= 1 && !G.tut; },
@@ -29,12 +45,14 @@ const CIV = {
       }
       if (c.st === 'gone') continue;
       c.d += v * dt; c.ph = (c.ph || 0) + dt * 9;
-      const q = pathAt(c.P, Math.max(0, c.d)); c.x = q.x + q.nx * c.lane; c.y = q.y + q.ny * c.lane; c.ang = q.ang; c.nx = q.nx; c.ny = q.ny;
+      const q = pathAt(c.P, Math.max(0, c.d)); let ln = c.lane;
+      if (c.k === 'walk') while (Math.abs(ln) > 8 && inPosition(q.x + q.nx * ln, q.y + q.ny * ln, 3)) ln -= Math.sign(ln) * 2;   // keep to the road edge past a position, never through it
+      c.x = q.x + q.nx * ln; c.y = q.y + q.ny * ln; c.ang = q.ang; c.nx = q.nx; c.ny = q.ny;
       if (c.k === 'car' && Math.random() < dt * 3) FX.blob(c.x - Math.cos(c.ang) * 14, c.y - Math.sin(c.ang) * 14, RAMP.dust, 1, 2, .6, { a: .4 });
     }
     this.L = this.L.filter(c => c.st !== 'gone' && (c.st === 'wreck' ? c.burn > -40 : c.d < c.P.len - 20));
     // people on foot who have left the road: west and away from it
-    for (const p of this.R) { p.t += dt; p.ph += dt * 12; p.x += p.vx * dt; p.y += p.vy * dt; p.ang = Math.atan2(p.vy, p.vx); if (p.t > 2) { p.vx = lerp(p.vx, -36, dt * .5); p.vy *= 1 - dt * .4; } }
+    for (const p of this.R) { p.t += dt; p.ph += dt * 12; if (p.t > 2) { p.vx = lerp(p.vx, -36, dt * .5); p.vy *= 1 - dt * .4; } civAvoid(p, dt); p.x += p.vx * dt; p.y += p.vy * dt; civOut(p); p.ang = Math.atan2(p.vy, p.vx); }
     this.R = this.R.filter(p => p.x > -10 && p.y > -10 && p.y < WH + 10 && p.t < 60);
     this.D = this.D.filter(d => (d.t -= dt) > 0);
     // people on foot get off the road when armour comes up behind them; anyone too slow is caught

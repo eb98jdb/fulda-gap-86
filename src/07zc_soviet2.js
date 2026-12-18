@@ -188,6 +188,7 @@ function hoverSpot() {
   for (let k = 0; k < 40; k++) {
     const P = PATHS[randi(0, PATHS.length - 1)], d = P.len * rand(.42, .72), q = pathAt(P, d), by = coastY(q.x) + 6, gap = q.y - by;
     if (gap < 40 || q.x < 120 || q.x > WW - 120) continue;
+    if (G.enemies.some(e => e.alive && e.aist && Math.abs(e.aist.bx - q.x) < AIST_HULL.L * 2 + 30)) continue;   // each hovercraft gets its own stretch of beach
     if (gap < bs) { bs = gap; best = { x: q.x, y: by }; }
   }
   return best;
@@ -205,7 +206,7 @@ function updAist(e, dt) {
   e.d += dt * 40;   // drives the propeller frames
   const A = e.aist, wake = (n) => { if (Math.random() < dt * n) FX.blob(e.x - Math.cos(e.ang) * 26 + rand(-8, 8), e.y - Math.sin(e.ang) * 26 + rand(-8, 8), RAMP.smokeW, 1, rand(4, 8), rand(.6, 1.2), { vx: -Math.cos(e.ang) * 40, vy: -Math.sin(e.ang) * 40, drag: 2, a: .6 }); };
   if (A.st === 'in') {
-    const d = dist(e.x, e.y, A.bx, A.by), sp = Math.min(e.spd, 20 + d * .6); e.ang = turnTo(e.ang, Math.atan2(A.by - e.y, A.bx - e.x), 1.2 * dt); e.tang = e.ang;
+    const d = dist(e.x, e.y, A.bx, A.by), sp = Math.min(e.spd, 20 + d * .6) * aistGiveWay(e); e.ang = turnTo(e.ang, aistHeading(e, A.bx, A.by), 1.2 * dt); e.tang = e.ang;
     e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(30); skirtSpray(e, dt);
     if (d < 6) { A.st = 'unload'; A.ut = 1.2; FX.puffDust(e.x, e.y + 14, 14, 1.4); }
   } else if (A.st === 'unload') {
@@ -219,10 +220,34 @@ function updAist(e, dt) {
     }
     if (!A.q.length && A.ut <= -1.5) { A.st = 'out'; A.ox = e.x + rand(-200, 200); }
   } else {
-    const ty = -140, d = dist(e.x, e.y, A.ox, ty); e.ang = turnTo(e.ang, Math.atan2(ty - e.y, A.ox - e.x), .9 * dt); e.tang = e.ang;
-    const sp = Math.min(e.spd, 15 + (A.t = (A.t || 0) + dt) * 12); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(25); skirtSpray(e, dt);
+    const ty = -140, d = dist(e.x, e.y, A.ox, ty); e.ang = turnTo(e.ang, aistHeading(e, A.ox, ty), .9 * dt); e.tang = e.ang;
+    const sp = Math.min(e.spd, 15 + (A.t = (A.t || 0) + dt) * 12) * aistGiveWay(e); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(25); skirtSpray(e, dt);
     if (e.y < -100 || d < 10) { e.alive = false; e.left = true; }
   }
+}
+// a hovercraft's course: straight for its goal, bent round any ship or hovercraft in the way (passing on the side
+// it is already more to), so it never runs over another vessel
+function aistHeading(e, tx, ty) {
+  let ax = tx - e.x, ay = ty - e.y; const n0 = Math.hypot(ax, ay) || 1; ax /= n0; ay /= n0;
+  const me = seaHull(e);
+  for (const o of seaVessels()) {
+    if (o.v === e) continue;
+    let best = null; for (const [px, py] of hullPts(o)) { const d = Math.hypot(e.x - px, e.y - py); if (!best || d < best[0]) best = [d, px, py]; }
+    const R = me.W + o.W + me.L * .6 + 50, [d, px, py] = best; if (d > R) continue;
+    const ox = (e.x - px) / (d || 1), oy = (e.y - py) / (d || 1), w = (1 - d / R) * 2.4;
+    ax += ox * w; ay += oy * w;
+    if (ax * (px - e.x) + ay * (py - e.y) > 0) { const sd = (-ay * ox + ax * oy) >= 0 ? 1 : -1; ax += -oy * sd * w * .8; ay += ox * sd * w * .8; }   // round the side, not into it
+  }
+  return Math.atan2(ay, ax);
+}
+// slow down when another hull is close across the bow
+function aistGiveWay(e) {
+  const me = seaHull(e), fx = Math.cos(e.ang), fy = Math.sin(e.ang); let k = 1;
+  for (const o of seaVessels()) {
+    if (o.v === e) continue; const ov = hullOverlap(me, o, 40); if (!ov) continue;
+    if ((o.x - e.x) * fx + (o.y - e.y) * fy > 0) k = Math.min(k, .35);
+  }
+  return k;
 }
 // spray thrown out all round the skirt while it rides over water
 function skirtSpray(e, dt) { if (e.y > coastY(e.x) - 4 || Math.random() > dt * 26) return; const a = rand(0, TAU); FX.blob(e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 12, RAMP.smokeW, 1, rand(3, 6), rand(.4, .8), { vx: Math.cos(a) * 50, vy: Math.sin(a) * 30, vz: 10, drag: 2.2, a: .55 }); }

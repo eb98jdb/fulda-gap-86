@@ -42,9 +42,13 @@ function updNavy(dt) {
   if (P.amphib && !P.amphib.done && G.wave >= P.amphib.wave && G.spawning) { P.amphib.done = true; launchAmphib(P.amphib.kind); }
   for (const S of G.ships) updShip(S, dt);
   G.ships = G.ships.filter(S => !S.gone);
+  seaSeparate(dt);
 }
 function launchAmphib(kind) {
   if (kind === 'lst') { const S = spawnShip('lst'); S.jeepsLeft = 3; S.bx = clamp(WW * rand(.3, .6), 200, WW - 200);
+    /* it swings in to the beach across the lane, so it lands clear of every ship already on the gun line */
+    const clear = x => G.ships.every(o => o === S || Math.abs(o.stX - x) > (NAVY[o.k].len + NAVY.lst.len) / 2 + 140);
+    for (let i = 0; i < 30 && !clear(S.bx); i++) S.bx = clamp(WW * rand(.2, .8), 200, WW - 200);
     shipSay(S, 'Barnstable County, closing the beach. Three Marine jeeps aboard with TOWs and sixties. Ramp down in two minutes or less.', { pri: 2 }); return; }
   const S = spawnShip('lha'); S.variant = kind;
   NAVY.lha.decks.forEach(([lx, ly], i) => {
@@ -59,6 +63,70 @@ function keepAfloat(S, N) {
   let push = 0; for (const f of [-.5, -.25, 0, .25, .5]) for (const sd of [-1, 1]) { const [x, y] = shipAt(S, N.len * f, sd * ({ dd: 14, bb: 24, lha: 22, lst: 15 }[S.k] || 14)); push = Math.max(push, y - (coastY(clamp(x, 0, WW)) - 10)); }
   if (push > 0) S.y -= push;
 }
+// ---- vessels at sea never sail through each other (James, 18 Dec) ----
+// Every ship and hovercraft afloat has a hull: a line of circles down its length, as wide as its beam. Ships passing
+// another keep to the seaward side of it, a ship on station stops drifting when it would close on the next one, a
+// hovercraft steers round anything in its way, and if two hulls still touch they are pushed apart. A beached LST (ramp down) or a
+// hovercraft unloading on the beach stands firm and the other gives way.
+const BEAM = { dd: 14, bb: 24, lha: 22, lst: 15 }, AIST_HULL = { L: 54, W: 22 }, SEA_CLEAR = 16;
+function seaHull(v) {
+  if (v.aist) return { v, x: v.x, y: v.y, ang: v.ang, L: AIST_HULL.L, W: AIST_HULL.W, fixed: v.aist.st === 'unload', ship: false };
+  const N = NAVY[v.k]; return { v, x: v.x, y: v.y, ang: v.ang, L: N.len / 2, W: BEAM[v.k] || 14, fixed: v.st === 'ramp' || v.st === 'retract', ship: true };
+}
+function seaVessels() {
+  const out = (G.ships || []).filter(S => !S.gone).map(seaHull);
+  for (const e of G.enemies) if (e.alive && e.aist) out.push(seaHull(e));
+  return out;
+}
+function hullPts(h) {   // circle centres along the hull, a beam apart, ends a half-beam in from bow and stern
+  const n = Math.max(2, Math.ceil((h.L - h.W) * 2 / h.W) + 1), c = Math.cos(h.ang), s = Math.sin(h.ang), pts = [];
+  for (let i = 0; i < n; i++) { const l = -(h.L - h.W) + (h.L - h.W) * 2 * i / (n - 1); pts.push([h.x + c * l, h.y + s * l]); }
+  return pts;
+}
+// deepest overlap between two hulls: [depth, unit vector pushing a away from b]
+function hullOverlap(a, b, pad = 0) {
+  if (Math.abs(a.x - b.x) > a.L + b.L + pad || Math.abs(a.y - b.y) > a.L + b.L + pad) return null;
+  let best = null; const R = a.W + b.W + pad;
+  for (const [ax, ay] of hullPts(a)) for (const [bx, by] of hullPts(b)) {
+    const dx = ax - bx, dy = ay - by, d = Math.hypot(dx, dy); if (d >= R) continue;
+    if (!best || R - d > best[0]) best = d > .01 ? [R - d, dx / d, dy / d] : [R - d, 0, -1];
+  }
+  return best;
+}
+// how far seaward (negative y) a moving ship must sail to pass clear of the others near its track
+function shipOffGoal(S, h, all) {
+  if (S.st !== 'in' && S.st !== 'out') return 0;
+  const dir = S.st === 'out' ? -1 : 1, base = laneY(clamp(S.x, 0, WW)); let off = 0;
+  for (const o of all) {
+    if (o.v === S) continue;
+    const ahead = (o.x - S.x) * dir; if (ahead < -(h.L + o.L) || ahead > h.L + o.L + 260) continue;   // alongside, or coming up ahead
+    if (!o.ship && o.v.aist.st !== 'unload' && o.y < base - 60) continue;   // a hovercraft well out to sea steers round us itself
+    off = Math.min(off, o.y - base - (h.W + o.W + SEA_CLEAR) - o.W * .5);
+  }
+  return off;
+}
+function seaSeparate(dt) {
+  const all = seaVessels(); if (all.length < 2) { for (const h of all) if (h.ship) h.v.off = lerp(h.v.off || 0, 0, Math.min(1, dt)); return; }
+  for (const h of all) if (h.ship) { const S = h.v, goal = shipOffGoal(S, h, all); S.off = (S.off || 0) + clamp(goal - (S.off || 0), -30 * dt, 30 * dt); }
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j]; if (a.fixed && b.fixed) continue;
+      const o = hullOverlap(a, b); if (!o) continue;
+      const give = h => h.fixed ? 0 : 1 / (h.L * h.W * (h.ship && h.v.st === 'approach' ? 10 : 1));   // the smaller hull gives way more; an LST running in to the beach has right of way
+      const ma = give(a), mb = give(b), k = (o[0] + 2) / (ma + mb);
+      for (const [h, m, sg] of [[a, ma, 1], [b, mb, -1]]) {
+        if (!m) continue; let px = o[1] * sg, py = o[2] * sg;
+        if (h.ship && py > 0 && coastY(clamp(h.x, 0, WW)) - h.y < h.W + 30) { px = px >= 0 ? 1 : -1; py = 0; }   // no room inshore: a ship gives way along the coast instead
+        h.v.x += px * k * m; h.v.y += py * k * m; h.x = h.v.x; h.y = h.v.y;
+      }
+    }
+  }
+  for (const h of all) if (h.ship && !h.fixed && h.v.st !== 'approach') keepAfloat(h.v, NAVY[h.v.k]);   /* (an LST running in is meant to touch the beach) */
+}
+// another vessel close ahead of a ship on station, so it should not drift any nearer
+function blockedAhead(S, all) {
+  const h = seaHull(S); return all.some(o => o.v !== S && o.x > S.x && o.x - S.x < h.L + o.L + SEA_CLEAR * 2 && Math.abs(o.y - S.y) < h.W + o.W + SEA_CLEAR);
+}
 function updShip(S, dt) {
   const N = NAVY[S.k];
   if (S.st !== 'approach' && S.st !== 'ramp' && S.st !== 'retract') keepAfloat(S, N);
@@ -66,10 +134,11 @@ function updShip(S, dt) {
   const steer = (tx, ty, sp, rate = .5) => { S.ang = turnTo(S.ang, Math.atan2(ty - S.y, tx - S.x), rate * dt); S.x += Math.cos(S.ang) * sp * dt; S.y += Math.sin(S.ang) * sp * dt; };
   if (S.st === 'in') {
     const goal = S.k === 'lst' ? S.bx - 220 : S.stX, d = goal - S.x, sp = N.spd * clamp(d / 220, .12, 1);
-    steer(S.x + 40, laneY(S.x + 40), sp); S.vNow = sp;
+    steer(S.x + 40, laneY(S.x + 40) + (S.off || 0), sp); S.vNow = sp;
     if (d < 3) { S.st = S.k === 'lst' ? 'approach' : 'station'; S.stT = 0; AU.shipHorn(S.x, S.k === 'bb' || S.k === 'lha'); }
   } else if (S.st === 'station') {
-    S.stT += dt; S.ang = turnTo(S.ang, Math.atan2(laneY(S.x + 20) - laneY(S.x - 20), 40), .3 * dt); S.x += 1.2 * dt; S.y = lerp(S.y, laneY(S.x), dt * .5); S.vNow = 1.2;
+    const drift = blockedAhead(S, seaVessels()) ? 0 : 1.2;   // holds position rather than drift into the next ship
+    S.stT += dt; S.ang = turnTo(S.ang, Math.atan2(laneY(S.x + 20) - laneY(S.x - 20), 40), .3 * dt); S.x += drift * dt; S.y = lerp(S.y, laneY(S.x) + (S.off || 0), dt * .5); S.vNow = drift;
   } else if (S.st === 'approach') {   // the LST swings in and runs its bow up the beach
     const bowL = N.len / 2, [bx, by] = shipAt(S, bowL, 0), gy = coastY(S.bx) + 8;
     S.ang = turnTo(S.ang, Math.atan2(gy - by, S.bx - bx), .5 * dt); const sp = clamp((gy - by) * .6, 8, 26); S.x += Math.cos(S.ang) * sp * dt; S.y += Math.sin(S.ang) * sp * dt; S.vNow = sp;
@@ -89,7 +158,7 @@ function updShip(S, dt) {
     const [bx, by] = shipAt(S, N.len / 2, 0); if (S.backT <= 0 && coastY(bx) - by > 70) S.st = 'out';
   } else if (S.st === 'out') {
     S.outT = (S.outT || 0) + dt; const sp = N.spd * clamp(S.outT / 8, .25, 1);   // gather way slowly while turning out to sea
-    steer(-N.len * 2, laneY(Math.max(0, S.x - 200)) - 30, sp, .35); S.vNow = sp; if (S.x < -N.len) S.gone = true;
+    steer(-N.len * 2, laneY(Math.max(0, S.x - 200)) - 30 + (S.off || 0), sp, .35); S.vNow = sp; if (S.x < -N.len) S.gone = true;
   }
   // the guns train on the target while a mission is on, then go back to their stowed bearings
   const aim = S.aimT > G.t ? S.aim : null;

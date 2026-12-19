@@ -27,6 +27,7 @@ SKIP = {
 FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'pwa']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
+LONG = {'bridges': 900}   # scripts that legitimately need longer (bridges plays two whole river missions)
 # How long each script took last time (written after every full run). The slowest start first, so the run doesn't
 # end with one long script going while the other workers sit idle.
 TIMES = os.path.join(ROOT, 'test', 'timings.json')
@@ -35,12 +36,12 @@ TIMES = os.path.join(ROOT, 'test', 'timings.json')
 def run(name):
     t0 = time.time()
     try:
-        p = subprocess.run([sys.executable, f'test/{name}.py'] + ARGS.get(name, []), cwd=ROOT, capture_output=True, text=True, timeout=TIMEOUT)
+        p = subprocess.run([sys.executable, f'test/{name}.py'] + ARGS.get(name, []), cwd=ROOT, capture_output=True, text=True, timeout=LONG.get(name, TIMEOUT))
         out = (p.stdout or '') + (p.stderr or '')
         bad = p.returncode != 0 or re.search(r'\bFAIL', out) or re.search(r"ERRS \[[^\]]", out)
         why = '' if not bad else (f'exit {p.returncode}' if p.returncode else next((l for l in out.splitlines() if 'FAIL' in l or 'ERRS [' in l), 'see output'))
     except subprocess.TimeoutExpired:
-        bad, why, out = True, f'timed out after {TIMEOUT}s', ''
+        bad, why, out = True, f'timed out after {LONG.get(name, TIMEOUT)}s', ''
     return name, not bad, time.time() - t0, why[:110], out
 
 

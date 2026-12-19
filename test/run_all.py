@@ -27,7 +27,10 @@ SKIP = {
 FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'pwa']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
-LONG = {'bridges': 900}   # scripts that legitimately need longer (bridges plays two whole river missions)
+LONG = {'bridges': 900}
+# the browser or machine could not run the test at all: reported as BLOCKED, not as a game failure (ChatGPT review, 19 Dec)
+INFRA = r"Executable doesn't exist[^\n]*|ERR_BLOCKED_BY_ADMINISTRATOR|Host system is missing dependencies|BrowserType\.launch: [^\n]*|playwright install[^\n]*"
+SAYS_PASS = lambda name: "'PASS'" in open(os.path.join(ROOT, 'test', name + '.py')).read() or '"PASS"' in open(os.path.join(ROOT, 'test', name + '.py')).read()   # scripts that legitimately need longer (bridges plays two whole river missions)
 # How long each script took last time (written after every full run). The slowest start first, so the run doesn't
 # end with one long script going while the other workers sit idle.
 TIMES = os.path.join(ROOT, 'test', 'timings.json')
@@ -38,8 +41,12 @@ def run(name):
     try:
         p = subprocess.run([sys.executable, f'test/{name}.py'] + ARGS.get(name, []), cwd=ROOT, capture_output=True, text=True, timeout=LONG.get(name, TIMEOUT))
         out = (p.stdout or '') + (p.stderr or '')
+        infra = re.search(INFRA, out)
         bad = p.returncode != 0 or re.search(r'\bFAIL', out) or re.search(r"ERRS \[[^\]]", out)
         why = '' if not bad else (f'exit {p.returncode}' if p.returncode else next((l for l in out.splitlines() if 'FAIL' in l or 'ERRS [' in l), 'see output'))
+        # a script that reports PASS when it finishes must say so this time too: exiting cleanly part-way is not a pass
+        if not bad and SAYS_PASS(name) and not re.search(r'^\s*PASS\b', out, re.M): bad, why = True, 'finished without its PASS line'
+        if bad and infra: return name, 'blocked', time.time() - t0, ('browser/setup: ' + infra.group(0))[:110], out
     except subprocess.TimeoutExpired:
         bad, why, out = True, f'timed out after {LONG.get(name, TIMEOUT)}s', ''
     return name, not bad, time.time() - t0, why[:110], out
@@ -57,17 +64,29 @@ def main():
     try: last = json.load(open(TIMES))
     except Exception: last = {}
     names.sort(key=lambda n: -last.get(n, 60))
-    print(f'{len(names)} scripts, {jobs} at a time, {len(SKIP)} skipped')
+    print(f'{len(names)} scripts, {jobs} at a time, {len(SKIP)} skipped'); print(env())
     res, took = [], {}
     with ThreadPoolExecutor(jobs) as ex:
         for name, ok, dt, why, out in ex.map(run, names):
-            res.append((name, ok, why, out)); took[name] = dt; print(f"  {'PASS' if ok else 'FAIL'}  {name:<22} {dt:5.0f}s  {why}", flush=True)
-    fails = [r for r in res if not r[1]]
+            res.append((name, ok, why, out)); took[name] = dt; print(f"  {'BLOCKED' if ok == 'blocked' else 'PASS' if ok else 'FAIL'}  {name:<22} {dt:5.0f}s  {why}", flush=True)
+    fails = [r for r in res if r[1] is False]; blocked = [r for r in res if r[1] == 'blocked']
     if not a and not fast: json.dump({n: round(t) for n, t in sorted(took.items())}, open(TIMES, 'w'), indent=0)
     os.makedirs('/tmp/run_all', exist_ok=True)
-    for name, _, _, out in fails: open(f'/tmp/run_all/{name}.log', 'w').write(out)
-    print(f'\n{len(res) - len(fails)} passed, {len(fails)} failed' + (' (full output in /tmp/run_all/)' if fails else ''))
-    sys.exit(1 if fails else 0)
+    for name, _, _, out in fails + blocked: open(f'/tmp/run_all/{name}.log', 'w').write(out)
+    print(f'\n{len(res) - len(fails) - len(blocked)} passed, {len(fails)} failed' + (f', {len(blocked)} blocked (the browser or machine could not run them: not a game result)' if blocked else '') + (' (full output in /tmp/run_all/)' if fails or blocked else ''))
+    sys.exit(1 if fails or blocked else 0)
+
+
+def env():
+    """what this run happened on, so a timing failure can be read in context"""
+    import platform
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            b = p.chromium.launch(); v = b.version; b.close()
+        br = f'Chromium {v}'
+    except Exception as e: br = f'Chromium unavailable ({str(e).splitlines()[0][:80]})'
+    return f'on {platform.system()} {platform.release()}, Python {platform.python_version()}, {br}, {os.cpu_count()} CPUs'
 
 
 if __name__ == '__main__':

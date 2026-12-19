@@ -158,7 +158,7 @@ function updEngineer(e, dt) {
   if (G.bplan && e.d > 150) planBridge(e);
   const S = G.bsite;
   if (S && !S.done && e.path === S.path && e.d >= S.s1 - 6) {
-    if (!S.started) { S.started = true; RADIO.say('scout', `Engineers on the riverbank ${placeName(S.via[1][0], S.via[1][1])}. They are bringing up bridging pontoons!`, { col: '#ff8a6a', pri: 2 }); }
+    if (!S.started) { S.started = true; if (HINTS.add) HINTS.add('pontoon'); RADIO.say('scout', `Engineers on the riverbank ${placeName(S.via[1][0], S.via[1][1])}. They are bringing up bridging pontoons!`, { col: '#ff8a6a', pri: 2 }); }
     S.prog += dt / 20; e.tang = Math.atan2(S.via[1][1] - e.y, S.via[1][0] - e.x);
     if (Math.random() < dt * 3) { const p = bridgeAt(S, S.prog); FX.puffDust(p[0] + rand(-6, 6), p[1] + rand(-4, 4), 1, .5); }
     if (S.prog >= 1) { openBridge(); e.P = PATHS[S.idx]; e.path = S.idx; return false; }

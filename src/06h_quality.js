@@ -8,7 +8,7 @@
 //   3 + canvas at 1x pixel density, no fire glow pass, flat fog
 // ============================================================================
 const QUAL = {
-  lv: (() => { try { return clamp(+localStorage.getItem('fuldagap86_q') || 0, 0, 2); } catch (e) { return 0; } })(),   // start where this device last settled, but never below 2
+  lv: (() => { try { return clamp(+localStorage.getItem('fuldagap86_q') || 0, 0, 2); } catch (e) { return 0; } })(),   // start where this device last settled, except level 3 (the lowest detail): a device that ended up there starts at 2 and earns its way back down, so one bad session never locks it at the bottom (deliberate; test/qualsave.py)
   MAX: 3, iv: 16.7, work: 5, jit: 0, prev: 16.7, bad: 0, good: 0, warm: 0, lastDown: -1e9, noUp: false, t: 0,
   dprCap() { return this.lv >= 3 ? 1 : this.lv >= 2 ? 1.5 : 4; },
   pxCap() { return [3.7e6, 2.8e6, 2.1e6, 1.4e6][this.lv]; },   // canvas pixels: 2560x1440, then down to about 1440x960
@@ -72,7 +72,7 @@ const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false, pending: n
     let ok = true; try { const p = this.probe; p.clearRect(0, 0, 1, 1); p.drawImage(this.s, 160, 160, 1, 1, 0, 0, 1, 1); const d = p.getImageData(0, 0, 1, 1).data; ok = d[3] > 200 && d[1] > 100; this.err = 0; } catch (e) { /* a read that throws twice running counts as lost too, but at most one rebuild a minute so a browser that always refuses reads can't loop (ChatGPT review, build 123) */ this.err = (this.err || 0) + 1; ok = !(this.err >= 2 && performance.now() - this.last > 60000); if (!ok) this.err = 0; }
     if (!ok) this.rebuild('sentinel');
     else { /* a second sentinel: one of the real icons. Some drivers drop only part of the canvases */
-      try { const ic = typeof ICONS !== 'undefined' && ICONS.pause; if (ic && ic.width && this.probe2) { const p = this.probe2, w = Math.min(ic.width, 16), h = Math.min(ic.height, 16); p.clearRect(0, 0, 16, 16); p.drawImage(ic, 0, 0, w, h, 0, 0, w, h); const d = p.getImageData(0, 0, w, h).data; let k = 0; for (let i = 3; i < d.length; i += 4) k += d[i] > 0; if (!k) this.rebuild('icons'); } } catch (e) { }
+      try { const ic = typeof ICONS !== 'undefined' && ICONS.pause; if (ic && ic.width && this.probe2) { const p = this.probe2, w = Math.min(ic.width, 16), h = Math.min(ic.height, 16); p.clearRect(0, 0, 16, 16); p.drawImage(ic, 0, 0, w, h, 0, 0, w, h); const d = p.getImageData(0, 0, w, h).data; let k = 0; for (let i = 3; i < d.length; i += 4) k += d[i] > 0; if (!k) this.rebuild('icons'); } this.err2 = 0; } catch (e) { /* a read that throws twice running counts as lost, like the main sentinel; logged, not ignored */ if ((this.err2 = (this.err2 || 0) + 1) >= 2) { console.warn('icon sentinel read failed twice: ' + e); this.err2 = 0; this.rebuild('icons unreadable'); } }
     }
   },
   rebuild(why) {

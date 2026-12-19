@@ -4,15 +4,15 @@ Read this first. It replaces re-reading old conversations.
 
 ## Where things are
 - Sources: `src/*.js` (concatenated in filename order). `./build.sh` produces `out/` (single HTML, iPad zip, voices folder and zip).
-- Current build: see `GAME_BUILD` in `src/09_ui.js` (122 at time of writing).
+- Current build: see `GAME_BUILD` in `src/09_ui.js` (130 at time of writing, 19 Dec). Since build 126 the number is set by `release.yml`: each release is max(newest `build-N` release + 1, `GAME_BUILD`), written back to main as a "Build N" commit, so **don't bump it by hand** and pull before branching.
 - GitHub: private repo `eb98jdb/fulda-gap-86`, branch `main`. **Push after every build** (James approved automatic pushes). Each push of game changes triggers `.github/workflows/release.yml`, which publishes a `build-N` release.
 - Unraid (192.168.1.120, "BrownFlix3.0") runs User Script `fulda-gap-update` every 30 min: downloads the newest release into `/mnt/user/appdata/fulda-gap` (served by nginx at 192.168.1.86, also `https://fuldagap.cc`). Token lives in `/mnt/user/appdata/fulda-gap-private/github-token` (never inside the served folder).
 - Claude artifact (private copy, voices version): slug `c92ea063-de9b-4a8d-92e2-a40ca231ba55`, publish with `publish_files` mode `patch`; send only `index.html` unless voice packs changed (then all 35 files). Never republish the original public artifact `3876d0d2`.
 - Commits: author `James Brown <eb98jdb@users.noreply.github.com>`.
 
 ## Routine for a change
-1. Edit `src/`, bump `GAME_BUILD`.
-2. `./build.sh`, then `python3 test/run_all.py` (whole suite, PASS/FAIL table, about 50 min; add words to run only matching scripts, e.g. `run_all.py heli civ`). Build 124 cleaned the suite: airsheet, balance, heli, nk and scene were retired (covered by spritesheet, soak4, heli119/m198, nuke and tools/review/screenshots); opalpha, sov and strike were repaired and now print PASS/FAIL; coverage, cuts and sim are skipped as soaks/tools; m198's threshold is 3 shots. 12 Dec run: 145 of 145 pass; navy failed once under full-suite load (battleship 0 shots) and passed 3 of 3 alone, so treat a single navy failure as flaky.
+1. Edit `src/` on a branch and open a pull request; James says when to merge ("ship").
+2. `./build.sh`, `npm run lint`, `python3 test/run_all.py --fast` (the CLAUDE.md gate, about 4 minutes; CI runs it on every push), and before a release the whole suite `python3 test/run_all.py` (PASS/FAIL/BLOCKED table, about 50 min; add words to run only matching scripts, e.g. `run_all.py heli civ`). Build 124 cleaned the suite: airsheet, balance, heli, nk and scene were retired (covered by spritesheet, soak4, heli119/m198, nuke and tools/review/screenshots); opalpha, sov and strike were repaired and now print PASS/FAIL; coverage, cuts and sim are skipped as soaks/tools; m198's threshold is 3 shots. 12 Dec run: 145 of 145 pass; navy failed once under full-suite load (battleship 0 shots) and passed 3 of 3 alone, so treat a single navy failure as flaky.
 3. Gameplay/balance changes: `python3 test/soak4.py <missions> <skills> <seeds>` (e.g. `20,29 0.6,0.8 1,2,3,4`) and compare wins/lives.
 4. Commit, push, publish to the artifact, send James the three files from `out/` only if he asks (Unraid updates itself).
 - Voice lines: new spoken lines need the voice pipeline (`tools/voice/build_packs.py newlines`, need-script pattern in `/tmp/vox`). Briefings and hints are not voiced.
@@ -28,6 +28,15 @@ Read this first. It replaces re-reading old conversations.
 
 - Build 124 (12 Dec): special forces can call a UH-60 Black Hawk (SUPER 6-1) instead of the Fulton skyhook when that suits better (`extractBy`/`updSkyHelo` in 07w_skyhook.js): when the Talon can't fly (blizzard, storm), or when he is within 380 px of a non-DZ position or below 35% health and no Shilka/SAM covers the pickup. Under AA cover the Talon goes. A Black Hawk hit on the way in turns back and the next try is the Talon. It lands him back at his DZ. Voice in `voice/common8.js`; test `helox.py`. The REPLACED confirmation after a spec-op replace is drawn on the top layer (`drawOpMsgs`). Build 125: the hover/upgrade info panel always sits along the bottom between the call-in bar and the minimap, sliding right over the minimap only when the open menu's buttons are in that strip (drawInfo, approved from mock-up).
 
+- Builds 126-130 (16-19 Dec, PRs #6-#17):
+  - Ships and hovercraft keep apart at sea (`07zb_navy.js`: hull boxes, `seaSeparate`; an approaching LST has right of way; `hoverSpot` gives each hovercraft its own beach). An LST that makes no headway for 10 s picks a new beach clear of the battleships (#16). Tests `seaspace.py`, `lstland.py`.
+  - **Soviet pontoon bridges work again** (`findBridgeSite` in `07d_soviet.js`): a track from road A to the bank, pontoons bank to bank, a track to road B, scored by fire dodged; sappers replan if the planners die. Field manual card `pontoon`. Test `bridges.py` (900 s limit in run_all).
+  - Cross-country tracks between roads (`genCrossTracks` in `07i_routes.js`, own seeded RNG): armour on a strongly held road may switch to a weaker one (`pickFlank`), with a radio call. Test `crosstracks.py`.
+  - Pause menu GRAPHICS panel (flashes, frame meter, detail level, frame rate); refugees and abandoned cars are full size; civilians stay out of position footprints (`civAvoid`); tracers are red for NATO and green for the Warsaw Pact (`TRC` in `06_fx.js`); mission screen stars and text re-laid out (`selectlayout.py`).
+  - Balance retune (#17, build 130): new `LVLHP` and `LVLSUPPLY` after an overnight 360-game soak; golden `test/golden/balance.json` and replays re-approved. The bot now wins every mission on easy except m1 (a bot quirk) and loses none on hard.
+  - Overnight full suite 18-19 Dec: 154 of 156 passed; both failures (bridges timeout, seaspace LST stuck) fixed in #16.
+- Build 131 branch (ChatGPT build-130 review): auto-quality reload rule made explicit (saved level 3 starts at 2, deliberate) and tested (`qualsave.py`); the icon sentinel logs a read that fails twice and rebuilds; `run_all.py` fails a script that normally prints PASS but finished without it, reports browser/setup failures as BLOCKED, and prints the OS/Python/Chromium it ran on.
+
 ## James's decisions (keep)
 - British English. Ask before changes when he asks for confirmation; mock-ups before look changes.
 - Mi-26 carries T-72/T-64; Tu-95 drops the AN602 Tsar Bomba (both deliberate).
@@ -37,7 +46,7 @@ Read this first. It replaces re-reading old conversations.
 - Restart lives in the pause menu (and R twice), not the top bar.
 
 ## Open items
-- Soviet engineer bridging is dormant: `findBridgeSite` (07d_soviet.js) finds no site on any of the 16 river missions with the current road layouts, almost every candidate failing the geometry test (shortcut too small or too long). `sov.py` prints a KNOWN line about it and `gaps.py` skips. Restoring it means relaxing those rules: James to decide.
+- Not yet tested together: a pontoon bridge, a cross-country switch and a diversion in the same wave; more seeds for missions 20/23/24/25/29 (the 360-game soak is one seed per skill); real iPad play.
 - Rhön Foresters only exist on missions 10–12 (`pickPGroup`); the soak bot rarely gets a Green Beret out that early. Controlled trial (12 Dec, missions 10/11/12/15/20/24 x 4 seeds): with Green Berets 22/24 wins and 14.8 lives, without 22/24 and 14.4, so 150 supply on a Green Beret is worth about the same as elsewhere; about a third died before raising a cell.
 - Mission 20 wave 10 (five T-80s on one road with seven BMPs and two Grads) cost 10-17 lives in 5 of 18 games in the 12 Dec 540-game soak: the T-80s break through together (2 lives each). Not changed; James to decide.
 - Missions 20 and 29 lose games through one sudden collapse (10–20 lives and several positions in one wave), not wave size. Find the event before changing numbers.

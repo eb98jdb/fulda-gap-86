@@ -23,7 +23,7 @@ async def main():
         r = await pg.evaluate("""()=>{const T=__TD; T.loadLevel(12); T.newGame(); const G=T.G; G.hintQ=[]; G.supply=999; T.build(2,'trench'); T.build(4,'th'); T.startWave(); const e=spawnEnemy('bossSpot',0,200); let n=0, last=G.sart.n; for(let i=0;i<60*40;i++){T.update(1/60);} return [G.boss&&G.boss.type, G.sart.n]}""")
         print('spot', r, errs[:5])
         ok = bool(arty) and (bridge is None or bridge[2] > 0) and cmd[0] == 'bossCmd' and r[0] == 'bossSpot' and not errs
-        if bridge is None: print('KNOWN: no mission has a Soviet bridging site (findBridgeSite finds none since the road layouts changed; see HANDOVER open items)')
+        if bridge is None: print('note: bridging is planned in play since build 127 (no site at setup); covered by test/bridges.py')
         print('PASS' if ok else 'FAIL')
         await b.close()
 asyncio.run(main())

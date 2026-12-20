@@ -105,6 +105,44 @@ CHECKS['targeting modes'] = r"""() => { const F = [];
   t.mode = 'strong'; if (pickT(t, [a, b]) !== a) F.push('strong should pick the healthy one');
   return F; }"""
 
+CHECKS['battle log and turning point'] = r"""() => { const F = [];
+  loadLevel(9, 5); newGame(); G.supply = 1e4; window.__QUIETADAPT = true;
+  const t = build(0, 'trench'); if (!t) return ['no trench'];
+  G.wave = 1; G.waveLog.push({ wave: 1, livesStart: G.lives, killsStart: 0 }); cast('a10', 500, 400);
+  G.wave = 2; G.waveLog.push({ wave: 2, livesStart: G.lives, killsStart: 0 }); G.t = 100;
+  destroyTower(t); G.t = 110; for (let i = 0; i < 3; i++) breach(spawnEnemy('t72', 0, 100));
+  const E = G.ev || [];
+  if (E.filter(e => e.k === 'leak' && e.w === 2).length !== 3) F.push('three T-72 breaches should be logged in wave 2');
+  if (!E.some(e => e.k === 'lost' && e.w === 2)) F.push('the lost trench is not logged');
+  if (!E.some(e => e.k === 'call' && e.w === 1 && e.id === 'a10')) F.push('the A-10 call-in is not logged');
+  const tp = aarTurn(); if (!tp || tp.w !== 2) F.push('turning point should be wave 2, got ' + JSON.stringify(tp));
+  else if (!/3 T-72/.test(tp.text) || !/after .* was destroyed/.test(tp.text)) F.push('turning point text: ' + tp.text);
+  if (!evWave(2).some(s => /broke through/.test(s))) F.push('the wave card misses the breakthrough');
+  if (evName('inf', 2) !== 'Motor Riflemen') F.push('plural of Motor Rifleman: ' + evName('inf', 2));
+  return F; }"""
+CHECKS['adaptive commander keeps to the rules'] = r"""() => { const F = []; window.__QUIETADAPT = true;
+  const pts = w => w.reduce((a, g) => a + (THREAT_PTS[g[1]] || 0) * g[2], 0), sig = W => JSON.stringify(W);
+  let changed = 0;
+  for (const [li, prof] of [[9, 'AT'], [12, 'SOFT'], [19, 'AT'], [28, 'SOFT']].map(([l, k]) => [l, k === 'AT' ? ['th', 'th', 'th', 'trench'] : ['trench', 'trench', 'arty', 'th']])) {   /* four missions: loadLevel is slow */
+    loadLevel(li, 7); newGame(); const before = sig(WAVES.src); const fresh = UNLOCKS[li].enemies || [];
+    G.towers = prof.map((type, i) => ({ type, branch: null, spent: 400, x: 0, y: 0, id: 900 + i }));
+    for (let wi = 0; wi < WAVES.length; wi++) {
+      const p0 = pts(WAVES[wi]), types0 = new Set(WAVES[wi].map(g => g[1])); G.wave = wi; adaptWave(wi);
+      const w = WAVES[wi]; if (pts(w) > p0 + 1e-6) F.push('m' + (li + 1) + ' w' + (wi + 1) + ' grew from ' + p0 + ' to ' + pts(w));
+      for (const g of w) {
+        if (!(g[2] >= 1)) F.push('m' + (li + 1) + ' w' + (wi + 1) + ' empty group ' + g[1]);
+        if (!types0.has(g[1])) { changed++; if (!UNL.enemies.has(g[1])) F.push('m' + (li + 1) + ' uses ' + g[1] + ' before it is unlocked'); if (fresh.includes(g[1]) && wi < Math.floor(WAVES.length * .35)) F.push('m' + (li + 1) + ' brings the new ' + g[1] + ' in early, wave ' + (wi + 1)); }
+      }
+      const h = w.filter(g => g[1] === 'hind').reduce((a, g) => a + g[2], 0); if (h > adCap('hind') && h > [...WAVES.src[wi]].filter(g => g[1] === 'hind').reduce((a, g) => a + g[2], 0)) F.push('m' + (li + 1) + ' w' + (wi + 1) + ' too many Hinds: ' + h);
+      if (wi < ADAPT.from - 1 && sig(w) !== sig(WAVES.src[wi])) F.push('m' + (li + 1) + ' re-tasked wave ' + (wi + 1) + ', before wave ' + ADAPT.from);
+    }
+    if (sig(WAVES.src) !== before) F.push('m' + (li + 1) + ' the original wave list was edited');
+    newGame(); if (sig(WAVES) !== before) F.push('m' + (li + 1) + ' a restart does not restore the planned waves');
+  }
+  if (!changed) F.push('the commander never re-tasked anything');
+  loadLevel(19, 7); newGame(); G.towers = [{ type: 'th', branch: null, spent: 2000 }]; window.__NOADAPT = true; const s0 = sig(WAVES[6]); adaptWave(6); if (sig(WAVES[6]) !== s0) F.push('__NOADAPT did not switch it off'); window.__NOADAPT = false;
+  return F.slice(0, 8); }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

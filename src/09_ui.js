@@ -695,7 +695,7 @@ function drawEnd(win) {
   if (UI.aar) drawAAR();
 }
 function drawAAR() {
-  const x = 150, y = 196, w = 980, h = 420; panel(x, y, w, h, .98);
+  const x = 150, y = 190, w = 980, h = 490; panel(x, y, w, h, .98);
   T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${G.kills} kills  ·  ${Math.round(G.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + w - 20, y + 27, 18, '#a8a088', 'right');
   // positions
   const pos = G.towers.concat(G.sold || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => (b.kills || 0) - (a.kills || 0)).slice(0, 11);
@@ -704,8 +704,8 @@ function drawAAR() {
   pos.forEach((t, i) => { const yy = y + 88 + i * 28; T(towerCall(t) + (G.towers.includes(t) ? '' : ' (sold)'), x + 20, yy, 18, '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), 150, 17, FU), '#a8a088'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 320, yy - 5, 30, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 320, yy - 5, 30 * (t.kills || 0) / mx, 10); T(String(t.kills || 0), x + 380, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
   if (!pos.length) T('No positions built.', x + 20, y + 90, 18, '#a8a088');
   // waves
-  const cx = x + 500, cw = w - 520, cy = y + 80, ch = 260, L = G.waveLog, n = L.length;
-  T('KILLS AND LIVES LOST PER WAVE', cx, y + 62, 15, '#8a8a74', 'left', FH, 1);
+  const cx = x + 500, cw = w - 520, cy = y + 80, ch = 196, L = G.waveLog, n = L.length;
+  T('WAVE BY WAVE', cx, y + 62, 15, '#8a8a74', 'left', FH, 1);
   const rows = L.map((r, i) => { const nx = L[i + 1]; return { k: (nx ? nx.killsStart : G.kills) - (r.killsStart || 0), l: r.livesStart - (nx ? nx.livesStart : G.lives) }; });
   const km = Math.max(5, ...rows.map(r => r.k)), bw = Math.min(30, cw / Math.max(1, n) - 4);
   ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let g = 0; g <= 4; g++) ctx.fillRect(cx, cy + ch - g * ch / 4, cw, 1);
@@ -716,7 +716,32 @@ function drawAAR() {
     if (n <= 16 || i % 2 === 0) T(String(i + 1), bx + bw / 2, cy + ch + 14, 14, '#a8a088', 'center');
   });
   T(String(km), cx - 6, cy, 14, '#6a6a58', 'right'); T('0', cx - 6, cy + ch, 14, '#6a6a58', 'right');
-  T('green: kills  ·  red: lives lost', cx, y + h - 18, 15, '#8a8a74');
+  aarTimeline(rows, cx, cw, cy, ch, n, bw);
+  /* the turning point, across the bottom of the report */
+  const tp = aarTurn(); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x + 20, y + 414, w - 40, 1);
+  T('TURNING POINT', x + 20, y + 436, 15, tp ? '#ffb050' : '#8a8a74', 'left', FH, 1);
+  T(tp ? tp.text : 'No single wave cost more than two lives.', x + 160, y + 436, fitFont(tp ? tp.text : '', w - 190, 19, FU), tp ? '#f0e6c8' : '#a8a088');
+  T('green: kills  ·  red: lives lost  ·  ✕ positions destroyed  ·  ● call-ins  ·  ↻ enemy re-tasked the wave  ·  hover a wave for its story', x + 20, y + h - 22, 15, '#8a8a74');
+}
+/* the per-wave markers and hover cards on the report's chart (battle log, 20 Dec) */
+function aarTimeline(rows, cx, cw, cy, ch, n, bw) {
+  const tp = aarTurn(), E = G.ev || []; let hov = -1;
+  rows.forEach((r, i) => {
+    const w = i + 1, bx = cx + i * (cw / Math.max(1, n)) + 2, col = cw / Math.max(1, n);
+    if (tp && tp.w === w) { ctx.fillStyle = 'rgba(255,170,60,.13)'; ctx.fillRect(bx - 2, cy - 4, col, ch + 112); }
+    const lost = E.filter(e => e.w === w && e.k === 'lost').length, calls = E.filter(e => e.w === w && e.k === 'call').length, ad = E.some(e => e.w === w && e.k === 'adapt'), mx = bx + bw / 2, ry = cy + ch + 64;
+    /* three rows under the wave numbers: positions destroyed, call-ins, waves the enemy re-tasked */
+    if (lost) T(lost > 1 ? '✕' + lost : '✕', mx, ry, 15, '#ff5a3a', 'center', FH, 1);
+    if (calls) T(calls > 1 ? '●' + calls : '●', mx, ry + 20, 14, '#ffd84a', 'center', FH, 1);
+    if (ad) T('↻', mx, ry + 40, 15, '#90d0ff', 'center', FH, 1);
+    hitR(bx - 2, cy - 4, col, ch + 112, null, null, { id: 'aarw' + w }); if (isHover('aarw' + w)) hov = i;
+  });
+  if (hov < 0) return;
+  /* the hover card: what happened in that wave, in plain lines */
+  const w = hov + 1, L = evWave(w), r = rows[hov], head = `WAVE ${w}  ·  ${plu(r.k, 'kill')}${r.l > 0 ? '  ·  -' + plu(r.l, 'life', 'lives') : ''}`;
+  const cwid = 470, hh = 44 + L.length * 22, px = clamp(cx + hov * (cw / Math.max(1, n)) - cwid / 2, 170, 1120 - cwid), py = cy + 30;
+  panel(px, py, cwid, hh, .98); T(head, px + 14, py + 22, 17, '#ffd84a', 'left', FH, 1);
+  L.forEach((s, k) => T(s, px + 14, py + 46 + k * 22, fitFont(s, cwid - 28, 17, FU), s.startsWith('Re-tasked') ? '#90d0ff' : /broke through/.test(s) ? '#ff9a7a' : '#e8e0c8'));
 }
 // ------------------------------ UNIT SELECTION ----------------------------
 function pickEntity(x, y) {

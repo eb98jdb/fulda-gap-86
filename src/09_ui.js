@@ -486,7 +486,7 @@ function drawRally() {
   if (UI.mx >= 0) { icon(ICONS.rally, nr.x + 6, nr.y - 14, 2); if (!ok) T('Out of range', nr.x, nr.y + 20, 20, '#ff7a5a', 'center'); }
 }
 // ------------------------------ SCREENS -----------------------------------
-const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report';
+const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about';
 function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
 const GAME_VERSION = 'v1.7.0', GAME_BUILD = 132;
@@ -507,6 +507,7 @@ function drawTitle() {
   T('US V Corps · 11th Armored Cavalry Regiment "Blackhorse"', LW / 2, 690, 20, '#7a7a64', 'center');
   { const tw = UI.touch ? 'tap' : 'click'; if (!AU.ctx) T(`♪  ${tw} anywhere for sound`, LW / 2, 660, 20, '#a8a088', 'center'); else if (AU.ctx.state !== 'running') T(`♪  sound is ${AU.ctx.state}: ${tw} to restart it`, LW / 2, 660, 20, '#ff9a6a', 'center'); }
   button(LW - 152, LH - 64, 136, 48, UI.volOpen ? 'CLOSE' : 'AUDIO', () => { UI.volOpen = !UI.volOpen; }, 't_vol', 22);
+  button(LW - 296, LH - 64, 136, 48, 'ABOUT', () => startAbout(), 't_about', 22);   /* credits and licences (20 Dec) */
   if (PROGRESS.stars[LAST] > 0) { button(16, LH - 64, 136, 48, 'FINALE', () => startFinale(), 't_fin', 22); button(160, LH - 64, 136, 48, 'CREDITS', () => startCredits(), 't_cred', 22); }
   if (PROGRESS.cs && PROGRESS.cs.played) button(16, LH - 64, 136, 48, 'REPORT', () => { FIN.fromFinale = false; SCREEN = 'report'; }, 't_rep', 22);
   if (UI.volOpen) drawVolume(LW - 316, LH - 298);
@@ -861,7 +862,7 @@ function draw() {
   if (SCREEN === 'play' && G.ceSel && !G.paused) drawCeBar();
   if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) button(LW / 2 - 64, 608, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; }, 'aim_cancel', 18);
   ctx.restore();
-  if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'report') drawCampaignReport();
+  if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'about') drawAbout(); else if (SCREEN === 'report') drawCampaignReport();
   else {
     const mi0 = SCREEN === 'play' && G.menu && menuItems(), mp0 = mi0 && menuPos(mi0);
     UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300);
@@ -1056,7 +1057,7 @@ window.addEventListener('keydown', e => {
   if (k === '`' || k === 'f2') { PERF.on = !PERF.on; e.preventDefault(); return; }   // frame-rate meter (frame-rate review, 1 Dec)
   if (SCREEN === 'finale' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.t > 2) { FIN.fromFinale = true; SCREEN = 'report'; } return; }
   if (SCREEN === 'report' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.fromFinale) startCredits(); else titleInit('title'); return; }
-  if (SCREEN === 'credits' && (k === 'enter' || k === ' ' || k === 'escape')) { titleInit('title'); return; }
+  if ((SCREEN === 'credits' || SCREEN === 'about') && (k === 'enter' || k === ' ' || k === 'escape')) { titleInit('title'); return; }
   if (SCREEN === 'title' && (k === 'enter' || k === ' ')) { AU.init(); SCREEN = 'select'; e.preventDefault(); return; }
   if (SCREEN === 'brief' && k === 'enter') { AU.init(); newGame(); e.preventDefault(); return; }
   if (SCREEN === 'brief' && k === 'escape') { SCREEN = 'select'; return; }

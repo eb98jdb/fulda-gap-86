@@ -148,7 +148,7 @@ function updTower2(t, dt) {
           sv.t += s.interval; sv.n--;
           const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * s.spread, tx = sv.px + Math.cos(a) * r, ty = sv.py + Math.sin(a) * r;
           const [mx, my] = muzzle(t, 8), T = .9 + dist(mx, my, tx, ty) / 550;
-          G.proj.push({ k: 'rocket', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T, H: 40 + dist(mx, my, tx, ty) * .18, dmg: s.dmg, splash: s.splash, tt: 0 });
+          G.proj.push({ k: 'rocket', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T, H: 40 + dist(mx, my, tx, ty) * .18, dmg: s.dmg, splash: s.splash, tt: 0, art: true });
           FX.muzzle(mx, my, t.ang, 1.2); for (let i = 0; i < 4; i++) FX.blob(mx - Math.cos(t.ang) * 14, my - Math.sin(t.ang) * 14, RAMP.smokeL, 2, 7, rand(1.4, 2.4), { vx: rand(-20, 20) - Math.cos(t.ang) * 40, vy: rand(-20, 20) - Math.sin(t.ang) * 40, drag: 2, a: .7, layer: 0 });
           AU.rocket(t.x); t.recoil = .3;
         }
@@ -165,7 +165,7 @@ function updTower2(t, dt) {
     const ok = aimTurn(t, px, py, dt, 2.5);
     if (t.cd > 0 || !ok) return;
     const [mx, my] = muzzle(t), d = dist(mx, my, px, py), T = .8 + d / 500;
-    G.proj.push({ k: 'shell', x0: mx, y0: my, x1: px, y1: py, t: 0, T, H: 70 + d * .35, dmg: s.dmg, splash: s.splash, p: t.branch === 'A' ? 2.1 : 1 + t.level * .12, dpicm: s.dpicm });
+    G.proj.push({ k: 'shell', x0: mx, y0: my, x1: px, y1: py, t: 0, T, H: 70 + d * .35, dmg: s.dmg, splash: s.splash, p: t.branch === 'A' ? 2.1 : 1 + t.level * .12, dpicm: s.dpicm, art: true });
     const bk = t.branch === 'A' ? 1.4 : 1;
     FX.muzzle(mx, my, t.ang, 3 * bk); FX.muzzle(mx + Math.cos(t.ang) * 8, my + Math.sin(t.ang) * 8, t.ang, 2 * bk, false);
     FX.light(mx, my, 160 * bk, .35, 'hot', 1); FX.light(mx, my, 220 * bk, .7, 'warm', .7);
@@ -686,9 +686,9 @@ function updProj(dt) {
       if (f >= 1) {
         if (p.k === 'shell') {
           if (p.navy !== 'bb' && !p.dpicm && airburstWanted(p.x, p.y, p.splash)) airburst(p.x, p.y, p.splash, p.dmg, Math.min(1.6, p.p || 1));
-          else { FX.explode(p.x, p.y, p.p); splash(p.x, p.y, p.splash, p.dmg, 'HE', 'arty'); } if (p.navy === 'bb') AU.impact16(p.x, p.y);
+          else { FX.explode(p.x, p.y, p.p); splash(p.x, p.y, p.splash, p.dmg, p.art ? 'ARTY' : 'HE', 'arty'); } if (p.navy === 'bb') AU.impact16(p.x, p.y);
           if (p.dpicm) for (let i = 0; i < 6; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 60; G.proj.push({ k: 'bomb', x0: p.x, y0: p.y, x1: p.x + Math.cos(a) * r, y1: p.y + Math.sin(a) * r, t: 0, T: rand(.3, .55), z0: 30, dmg: 30, splash: 28, src: 'arty', p: .45, owner: p.owner }); }
-        } else if (p.k === 'rocket') { FX.explode(p.x, p.y, 1.05); splash(p.x, p.y, p.splash, p.dmg, 'HE', 'arty'); }
+        } else if (p.k === 'rocket') { FX.explode(p.x, p.y, 1.05); splash(p.x, p.y, p.splash, p.dmg, p.art ? 'ARTY' : 'HE', 'arty'); }
         else { FX.explode(p.x, p.y, p.p, { noShake: Math.random() < .5, kind: p.src === 'f111' ? 'cluster' : undefined }); splash(p.x, p.y, p.splash, p.dmg, 'HE', p.src); if (p.ff) friendlyFire(p.x, p.y, p.splash, p.dmg); }
         continue;
       }

@@ -111,6 +111,26 @@ CHECKS['the Bear has every crash ending'] = r"""() => { const F = [];
   for (const [m, n] of [['wing', 1], ['wings', 2], ['tail', 1], ['tumble', 0]]) if (got[m] !== n) F.push('ending ' + m + ': ' + (got[m] === undefined ? 'never chosen' : got[m] + ' pieces, expected ' + n));
   return F; }"""
 
+CHECKS['artillery shells use their own armour row'] = r"""() => { const F = [];
+  /* 20 Dec: artillery dearer but more effective; its shells and rockets hit armour through ARMOUR.ARTY, every other HE source keeps HE */
+  if (!ARMOUR.ARTY) return ['no ARMOUR.ARTY row'];
+  if (!(ARMOUR.ARTY[3] > ARMOUR.HE[3])) F.push('ARTY no better than HE against heavy armour');
+  loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = []; LASTBY = null;
+  const e = spawnEnemy('t72', 0, 80); e.spd = e.cs = 0; const hp0 = e.hp;
+  G.proj.push({ k: 'shell', x0: e.x, y0: e.y, x1: e.x, y1: e.y, t: 0, T: .01, H: 1, dmg: 100, splash: 50, p: 1, art: true });
+  updProj(.05); const want = 100 * ARMOUR.ARTY[e.arm];
+  if (Math.abs((hp0 - e.hp) - want) > .5) F.push('an artillery shell took ' + (hp0 - e.hp).toFixed(1) + ' from a T-72, expected ' + want.toFixed(1));
+  let best = null; SLOTS.forEach((s, i) => PATHS.forEach((p, pi) => { for (let d = 0; d < p.len; d += 10) { const q = pathAt(p, d), dd = Math.hypot(q.x - s[0], q.y - s[1]); if (!best || dd < best.dd) best = { i, pi, d, dd }; } }));
+  for (const br of [null, 'B']) {
+    loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5;
+    const t = build(best.i, 'arty'); if (!t) { F.push('could not build artillery'); break; }
+    if (br) { upgrade(t); upgrade(t); upgrade(t, br); }
+    const f = spawnEnemy('t72', best.pi, Math.max(0, best.d - 40)); let seen = false;
+    for (let k = 0; k < 30 * 15 && !seen; k++) { f.spd = f.cs = 0; f.hp = f.max; update(1 / 30); seen = G.proj.some(q => (q.k === 'shell' || q.k === 'rocket') && q.art); }
+    if (!seen) F.push((br ? 'MLRS' : 'M109') + ' fired nothing marked as artillery');
+  }
+  return F; }"""
+
 CHECKS['positions engage enemies in range'] = r"""() => { const F = [];
   for (const [li, kind, foe] of [[3, 'th', 't72'], [0, 'trench', 'inf'], [3, 'aa', 'hind']]) {
     loadLevel(li, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e4;

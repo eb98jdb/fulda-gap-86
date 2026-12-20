@@ -17,7 +17,7 @@
   "end": "win",
   "lives": 20,
   "livesByWave": "20 20 20 20 20 20 20 20 20 20 20",
-  "sup": 32,
-  "lost": 2
+  "sup": 201,
+  "lost": 0
  }
 }

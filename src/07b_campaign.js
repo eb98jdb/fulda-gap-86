@@ -29,7 +29,7 @@ const HINT_TXT = {
   fow: ['Fog of war', 'You only see what your units can see. Towers cannot fire at enemies they cannot see, so artillery needs other positions to spot for it.'],
   huey: ['Helicopter support', 'Hueys now visit battered infantry. They bring weapons, carry the wounded out and return them healed (dustoff), or bring extra riflemen.'],
   smoke: ['Smoke dischargers', 'Level 4 and 5 vehicles can fire a smoke screen. It slows enemies, and tank guns, the command tank and anti-tank missiles cannot aim through it: pop smoke on a position under fire.'],   /* review I-01 */
-  stingerCall: ['Stinger teams on call', 'Infantry who spot a Hind nearby call a Stinger team forward. The team fires two missiles and then returns to the rear. Paratroopers now jump with their own Stinger gunner as well.'],
+  stingerCall: ['Stinger teams on call', 'Infantry who spot a Hind nearby call a Stinger team forward. The team fires two missiles and then returns to the rear. A reinforced paratrooper platoon also jumps with its own Stinger gunner.'],
   maxLv2: ['Upgrades', 'Click a position to upgrade it. Upgrades cost supply but make the position much stronger.'],
   maxLv3: ['Level 3', 'Positions can now be upgraded to level 3.'],
   maxLv4: ['Specialisations', 'At level 3, each position can specialise into one of two branches. The choice cannot be undone, so think about what you face.'],

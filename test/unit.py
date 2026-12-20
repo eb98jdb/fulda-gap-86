@@ -228,19 +228,26 @@ CHECKS['adaptive commander keeps to the rules'] = r"""() => { const F = []; wind
   loadLevel(19, 7); newGame(); G.towers = [{ type: 'th', branch: null, spent: 2000 }]; window.__NOADAPT = true; const s0 = sig(WAVES[6]); adaptWave(6); if (sig(WAVES[6]) !== s0) F.push('__NOADAPT did not switch it off'); window.__NOADAPT = false;
   return F.slice(0, 8); }"""
 
-CHECKS['paratroopers carry a Stinger from mission 8'] = r"""() => { const F = [];
-  const drop = li => { loadLevel(li, 3); newGame(); G.countdown = 1e9; const P = PATHS[0], q = pathAt(P, P.len * .5); if (!cast('para', q.x, q.y)) return null; const sq = G.squads[G.squads.length - 1]; for (let i = 0; i < 900 && !(sq.landed && sq.soldiers.length === sq.n && sq.soldiers.every(s => !(s.z > 0))); i++) update(1 / 30); return sq; };
-  const sq = drop(9); if (!sq) return ['no drop on mission 10'];
-  /* before Stinger teams are on call: the same drop without the feature carries no Stinger (no second mission load: they are slow) */
-  UNL.feat.delete('stingerCall'); G.abil.para = 0; { const P = PATHS[0], q = pathAt(P, P.len * .3); if (cast('para', q.x, q.y) && G.squads[G.squads.length - 1].stingers) F.push('a stick without Stinger teams on call should have no Stinger'); } UNL.feat.add('stingerCall');
-  const g = sq.soldiers.filter(s => s.organic); if (g.length !== 1 || g[0].stinger !== 2) F.push('mission 10 four-man stick should have one gunner with 2 missiles, got ' + JSON.stringify(g.map(s => s.stinger)));
-  else { /* with no helicopter about he fights as a rifleman: he takes a ground target like the rest of the stick (he stood idle before, 20 Dec) */
-    const so = g[0], P = PATHS[sq.path || 0]; let tg = false; for (let i = 0; i < 8; i++) { const e = spawnEnemy('inf', 0, 0); e.x = so.x + 30 + i * 6; e.y = so.y + 4; e.hp = 1e6; }
-    for (let i = 0; i < 150 && !tg; i++) { update(1 / 30); tg = !!so.target || so.cd < 0; } if (!tg) F.push('the Stinger gunner never took a ground target'); if (so.stinger !== 2) F.push('he fired Stingers with no helicopter about');
+CHECKS['the reinforced platoon jumps with a Stinger gunner'] = r"""() => { const F = [];
+  /* James, 20 Dec: the Stinger comes with the level-2 upgrade (reinforced platoon), not with every stick; the platoon keeps its LAWs */
+  loadLevel(9, 3); newGame(); G.countdown = 1e9;
+  const drop = f => { G.abil.para = 0; const P = PATHS[0], q = pathAt(P, P.len * f); if (!cast('para', q.x, q.y)) return null; const sq = G.squads[G.squads.length - 1]; for (let i = 0; i < 900 && !(sq.landed && sq.soldiers.length === sq.n && sq.soldiers.every(s => !(s.z > 0))); i++) update(1 / 30); return sq; };
+  if (!feat('stingerCall')) return ['Stinger teams not on call on mission 10'];
+  const s1 = drop(.5); if (!s1) return ['no drop on mission 10'];
+  if (s1.stingers || s1.soldiers.some(s => s.organic)) F.push('a four-man stick (level 1) should have no Stinger gunner');
+  G.abilLv.para = 2; const sq = drop(.3); if (!sq) return F.concat(['no reinforced platoon drop']);
+  UNL.feat.delete('stingerCall'); { const x = drop(.7); if (x && x.stingers) F.push('a reinforced platoon without Stinger teams on call should have no Stinger'); } UNL.feat.add('stingerCall');
+  const g = sq.soldiers.filter(s => s.organic), rest = sq.soldiers.filter(s => !s.organic);
+  if (g.length !== 1 || g[0].stinger !== 3) F.push('the reinforced platoon should have one gunner with 3 missiles, got ' + JSON.stringify(g.map(s => s.stinger)));
+  if (g.length && g[0].law !== 1) F.push('the gunner should carry one LAW, has ' + g[0].law);
+  if (rest.length !== 5 || rest.some(s => s.law !== 3)) F.push('the other five should keep 3 LAWs each: ' + JSON.stringify(rest.map(s => s.law)));
+  if (g.length === 1) { /* with no helicopter about he fights as a rifleman: he takes a ground target like the rest of the platoon (he stood idle before, 20 Dec) */
+    const so = g[0]; let tg = false; for (let i = 0; i < 8; i++) { const e = spawnEnemy('inf', 0, 0); e.x = so.x + 30 + i * 6; e.y = so.y + 4; e.hp = 1e6; }
+    for (let i = 0; i < 150 && !tg; i++) { update(1 / 30); tg = !!so.target || so.cd < 0; } if (!tg) F.push('the Stinger gunner never took a ground target'); if (so.stinger !== 3) F.push('he fired Stingers with no helicopter about');
     for (const e of G.enemies) e.alive = false; G.enemies = [];
-    const h = spawnEnemy('hind', 0, 0); h.x = g[0].x + 120; h.y = g[0].y; h.z = 40; h.hp = 1e6; g[0].stCd = 0; for (let i = 0; i < 300 && g[0].stinger !== undefined; i++) { h.x = g[0].x + 120; h.y = g[0].y; g[0].stCd = Math.min(g[0].stCd, 0); stingerSoldier(sq, g[0], 1 / 30); }
-    if (g[0].stinger !== undefined || g[0].organic) F.push('the gunner should become a rifleman after his missiles');
-    if (G.proj.filter(p => p.k === 'missile' && p.tg === h).length < 2) F.push('the gunner did not fire both missiles at the Hind'); }
+    const h = spawnEnemy('hind', 0, 0); h.x = so.x + 120; h.y = so.y; h.z = 40; h.hp = 1e6; so.stCd = 0; for (let i = 0; i < 400 && so.stinger !== undefined; i++) { h.x = so.x + 120; h.y = so.y; so.stCd = Math.min(so.stCd, 0); stingerSoldier(sq, so, 1 / 30); }
+    if (so.stinger !== undefined || so.organic) F.push('the gunner should become a rifleman after his missiles');
+    if (G.proj.filter(p => p.k === 'missile' && p.tg === h).length < 3) F.push('the gunner did not fire all three missiles at the Hind'); }
   return F; }"""
 
 

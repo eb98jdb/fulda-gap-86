@@ -1,4 +1,4 @@
-# common9 (20 Dec): records the adaptive-commander intercepts and the paratroopers' Stinger lines into voice/common9.js.
+# common9 (20 Dec; the 505th line reworded the same day: only the reinforced platoon has the gunner): records the adaptive-commander intercepts and the paratroopers' Stinger lines into voice/common9.js.
 # Needs kokoro-onnx and the v1.0 int8 model and voices in /tmp/dl (kokoro-onnx GitHub release model-files-v1.0).
 import sys, os, re, json, base64, subprocess, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.argv = ['x']
@@ -8,7 +8,7 @@ bp.MODEL = '/tmp/dl/kokoro-v1.0.int8.onnx'; bp.VOICES = '/tmp/dl/voices-v1.0.bin
 src = open(bp.ROOT + '/src/07zt_adapt.js').read()
 say = json.loads('[' + src[src.index('const AD_SAY = {'):src.index('};', src.index('const AD_SAY = {'))].split('{',1)[1].replace("'", '"').replace('soft:', '"soft":').replace('heavy:', '"heavy":').replace('air:', '"air":').replace('ground:', '"ground":').strip().rstrip(',').join(['{', '}']) + ']')[0]
 lines = [('KEYHOLE', l) for v in say.values() for l in v]
-lines += [('ALL AMERICAN', 'Blackhorse, All American Two-Six. Division has issued the 505th Stingers. Every stick now jumps with its own gunner. Point us at the Hinds.'),
+lines += [('ALL AMERICAN', 'Blackhorse, All American Two-Six. Division has issued the 505th Stingers. Every reinforced platoon now jumps with its own gunner. Point us at the Hinds.'),
           ('ALL AMERICAN', 'Stinger away! Rotary wing on the road!'), ('ALL AMERICAN', 'Hind in range. Stinger out!')]
 SPOKEN = {'505th': 'five-oh-fifth'}
 bp.init(); K = bp.K; out = {}

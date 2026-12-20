@@ -106,6 +106,59 @@ CHECKS['targeting modes'] = r"""() => { const F = [];
   return F; }"""
 
 
+# Tracers leave the end of the barrel (James, 20 Dec). Real fights: a Gepard and an M163 against a Hind, a Bradley
+# against a BMP (which shoots back), an M60 trench against riflemen. Every tracer fired by a position or a turreted
+# vehicle must start on its drawn gun, at the muzzle end. The old guesses (barrel lengths by hand, e.r + 6, the M60
+# lifted 4 px) started tracers beside or inside the gun.
+CHECKS['tracers start at the barrel tip'] = r"""() => { const F = [];
+  const c = mkCanvas(PW, PH), x = c.getContext('2d');
+  const on = (px, py) => { const d = x.getImageData(Math.round(px) - 2, Math.round(py) - 2, 5, 5).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; };
+  for (const [kind, br, foe] of [['aa', 'B', 'hind'], ['aa', null, 'hind'], ['th', 'B', 'bmp'], ['trench', 'B', 'inf']]) {
+    loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5;
+    let best = null; SLOTS.forEach((s, i) => PATHS.forEach((p, pi) => { for (let d = 0; d < p.len; d += 10) { const q = pathAt(p, d), dd = Math.hypot(q.x - s[0], q.y - s[1]); if (!best || dd < best.dd) best = { i, pi, d, dd }; } }));
+    const t = build(best.i, kind); if (!t) { F.push('could not build ' + kind); continue; }
+    for (let k = 0; k < 3; k++) upgrade(t); if (br) upgrade(t, br);
+    const e = spawnEnemy(foe, best.pi, Math.max(0, best.d - 70)), k = vehKey(t), v = SPR.veh[k], S = SPR[e.type];
+    let n = 0, bad = 0, worst = 0; const tr = FX.tracer;
+    /* each gun drawn alone; the muzzle is its drawn pixel furthest along the way it points */
+    const lone = (draw, px, py, a) => { x.clearRect(0, 0, PW, PH); draw(); const X0 = Math.max(0, Math.round(px) - 40), Y0 = Math.max(0, Math.round(py) - 40), d = x.getImageData(X0, Y0, 80, 80).data; let m = -1e9;
+      for (let yy = 0; yy < 80; yy++) for (let xx = 0; xx < 80; xx++) if (d[(yy * 80 + xx) * 4 + 3] > 40) m = Math.max(m, (X0 + xx + .5 - px) * Math.cos(a) + (Y0 + yy + .5 - py) * Math.sin(a));
+      return { px, py, a, m, draw }; };
+    FX.tracer = function (x0, y0) {
+      /* the turret alone, placed as drawVehicle places it (the hull can poke out further than a gun laid across it) */
+      const tur = (V, X, Y, ha, ta) => { const px = X / 2 + Math.cos(ha) * (V.tox || 0), py = Y / 2 + Math.sin(ha) * (V.tox || 0); return lone(() => drawRot(x, V.tur, px, py, ta), px, py, ta); };
+      const guns = [kind === 'trench' ? tur(v, t.x, t.y, 0, t.ang) : tur(v, t.x, t.y - 4, t.hullAng, t.ang)];
+      if (S && S.tur && !e.air && e.alive) guns.push(tur(S, e.x, e.y, e.ang, e.tang));
+      const rifle = (t.soldiers || []).some(so => so.alive && Math.hypot(so.x - x0, so.y - y0) < 10) || (!S.tur && Math.hypot(e.x - x0, e.y - y0) < 10);   /* riflemen fire from where they stand */
+      const g = guns.sort((a, b) => Math.hypot(a.px - x0 / 2, a.py - y0 / 2) - Math.hypot(b.px - x0 / 2, b.py - y0 / 2))[0];
+      if (!rifle && Math.hypot(g.px - x0 / 2, g.py - y0 / 2) < 30) { n++; x.clearRect(0, 0, PW, PH); g.draw();
+        const short = g.m - ((x0 / 2 - g.px) * Math.cos(g.a) + (y0 / 2 - g.py) * Math.sin(g.a)); worst = Math.max(worst, Math.abs(short));
+        if (!on(x0 / 2, y0 / 2) || Math.abs(short) > 1.5) bad++; }
+      return tr.apply(this, arguments); };
+    try { for (let q = 0; q < 30 * 10 && n < 12; q++) { e.spd = e.cs = 0; e.hp = e.max; update(1 / 30); } } finally { FX.tracer = tr; }
+    if (n < 4) F.push(k + ' fired only ' + n + ' tracers'); else if (bad) F.push(k + ': ' + bad + ' of ' + n + ' tracers did not start at a barrel tip (worst ' + worst.toFixed(1) + ' px)');
+  }
+  return F; }"""
+
+# Civilian cars (James, 20 Dec): drawn to the same scale as the armour, and destructible. The cars left on the verges
+# are live objects now, not paint on the map: a shell wrecks them (no life lost, nobody inside), a tank flattens them,
+# and a car with a family in it is never crushed.
+CHECKS['civilian cars: true size and destructible'] = r"""() => { const F = [];
+  const len = set => { const d = set.src[0]; let a = 1e9, b = -1; for (let y = 0; y < set.h; y++) for (let x = 0; x < set.w; x++) if (cA(d[y * set.w + x]) > 8) { a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
+  const S = CIV.sprites(), car = len(S.car[0]), tr = len(S.tr[0]), bmp = len(SPR.bmp.hull), t72 = len(SPR.t72.hull);
+  /* a saloon about 4.5 m, a tractor about 4 m, a BMP-1 6.7 m, a T-72 hull 6.9 m */
+  if (car / t72 < .55 || car / t72 > .8) F.push('car ' + car + ' px against a T-72 ' + t72 + ' px');
+  if (tr / t72 < .45 || tr / t72 > .75) F.push('tractor ' + tr + ' px against a T-72 ' + t72 + ' px');
+  if (car / bmp < .55 || car / bmp > .85) F.push('car ' + car + ' px against a BMP ' + bmp + ' px');
+  loadLevel(0, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true;
+  const P = CIV.P || []; if (P.length < 3) return F.concat(['only ' + P.length + ' cars on the verges']);
+  const L0 = G.lives, a = P[0]; FX.explode(a.x + 4, a.y, 1); if (a.st !== 'wreck') F.push('a shell beside a parked car left it ' + a.st); if (G.lives !== L0) F.push('an empty car cost a life');
+  const b = P[1], e = spawnEnemy('t72', 0, 0); e.x = b.x; e.y = b.y; CIV.update(1 / 30); if (!b.flat) F.push('a T-72 drove over a parked car without crushing it');
+  const c = { k: 'car', P: PATHS[0], d: 300, lane: -7, spd: 0, pal: 1, st: 'drive' }; CIV.L.push(c); CIV.update(1 / 30); const q = pathAt(PATHS[0], 300);
+  const d0 = G.civDead || 0; e.x = c.x; e.y = c.y; CIV.update(1 / 30); if (c.flat || (G.civDead || 0) > d0) F.push('a tank crushed a car with a family in it');
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

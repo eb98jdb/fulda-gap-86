@@ -56,7 +56,7 @@ function updArmourFire(dt) {
     if (!t) { e.tfCd = 1; continue; }
     aimAt(e, t.x, t.y, 2, 2); if (!onAim(e, t.x, t.y)) { e.tfCd = .15; continue; }
     e.tfT = null; e.tfCd = rand(10, 15) * (W.gun ? 1 : .6);   // the round hits at once: thp already shows it, so no incoming mark (review, 7 Dec)
-    const L = e.r + (W.gun ? 12 : 6), mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L;
+    const [mx, my] = gunTip(e);
     if (W.gun) { FX.muzzle(mx, my, e.tang, 2); AU.tankgun(e.x, e.y); } else { FX.muzzle(mx, my, e.tang, .7); if (Math.random() < .5) AU.autocannon(e.x, e.type !== 'brdm'); }
     if (smokeCovers(t)) { const ex = t.x + rand(-60, 60), ey = t.y + rand(-50, 50); FX.tracer(mx, my, ex, ey, trSB()); if (W.gun) FX.explode(ex, ey, .6, { silent: true, noShake: true }); continue; }
     FX.tracer(mx, my, t.x + rand(-6, 6), t.y + rand(-5, 5), W.gun ? trSB() : trS());

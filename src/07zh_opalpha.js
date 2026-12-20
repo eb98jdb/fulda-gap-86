@@ -73,7 +73,7 @@ function updOpa(dt) {
     e.opaCd = (e.opaCd ?? rand(1, 4)) - dt; if (e.opaCd > 0) continue;
     const big = e.arm >= 3 || e.def.boss; e.opaCd = big ? rand(4, 6) : rand(2.5, 4);
     const dmg = big ? 70 : e.type === 'shilka' ? 30 : e.arm >= 2 ? 26 : 12;
-    e.tang = Math.atan2(O.y - e.y, O.x - e.x); FX.tracer(e.x, e.y, O.x + rand(-8, 8), O.y - 20 + rand(-14, 10), big ? trSB() : trS());
+    e.tang = Math.atan2(O.y - e.y, O.x - e.x); const [gx, gy] = gunTip(e); FX.tracer(gx, gy, O.x + rand(-8, 8), O.y - 20 + rand(-14, 10), big ? trSB() : trS());
     if (big) { FX.muzzle(e.x + Math.cos(e.tang) * (e.r + 8), e.y + Math.sin(e.tang) * (e.r + 8), e.tang, 1.4); FX.explode(O.x + rand(-8, 8), O.y - rand(10, 34), .5, { silent: true, noShake: true, noCrater: true }); }
     opaHit(dmg, big ? 'gun' : 'mg');
   }

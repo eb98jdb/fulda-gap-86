@@ -481,7 +481,7 @@ function updHunter(e, F, dt, stopped) {
   // small arms
   e.tang = Math.atan2(o.y - e.y, o.x - e.x); F.shot = (F.shot || rand(.3, .8)) - dt; if (F.shot > 0) return; F.shot = rand(.6, .9);
   const group = [o].concat(o.partisans.filter(p => p.alive)), v = group.sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y))[0];
-  FX.tracer(e.x, e.y, v.x + rand(-3, 3), v.y + rand(-3, 3), trS()); if (Math.random() < .3) AU.rifle(e.x, true);
+  { const [gx, gy] = gunTip(e); FX.tracer(gx, gy, v.x + rand(-3, 3), v.y + rand(-3, 3), trS()); } if (Math.random() < .3) AU.rifle(e.x, true);
   opHit(v, o, 9, 'hunter');
 }
 function opHit(v, o, dmg, src) {

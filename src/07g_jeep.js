@@ -101,9 +101,9 @@ function sovietFireAtJeeps(dt) {
     const moving = dist(j.x, j.y, j.tx, j.ty) > 8, hitP = W.gun ? (moving ? .35 : .7) : (moving ? .55 : .8), hit = Math.random() < hitP;
     const ix = j.x + (hit ? rand(-3, 3) : rand(-28, 28)), iy = j.y + (hit ? rand(-3, 3) : rand(-22, 22));
     aimAt(e, j.x, j.y, 1.5, 2);
-    if (W.gun) { const L = e.r + 10, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.muzzle(mx, my, e.tang, 1.6); FX.tracer(mx, my, ix, iy, trSB()); FX.explode(ix, iy, .6, { silent: true, noShake: true }); AU.tankgun(e.x); }
-    else if (W.mg) { for (let k = 0; k < 3; k++) setTimeoutG(k * .06, () => { if (e.alive) FX.tracer(e.x, e.y, ix + rand(-5, 5), iy + rand(-4, 4), trS()); }); if (Math.random() < .4) AU.autocannon(e.x, e.type !== 'brdm'); }
-    else FX.tracer(e.x, e.y, ix, iy, trS());
+    if (W.gun) { const [mx, my] = gunTip(e); FX.muzzle(mx, my, e.tang, 1.6); FX.tracer(mx, my, ix, iy, trSB()); FX.explode(ix, iy, .6, { silent: true, noShake: true }); AU.tankgun(e.x); }
+    else if (W.mg) { for (let k = 0; k < 3; k++) setTimeoutG(k * .06, () => { if (e.alive) { const [gx, gy] = gunTip(e); FX.tracer(gx, gy, ix + rand(-5, 5), iy + rand(-4, 4), trS()); } }); if (Math.random() < .4) AU.autocannon(e.x, e.type !== 'brdm'); }
+    else { const [gx, gy] = gunTip(e); FX.tracer(gx, gy, ix, iy, trS()); }
     if (hit) j.hp -= W.dmg; else if (W.gun) hurtFriendly(ix, iy, 16, 30);
     if (W.rpg && e.rpgCd <= 0 && bd < 100) { e.rpgCd = W.rpg.cd; const a = Math.atan2(j.y - e.y, j.x - e.x); FX.muzzle(e.x, e.y, a, .9); FX.blob(e.x - Math.cos(a) * 6, e.y - Math.sin(a) * 6, RAMP.smokeL, 2, 5, 1, { a: .8 }); FX.tracer(e.x, e.y, j.x, j.y, trSB()); if (Math.random() < .7) { j.hp -= W.rpg.dmg; FX.explode(j.x, j.y, .45, { silent: true, noShake: true }); } AU.missile(e.x); }
     if (j.hp <= 0 && j.alive) killJeep(j);

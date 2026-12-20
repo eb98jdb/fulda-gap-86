@@ -331,56 +331,36 @@ function buildTerrain() {
   const houses = [];
   const villages = MAP.places.map(p => [p[1], p[2]]);
   if (MAP.town) for (const P of PATHS) for (const f of [.45, .6, .75]) { const q = pathAt(P, P.len * f); villages.push([q.x + q.nx * 70, q.y + q.ny * 70], [q.x - q.nx * 70, q.y - q.ny * 70]); }
-  for (const [vx, vy] of villages) {
+  for (const [vi, [vx, vy]] of villages.entries()) {
     const n = MAP.town ? 6 + Math.floor(rng() * 4) : 3 + Math.floor(rng() * 3);
     for (let i = 0; i < n; i++) {
       for (let tries = 0; tries < 20; tries++) {
         const hx = vx + (rng() - .5) * 90, hy = vy + (rng() - .5) * 70;
         if (!okSpot(hx, hy, 30, 26, 46)) continue;
         if (houses.some(h => Math.abs(h.x - hx) < 22 && Math.abs(h.y - hy) < 18)) continue;
-        houses.push({ x: hx, y: hy, w: 7 + Math.floor(rng() * 4), h: 5 + Math.floor(rng() * 3), c: rng() < .6 ? hexc('#9a3a2a') : hexc('#6a4030'), rot: rng() < .5, snow: SN }); break;
+        houses.push({ x: hx, y: hy, w: 7 + Math.floor(rng() * 4), h: 5 + Math.floor(rng() * 3), c: rng() < .6 ? hexc('#9a3a2a') : hexc('#6a4030'), rot: rng() < .5, snow: SN }); houses[houses.length - 1].vi = vi; break;
       }
     }
   }
-  for (const H of houses) {
-    const px = Math.floor(H.x / 2), py = Math.floor(H.y / 2), w = H.rot ? H.h : H.w, h = H.rot ? H.w : H.h;
-    for (let y = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++) { const k = (py + y + 1) * PW + px + x + 1; if (k < pm.d.length) pm.d[k] = cdark(pm.d[k], .35); }
-    const hp = new PM(w, h + 2);
-    hp.rect(0, h, w, 2, hexc('#cfc2a0')); hp.set(1, h, hexc('#3a3020')); hp.set(w - 2, h + 1, hexc('#6a88a0'));
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const ridge = H.rot ? Math.abs(x - (w - 1) / 2) < .6 : Math.abs(y - (h - 1) / 2) < .6;
-      const side = H.rot ? x < w / 2 : y < h / 2;
-      let c = side ? clight(H.c, .1) : cdark(H.c, .15); if ((H.rot ? y : x) % 2 === 0) c = cdark(c, .08); if (ridge) c = cdark(H.c, .35);
-      if (H.snow) { c = side ? hexc('#f2f4f4') : hexc('#d4dce2'); if (ridge) c = cdark(H.c, .2); else if (hash2(x + px, y + py, 7) > .85) c = cdark(H.c, .05); }
-      hp.set(x, y, c);
-    }
-    if (rng() < .5) { const cx = H.rot ? 1 : w - 3; hp.rect(cx, 1, 1, 2, hexc('#5a4a42')); TERRAIN.chimneys.push([(px - 1 + cx) * 2 + 1, (py - 1 + 1) * 2]); }
-    hp.outline(); pm.blit(hp, px - 1, py - 1);
-    // garden / yard
-  }
+  /* buildings are live objects drawn each frame (src/07zt_buildings.js), so shells can damage them (James, 20 Dec).
+     The same random numbers are drawn here as when they were painted on, so every map keeps its layout */
+  const bldRaw = [];
+  for (const H of houses) { const chim = rng() < .5; bldRaw.push({ kind: 'house', x: H.x, y: H.y, w0: H.w, h0: H.h, rot: H.rot, c: H.c, chim, vi: H.vi }); }
   // village church with steeple and churchyard
   for (let i = 0; i < 300; i++) {
     const cp0 = MAP.places[1 % MAP.places.length], lx = cp0[1] + (rng() - .5) * 160, ly = cp0[2] + (rng() - .5) * 120; if (!okSpot(lx, ly, 40, 30, 60) || houses.some(h => dist(h.x, h.y, lx, ly) < 34)) continue;
-    const x = Math.round(lx / 2) - 9, y = Math.round(ly / 2) - 6, cp = new PM(22, 16);
-    cp.rect(0, 9, 14, 7, hexc('#6a8a4a')); for (let k = 0; k < 14; k++) { cp.set(k, 9, hexc('#9a968a')); cp.set(k, 15, hexc('#9a968a')); } cp.rect(0, 9, 1, 7, hexc('#9a968a')); cp.rect(13, 9, 1, 7, hexc('#9a968a'));
-    for (const [gx, gy] of [[3, 11], [6, 11], [9, 11], [3, 13], [6, 13], [9, 13]]) { cp.set(gx, gy, hexc('#c8c4b8')); cp.set(gx, gy + 1, hexc('#5a564c')); }
-    cp.rect(6, 1, 14, 7, (xx, yy) => SN ? (yy < 4 ? hexc('#f2f4f4') : hexc('#d4dce2')) : yy < 4 ? hexc('#6a707a') : hexc('#4e535c')); cp.rect(6, 4, 14, 1, hexc('#3a3e46')); cp.rect(6, 8, 14, 1, hexc('#e0d8c4'));
-    cp.rect(15, 0, 6, 9, hexc('#d8d0bc')); cp.rect(16, 1, 4, 4, hexc('#3a3e46')); cp.rect(17, 2, 2, 2, hexc('#2a2e36')); cp.set(17, 0, PAL.gold); cp.set(18, 0, PAL.gold);
-    finish(cp, .15, .25);
-    for (let yy = 0; yy < 16; yy++) for (let xx = 0; xx < 22; xx++) if (cA(cp.get(xx, yy)) && yy < 9) { const kk = (y + yy + 3) * PW + x + xx + 3; pm.d[kk] = cdark(pm.d[kk], .3); }
-    pm.blit(cp, x, y); houses.push({ x: lx, y: ly }); break;
+    bldRaw.push({ kind: 'church', x: lx, y: ly });
+    houses.push({ x: lx, y: ly }); break;
   }
   // windmill near Burghaun
   for (let i = 0; i < 300; i++) {
     const wp0 = MAP.places[2 % MAP.places.length], lx = wp0[1] + (rng() - .5) * 200, ly = wp0[2] + (rng() - .5) * 160; if (!okSpot(lx, ly, 46, 34, 64) || houses.some(h => dist(h.x, h.y, lx, ly) < 40)) continue;
     const x = Math.round(lx / 2), y = Math.round(ly / 2);
-    pm.ell(x + 3, y + 3, 5, 4, (xx, yy) => cdark(pm.get(xx, yy), .35));
-    const wm = new PM(11, 11); wm.ell(5.5, 5.5, 4.5, 4.5, hexc('#c8bca4')); wm.ell(5.5, 5.5, 2.6, 2.6, hexc('#6a4030')); wm.set(5, 4, hexc('#8a5a40')); finish(wm, .2, .3);
-    pm.blit(wm, x - 5, y - 5); TERRAIN.windmill = [x * 2, y * 2]; houses.push({ x: lx, y: ly }); break;
+    bldRaw.push({ kind: 'mill', x: x * 2, y: y * 2 }); TERRAIN.windmill = [x * 2, y * 2]; houses.push({ x: lx, y: ly }); break;
   }
   for (let i = 0; i < 2000 && TH.cows && TERRAIN.pastures.length < 5; i++) { const lx = rng() * (WW - 120) + 40, ly = rng() * (WH - 80) + 40, f = fid[Math.floor(ly / 2) * PW + Math.floor(lx / 2)]; if (f < 0 || fields[f].ploughed || !okSpot(lx, ly, 70, 50, 70) || TERRAIN.pastures.some(p => dist(p[0], p[1], lx, ly) < 300)) continue; TERRAIN.pastures.push([lx, ly]); }
   for (let i = 0; i < 2000 && TERRAIN.perches.length < 7; i++) { const lx = rng() * (WW - 120) + 40, ly = rng() * (WH - 80) + 40; if (!okSpot(lx, ly, 60, 40, 60) || TERRAIN.perches.some(p => dist(p[0], p[1], lx, ly) < 220)) continue; TERRAIN.perches.push([lx, ly]); }
-  TERRAIN.houses = houses.map(h => [h.x, h.y]);
+  TERRAIN.houses = houses.map(h => [h.x, h.y]);   /* the old small footprints, for placing the things below; replaced after the trees */
   // telegraph poles + wires along the north road
   { const P = PATHS[0], poles = [];
     for (let d = 160; d < P.len - 80; d += 46) { const q = pathAt(P, d), lx = q.x + q.nx * 32, ly = q.y + q.ny * 32; if (okSpot(lx, ly, 24, 22, 42) && !houses.some(h => dist(h.x, h.y, lx, ly) < 16)) poles.push([Math.round(lx / 2), Math.round(ly / 2)]); else poles.push(null); }
@@ -394,19 +374,14 @@ function buildTerrain() {
     if (f < 0 || !fields[f].stub || !okSpot(lx, ly, 34, 24, 44)) continue; n++;
     for (let k = 0; k < 3; k++) { const x = px + k * 4 + (k % 2), y = py + (k % 2) * 3; pm.ell(x + 2.5, y + 2.5, 2, 1.6, (xx, yy) => cdark(pm.get(xx, yy), .35)); pm.ell(x + 1.5, y + 1.5, 1.8, 1.8, hexc('#c8a85a')); pm.set(x + 1, y + 1, hexc('#e6cc84')); pm.set(x + 2, y + 2, hexc('#8a7038')); }
   }
-  // abandoned civilian cars on the verges
-  { const carCols = ['#c83a2a', '#3a6ab0', '#e8e4d8', '#e0b030', '#6a8a4a']; let placed = 0;
+  // abandoned civilian cars on the verges: live objects now (CIV.P in src/07j_civ.js) so a shell, a bomb or a tank can
+  // wreck them (James, 20 Dec). Same placement and the same random numbers drawn as when they were painted on, so every
+  // map's layout is unchanged; full size, the same car the refugees drive.
+  TERRAIN.parked = [];
+  { const nCol = 5; let placed = 0;
     for (let i = 0; i < 120 && placed < 11; i++) { const P = PATHS[i % PATHS.length], q = pathAt(P, 120 + rng() * (P.len - 300)); if (Math.abs(Math.sin(q.ang)) > .25) continue; const sd = rng() < .5 ? 1 : -1, lx = q.x + q.nx * 24 * sd, ly = q.y + q.ny * 24 * sd; if (!okSpot(lx, ly, 18, 30, 44)) continue; placed++;
-      /* full size, the same car the refugees drive (src/07j_civ.js), not the half-size one they were (James, 18 Dec:
-         "make sure all refugees are full size not mini vehicles"). Same placement and the same random numbers drawn, so
-         every map's layout is unchanged; the facing comes from the spot, not the generator. */
-      const col = hexc(carCols[Math.floor(rng() * carCols.length)]), x = Math.round(lx / 2) - 8, y = Math.round(ly / 2) - 5, car = new PM(16, 10), cy = 5, flip = ((x * 7 + y * 13) & 1) === 1;
-      car.rect(1, cy - 3, 14, 7, col); car.rect(1, cy - 3, 14, 1, clight(col, .2)); car.rect(9, cy - 2, 2, 5, hexc('#8ab0c0')); car.rect(4, cy - 2, 1, 5, hexc('#6a90a0')); car.rect(5, cy - 2, 4, 5, cdark(col, .15));
-      for (const wx of [3, 11]) { car.set(wx, cy - 4, PAL.blk); car.set(wx, cy + 4, PAL.blk); }
-      finish(car, .25, .3);
-      const out = new PM(16, 10); for (let yy = 0; yy < 10; yy++) for (let xx = 0; xx < 16; xx++) out.set(flip ? 15 - xx : xx, yy, car.get(xx, yy));
-      for (let yy = 0; yy < 10; yy++) for (let xx = 0; xx < 16; xx++) if (cA(out.get(xx, yy))) { const kk = (y + yy + 1) * PW + x + xx + 1; if (kk >= 0 && kk < pm.d.length) pm.d[kk] = cdark(pm.d[kk], .35); }   // its shadow
-      pm.blit(out, x, y); }
+      const pal = Math.floor(rng() * nCol), x = Math.round(lx / 2) - 8, y = Math.round(ly / 2) - 5, flip = ((x * 7 + y * 13) & 1) === 1;
+      TERRAIN.parked.push({ x: lx, y: ly, ang: flip ? Math.PI : 0, pal }); }
   }
   // trees
   const treePalG = SN ? [['#1a2a1c', '#2a3e2c', '#e4eaee', '#ffffff'], ['#1c2c22', '#2e4232', '#d8e2e8', '#f6f8f8']] : [['#24391a', '#34502a', '#4a6a34', '#64853f'], ['#203418', '#2e4822', '#3e5e2c', '#577a38'], ['#2a3a1c', '#3e5226', '#587034', '#7a9244']];
@@ -425,7 +400,7 @@ function buildTerrain() {
     }
   }
   trees.sort((a, b) => a.y - b.y);
-  TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0 }));
+  TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0, pal: t.pal, conifer: t.conifer, bare: t.bare }));   /* the look, for a tree the partisans fell */
   TERRAIN.treeGrid = new Map(); for (const t of TERRAIN.trees) { const k = Math.floor(t.x / 64) + ',' + Math.floor(t.y / 64); if (!TERRAIN.treeGrid.has(k)) TERRAIN.treeGrid.set(k, []); TERRAIN.treeGrid.get(k).push(t); }
   for (const t of trees) { // shadows
     const R = t.r + .5; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) { const X = Math.floor(t.x + x + 2.5), Y = Math.floor(t.y + y + 2.5); if (X >= 0 && Y >= 0 && X < PW && Y < PH) { const k = Y * PW + X; pm.d[k] = cdark(pm.d[k], .3); } }
@@ -445,6 +420,7 @@ function buildTerrain() {
     tp.outline(rgba(16, 24, 10, 200));
     pm.blit(tp, Math.round(t.x - c0), Math.round(t.y - c0));
   }
+  layoutBuildings(bldRaw, villages, trees, roadD, rv);   /* its own function: inside this one it pushed buildTerrain past what the JIT will optimise, and maps took twice as long to make */
   // "TO FRANKFURT" sign post at left exit
   const sg = new PM(32, 11); TERRAIN.signText = MAP.exitLabel; sg.rect(1, 0, 30, 8, hexc('#e8e4d8')); sg.rect(2, 1, 28, 6, hexc('#2a5a9a')); sg.rect(10, 8, 2, 3, hexc('#5a5a50')); sg.rect(20, 8, 2, 3, hexc('#5a5a50')); finish(sg, .15, .25);
   // one sign per exit road: on the left edge for westward exits, beside the road where it leaves by the top or bottom
@@ -459,4 +435,85 @@ function buildTerrain() {
   TERRAIN.canvas = cv; TERRAIN.pm = pm;
   if (typeof FX !== 'undefined' && FX.dctx) { FX.dctx.clearRect(0, 0, FX.decal.width, FX.decal.height); FX.ground(); }   // a new map: fresh ground, no old craters   // the pixels are kept, so a lost canvas comes back in milliseconds instead of a full rebuild
   TERRAIN.sign = TERRAIN.signs.length ? [TERRAIN.signs[0].x, TERRAIN.signs[0].y] : [40, 40];
+}
+
+/* true-scale buildings, laid out after the trees (see buildTerrain) */
+function layoutBuildings(bldRaw, villages, trees, roadD, rv) {
+  /* true scale (James, 20 Dec): a house about 3x the old roof, the church and the windmill to match, laid out again
+     round each village with their own random numbers so nothing else on the map moves: the old spots are tried first,
+     then others nearby, clear of roads, the river, the railway, positions, trees and each other. W and D are
+     half-extents in world units (the full width and depth in canvas pixels) */
+  TERRAIN.bld = []; TERRAIN.bldRaw = bldRaw.length; TERRAIN.bldSnow = !!(THEMES[MAP.theme] || THEMES.autumn).snow;
+  { const r2 = mulberry(7717 + MAPSEED), ok = (x, y) => { const px = Math.floor(x / 2), py = Math.floor(y / 2); if (px < 2 || py < 2 || px >= PW - 2 || py >= PH - 2) return false; const k = py * PW + px; return roadD[k] >= 14 && rv[k] >= 10 && !(TERRAIN.rail && Math.abs(py - railY(px)) < 9); };   /* the road surface is about 10 px either side of its centre, the verge to 13.5 (James, 20 Dec: never over a road) */
+    /* trees in a coarse grid, so each try looks only at its neighbours (map generation stays quick) */
+    const TG = new Map(), tk = (cx, cy) => cx * 4096 + cy; for (const t of trees) { const k = tk(Math.floor(t.x / 32), Math.floor(t.y / 32)); if (!TG.has(k)) TG.set(k, []); TG.get(k).push(t); }
+    const fits = (b, treesOk) => {   /* cheapest tests first */
+      for (const o of TERRAIN.bld) if (Math.abs(b.x - o.x) < b.W + o.W + 12 && Math.abs((b.y + 9) - (o.y + 9)) < b.D + o.D + 22) return false;   /* never overlapping, wall and shadow included */
+      for (const sl of SLOTS) if (Math.abs(b.x - sl[0]) < b.W + 50 && Math.abs(b.y - sl[1]) < b.D + 42) return false;
+      if (!ok(b.x, b.y)) return false;
+      /* the whole drawn area: roof, front wall (10 below) and shadow (8 right and below), checked every 6 */
+      for (let x = b.x - b.W; x <= b.x + b.W + 8.01; x += Math.min(6, (2 * b.W + 8) / 4)) for (let y = b.y - b.D; y <= b.y + b.D + 18.01; y += Math.min(6, (2 * b.D + 18) / 4)) if (!ok(x, y)) return false;
+      if (!treesOk) { const x0 = Math.floor((b.x / 2 - b.W / 2 - 8) / 32), x1 = Math.floor((b.x / 2 + b.W / 2 + 8) / 32), y0 = Math.floor((b.y / 2 - b.D / 2 - 8) / 32), y1 = Math.floor((b.y / 2 + b.D / 2 + 8) / 32);
+        for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) for (const t of TG.get(tk(cx, cy)) || []) if (Math.abs(t.x * 2 - b.x) < b.W + t.r * 2 && Math.abs(t.y * 2 - b.y) < b.D + t.r * 2) return false; }
+      return true; };
+    const size = b => { if (b.kind === 'house') { const W = Math.round(b.w0 * 3.5), D = Math.round(b.h0 * 3.5); b.W = b.rot ? D : W; b.D = b.rot ? W : D; } else if (b.kind === 'church') { b.W = 50; b.D = 24; } else { b.W = 26; b.D = 26; } return b; };
+    for (const b of bldRaw.filter(b => b.kind !== 'house')) {   /* the church and windmill: their own spot or near it, trees or not */
+      size(b); const x0 = b.x, y0 = b.y; let put = fits(b, true);
+      for (let k = 0; k < 80 && !put; k++) { b.x = x0 + (r2() - .5) * 220; b.y = y0 + (r2() - .5) * 160; put = fits(b, false); }
+      if (put) TERRAIN.bld.push(b); if (b.kind === 'mill') TERRAIN.windmill = put ? [b.x, b.y] : null;
+    }
+    const byV = new Map(); for (const b of bldRaw) if (b.kind === 'house') { if (!byV.has(b.vi)) byV.set(b.vi, []); byV.get(b.vi).push(b); }
+    for (const [vi, hs] of byV) {
+      const [vx, vy] = villages[vi], spanX = MAP.town ? 240 : 240, spanY = MAP.town ? 180 : 180;
+      for (const b of hs) {
+        size(b); if (fits(b, false)) { TERRAIN.bld.push(b); continue; }
+        for (let k = 0; k < 160; k++) {
+          b.rot = r2() < .5; b.w0 = 7 + Math.floor(r2() * 4); b.h0 = 5 + Math.floor(r2() * 3); size(b);
+          b.x = vx + (r2() - .5) * spanX; b.y = vy + (r2() - .5) * spanY;
+          if (fits(b, false)) { TERRAIN.bld.push(b); break; }
+        }
+      }
+    }
+    /* variety (James, 20 Dec): roofs, Hessian farmsteads, town buildings and industry, all from r2 so nothing else moves.
+       Each piece is its own building, so a barn can burn while the farmhouse stands */
+    const ROOF = ['#9a3a2a', '#6a4030', '#4e545e', '#b0502e', '#7a3020', '#5a3a2e'];
+    for (const b of TERRAIN.bld) if (b.kind === 'house') { b.roofK = r2() < .35 ? 'hip' : 'gable'; if (r2() < .4) b.c = hexc(ROOF[Math.floor(r2() * ROOF.length)]); b.fach = r2() < .45; }
+    const near = (b, o, side) => {   /* a new building o beside b: right, left, below or above, just clear of it */
+      if (side === 0) { o.x = b.x + b.W + o.W + 12; o.y = b.y + (o.D - b.D); } else if (side === 1) { o.x = b.x - b.W - o.W - 12; o.y = b.y + (o.D - b.D); }
+      else if (side === 2) { o.x = b.x + (o.W - b.W) * (r2() < .5 ? 1 : -1); o.y = b.y + b.D + o.D + 23; } else { o.x = b.x + (o.W - b.W) * (r2() < .5 ? 1 : -1); o.y = b.y - b.D - o.D - 23; } return o; };
+    const tryPut = o => { if (!fits(o, false)) return false; TERRAIN.bld.push(o); return true; };
+    // farmsteads: a barn (and often a shed) round a yard beside a farmhouse, mostly out in the villages
+    for (const b of TERRAIN.bld.filter(b => b.kind === 'house')) {
+      if (r2() > (MAP.town ? .15 : .55)) continue;
+      const brot = !b.rot, barn = { kind: 'barn', rot: brot, W: brot ? 22 : 40, D: brot ? 40 : 22, c: hexc(r2() < .5 ? '#6a4030' : '#5a5650'), roofK: 'gable', farm: b };
+      const s0 = Math.floor(r2() * 4); let ok2 = false; for (let k = 0; k < 4 && !ok2; k++) ok2 = tryPut(near(b, barn, (s0 + k) % 4));
+      if (ok2 && r2() < .6) { const shed = { kind: 'shed', W: 16, D: 12, c: hexc('#8a8e90'), farm: b }; const s1 = Math.floor(r2() * 4); for (let k = 0; k < 4; k++) if (tryPut(near(barn, shed, (s1 + k) % 4))) break; }
+    }
+    // town buildings along the streets: an inn, shops, a school, a petrol station, garages
+    if (MAP.town) {
+      const kinds = ['gasthaus', 'shop', 'shop', 'petrol', 'school', 'garage', 'shop', 'gasthaus', 'garage', 'shop'], SZ = { gasthaus: [38, 26], shop: [30, 20], petrol: [34, 22], school: [56, 24], garage: [22, 16] };
+      for (let k = 0, put = 0; k < 220 && put < 10; k++) {
+        const P = PATHS[Math.floor(r2() * PATHS.length)], q = pathAt(P, 120 + r2() * (P.len - 240)), kind = kinds[put % kinds.length], [w, d] = SZ[kind];
+        const vert = Math.abs(Math.sin(q.ang)) > .7, W = vert ? d : w, D = vert ? w : d, sd = r2() < .5 ? 1 : -1, off = 32 + (vert ? W + 8 : D + (q.ny * sd < 0 ? 20 : 2));   /* front wall and shadow fall south */
+        if (tryPut({ kind, rot: vert, W, D, x: q.x + q.nx * off * sd, y: q.y + q.ny * off * sd, c: hexc(kind === 'gasthaus' ? '#9a3a2a' : '#7a7a74') })) put++;
+      }
+    }
+    // industry: by the railway when there is one, else a sawmill by a road on some country maps
+    { const site = TERRAIN.rail ? (r2() < .5 ? ['factory', 'silo', 'silo'] : ['sawmill', 'silo', 'shed']) : (r2() < .5 ? ['sawmill', 'shed'] : []), SZ = { factory: [64, 34], sawmill: [48, 22], silo: [14, 14], shed: [16, 12] };
+      for (let k = 0; k < 160 && site.length; k++) {
+        let x, y; const [w, d] = SZ[site[0]];
+        if (TERRAIN.rail) { const px = 30 + Math.floor(r2() * (PW - 90)); x = px * 2; y = railY(px) * 2 - 20 - d - 22; }   /* wall and shadow clear of the line */
+        else { const P = PATHS[Math.floor(r2() * PATHS.length)], q = pathAt(P, 150 + r2() * (P.len - 300)), sd = r2() < .5 ? 1 : -1; x = q.x + q.nx * (34 + d) * sd; y = q.y + q.ny * (34 + d) * sd; }
+        const lead = { kind: site[0], W: w, D: d, x, y, c: hexc(site[0] === 'factory' ? '#5a5e62' : '#6a5a48'), chim: site[0] === 'factory' };
+        if (!fits(lead, false)) continue;
+        TERRAIN.bld.push(lead); let prev = lead;
+        for (const kk of site.slice(1)) { const [w2, d2] = SZ[kk], o = { kind: kk, W: w2, D: d2, c: hexc(kk === 'silo' ? '#b8b4a8' : '#8a8e90') }; for (const sd of [0, 1]) if (tryPut(near(prev, o, sd))) { prev = o; break; } }
+        break;
+      }
+    }
+    for (const b of TERRAIN.bld) if (b.chim) { b.cx = b.kind === 'factory' ? b.x + b.W * .7 : b.x + (b.rot ? -b.W * .55 : b.W * .6); b.cy = b.kind === 'factory' ? b.y - b.D * .5 - 30 : b.y + (b.rot ? b.D * .6 : -b.D * .55) - 8; b.ch0 = [b.cx, b.cy]; TERRAIN.chimneys.push(b.ch0); }
+  }
+  /* routes, tracks and farm animals use these: [x, y, half-size in world units] */
+  TERRAIN.houses = TERRAIN.bld.map(b => [b.x, b.y, Math.max(b.W, b.D)]);
+  TERRAIN.parked = TERRAIN.parked.filter(p => !TERRAIN.bld.some(b => Math.abs(b.x - p.x) < b.W + 16 && Math.abs(b.y - p.y) < b.D + 10));   /* no car under a house */
 }

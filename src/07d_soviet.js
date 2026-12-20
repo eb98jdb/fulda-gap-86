@@ -50,7 +50,7 @@ function roadCrossings() {
   const out = []; for (const P of PATHS) for (let k = 0; k < P.pts.length - 1; k++) if (wetBetween(P.pts[k], P.pts[k + 1])) { out.push(P.pts[k]); out.push(P.pts[k + 1]); }
   return out;
 }
-const nearHouse = (x, y, r) => (TERRAIN.houses || []).some(h => Math.abs(h[0] - x) < r && Math.abs(h[1] - y) < r);
+const nearHouse = (x, y, r) => (TERRAIN.houses || []).some(h => { const g = Math.max(0, (h[2] || 0) - 8); return Math.abs(h[0] - x) < r + g && Math.abs(h[1] - y) < r + g; });   /* true-scale houses (20 Dec) */
 // a straight track a-b over dry land: clear of houses, positions and other roads, through little woodland
 function trackOk(a, b, roadEnds) {
   const n = Math.max(2, Math.ceil(dist(a[0], a[1], b[0], b[1]) / 6)); let wood = 0;

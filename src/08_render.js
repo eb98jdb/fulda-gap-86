@@ -132,7 +132,7 @@ function renderWorld() {
   const SNOWLIT = MAP.theme === 'winter';
   const items = [];
   for (const j of G.jeeps || []) if (j.alive) items.push({ y: j.y, f: () => { drawRotSh(c, SPR.jeep.hull, j.x / 2 + 1, j.y / 2 + 1, j.ang); drawRot(c, SPR.jeep.hull, j.x / 2, j.y / 2, j.ang, Math.floor(j.walk / 4) % 2); if (j.gun !== undefined) pline(c, j.x / 2, j.y / 2 - 1, j.x / 2 + Math.cos(j.gun) * 4, j.y / 2 - 1 + Math.sin(j.gun) * 4, '#1a1a14'); if (j.hp < j.max) hpBar(c, j.x / 2, j.y / 2 - 8, 8, j.hp / j.max); } });
-  CIV.items(items, c);   /* refugees sort with the soldiers (build 120) */
+  CIV.items(items, c); BLD.items(items, c);   /* houses, the church and the windmill (20 Dec) */   /* refugees sort with the soldiers (build 120) */
   for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away) items.push({ y: so.y, sol: so }); }
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z <= 0) items.push({ y: so.y, sol: so });
   for (const en of G.engs || []) items.push({ y: en.y, sol: en });
@@ -169,6 +169,7 @@ function renderWorld() {
     }
   }
   FX.draw(c, 1);
+  drawFelling(c);   /* a tree coming down is drawn above the ground and the vehicles (20 Dec) */
   FX.drawLights(c, WXV.dark);
   // helicopters
   for (const e of G.enemies) if (e.para && e.vis !== false) {
@@ -188,7 +189,6 @@ function renderWorld() {
     for (let i = 0; i < nb; i++) { const a = ra + i * TAU / nb; pline(c, rx, ry, rx + Math.cos(a) * RR, ry + Math.sin(a) * RR, 'rgba(24,22,18,.85)'); }
     c.fillStyle = '#4a4a42'; c.fillRect(Math.round(rx) - 1, Math.round(ry) - 1, 2, 2);
   }
-  drawAn2Air(c);
   // descending paratroopers
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z > 0) {
     const gx = so.x / 2, gy = so.y / 2, f = so.z / 120;
@@ -203,7 +203,10 @@ function renderWorld() {
   const snowy = !!(MAP && MAP.theme === 'winter');
   drawAsat(c); drawSkyhook(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
   for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow
-  for (const a of G.air) {
+  /* helicopters first, then fixed-wing over them (James, 20 Dec: planes fly above helicopters), the low An-2 with the planes */
+  const airL = G.air.filter(a => HELI[a.k]).concat(G.air.filter(a => !HELI[a.k])); let an2 = false;
+  for (const a of airL) {
+    if (!an2 && !HELI[a.k]) { an2 = true; drawAn2Air(c); }
     if (HELI[a.k]) {
       if (a.st === 'away') continue;
       const hx = a.x / 2, hy = (a.y - a.z * .3) / 2;
@@ -226,6 +229,7 @@ function renderWorld() {
     drawRot(c, acS(a), a.x / 2, a.y / 2, a.ang);
     if (a.k === 'c130' || a.k === 'ac130' || a.k === 'an12') drawProps(c, a);
   }
+  if (!an2) drawAn2Air(c);
   AMB.drawAir(c);
   drawNukes(c); drawTsar(c);
   for (const p of G.proj) if (p.k === 'nuke') { const x = Math.round(p.x / 2), y = Math.round((p.y - p.z) / 2); c.fillStyle = '#e8e4d8'; c.fillRect(x - 2, y - 5, 5, 2); c.fillStyle = '#c8281e'; c.fillRect(x, y - 5, 1, 2); pline(c, x - 2, y - 4, x, y, 'rgba(40,40,36,.8)'); pline(c, x + 2, y - 4, x, y, 'rgba(40,40,36,.8)'); c.fillStyle = '#4a4e44'; c.fillRect(x, y, 1, 2); }

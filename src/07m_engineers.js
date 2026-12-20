@@ -60,6 +60,7 @@ function obstSlow(e) {
 function drawObstacles(c) {
   for (const o of G.obst || []) {
     const x = o.x / 2, y = o.y / 2, nx = -Math.sin(o.ang), ny = Math.cos(o.ang), ux = Math.cos(o.ang), uy = Math.sin(o.ang);
+    if (o.fell) { drawFelled(c, o); continue; }
     if (o.tree) { c.fillStyle = '#3a2a18'; for (let k = -11; k <= 11; k++) c.fillRect(Math.round(x + nx * k), Math.round(y + ny * k), 2, 2); c.fillStyle = '#2e4a22'; for (let k = 6; k <= 13; k += 2) { c.fillRect(Math.round(x + nx * k + ux * 2), Math.round(y + ny * k + uy * 2), 2, 1); c.fillRect(Math.round(x + nx * k - ux * 2), Math.round(y + ny * k - uy * 2), 2, 1); } continue; }   /* a felled tree (Rhön Foresters, build 121) */
     if (o.crater) { const k = o.big ? 4.2 : 1; if (o.big) { c.fillStyle = '#6a5a40'; c.beginPath(); c.ellipse(x, y, 7 * k + 3, 5 * k + 2, 0, 0, TAU); c.fill(); } c.fillStyle = '#3a2c1c'; c.beginPath(); c.ellipse(x, y, 7 * k, 5 * k, o.ang, 0, TAU); c.fill(); c.fillStyle = o.big ? '#2a2016' : '#5a4630'; c.beginPath(); c.ellipse(x, y, 4 * k, 3 * k, o.ang, 0, TAU); c.fill(); if (o.big) { c.fillStyle = '#4a4a3a'; c.beginPath(); c.ellipse(x + 2, y + 1, 8, 5, 0, 0, TAU); c.fill(); } continue; }
     for (const sd of [-1, 1]) { c.fillStyle = '#4a3a26'; for (let k = -9; k <= 9; k++) c.fillRect(Math.round(x + ux * sd * 5 + nx * k), Math.round(y + uy * sd * 5 + ny * k), 2, 1); }   // ditch spoil

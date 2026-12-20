@@ -1,23 +1,23 @@
 {
  "m1_seed3_skill1.0": {
   "end": "win",
-  "lives": 9,
-  "livesByWave": "20 20 20 20 20 20 20 19",
-  "sup": 40,
+  "lives": 16,
+  "livesByWave": "20 18 18 18 18 18 18 17",
+  "sup": 168,
   "lost": 0
  },
  "m4_seed11_skill0.8": {
   "end": "win",
-  "lives": 10,
-  "livesByWave": "20 20 20 20 20 20 20 12",
-  "sup": 31,
+  "lives": 6,
+  "livesByWave": "19 19 16 16 16 16 16 8",
+  "sup": 26,
   "lost": 0
  },
  "m9_seed7_skill1.0": {
   "end": "win",
-  "lives": 12,
-  "livesByWave": "20 20 20 20 20 20 20 20 20 20 18",
-  "sup": 60,
+  "lives": 20,
+  "livesByWave": "20 20 20 20 20 20 20 20 20 20 20",
+  "sup": 32,
   "lost": 2
  }
 }

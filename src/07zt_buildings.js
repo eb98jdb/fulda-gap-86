@@ -1,0 +1,207 @@
+// ---------------------------------------------------------------------------
+// BUILDINGS (James, 20 Dec): every house, the church and the windmill stands at true scale beside the armour and
+// can be wrecked. Nobody aims at them; shells, bombs, rockets and napalm that land near one damage it (the same
+// FX.explode hook the civilians use). Three looks: intact, damaged (holes in the roof, chimney gone, smoke) and
+// rubble that burns for a while and then smoulders.
+// What they do in a fight (James, 20 Dec): a standing building blocks Soviet direct fire (tank guns, cannon,
+// machine guns) at a position behind it; a position beside one is in cover and takes less of that fire until the
+// building falls; a building that collapses next to a road spills rubble across it, which slows vehicles.
+// The end-of-mission newspaper reports how many were destroyed. Data from the map: TERRAIN.bld (03_terrain.js),
+// W and D are half-extents in world units, which are the full width and depth in canvas pixels.
+// ---------------------------------------------------------------------------
+const BLD = {
+  HP: { house: 170, church: 460, mill: 230, barn: 200, shed: 70, gasthaus: 220, shop: 160, petrol: 90, school: 300, garage: 90, factory: 420, sawmill: 220, silo: 180 },
+  of: null, L: [],
+  list() {
+    if (typeof TERRAIN === 'undefined' || !TERRAIN.bld) return [];
+    if (this.of !== TERRAIN.bld) { this.of = TERRAIN.bld; this.L = TERRAIN.bld; for (const b of this.L) this.fresh(b); }
+    return this.L;
+  },
+  fresh(b) { b.ch = b.ch0 || null; if (b.ch && !TERRAIN.chimneys.includes(b.ch)) TERRAIN.chimneys.push(b.ch); b.max = this.HP[b.kind] || 170; b.hp = b.max; b.st = 'ok'; b.fire = 0; b.smoke = 0; b.art = {}; b.holes = []; },
+  reset() { this.of = null; for (const b of this.list()) this.fresh(b); if (typeof G !== 'undefined' && G) G.rubble = []; },
+  /* does a standing building lie across the line from (x0, y0) to (x1, y1)? Its walls still stand when damaged */
+  blocks(x0, y0, x1, y1) {
+    for (const b of this.list()) {
+      if (b.st === 'rubble' || b.kind === 'petrol') continue;   // a canopy on posts hides nothing
+      const W = b.W - 2, D = b.D - 2; let t0 = 0, t1 = 1; const dx = x1 - x0, dy = y1 - y0;
+      const slab = (p, d, lo, hi) => { if (Math.abs(d) < 1e-9) return p >= lo && p <= hi; let a = (lo - p) / d, c = (hi - p) / d; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); return t0 <= t1; };
+      if (slab(x0, dx, b.x - W, b.x + W) && slab(y0, dy, b.y - D, b.y + D)) return true;
+    }
+    return false;
+  },
+  /* a position's cover: the nearest standing building within 75 of it; direct fire on it is cut by a third (a
+     damaged building, a sixth) */
+  coverOf(t) { let best = null, bd = 75; for (const b of this.list()) { if (b.st === 'rubble') continue; const d = this.gap(b, t.x, t.y); if (d < bd) { bd = d; best = b; } } return best; },
+  coverK(t) { const b = this.coverOf(t); return !b ? 1 : b.st === 'dmg' ? .83 : .67; },
+  state(b) { return b.hp <= 0 ? 'rubble' : b.hp < b.max * .6 ? 'dmg' : 'ok'; },
+  /* distance from a point to the building's footprint, world units */
+  gap(b, x, y) { return Math.hypot(Math.max(0, Math.abs(x - b.x) - b.W), Math.max(0, Math.abs(y - b.y) - b.D)); },
+  hurt(b, dmg, x, y) {
+    if (b.st === 'rubble' || dmg <= 0) return;
+    b.hp -= dmg;
+    if (x !== undefined && b.holes.length < 6 && Math.abs(x - b.x) < b.W && Math.abs(y - b.y) < b.D) b.holes.push([(x - b.x) / 2, (y - b.y) / 2]);
+    const st = this.state(b); if (st === b.st) { if (st === 'dmg') b.art.dmg = null; return; }
+    b.st = st; b.art.dmg = null;
+    if (b.ch) { const i = TERRAIN.chimneys.indexOf(b.ch); if (i >= 0) TERRAIN.chimneys.splice(i, 1); b.ch = null; }   // no more smoke from the hearth
+    if (st === 'dmg') { b.smoke = 20; return; }
+    // collapse: a cloud of brick dust, then fire in the ruins
+    b.fire = Math.max(b.fire, b.kind === 'church' ? 40 : 28); b.smoke = 90;
+    G.bldLost = (G.bldLost || 0) + 1; G.bldLostKind = G.bldLostKind || {}; G.bldLostKind[b.kind] = (G.bldLostKind[b.kind] || 0) + 1;
+    for (let k = 0; k < 10; k++) FX.blob(b.x + rand(-b.W, b.W), b.y + rand(-b.D, b.D), RAMP.dust, 3, rand(8, 14), rand(1.4, 2.4), { vz: rand(10, 30), a: .85 });
+    this.spill(b);
+    if (b.kind === 'petrol') { b.fire = 50; for (let k = 0; k < 16; k++) FX.blob(b.x + rand(-b.W, b.W), b.y + rand(-b.D, b.D), RAMP.fire, 3, rand(10, 18), rand(.8, 1.4), { vz: rand(40, 90), a: .95 }); FX.light(b.x, b.y, 160, .9, 'hot', .9); }   // the fuel tanks go up
+    FX.scorch(b.x, b.y, Math.min(b.W, b.D)); if (AU.crush) AU.crush(b.x); if (G.shake !== undefined) G.shake = Math.max(G.shake || 0, 2);
+    if (b.kind === 'church') RADIO.say('cmd', pick(['The church is down. The steeple just went.', 'They have flattened the church.']), { pri: 0, key: 'bldch', gap: 30 });
+  },
+  /* a building that comes down within 40 of a road throws rubble across it: a patch that slows vehicles */
+  spill(b) {
+    const nr = nearestRoad(b.x, b.y); if (!nr || nr.d - Math.max(b.W, b.D) > 40) return;
+    const r = 16 + Math.min(b.W, b.D) * .5, z = { x: nr.x + (b.x - nr.x) * .15, y: nr.y + (b.y - nr.y) * .15, r };
+    (G.rubble = G.rubble || []).push(z);
+    if (FX.dctx) { const c = FX.dctx, base = b.c || hexc('#8a3a2a'), cols = ['#6a625a', '#4a443c', '#8a8478', '#5a3a22', '#2a2520'];   /* painted on the ground once */
+      for (let k = 0; k < r * 3; k++) { const a = hash2(k, 1, b.x | 0) * TAU, d = Math.sqrt(hash2(k, 2, b.y | 0)) * r / 2; c.fillStyle = cols[k % cols.length]; c.fillRect(Math.round(z.x / 2 + Math.cos(a) * d), Math.round(z.y / 2 + Math.sin(a) * d * .8), 1 + (k % 3 === 0), 1); } }
+    if (!G.rubbleSaid) { G.rubbleSaid = true; RADIO.say('scout', pick(['A house came down across the road. Rubble everywhere, their armour will have to crawl through it.', 'Road is blocked with rubble by the village. That will slow them.']), { pri: 0 }); }
+  },
+  /* every explosion: s is FX.explode's size */
+  blast(x, y, s, o) {
+    if (!G || SCREEN !== 'play' || (o && o.air)) return;
+    const R = 22 + 34 * (s || 1);
+    for (const b of this.list()) { if (b.st === 'rubble') continue; const d = this.gap(b, x, y); if (d < R) this.hurt(b, 150 * (s || 1) * (1 - d / R) * (d === 0 ? 1.3 : 1), x, y); }
+  },
+  update(dt) {
+    if (!G) return;
+    const L = this.list(); if (!L.length) return;
+    // vehicles crawl through rubble on the road
+    for (const z of G.rubble || []) for (const e of G.enemies) if (e.alive && !e.air && e.def.r > 6 && Math.abs(e.x - z.x) < z.r && Math.abs(e.y - z.y) < z.r && dist(e.x, e.y, z.x, z.y) < z.r) { e.slowT = Math.max(e.slowT, .25); e.slowF = Math.max(e.slowF || 0, WHEELED[e.type] ? .55 : .4); }
+    // napalm: a building in a strip of burning fuel catches fire
+    for (const f of G.nape || []) if (!f.c && f.t < 8) for (const b of L) if (b.st !== 'rubble' && this.gap(b, f.x, f.y) < F4.len / 2 + 6) {
+      const along = (b.x - f.x) * f.ux + (b.y - f.y) * f.uy, across = Math.abs(-(b.x - f.x) * f.uy + (b.y - f.y) * f.ux);
+      if (Math.abs(along) < F4.len / 2 + b.W && across < F4.w / 2 + b.D) b.fire = Math.max(b.fire, 18);
+    }
+    for (const b of L) {
+      if (b.fire > 0) {
+        b.fire -= dt; if (b.st !== 'rubble') this.hurt(b, 9 * dt);
+        if (Math.random() < dt * (b.st === 'rubble' ? 5 : 3)) FX.blob(b.x + rand(-b.W, b.W) * .7, b.y + rand(-b.D, b.D) * .7, RAMP.fire, 2, rand(4, 8), rand(.5, .9), { vz: rand(20, 40), a: .9 });
+        if (Math.random() < dt * 2) FX.light(b.x, b.y, 50 + b.W, .3, 'hot', .5);
+      }
+      if (b.smoke > 0) { b.smoke -= dt; if (Math.random() < dt * (b.fire > 0 ? 4 : 1.5)) FX.blob(b.x + rand(-b.W, b.W) * .5, b.y + rand(-b.D, b.D) * .5, RAMP.smoke, 1, rand(5, 9), rand(2, 3.2), { vz: rand(14, 24), a: .6 }); }
+    }
+  },
+  // ------------------------------- art ---------------------------------
+  wall(SN) { return SN ? hexc('#d8d4c8') : hexc('#cfc2a0'); },
+  /* the front wall under the roof edge, 5 px tall: plaster with windows, timber framing, planks, shop fronts */
+  front(pm, b, w, h, SN) {
+    const k = b.kind, wc = k === 'barn' || k === 'sawmill' ? hexc('#6a4a30') : k === 'shed' || k === 'garage' || k === 'factory' ? hexc('#8a8c88') : k === 'silo' ? hexc('#b8b4a8') : this.wall(SN);
+    pm.rect(0, h, w, 5, wc); pm.rect(0, h, w, 1, cdark(wc, .3));
+    if (b.fach || k === 'gasthaus') { const tim = hexc('#4a3020'); for (let x = 0; x < w; x += 4) pm.rect(x, h + 1, 1, 4, tim); pm.rect(0, h + 3, w, 1, tim); for (let x = 2; x < w - 1; x += 8) { pm.set(x, h + 1, tim); pm.set(x + 1, h + 2, tim); } }
+    if (k === 'barn' || k === 'sawmill') { for (let x = 1; x < w; x += 2) pm.rect(x, h + 1, 1, 4, cdark(wc, .2)); const dw = Math.min(10, w - 4); pm.rect(Math.floor(w / 2 - dw / 2), h + 1, dw, 4, hexc('#3a2818')); return; }
+    if (k === 'shed' || k === 'garage') { for (let x = 2; x + 5 < w; x += 7) { pm.rect(x, h + 1, 5, 4, hexc('#6a6e70')); for (let y = h + 2; y < h + 5; y += 1) pm.set(x + (y % 2), y, hexc('#5a5e60')); } return; }
+    if (k === 'factory') { for (let x = 3; x + 6 < w; x += 12) pm.rect(x, h + 1, 6, 4, hexc('#4a4e52')); for (let x = 1; x < w; x += 3) pm.set(x, h + 1, hexc('#9ab0c0')); return; }
+    if (k === 'silo') return;
+    if (k === 'shop') { const aw = [hexc('#c83a2a'), hexc('#e8e4d8')]; for (let x = 0; x < w; x++) pm.set(x, h + 1, aw[(x >> 1) % 2]); for (let x = 2; x + 4 < w; x += 7) pm.rect(x, h + 2, 4, 3, hexc('#8ab0c8')); return; }
+    if (k === 'school') { for (let x = 2; x + 2 < w; x += 4) pm.rect(x, h + 1, 2, 2, hexc('#6a90a8')); pm.rect(Math.floor(w / 2) - 2, h + 1, 4, 4, hexc('#4a3020')); return; }
+    if (k === 'petrol') return;
+    for (let x = 3; x < w - 3; x += 6) { pm.rect(x, h + 1, 2, 2, hexc('#5a7890')); pm.set(x, h + 1, hexc('#8ab0c8')); }
+    pm.rect(Math.floor(w / 2) - 1, h + 1, 3, 4, hexc('#4a3020'));
+    if (k === 'gasthaus') { pm.rect(Math.floor(w / 2) + 3, h + 1, 4, 2, hexc('#e0b030')); pm.set(Math.floor(w / 2) + 4, h + 1, hexc('#4a3020')); }   // the inn sign
+  },
+  /* pitched roof, gable or hipped, tiles in courses; the ridge runs along the long side */
+  roof(b, w, h, SN) {
+    const pm = new PM(w, h + 5), base = b.kind === 'church' ? hexc('#5c626c') : b.c || hexc('#9a3a2a'), rot = b.rot, hip = b.roofK === 'hip';
+    this.front(pm, b, w, h, SN);
+    const L = rot ? h : w, S = rot ? w : h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const a = rot ? y : x, c0 = rot ? x : y, across = c0 - (S - 1) / 2, endD = Math.min(a, L - 1 - a);
+      let face = across < 0 ? 'n' : 's'; if (hip && endD < Math.abs(Math.abs(across) - S / 2)) face = a < L / 2 ? 'w' : 'e';
+      const ridge = Math.abs(across) < .7 && (!hip || endD >= S / 2 - 1);
+      const lit = face === 'n' || face === 'w';
+      let c = lit ? clight(base, face === 'w' ? .02 : .12) : cdark(base, face === 'e' ? .28 : .18);
+      if ((face === 'n' || face === 's' ? c0 : a) % 3 === 0) c = cdark(c, .1);
+      if (hash2(x + Math.round(b.x), y + Math.round(b.y), 11) > .9) c = cdark(c, .07);
+      if (SN) { c = lit ? hexc('#f2f4f4') : hexc('#d0d8de'); if (hash2(x, y, Math.round(b.x)) > .88) c = cdark(base, .05); }
+      if (ridge) c = cdark(base, .38);
+      if (!hip && (a === 0 || a === L - 1)) c = cdark(c, .2);
+      pm.set(x, y, c);
+    }
+    return pm;
+  },
+  /* flat roofs: bitumen or gravel with a parapet; skylights, a canopy, vents */
+  flat(b, w, h, SN) {
+    const pm = new PM(w, h + 5), k = b.kind, base = k === 'petrol' ? hexc('#e8e4d8') : k === 'factory' ? hexc('#5a5e62') : k === 'shed' || k === 'garage' ? hexc('#8a8e90') : hexc('#7a7a74');
+    this.front(pm, b, w, h, SN);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1; let c = edge ? cdark(base, .25) : hash2(x, y, 41) > .85 ? cdark(base, .08) : base;
+      if ((k === 'shed' || k === 'garage') && !edge && x % 3 === 0) c = cdark(base, .15);                 // corrugated sheet
+      if (k === 'factory' && !edge && (b.rot ? y : x) % 8 < 3) c = (b.rot ? y : x) % 8 === 0 ? hexc('#8aa8b8') : cdark(base, .3);   // north-light sawtooth
+      if (k === 'school' && !edge && y === Math.floor(h / 2) && x % 5 < 3) c = hexc('#8aa8b8');            // a row of rooflights
+      if (k === 'petrol' && !edge && (y === 1 || y === h - 2)) c = hexc('#c8281e');                        // canopy fascia
+      if (SN && !edge && k !== 'petrol') c = hash2(x, y, 7) > .9 ? cdark(base, .1) : hexc('#e8ecee');
+      pm.set(x, y, c);
+    }
+    if (k === 'petrol') { for (let x = 4; x < w - 3; x += 7) { pm.rect(x, h + 1, 2, 3, hexc('#c8281e')); pm.set(x, h + 1, hexc('#e8e4d8')); } }   // pumps under the canopy
+    if (k === 'factory') { const sx = Math.round(w * .85), sy = 2; pm.ell(sx, sy + 1, 2.5, 2.5, hexc('#7a4a36')); pm.ell(sx, sy + 1, 1.2, 1.2, hexc('#1a1410')); }   // the brick stack
+    return pm;
+  },
+  round(b, w, h, SN, cap) {
+    const pm = new PM(w, h + 5), r = w / 2 - .5, wc = b.kind === 'silo' ? hexc('#b8b4a8') : this.wall(SN);
+    pm.ell(w / 2, h / 2 + 2, r, r * .9, wc); pm.ell(w / 2, h / 2 + 2, r, r * .4, cdark(wc, .2));
+    pm.ell(w / 2, h / 2, r * cap, r * cap * .94, SN ? hexc('#eef0f0') : b.kind === 'silo' ? hexc('#8a8e90') : hexc('#6a4030')); pm.ell(w / 2 - 1, h / 2 - 1, r * cap * .45, r * cap * .42, SN ? hexc('#ffffff') : b.kind === 'silo' ? hexc('#a8acae') : hexc('#8a5a40'));
+    if (b.kind === 'mill') pm.rect(Math.floor(w / 2) - 1, h - 1, 3, 4, hexc('#4a3020'));
+    return pm;
+  },
+  draw0(b, st) {
+    const SN = !!TERRAIN.bldSnow, w = Math.max(6, Math.round(b.W)), h = Math.max(6, Math.round(b.D)), k = b.kind;
+    let pm;
+    if (k === 'mill') pm = this.round(b, w, h, SN, .62);
+    else if (k === 'silo') pm = this.round(b, w, h, SN, .9);
+    else if (k === 'shed' || k === 'garage' || k === 'shop' || k === 'school' || k === 'petrol' || k === 'factory') pm = this.flat(b, w, h, SN);
+    else {
+      pm = this.roof(b, w, h, SN);
+      if (k === 'church') {   // square tower at the west end with a slate spire and a gilt cross
+        const tw = 13; pm.rect(0, Math.floor(h / 2 - tw / 2), tw, tw + 4, this.wall(SN));
+        for (let y = 0; y < tw; y++) for (let x = 0; x < tw; x++) { const d = Math.max(Math.abs(x - tw / 2 + .5), Math.abs(y - tw / 2 + .5)); const lit = x + y < tw - 1; pm.set(x, Math.floor(h / 2 - tw / 2) + y, d < 1 ? PAL.gold : lit ? hexc('#6a707a') : hexc('#454a52')); }
+      } else if (k === 'sawmill') { for (let i = 0; i < 3; i++) for (let x = 2; x < w - 2; x++) { pm.set(x, h - 4 + i, (x + i) % 5 === 0 ? hexc('#c8a068') : hexc('#8a5a30')); } }   // logs stacked along the front
+      else if (b.ch) { const cx = Math.round((b.cx - b.x) / 2 + w / 2), cy = Math.round((b.cy + 8 - b.y) / 2 + h / 2); pm.rect(clamp(cx, 1, w - 4), clamp(cy, 1, h - 5), 3, 4, hexc('#6a4a3a')); pm.rect(clamp(cx, 1, w - 4), clamp(cy, 1, h - 5), 3, 1, hexc('#2a1e18')); }
+    }
+    if (st === 'dmg' || st === 'rubble') {
+      const holes = b.holes.length ? b.holes : [[w * .2, -h * .1]];
+      for (const [hx, hy] of holes) { const cx = w / 2 + hx, cy = h / 2 + hy, r = st === 'rubble' ? 0 : 2.5 + hash2(cx | 0, cy | 0, 5) * 2.5;
+        for (let y = -6; y <= 6; y++) for (let x = -7; x <= 7; x++) { const X = Math.round(cx + x), Y = Math.round(cy + y); if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const d = Math.hypot(x, y * 1.2);
+          if (d < r) pm.set(X, Y, (X + Y) % 3 === 0 ? hexc('#6a4a2a') : hexc('#1e1812'));   // the hole, rafters showing across it
+          else if (d < r + 3 && hash2(X, Y, 9) > .35) pm.set(X, Y, cdark(pm.get(X, Y), .45)); } }   // scorched edges
+    }
+    if (st === 'rubble') {   // a low heap of brick, plaster, roof tiles and timber inside the broken stumps of the walls
+      const out = new PM(w, h + 5), base = b.c || hexc('#8a3a2a'), wc = this.wall(SN), H = h + 3, seed = Math.round(b.x * 7 + b.y);
+      const cols = [cdark(base, .1), cdark(base, .35), cdark(wc, .15), cdark(wc, .4), hexc('#5a3a22'), hexc('#3e3833')];
+      for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {   /* wall stumps: runs of wall along the old outline, with gaps */
+        if (x > 0 && x < w - 1 && y > 0 && y < H - 1) continue; if (hash2((x / 4) | 0, (y / 4) | 0, seed) < .35) continue;
+        out.set(x, y, cdark(wc, hash2(x, y, seed + 1) > .5 ? .2 : .35));
+      }
+      for (let y = 1; y < H - 1; y += 2) for (let x = 1; x < w - 1; x += 2) {   /* the heap: chunks thick in the middle, thinning to the walls */
+        const e = Math.hypot((x - w / 2) / (w / 2), (y - H / 2) / (H / 2)), n = hash2(x, y, seed + 2);
+        if (n > 1.15 - e * .9) continue;
+        const c = e < .45 && n < .25 ? hexc('#2a2420') : cols[Math.floor(hash2(x, y, seed + 3) * cols.length)];
+        out.set(x, y, c); out.set(x + 1, y, cdark(c, .1)); out.set(x, y + 1, cdark(c, .2)); if (n > .3) out.set(x + 1, y + 1, cdark(c, .3));
+      }
+      for (let k = 0; k < Math.max(2, w / 8); k++) { const x0 = hash2(k, 1, seed) * w, y0 = hash2(k, 2, seed) * H, a = hash2(k, 3, seed) * 3; for (let t = 0; t < 7; t++) out.set(Math.round(x0 + Math.cos(a) * t), Math.round(y0 + Math.sin(a) * t * .6), hexc('#6a4a2a')); }   /* charred beams */
+      if (b.kind === 'church') for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) if (x === 0 || y === 0 || x === 12 || y === 12 ? hash2(x, y, 31) > .3 : hash2(x, y, 32) > .55) out.set(x, Math.floor(h / 2 - 6.5) + y, x === 0 || y === 0 || x === 12 || y === 12 ? cdark(wc, .15) : hexc('#3a3632'));   // the tower stump
+      pm = out;
+    }
+    finish(pm, .1, .2);
+    return pm.canvas();
+  },
+  sprite(b) { const st = b.st; return b.art[st] || (b.art[st] = this.draw0(b, st)); },
+  /* sorted with the vehicles and soldiers by the front edge, so a tank behind a house is hidden by it */
+  items(items, c) {
+    for (const b of this.list()) items.push({ y: b.y + b.D, f: () => {
+      const img = this.sprite(b), x = Math.round(b.x / 2 - img.width / 2), y = Math.round(b.y / 2 - (img.height - 5) / 2);
+      if (b.st !== 'rubble') { c.fillStyle = 'rgba(8,10,6,.32)'; c.fillRect(x + 4, y + 4, img.width, img.height - 2); }
+      c.drawImage(img, x, y);
+    } });
+  },
+};
+// every explosion in the game goes through FX.explode (set up once FX exists), as for the civilians
+if (typeof FX !== 'undefined' && !FX.__bld) { const ex0 = FX.explode; FX.explode = function (x, y, s, o) { try { BLD.blast(x, y, s, o); } catch (e) { } return ex0.apply(this, arguments); }; FX.__bld = true; }
+HINT_TXT.buildings = ['Buildings', 'A building between a Soviet gun and your position blocks its direct fire, and a position beside a building is in cover: it takes less fire until the building falls. Shells and bombs wreck buildings, and one that collapses next to a road spills rubble that slows their armour.'];
+/* a position put down beside a building says so, and the field manual explains buildings (called from build()) */
+BLD.onBuild = t => { try { if (t && SCREEN === 'play' && t.type !== 'dz' && BLD.coverOf(t)) { floater(t.x, t.y - 34, 'IN COVER', '#cfe8ff', 1.6, 16); HINTS.add('buildings', 1); } } catch (e) { } };

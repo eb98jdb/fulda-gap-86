@@ -104,7 +104,7 @@ function cutCands(S, frozen, rng) {
       if (x < 40 || y < 40 || x > WW - (MAP.igb ? 190 : MAP.border ? 110 : 40) || y > WH - 40) ok = false;
       else if ((!frozen && RIVERP && riverD(x, y) < 34) || coastD(x, y) < 34) ok = false;   // the sea never freezes hard enough
       else { const nr = nearestRoad(x, y); off = Math.max(off, nr.d); if (t > .18 && t < .82 && nr.d < 28) ok = false; }
-      if (ok && (inPosition(x, y, 12) || (TERRAIN.houses || []).some(h => dist(h[0], h[1], x, y) < 22))) ok = false;
+      if (ok && (inPosition(x, y, 12) || (TERRAIN.houses || []).some(h => dist(h[0], h[1], x, y) < 12 + Math.max(10, h[2] || 0)))) ok = false;
       if (ok) for (const tr of TF.near(x, y, 14)) if (dist(tr.x, tr.y, x, y) < tr.r * .8 + 10) trees.add(tr);
     }
     if (ok && off > 70 && trees.size >= 2) out.push({ a, b, c, trees: [...trees], sc: (pl - ch) + trees.size * 4 });
@@ -136,7 +136,7 @@ function updCutLanes(dt) {
 function obstaclesNear(x, y, R, noTowers) {
   const out = [];
   for (const t of TF.near(x, y, R + 12)) if (!t.burnt || t.r > 8) out.push([t.x, t.y, t.r * .8 + 5]);
-  for (const h of TERRAIN.houses || []) if (Math.abs(h[0] - x) < R + 20 && Math.abs(h[1] - y) < R + 20) out.push([h[0], h[1], 16]);
+  for (const h of TERRAIN.houses || []) { const hr = Math.max(16, (h[2] || 0) + 6); if (Math.abs(h[0] - x) < R + hr + 4 && Math.abs(h[1] - y) < R + hr + 4) out.push([h[0], h[1], hr]); }   /* true-scale houses (20 Dec) */
   if (G && !noTowers) for (const t of G.towers) if (Math.abs(t.x - x) < R + 30 && Math.abs(t.y - y) < R + 30) out.push([t.x, t.y, 26]);
   return out;
 }

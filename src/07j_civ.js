@@ -22,12 +22,14 @@ function civOut(p) {
   }
 }
 const CIV = {
-  L: [], R: [], D: [], t: 0,
+  L: [], R: [], D: [], P: [], t: 0, Pof: null,
+  /* the abandoned cars on the verges (TERRAIN.parked), picked up whenever a new map is made */
+  parked() { if (typeof TERRAIN !== 'undefined' && TERRAIN.parked && this.Pof !== TERRAIN.parked) { this.Pof = TERRAIN.parked; this.P = TERRAIN.parked.map(p => ({ k: 'car', x: p.x, y: p.y, ang: p.ang, pal: p.pal, st: 'park', empty: true })); } return this.P; },
   active() { return G && !ENDLESS && LV <= 3 && G.wave <= 1 && !G.tut; },
   people: k => k === 'car' ? randi(1, 4) : k === 'tractor' ? randi(1, 2) : 0,
   update(dt) {
     if (!G) return;
-    this.t -= dt;
+    this.t -= dt; this.parked();
     if (this.active() && this.t <= 0 && this.L.length + this.R.length < 18 && !(G.wave === 1 && G.waveClock > 12)) {
       this.t = rand(2.5, 5.5);
       if (!G.civSaid) { G.civSaid = true; RADIO.say('cmd', pick(['Civilian traffic still on the roads west. Let them through.', 'Refugees on the road. Families heading for Frankfurt. Hold fire until they are clear.']), { pri: 0 }); HINTS.add('civilians', 2); }
@@ -57,9 +59,13 @@ const CIV = {
     this.D = this.D.filter(d => (d.t -= dt) > 0);
     // people on foot get off the road when armour comes up behind them; anyone too slow is caught
     if (G.enemies.length) for (const c of this.L) { if (c.k !== 'walk' || c.st === 'gone' || c.x === undefined) continue; const e = G.enemies.find(e => e.alive && !e.air && e.def.r > 6 && dist(e.x, e.y, c.x, c.y) < 110); if (e && Math.random() < .85) this.scatter(c, e.x, e.y); }
-    // tanks and other heavy vehicles do not stop for anyone on the road
+    for (const c of this.P) if (c.st === 'wreck' && c.burn > 0) { c.burn -= dt; if (Math.random() < dt * 6) FX.blob(c.x + rand(-6, 6), c.y + rand(-4, 4), RAMP.smoke, 1, rand(3, 6), rand(1.4, 2.2), { vz: rand(14, 22), a: .7 }); }
+    // tanks and other heavy vehicles do not stop for anyone on the road, and tracked armour drives straight over any
+    // empty car or tractor: the ones on the verges and the wrecks. Cars with families in them are left alone (a soak
+    // that made them bail out in front of the armour more than doubled civilian deaths, 20 Dec)
     for (const e of G.enemies) {
       if (!e.alive || e.air || e.def.r <= 6) continue;
+      if (e.arm >= 2) for (const c of this.L.concat(this.P)) if ((c.k === 'car' || c.k === 'tractor') && !c.flat && (c.st === 'park' || c.st === 'wreck') && c.x !== undefined && dist(c.x, c.y, e.x, e.y) < e.r + 7) this.crush(c);
       for (const p of this.L) if (p.k === 'walk' && p.st !== 'gone' && dist(p.x, p.y, e.x, e.y) < e.r + 2) this.kill(p, p.x, p.y, 'crushed');
       for (const p of this.R) if (!p.dead && dist(p.x, p.y, e.x, e.y) < e.r + 2) this.kill(p, p.x, p.y, 'crushed');
     }
@@ -67,7 +73,8 @@ const CIV = {
   },
   // a blast: s is the explosion size used by FX.explode
   blast(x, y, s) {
-    if (!G || SCREEN !== 'play' || (!this.L.length && !this.R.length)) return;
+    if (!G || SCREEN !== 'play' || (!this.L.length && !this.R.length && !this.parked().length)) return;
+    { const r = 10 + 18 * (s || 1); for (const c of this.P) if (c.st === 'park' && dist(c.x, c.y, x, y) < r * 1.2) { c.st = 'wreck'; c.burn = rand(12, 20); FX.scorch(c.x, c.y, 10); } }
     const r = 10 + 18 * (s || 1), rr = r * 2.2;
     for (const c of this.L) {
       if (c.st === 'gone' || c.st === 'wreck' || c.x === undefined) continue; const d = dist(c.x, c.y, x, y);
@@ -81,6 +88,10 @@ const CIV = {
   // off the road: away from it and west, whichever side they are on
   scatter(c, x, y) { c.st = 'gone'; const side = Math.sign(c.lane) || 1; this.runner(c.x, c.y, (c.nx || 0) * side * 1.4 - .6 + (c.x - x) / 200, (c.ny || 0) * side * 1.4 + (c.y - y) / 200, c.pal); },
   abandon(c) { if (c.st !== 'drive') return; c.st = 'wreck'; c.burn = 0; c.empty = true; const n = this.people(c.k); for (let i = 0; i < n; i++) this.runner(c.x + rand(-6, 6), c.y + rand(-4, 4), (c.nx || 0) * (Math.random() < .5 ? 1 : -1) - .5, (c.ny || 0) * (Math.random() < .5 ? 1 : -1)); },
+  /* an empty car or wreck run over by armour: flattened where it stands */
+  crush(c) {
+    c.st = 'wreck'; c.flat = true; c.burn = Math.min(c.burn || 0, 0); if (AU.crush) AU.crush(c.x); FX.puffDust(c.x, c.y, 4, 1);
+  },
   hitVehicle(c, direct) {
     if (c.st !== 'drive') return; c.st = 'wreck'; c.burn = rand(16, 24); FX.scorch(c.x, c.y, 10);
     const n = this.people(c.k);
@@ -95,7 +106,7 @@ const CIV = {
   },
   // is anyone in harm's way at this point? (for holding fire and the amber aim circle)
   near(x, y, r) { for (const c of this.L) if (c.st !== 'gone' && c.st !== 'wreck' && c.x !== undefined && dist(c.x, c.y, x, y) < r) return true; for (const p of this.R) if (dist(p.x, p.y, x, y) < r) return true; return false; },
-  reset() { this.L = []; this.R = []; this.D = []; this.t = 1; },
+  reset() { this.L = []; this.R = []; this.D = []; this.t = 1; this.Pof = null; this.parked(); },
   PALS: [['#6a4a8a', '#3a2a1a'], ['#3a5a8a', '#c8a060'], ['#8a3a2a', '#2a1a10'], ['#a89a6a', '#5a3a20']],
   CARS: ['#c83a2a', '#3a6ab0', '#e8e4d8', '#e0b030', '#6a8a4a', '#8a8a90'],
   sprites() {
@@ -103,7 +114,8 @@ const CIV = {
     const person = (b, h, ph) => { const pm = new PM(9, 9), c = 4.5, d = cdark(hexc(b), .3); if (ph === 0) { pm.set(2, 3, d); pm.set(1, 5, d); } else { pm.set(1, 3, d); pm.set(2, 5, d); } pm.ell(c - .3, c, 1.8, 2.7, hexc(b)); pm.ell(c + .3, c, 1.3, 1.3, hexc('#e0b898')); pm.set(5, 4, hexc(h)); pm.set(5, 5, hexc(h)); return finish(pm, .25, .3); };   // no helmet, no rifle
     const car = (col, wreck) => { const pm = new PM(16, 10), cy = 5, b = wreck ? hexc('#2a2622') : hexc(col); pm.rect(1, cy - 3, 14, 7, b); pm.rect(1, cy - 3, 14, 1, wreck ? b : clight(hexc(col), .2)); if (!wreck) { pm.rect(9, cy - 2, 2, 5, hexc('#8ab0c0')); pm.rect(4, cy - 2, 1, 5, hexc('#6a90a0')); pm.rect(5, cy - 2, 4, 5, cdark(hexc(col), .15)); } for (const x of [3, 11]) { pm.set(x, cy - 4, PAL.blk); pm.set(x, cy + 4, PAL.blk); } return finish(pm, .25, .3); };
     const tractor = (col, wreck) => { const pm = new PM(14, 10), cy = 5, b = wreck ? hexc('#2a2622') : hexc(col); pm.rect(5, cy - 2, 7, 5, b); pm.rect(1, cy - 3, 4, 7, wreck ? b : hexc('#6a5a3a')); pm.rect(2, cy - 4, 3, 1, PAL.blk); pm.rect(2, cy + 4, 3, 1, PAL.blk); pm.rect(9, cy - 3, 2, 1, PAL.blk); pm.rect(9, cy + 3, 2, 1, PAL.blk); if (!wreck) pm.rect(6, cy - 1, 2, 3, hexc('#d8c070')); return finish(pm, .25, .3); };
-    this.S = { p: this.PALS.map(([b, h]) => rotSet([person(b, h, 0), person(b, h, 1)])), car: this.CARS.map(c => rotSet([car(c)])), carW: rotSet([car('#000', true)]), tr: ['#3a7a3a', '#c83a2a'].map(c => rotSet([tractor(c)])), trW: rotSet([tractor('#000', true)]) };
+    const flat = pm => { const o = new PM(pm.w, pm.h); for (let y = 0; y < pm.h; y++) for (let x = 0; x < pm.w; x++) { const c = pm.get(x, y); if (cA(c) && (y > 1 && y < pm.h - 2)) o.set(x, y, hash2(x, y, 3) > .7 ? hexc('#4a4640') : cdark(c, .1)); } return o; };   /* crushed flat: no wheels showing, torn metal */
+    this.S = { p: this.PALS.map(([b, h]) => rotSet([person(b, h, 0), person(b, h, 1)])), car: this.CARS.map(c => rotSet([car(c)])), carW: rotSet([car('#000', true)]), tr: ['#3a7a3a', '#c83a2a'].map(c => rotSet([tractor(c)])), trW: rotSet([tractor('#000', true)]), carF: rotSet([flat(car('#000', true))]), trF: rotSet([flat(tractor('#000', true))]) };
     return this.S;
   },
   // the dead stay on the ground layer; people and vehicles are sorted in with the soldiers and vehicles
@@ -113,8 +125,9 @@ const CIV = {
     for (const v of this.L) {
       if (v.d < 0 || v.st === 'gone' || v.x === undefined) continue;
       const set = v.k === 'walk' ? S.p[v.pal % S.p.length] : v.k === 'car' ? (v.st === 'wreck' ? S.carW : S.car[v.pal % S.car.length]) : (v.st === 'wreck' ? S.trW : S.tr[v.pal % S.tr.length]);
-      const ph = v.k === 'walk' && Math.sin(v.ph) > 0 ? 1 : 0; items.push({ y: v.y, f: () => { drawRotSh(c, set, v.x / 2 + 1, v.y / 2 + 1, v.ang, ph); drawRot(c, set, v.x / 2, v.y / 2, v.ang, ph); } });
+      const ph = v.k === 'walk' && Math.sin(v.ph) > 0 ? 1 : 0; items.push({ y: v.y, f: () => { if (!v.flat) drawRotSh(c, set, v.x / 2 + 1, v.y / 2 + 1, v.ang, ph); drawRot(c, v.flat ? (v.k === 'car' ? S.carF : S.trF) : set, v.x / 2, v.y / 2, v.ang, ph); } });
     }
+    for (const v of this.parked()) { const set = v.flat ? S.carF : v.st === 'wreck' ? S.carW : S.car[v.pal % S.car.length]; items.push({ y: v.y, f: () => { if (!v.flat) drawRotSh(c, set, v.x / 2 + 1, v.y / 2 + 1, v.ang); drawRot(c, set, v.x / 2, v.y / 2, v.ang); } }); }
     for (const p of this.R) { const set = S.p[p.pal % S.p.length], ph = Math.sin(p.ph) > 0 ? 1 : 0; items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); } }); }
   },
 };

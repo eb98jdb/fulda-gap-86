@@ -305,7 +305,11 @@ function menuPos(M) {
     let cx = clamp(sX(M.cx), RE + 4, LW - RE - 4), cy = clamp(sY(M.cy), RE + 100, LH - DN);
     if (cx - RE < 480) cy = Math.max(cy, 140 + RE);       // lives/supply/weather panels, top-left
     if (cx + RE > 1080) cy = Math.max(cy, 134 + RE);      // top-right buttons and wave button
-    if (cx - RE < 470) cy = Math.min(cy, LH - 96 - DN);   // call-in buttons, bottom-left
+    { /* call-in buttons and radio tabs, bottom-left: one row or two (UI.hudLift), so measure the block rather than assume one row (iPad review, 19 Dec).
+         Move the ring up or right, whichever moves it less, so it stays near its slot */
+      const top = 606 - (UI.hudLift || 0), right = Math.max(UI.abR || 0, 170) + 8;
+      if (cx - RE < right && cy + DN > top) { const up = cy + DN - top, across = right + RE - cx, upOk = top - DN >= RE + 100; if (upOk && up <= across) cy = top - DN; else cx = right + RE; }
+    }
     if (cx + RE > 1048) cy = Math.min(cy, MM.y - 8 - DN); // minimap, bottom-right
     if (rightCol() && cx > 860) cx = Math.min(cx, LW - 12 - 330 - RE - 4); // threat cards
     const hr = HINTS.rect && HINTS.rect(); if (hr && cx + RE > hr[0] && cx - RE < hr[2] && cy - RE < hr[3] + 6) cy = Math.max(cy, hr[3] + RE + 8); // field manual tip at the top
@@ -982,8 +986,15 @@ document.addEventListener('visibilitychange', () => {
     try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') VOX.stop(); } catch (e) { }
   } else if (AU.ctx) AU.unlock();
 });
+/* the touch controls card: once per device, at the first touch in a mission after the tutorial (iPad review, 19 Dec) */
+function touchTips() {
+  if (SCREEN !== 'play' || !G || G.tut || !HINTS.add) return;
+  try { if (localStorage.getItem('fuldagap86_touchtips')) return; localStorage.setItem('fuldagap86_touchtips', '1'); } catch (e) { if (G.touchTips) return; G.touchTips = true; }
+  HINTS.add('touch', .5);
+}
 cvs.addEventListener('pointerdown', e => {
   AU.init(); const p = toL(e); UI.touch = e.pointerType === 'touch'; UI.mx = p.x; UI.my = p.y; refreshHover();
+  if (UI.touch) touchTips();
   if (UI.touch) { TOUCH.pts.set(e.pointerId, p); TOUCH.held = false; TOUCH.two = null; if (TOUCH.hold) clearTimeout(TOUCH.hold.id); TOUCH.hold = { x: p.x, y: p.y, id: setTimeout(() => { TOUCH.held = true; TOUCH.hold = null; UI.mx = p.x; UI.my = p.y; refreshHover(); if (!UI.hover && G && SCREEN === 'play') { const pe = pickEntity(wX(p.x), wY(p.y)); if (pe) G.sel = pe; } }, 450) }; }
   { const h = hitAt(p.x, p.y); DRAG.slider = h && h.slider ? h.slider : null; }
   try { cvs.setPointerCapture(e.pointerId); } catch (er) { }
@@ -993,7 +1004,7 @@ cvs.addEventListener('pointerdown', e => {
 });
 cvs.addEventListener('pointerup', e => {
   const p = toL(e); UI.mx = p.x; UI.my = p.y;
-  if (e.pointerType === 'touch') { TOUCH.pts.delete(e.pointerId); if (TOUCH.hold) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; } if (TOUCH.pts.size) { TOUCH.two = null; return; } if (TOUCH.two) { TOUCH.two = null; DRAG.down = false; return; } if (TOUCH.held) { TOUCH.held = false; DRAG.down = false; DRAG.slider = null; return; } }
+  if (e.pointerType === 'touch') { TOUCH.pts.delete(e.pointerId); if (TOUCH.hold) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; } if (TOUCH.pts.size) { TOUCH.two = null; /* a finger is still down after a pinch: carry on panning from where it is now, not from where the first finger touched, or the map jumps (iPad review, 19 Dec) */ const q = [...TOUCH.pts.values()][0]; Object.assign(DRAG, { down: true, mm: false, pan: true, moved: true, btn: 0, sx: q.x, sy: q.y, cx: CAM.x, cy: CAM.y }); return; } if (TOUCH.two) { TOUCH.two = null; DRAG.down = false; return; } if (TOUCH.held) { TOUCH.held = false; DRAG.down = false; DRAG.slider = null; return; } }
   const was = Object.assign({}, DRAG); DRAG.down = false; DRAG.mm = false; DRAG.slider = null;
   if (!was.down || was.mm || was.moved) { refreshHover(); return; }
   if (was.btn === 2) cancel(); else if (was.btn === 0) onClick(p.x, p.y);

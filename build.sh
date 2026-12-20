@@ -34,7 +34,7 @@ def pack(src, d, zipname, voices):
     # only the shared packs go into the cache at install; each mission's pack is cached when it is first used (and the next one is fetched ahead)
     sw = open('pwa/sw.js').read().replace('__BUILD__', b).replace('__VOICE__', ','.join(url(v) for v in vs if v.startswith('common'))).replace('__VOICEALL__', ','.join(url(v) for v in vs))
     open(d + '/sw.js', 'w').write(sw)
-    for f in ['manifest.webmanifest', 'README.txt']: shutil.copy('pwa/' + f, d + '/' + f)
+    for f in ['manifest.webmanifest', 'README.txt', 'LICENSES.txt']: shutil.copy('pwa/' + f, d + '/' + f)
     for n in [180, 192, 512]: shutil.copy(f'assets/icon-{n}.png', f'{d}/icon-{n}.png')
     shutil.copy('assets/favicon.ico', d + '/favicon.ico')   # for browsers that ask the server for /favicon.ico
     shutil.make_archive(zipname, 'zip', d)

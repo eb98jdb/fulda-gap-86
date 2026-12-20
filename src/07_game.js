@@ -746,9 +746,9 @@ function cast0(id, x, y) {
     const nr = nearestRoad(x, y); let cx = x, cy = y, ux = 1, uy = 0;
     if (nr.d <= 45) { cx = nr.x; cy = nr.y; ux = Math.cos(nr.ang + Math.PI); uy = Math.sin(nr.ang + Math.PI); }
     const A = abil('a10');
-    for (let i = 0; i < A.n; i++) G.air.push({ k: 'a10', cx, cy, ux, uy, p: -130 - 750 - i * 520, spd: 400, hit: new Set(), fired: false, ip0: 0, len: A.len, dmg: A.dmg, wing: i });
+    for (let i = 0; i < A.n; i++) G.air.push({ k: 'a10', cx, cy, ux, uy, p: -130 - 750 - i * 520, spd: 400, hit: new Set(), fired: false, ip0: 0, len: A.len, dmg: A.dmg, wing: i, mav: !!A.mav && i === 1 });   // level 2: the wingman carries Mavericks (07zv_maverick.js)
     G.abil.a10 = A.cd; AU.jet(cx - ux * 600, cx + ux * 600, 3.2);
-    RADIO.pick('hog', ['Hog One-One, rolling in hot. Keep your heads down.', 'Tally the column. In hot from the west, guns.', (A.n > 1 ? 'Hogs in.' : 'Hog in.') + ' Thirty mike-mike coming your way.'], { key: 'a10' }); return true;
+    if (A.mav) RADIO.pick('hog', MAV.say.cast, { key: 'a10' }); else RADIO.pick('hog', ['Hog One-One, rolling in hot. Keep your heads down.', 'Tally the column. In hot from the west, guns.', (A.n > 1 ? 'Hogs in.' : 'Hog in.') + ' Thirty mike-mike coming your way.'], { key: 'a10' }); return true;
   }
   if (id === 'sat') {
     const S = abil('sat'); G.satT = S.dur; G.satScan = 0; G.abil.sat = S.cd; AU.radio(30, 5);
@@ -847,7 +847,8 @@ function updAir(dt) {
     if (a.k === 'a10') {
       const L = a10Line(a); a.x = L.x0 + a.ux * a.p; a.y = L.y0 + a.uy * a.p; a.ang = Math.atan2(a.uy, a.ux);
       const ip = a.p + 130;
-      if (ip >= 0 && ip <= a.len) {
+      if (a.mav && mavStep(a, L, ip, dt)) { /* Hog One-Two on a Maverick run: no gun */ }
+      else if (ip >= 0 && ip <= a.len) {
         if (!a.fired) { a.fired = true; AU.brrrt(a.cx); }
         if (G.enemies.some(e => e.alive && e.type === 'shilka') && Math.random() < dt * 14) { for (const sd of [-1, 1]) { const fx = a.x - a.ux * 20, fy = a.y - a.uy * 20; FX.add({ k: 'b', x: fx, y: fy, z: 40, vx: -a.uy * sd * rand(40, 80) - a.ux * 40, vy: a.ux * sd * rand(40, 80) - a.uy * 40, vz: -6, drag: 1, ramp: RAMP.spark, r0: 2, r1: 1, life: 1.4, trail: .05, trailRamp: RAMP.smokeL }); FX.light(fx, fy, 60, .4, 'hot', .9, 40); } }
         const ix = L.x0 + a.ux * ip, iy = L.y0 + a.uy * ip, nx = -a.uy, ny = a.ux;

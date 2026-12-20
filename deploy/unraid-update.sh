@@ -6,7 +6,8 @@
 # its schedule to Custom with:   */30 * * * *   (every half hour; adjust to taste).
 # Run it once by hand first ("Run Script") and read the log.
 #
-# The repository is private, so the script needs a read-only GitHub token:
+# A read-only GitHub token is optional now the repository is public (it raises GitHub's download
+# rate limit, and the script works without one); if you use one:
 #   GitHub > Settings > Developer settings > Personal access tokens (fine-grained)
 #   Repository access: only this repository.  Permissions: Contents = Read-only.
 # Put the token on its own line in the file named in TOKEN_FILE below. It lives in its own

@@ -25,7 +25,7 @@ const TDEF = {
     desc: 'M109 155mm self-propelled howitzer. Arcing HE shells that lead the target. Ground only.',
     br: {
       A: { name: 'M110 8-inch Howitzer', name5: 'M110A2 — DPICM Rounds', cost: 380, cost5: 310, desc: 'The heaviest gun in V Corps. Huge 203mm shells. DPICM rounds scatter bomblets as well.' },
-      B: { name: 'M270 MLRS', name5: 'M270 — Full Ripple', cost: 380, cost5: 310, desc: 'Fires a rippled salvo of 227mm rockets that saturates the road ahead.' },
+      B: { name: 'M270 MLRS', name5: 'M270 — Full Ripple', cost: 380, cost5: 310, desc: 'Fires a rippled salvo of 227mm rockets laid along the road, and picks its fire plan for the target: airbursts in a wide pattern on troops, a sheaf walked down a mixed column, a converged sheaf of anti-tank bomblets on armour.' },
     },
   },
   aa: {
@@ -68,7 +68,7 @@ function towerStats(type, lv, br) {
   if (type === 'arty') {
     if (lv <= 3) return [null, { dmg: 45, splash: 52, reload: 3.0, range: 200 }, { dmg: 72, splash: 55, reload: 3.0, range: 210 }, { dmg: 105, splash: 60, reload: 2.8, range: 220 }][lv];   /* 20 Dec: was 30, 48, 70. Half as much again per shell plus the ARTY armour row, for about 20% more supply: more for the money, not just more */   // blasts ~15% wider: artillery was the weakest tower per supply
     if (br === 'A') return { dmg: 285, splash: 80, reload: 4.0, range: 250, dpicm: lv === 5 };
-    return { mlrs: true, rockets: lv === 5 ? 12 : 6, interval: .13, dmg: 82, splash: 44, spread: 55, reload: 6.5, range: 300 };
+    return { mlrs: true, rockets: lv === 5 ? 12 : 6, interval: .13, dmg: 82, splash: 44, reload: 5.5, range: 300 };   /* pattern and munition per salvo: MLRS.plans in 07zu_mlrs.js */
   }
   if (type === 'aa') {
     if (lv <= 3) return [null, { dmg: 5, rate: .1, range: 170 }, { dmg: 7, rate: .1, range: 175 }, { dmg: 10, rate: .1, range: 190 }][lv];
@@ -107,7 +107,7 @@ function statLines(type, lv, br) {
     if (s.milan) L.push(`Dragon ${s.milan.dmg} AT / ${s.milan.cd}s  ·  range ${s.milan.range}  ·  blocks tanks`);
     if (s.m60) L.push(`M60 ${s.m60.dmg} / ${s.m60.rate}s  ·  range ${s.m60.range}  ·  slows ${Math.round(s.m60.slow * 100)}%`);
   } else if (type === 'arty') {
-    if (s.mlrs) L.push(`${s.rockets} rockets × ${s.dmg} HE  ·  splash ${s.splash}`, `Salvo every ${s.reload}s  ·  range ${s.range}`);
+    if (s.mlrs) L.push(`${s.rockets} rockets × ${s.dmg}  ·  fire plan suits the target`, `Salvo every ${s.reload}s  ·  range ${s.range}`);
     else L.push(`${s.dmg} HE  ·  splash ${s.splash}  ·  reload ${s.reload}s`, `Range ${s.range}  ·  ground only${s.dpicm ? '  ·  +6 bomblets' : ''}`);
   } else if (type === 'dz') {
     L.push(`Up to ${s.ops} operator${s.ops > 1 ? 's' : ''} in the field at once`, `FO ${OPS.fo.cost}  ·  FAC ${OPS.fac.cost}  ·  Green Beret ${OPS.gb.cost} supply each`, 'While a man is out: towers within 220 hit 10% harder');

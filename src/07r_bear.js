@@ -9,7 +9,9 @@
 // zero is destroyed. (The real weapon was 50 megatons and would have erased the
 // whole map; this is a game-sized one.)
 // ---------------------------------------------------------------------------
-const BEAR = { hp: 2600, spd: 64, r1: 150, r2: 300, bounty: 500, fall: 7 };
+/* shootable about one time in four, like the Foxbat downing the AWACS (James, 20 Dec): before, the bot never brought it down in 40 tries.
+   hp was 2600; f15 is the share of an Eagle missile's damage that counts against it (was .3) */
+const BEAR = { hp: 1900, spd: 64, r1: 150, r2: 300, bounty: 500, fall: 7, f15: .6, scramble: 4 };
 PLANE_NAME.tu95 = 'Tu-95 Bear'; WINGCUT.tu95 = { x0: 24, x1: 48, hw: 4 };
 // where it is going: the spot that would destroy the most of your investment
 function bearTarget() {
@@ -39,6 +41,7 @@ function launchBear(warned) {
   const hp = Math.round(BEAR.hp * DIFF.hpLevel);
   G.air.push({ k: 'tu95', spr: 'tu95', enemy: true, isPlane: true, alive: true, air: true, x: x0, y: y0, sx: x0, sy: y0, tx: T.x, ty: T.y, ux: Math.cos(ang), uy: Math.sin(ang), ang, p: 0, spd: BEAR.spd, hp, max: hp, r: 40, z: 0, arm: 2, st: 'in', rot: 0 });
   G.bearAim = { x: T.x, y: T.y };
+  if (feat('f15')) G.f15cd = Math.min(G.f15cd || 0, BEAR.scramble);   // NATO scrambles Eagles for the Bear: the cooldown from the last flight is cut short
   AU.jet(WW, T.x, 9);
   RADIO.say('scout', 'Strategic bomber over the border! Tu-95 Bear, four turboprops, coming in slow and low from the east!', { col: '#ff8a6a', pri: 3 });
   setTimeoutG(2.5, () => RADIO.say('cmd', `All stations: intelligence says the Bear is carrying a special weapon. It is heading for our positions ${placeName(T.x, T.y)}. Air defence, bring it down!`, { col: '#ff8a6a', pri: 3 }));

@@ -90,7 +90,7 @@ function updF15Calls(dt) {
 }
 function updF15(a, dt) {
   a.t += dt;
-  const T = airThreats(), tg = a.msl > 0 && T.length ? T.reduce((b, e) => dist(e.x, e.y, a.x, a.y) < dist(b.x, b.y, a.x, a.y) ? e : b) : null;
+  const T = airThreats(), bear = T.find(e => e.k === 'tu95'), tg = a.msl > 0 && bear ? bear : a.msl > 0 && T.length ? T.reduce((b, e) => dist(e.x, e.y, a.x, a.y) < dist(b.x, b.y, a.x, a.y) ? e : b) : null;
   const want = tg && a.t < 22 ? Math.atan2(tg.y - a.y, tg.x - a.x) : (a.t > 22 || a.msl <= 0 ? Math.PI : a.ang);
   a.ang = turnTo(a.ang, want, 2.2 * dt); a.x += Math.cos(a.ang) * a.spd * dt; a.y += Math.sin(a.ang) * a.spd * dt;
   if (a.y < 20 || a.y > WH - 20) a.ang = turnTo(a.ang, Math.atan2(WH / 2 - a.y, 0), 4 * dt);

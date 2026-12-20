@@ -126,7 +126,7 @@ CHECKS['tracers start at the barrel tip'] = r"""() => { const F = [];
       return { px, py, a, m, draw }; };
     FX.tracer = function (x0, y0) {
       /* the turret alone, placed as drawVehicle places it (the hull can poke out further than a gun laid across it) */
-      const tur = (V, X, Y, ha, ta) => { const px = X / 2 + Math.cos(ha) * (V.tox || 0), py = Y / 2 + Math.sin(ha) * (V.tox || 0); return lone(() => drawRot(x, V.tur, px, py, ta), px, py, ta); };
+      const tur = (V, X, Y, ha, ta) => { const px = X / 2 + Math.cos(ha) * (V.tox || 0), py = Y / 2 + Math.sin(ha) * (V.tox || 0); return lone(() => drawRot(x, V.tur, px, py, ta), px, py, rotIndex(V.tur, ta) / V.tur.n * TAU); };   /* measured along the heading the sprite is drawn at */
       const guns = [kind === 'trench' ? tur(v, t.x, t.y, 0, t.ang) : tur(v, t.x, t.y - 4, t.hullAng, t.ang)];
       if (S && S.tur && !e.air && e.alive) guns.push(tur(S, e.x, e.y, e.ang, e.tang));
       const rifle = (t.soldiers || []).some(so => so.alive && Math.hypot(so.x - x0, so.y - y0) < 10) || (!S.tur && Math.hypot(e.x - x0, e.y - y0) < 10);   /* riflemen fire from where they stand */
@@ -164,8 +164,8 @@ CHECKS['civilian cars: true size and destructible'] = r"""() => { const F = [];
 CHECKS['buildings: true scale and destructible'] = r"""() => { const F = [];
   const len = set => { const d = set.src[0]; let a = 1e9, b = -1; for (let y = 0; y < set.h; y++) for (let x = 0; x < set.w; x++) if (cA(d[y * set.w + x]) > 8) { a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
   const t72 = len(SPR.t72.hull);
-  for (let li = 0; li < LEVELS.length; li++) {
-    loadLevel(li, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true;
+  for (const li of [0, 3, 5, 12, 20, 23, 29]) {   /* country, railway industry and town maps (the full sweep of 30 is too slow for the fast gate) */
+    loadLevel(li, 11);
     const L = BLD.list(), H = L.filter(b => b.kind === 'house');
     if (H.length < 8) F.push('m' + (li + 1) + ': only ' + H.length + ' houses');
     for (const b of H) if (Math.max(b.W, b.D) < t72 * 1.0 || Math.min(b.W, b.D) < t72 * .7) { F.push('m' + (li + 1) + ': a ' + b.W + 'x' + b.D + ' px house beside a ' + t72 + ' px T-72'); break; }

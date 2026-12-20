@@ -20,6 +20,7 @@ function artTip(set) {
    ta, barrel i (cycled), scaled by 2 from canvas to world */
 function tipAt(set, x, y, ha, tox, ta, i = 0) {
   const T = artTip(set); if (!T) return [x, y];
+  if (set.n) ta = rotIndex(set, ta) / set.n * TAU;   /* the sprite is drawn at the nearest of its headings: follow the drawn barrel, not the exact aim */
   const s = T.rows[((i % T.rows.length) + T.rows.length) % T.rows.length] * 2, bx = x + Math.cos(ha) * tox * 2, by = y + Math.sin(ha) * tox * 2;
   return [bx + Math.cos(ta) * T.L * 2 - Math.sin(ta) * s, by + Math.sin(ta) * T.L * 2 + Math.cos(ta) * s];
 }

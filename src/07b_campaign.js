@@ -138,6 +138,7 @@ const AIR_ID = {
   tu95: ['Tu-95V "Bear" (enemy)', 'Soviet Long Range Aviation, carrying an AN602 "Tsar Bomba"'],
   mh6: ['MH-6 Little Bird', '"NIGHT STALKER 2-1", 160th Special Operations Aviation Regiment'],
   uh60: ['UH-60A Black Hawk', '"SUPER 6-1", 82nd Aviation Brigade'],
+  civevac: ['Civilian evacuation', 'Flying villagers out from behind a rifle position'],
   a10: ['A-10A Thunderbolt II', '81st Tactical Fighter Wing, RAF Bentwaters'], f111: ['F-111F Aardvark', '48th Tactical Fighter Wing, RAF Lakenheath'],
   c130: ['C-130E Hercules', '435th Tactical Airlift Wing, Rhein-Main Air Base'], huey: ['UH-1H Iroquois "Huey"', 'Air Cavalry Troop, 4th Squadron, 11th ACR'],
   dustoff: ['UH-1V "Dustoff"', '45th Medical Company (Air Ambulance)'], apache: ['AH-1F Cobra', 'Air Cavalry Troop, 11th Armored Cavalry Regiment'],

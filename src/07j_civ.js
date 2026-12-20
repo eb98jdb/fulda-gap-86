@@ -93,7 +93,7 @@ const CIV = {
   /* villagers running from their houses (James, 20 Dec): out of the front door, away from the danger, and into a
      cellar or the woods after a few seconds. Caught in a blast or under a tank before then, they count like any
      civilian */
-  villager(x, y, ax, ay) { const a = Math.atan2(ay, ax) + rand(-.5, .5), sp = rand(46, 60); this.V.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: rand(4, 6), ph: rand(0, TAU), pal: randi(0, 3), ang: a }); },
+  villager(x, y, ax, ay) { const a = Math.atan2(ay, ax) + rand(-.5, .5), sp = rand(46, 60), p = { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: rand(4, 6), ph: rand(0, TAU), pal: randi(0, 3), ang: a }; this.V.push(p); if (typeof evacTake === 'function') evacTake(p); },   /* the nearest rifle squad takes them in (07zv_civevac.js) */
   runner(x, y, ax, ay, pal) { const a = Math.atan2(ay, ax) + rand(-.6, .6), sp = rand(42, 56); this.R.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, ph: rand(0, TAU), pal: pal ?? randi(0, 3), ang: a }); },
   // off the road: away from it and west, whichever side they are on
   scatter(c, x, y) { c.st = 'gone'; const side = Math.sign(c.lane) || 1; this.runner(c.x, c.y, (c.nx || 0) * side * 1.4 - .6 + (c.x - x) / 200, (c.ny || 0) * side * 1.4 + (c.y - y) / 200, c.pal); },

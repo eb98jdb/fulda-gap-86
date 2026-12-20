@@ -743,8 +743,7 @@ function cast0(id, x, y) {
   }
   if (id === 'a10') {
     if (!wx().a10) { RADIO.say('hog', 'Negative, Blackhorse. Ceiling is on the deck, we cannot see your targets. Hogs are grounded.', { key: 'gnd_a10', gap: 6 }); return false; }
-    const nr = nearestRoad(x, y); let cx = x, cy = y, ux = 1, uy = 0;
-    if (nr.d <= 45) { cx = nr.x; cy = nr.y; ux = Math.cos(nr.ang + Math.PI); uy = Math.sin(nr.ang + Math.PI); }
+    const { cx, cy, ux, uy } = strikeLine(x, y, 45);
     const A = abil('a10');
     for (let i = 0; i < A.n; i++) G.air.push({ k: 'a10', cx, cy, ux, uy, p: -130 - 750 - i * 520, spd: 400, hit: new Set(), fired: false, ip0: 0, len: A.len, dmg: A.dmg, wing: i, mav: !!A.mav && i === 1 });   // level 2: the wingman carries Mavericks (07zv_maverick.js)
     G.abil.a10 = A.cd; AU.jet(cx - ux * 600, cx + ux * 600, 3.2);

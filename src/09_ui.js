@@ -426,11 +426,28 @@ function drawBoss() {
   T(Math.ceil(Math.max(0, e.hp)) + ' / ' + e.max, x + w - 12, y + 13, 18, '#e8e0c8', 'right');
   hitR(x, y, w, 40, () => camCentre(e.x, e.y), { title: EDEF[e.type].name, sub: 'Click to view', lines: [`Last seen ${placeName(e.x, e.y)}`] }, { id: 'bossbar' });
 }
+/* touch aiming (James, 20 Dec): on a touch screen a tap places the strike instead of firing it; the preview stays
+   there to be dragged, the line strikes get a handle to turn them, and CALL IN fires. A mouse still clicks to fire;
+   Q and E turn a line strike */
+const lineAim = () => G.aim === 'a10';
+function aimPoint() { return UI.touch && G.aimAt ? G.aimAt : UI.mx < 0 ? null : { x: wX(UI.mx), y: wY(UI.my) }; }
+function aimTurnHandle(hx, hy, cx, cy) {
+  G.aimH = { x: hx, y: hy, cx, cy };
+  if (!UI.touch) return;
+  const p = .6 + .4 * Math.sin(performance.now() / 200);
+  ctx.fillStyle = 'rgba(20,24,16,.7)'; ctx.beginPath(); ctx.arc(hx, hy, 22, 0, TAU); ctx.fill();
+  ctx.strokeStyle = `rgba(255,216,74,${p})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, 14, -2.4, 1.6); ctx.stroke();
+  const ax = hx + Math.cos(1.6) * 14, ay = hy + Math.sin(1.6) * 14; ctx.beginPath(); ctx.moveTo(ax - 7, ay - 2); ctx.lineTo(ax, ay); ctx.lineTo(ax + 2, ay - 8); ctx.stroke();
+  T('TURN', hx, hy + 36, 14, '#ffd84a', 'center', FH, 1);
+}
+function aimTurnBy(da) { if (!G.aimH) return; const cur = G.aimAng != null ? G.aimAng : Math.atan2(G.aimH.y - G.aimH.cy, G.aimH.x - G.aimH.cx); G.aimAng = cur + da; AU.click(); }
+function aimFire() { const id = G.aim, a = G.aimAt; if (!id || !a) return; if (cast(id, a.x, a.y)) { G.aim = null; aimClear(); } else if (G.abil[id] > 0) { G.aim = null; aimClear(); } }
+function aimClear() { if (G) { G.aimAt = null; G.aimAng = null; G.aimH = null; } }
 function drawAim() {
-  if (UI.mx < 0) return; const x = wX(UI.mx), y = wY(UI.my);
+  const ap = aimPoint(); if (!ap) { if (UI.touch) T('Tap the map to place the strike', LW / 2, 560, 20, '#ffd0a0', 'center', FU, 2); return; } const x = ap.x, y = ap.y; G.aimH = null;
   if (CIV.near(x, y, 80)) { const p = .5 + .5 * Math.sin(performance.now() / 140); ctx.strokeStyle = `rgba(255,176,64,${.6 + p * .4})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.arc(UI.mx, UI.my, 80 * ZOOM, 0, TAU); ctx.stroke(); ctx.setLineDash([]); T('CIVILIANS', UI.mx, UI.my - 80 * ZOOM - 12, 15, '#ffb040', 'center', FH, 1); }   /* refugees in the strike area (build 120) */
   if (G.aim === 'a10' && !abil('a10').arclight) {
-    const nr = nearestRoad(x, y), hl = abil('a10').len / 2; let cx = x, cy = y, ux = 1, uy = 0; if (nr.d <= 45) { cx = nr.x; cy = nr.y; ux = Math.cos(nr.ang + Math.PI); uy = Math.sin(nr.ang + Math.PI); }
+    const hl = abil('a10').len / 2, { cx, cy, ux, uy } = strikeLine(x, y, 45); aimTurnHandle(cx + ux * hl, cy + uy * hl, cx, cy);
     const nx = -uy, ny = ux, x0 = cx - ux * hl, y0 = cy - uy * hl, x1 = cx + ux * hl, y1 = cy + uy * hl;
     ctx.fillStyle = 'rgba(255,90,40,.18)'; ctx.beginPath(); ctx.moveTo(x0 + nx * 22, y0 + ny * 22); ctx.lineTo(x1 + nx * 22, y1 + ny * 22); ctx.lineTo(x1 - nx * 22, y1 - ny * 22); ctx.lineTo(x0 - nx * 22, y0 - ny * 22); ctx.fill();
     ctx.strokeStyle = 'rgba(255,140,80,.85)'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
@@ -443,7 +460,7 @@ function drawAim() {
     for (const e of tg) { const ex = e.x, ey = e.y - (e.air ? e.z : 0); ctx.strokeStyle = 'rgba(255,60,40,.95)'; ctx.lineWidth = 2; ctx.strokeRect(ex - 12, ey - 12, 24, 24); ctx.beginPath(); ctx.moveTo(ex - 18, ey); ctx.lineTo(ex - 8, ey); ctx.moveTo(ex + 8, ey); ctx.lineTo(ex + 18, ey); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex, ey - 8); ctx.moveTo(ex, ey + 8); ctx.lineTo(ex, ey + 18); ctx.stroke(); }
     T(tg.length ? `${tg.length} target${tg.length > 1 ? 's' : ''} designated` : 'No targets in the circle', x, y - A.r - 14, 18, '#ff8a6a', 'center');
   } else if (G.aim === 'a10' && abil('a10').arclight) {
-    const A = abil('a10'), S = stripAt(x, y, A.len), hl = S.len / 2, hw = A.w / 2 + 22, bad = friendliesInStrip(S, A.w).length;
+    const A = abil('a10'), S = stripAt(x, y, A.len), hl = S.len / 2, hw = A.w / 2 + 22, bad = friendliesInStrip(S, A.w).length; aimTurnHandle(S.cx + S.ux * hl, S.cy + S.uy * hl, S.cx, S.cy);
     ctx.fillStyle = bad ? 'rgba(255,60,40,.22)' : 'rgba(255,150,60,.16)'; ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(S.cx + S.ux * hl * a + S.nx * hw * b, S.cy + S.uy * hl * a + S.ny * hw * b); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = bad ? 'rgba(255,90,60,.95)' : 'rgba(255,170,90,.9)'; ctx.lineWidth = 2; ctx.setLineDash([12, 6]); ctx.stroke(); ctx.setLineDash([]);
     if (bad) T(`DANGER CLOSE: ${bad} position${bad > 1 ? 's' : ''} in the box`, x, y - 60, 20, '#ff7a5a', 'center');
@@ -868,7 +885,7 @@ function draw() {
     // range circle
     const hv = UI.hover && UI.hover.info && UI.hover.info.range;
     if (G.menu && SCREEN === 'play') { const c = G.menu.kind === 'build' ? SLOTS[G.menu.slot] : [G.menu.tower.x, G.menu.tower.y]; if (hv) rangeCircle(c[0], c[1], UI.hover.info.range * (UI.hover.info.wxm ?? 1)); else if (G.menu.kind === 'tower') { const t = G.menu.tower; rangeCircle(t.x, t.y, towerRange(t.type, t.level, t.branch) * (t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch))); if (t.type === 'trench') { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); } } }
-    if (G.aim) drawAim();
+    if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt || G.aimAng != null) aimClear();
     if (G.sel && SCREEN === 'play') drawSelBrackets();
     safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
     if (G.rally) drawRally();
@@ -881,11 +898,11 @@ function draw() {
   if (G && G.flash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(CALM ? Math.min(G.flash, .18) : G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
   if (SCREEN === 'play' && G.thermT > 0) { const k = thermK(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(230,230,210,.55)'; ctx.lineWidth = 2; const cx = LW / 2, cy = LH / 2; ctx.beginPath(); ctx.moveTo(cx - 60, cy); ctx.lineTo(cx - 18, cy); ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 60, cy); ctx.moveTo(cx, cy - 60); ctx.lineTo(cx, cy - 18); ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 60); ctx.stroke(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x0 = cx + sx * 420, y0 = cy + sy * 230; ctx.beginPath(); ctx.moveTo(x0, y0 - sy * 30); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * 30, y0); ctx.stroke(); } T('WHT HOT  ·  TIS  ·  ' + Math.ceil(G.thermT) + 's', cx, cy + 262, 20, 'rgba(230,230,210,.8)', 'center', FU, 0); ctx.globalAlpha = 1; }
   if (SCREEN === 'play' && G.satT > 0 && abLv('sat') > 1) { const p = (G.satT * 40) % (LW + 60) - 30; ctx.save(); ctx.translate(LW - p, 112); icon(ICONS.sat, 0, 0, 3); ctx.restore(); }
-  if (SCREEN === 'play' && G.aim) { const msg = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP: click an infantry position · right-click to cancel' : G.aim === 'apache' ? 'COBRA SUPPORT: click an infantry position · right-click to cancel' : abName(G.aim).toUpperCase() + ' — click to strike · right-click to cancel'; T(msg, LW / 2, 590, 22, '#ffd0a0', 'center', FU, 2); }
+  if (SCREEN === 'play' && G.aim) { const msg = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP: click an infantry position · right-click to cancel' : G.aim === 'apache' ? 'COBRA SUPPORT: click an infantry position · right-click to cancel' : abName(G.aim).toUpperCase() + (UI.touch ? ' — tap to place, drag to move' + (lineAim() ? ', TURN to turn' : '') + ', then CALL IN' : ' — click to strike' + (lineAim() ? ' · Q / E to turn' : '') + ' · right-click to cancel'); T(UI.touch ? msg.replace('click an infantry position · right-click to cancel', 'tap an infantry position, then CALL IN') : msg, LW / 2, 590, 22, '#ffd0a0', 'center', FU, 2); }
   if (false) T(`${CALLNAME.jeep} ${G.jeepSel.num}: click the map to drive · right-click to release`, LW / 2, 590, 22, '#ffe08a', 'center');
   if (SCREEN === 'play' && G.rally) T('SET RALLY POINT — click a road point · right-click to cancel', LW / 2, 590, 22, '#b0d8ff', 'center');
   if (SCREEN === 'play' && G.ceSel && !G.paused) drawCeBar();
-  if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) button(LW / 2 - 64, 608, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; }, 'aim_cancel', 18);
+  if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) { const two = G.aim && UI.touch && G.aimAt; button(two ? LW / 2 - 140 : LW / 2 - 64, 608, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; aimClear(); }, 'aim_cancel', 18); if (two) button(LW / 2 + 12, 608, 128, 34, 'CALL IN', () => aimFire(), 'aim_fire', 18); }
   ctx.restore();
   if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'about') drawAbout(); else if (SCREEN === 'report') drawCampaignReport();
   else {
@@ -932,7 +949,7 @@ function toggleAim(id) {
   if (id === 'f111' && abil('f111').stealth) { if (cast('f111', 0, 0)) AU.click(); else floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'No targets for Ghost One yet', '#ffb070', 1.2, 18); return; }
   if (id === 'a10' && !abil('a10').arclight && !wx().a10) { cast('a10', 0, 0); return; }
   if ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) { if (id === 'para' && abLv('para') === 3) castSpectre(0, 0); else cast(id, 0, 0); return; }
-  G.aim = G.aim === id ? null : id; G.menu = null; G.rally = null; G.ceSel = null; AU.click();
+  G.aim = G.aim === id ? null : id; G.menu = null; G.rally = null; G.ceSel = null; aimClear(); AU.click();
 }
 let RST = 0;
 const restartArmed = () => performance.now() - RST < 3000;
@@ -952,10 +969,11 @@ function onClick(x, y) {
   const wx = wX(x), wy = wY(y);
   if (false && G.jeepSel && !G.aim && !G.rally) { const h = hitAt(x, y); if (h) { AU.click(); h.fn(); return; } const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.jeepSel = pj.ref; G.sel = pj; AU.click(); return; } G.jeepSel.tx = clamp(wx, 20, WW - 20); G.jeepSel.ty = clamp(wy, 20, WH - 20); FX.puffDust(wx, wy, 2, .4); AU.click(); if (Math.random() < .4) RADIO.say(CALLNAME.jeep + ' ' + G.jeepSel.num, pick(['Moving.', 'On our way.', 'Roger, relocating.']), { col: CALLCOL.jeep, key: 'jmove', gap: 8, pri: 0 }); return; }
   if (G.aim) {
-    const h = hitAt(x, y); if (h && (h.abil || h.id === 'hint')) { h.fn(); return; } if (h && h.mm) return;
+    const h = hitAt(x, y); if (h && (h.abil || h.id === 'hint' || h.id === 'aim_cancel' || h.id === 'aim_fire')) { h.fn(); return; } if (h && h.mm) return;
     // clicking one of your positions (or an empty slot) while aiming means you changed your mind: drop the aim and select it
     const onSlot = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32) >= 0, posAbil = G.aim === 'apache' || G.aim === 'chinook';
     if (onSlot && !posAbil) { G.aim = null; }
+    else if (UI.touch) { G.aimAt = { x: wx, y: wy }; AU.click(); return; }
     else { const id = G.aim; if (cast(id, wx, wy)) G.aim = null; else if (G.abil[id] > 0 || (id === 'f111' && abil('f111').nuke && G.nukeUsed)) G.aim = null; return; }
   }
   if (G.ceSel) {
@@ -998,6 +1016,7 @@ cvs.addEventListener('pointermove', e => {
   UI.mx = p.x; UI.my = p.y;
   if (DRAG.down) {
     if (DRAG.mm) mmMove(p);
+    else if (DRAG.aim && G && G.aimAt) { DRAG.moved = true; const wx = wX(p.x), wy = wY(p.y); if (DRAG.aim === 'move') { G.aimAt.x = clamp(wx + DRAG.ox, 10, WW - 10); G.aimAt.y = clamp(wy + DRAG.oy, 10, WH - 10); } else if (G.aimH) G.aimAng = Math.atan2(wy - G.aimH.cy, wx - G.aimH.cx); }
     else if (DRAG.pan) { if (!DRAG.moved && dist(p.x, p.y, DRAG.sx, DRAG.sy) > 7) DRAG.moved = true; if (DRAG.moved) { CAM.x = DRAG.cx - (p.x - DRAG.sx) / ZOOM; CAM.y = DRAG.cy - (p.y - DRAG.sy) / ZOOM; camClamp(); } }
   }
   refreshHover();
@@ -1026,7 +1045,12 @@ cvs.addEventListener('pointerdown', e => {
   try { cvs.setPointerCapture(e.pointerId); } catch (er) { }
   const playing = SCREEN === 'play' && G && !G.paused;
   if (playing && inMM(p)) { Object.assign(DRAG, { down: true, mm: true, pan: false, moved: true }); mmMove(p); return; }
-  Object.assign(DRAG, { down: true, mm: false, btn: e.button, sx: p.x, sy: p.y, cx: CAM.x, cy: CAM.y, moved: false, pan: !MENU_SCR(SCREEN) && !hitAt(p.x, p.y) });
+  Object.assign(DRAG, { down: true, mm: false, btn: e.button, sx: p.x, sy: p.y, cx: CAM.x, cy: CAM.y, moved: false, pan: !MENU_SCR(SCREEN) && !hitAt(p.x, p.y), aim: null });
+  if (playing && UI.touch && G.aim && G.aimAt && !hitAt(p.x, p.y)) {   /* touch aiming: grab the turn handle or the marker */
+    const wx = wX(p.x), wy = wY(p.y);
+    if (G.aimH && lineAim() && dist(wx, wy, G.aimH.x, G.aimH.y) < 34 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'turn' });
+    else if (dist(wx, wy, G.aimAt.x, G.aimAt.y) < 56 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'move', ox: G.aimAt.x - wx, oy: G.aimAt.y - wy });
+  }
 });
 cvs.addEventListener('pointerup', e => {
   const p = toL(e); UI.mx = p.x; UI.my = p.y;
@@ -1095,6 +1119,7 @@ window.addEventListener('keydown', e => {
   else if (k === 't' && G.menu && G.menu.kind === 'tower' && hasTargeting(G.menu.tower)) { const t = G.menu.tower, m = tmode(t); t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); AU.click(); }
   else if (k === ' ') { G.paused = !G.paused; e.preventDefault(); }
   else if (k === 'f') G.speed = G.speed === 1 ? 2 : 1;
+  else if ((k === 'q' || k === 'e') && G && G.aim && lineAim()) aimTurnBy(k === 'q' ? -Math.PI / 12 : Math.PI / 12);   /* turn a strike line, 15 degrees a press */
   else if (k === 'r') askRestart();
   else if (k === 'm') { UI.radioMin = !UI.radioMin; }
   else if (k === 'l' && SCREEN === 'play') { UI.radioLog = !UI.radioLog; }

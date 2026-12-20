@@ -5,8 +5,8 @@ Read this first. It replaces re-reading old conversations.
 ## Where things are
 - Sources: `src/*.js` (concatenated in filename order). `./build.sh` produces `out/` (single HTML, iPad zip, voices folder and zip).
 - Current build: see `GAME_BUILD` in `src/09_ui.js` (130 at time of writing, 19 Dec). Since build 126 the number is set by `release.yml`: each release is max(newest `build-N` release + 1, `GAME_BUILD`), written back to main as a "Build N" commit, so **don't bump it by hand** and pull before branching.
-- GitHub: private repo `eb98jdb/fulda-gap-86`, branch `main`. **Push after every build** (James approved automatic pushes). Each push of game changes triggers `.github/workflows/release.yml`, which publishes a `build-N` release.
-- Unraid (192.168.1.120, "BrownFlix3.0") runs User Script `fulda-gap-update` every 30 min: downloads the newest release into `/mnt/user/appdata/fulda-gap` (served by nginx at 192.168.1.86, also `https://fuldagap.cc`). Token lives in `/mnt/user/appdata/fulda-gap-private/github-token` (never inside the served folder).
+- GitHub: repo `eb98jdb/fulda-gap-86` (public from 20 Dec, all rights reserved: see README.md; never commit tokens, passwords or home-network details), branch `main`. **Push after every build** (James approved automatic pushes). Each push of game changes triggers `.github/workflows/release.yml`, which publishes a `build-N` release.
+- James's Unraid server runs User Script `fulda-gap-update` (deploy/unraid-update.sh) every 30 min: downloads the newest release into `/mnt/user/appdata/fulda-gap` (served by nginx on the home network and at `https://fuldagap.cc`). Token lives in `/mnt/user/appdata/fulda-gap-private/github-token` (never inside the served folder).
 - Claude artifact (private copy, voices version): slug `c92ea063-de9b-4a8d-92e2-a40ca231ba55`, publish with `publish_files` mode `patch`; send only `index.html` unless voice packs changed (then all 35 files). Never republish the original public artifact `3876d0d2`.
 - Commits: author `James Brown <eb98jdb@users.noreply.github.com>`.
 

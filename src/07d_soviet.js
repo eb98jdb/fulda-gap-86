@@ -25,7 +25,7 @@ Object.assign(SIGHT, {
   bossSpot: 'Command vehicle with a radar mast, that is an artillery spotter! It is calling fire on us!',
   bossCmd: 'Command BMP with a forest of antennas. That is regimental HQ, and everything around it is moving faster!',
 });
-HINT_TXT.eng = ['Combat engineers', 'Sappers stop to lift your minefields and Claymores. On river maps they head for the bank and build a pontoon bridge, opening a shortcut for everything behind them. Kill them while they work.'];
+HINT_TXT.eng = ['Combat engineers', 'Sappers stop to lift your minefields and Claymores, and to cut up trees and shovel rubble off the road. On river maps they head for the bank and build a pontoon bridge, opening a shortcut for everything behind them. Kill them while they work.'];
 HINT_TXT.bridge = ['Pontoon bridge', 'The engineers have bridged the river. Some enemies will now take the shortcut, so cover the new crossing.'];
 HINT_TXT.sovArty = ['Soviet artillery', 'Soviet guns off the map shell your positions. Each barrage gives away the battery: your artillery fires back automatically. Enough counter-battery fire silences it for a while. MLRS and the 8-inch are best at it.'];
 HINT_TXT.bossSpot = ['Artillery spotter', 'The PRP-3 directs Soviet artillery. While it is alive, barrages come three times as often. Kill it first.'];
@@ -141,6 +141,8 @@ function updEngineer(e, dt) {
     if (Math.random() < dt * 4) FX.puffDust(T.x + rand(-4, 4), T.y + rand(-3, 3), 1, .4);
     if (T.t > 0) return true;
     if (T.kind === 'mine') { G.mines = G.mines.filter(m => m !== T.m); FX.puffDust(T.x, T.y, 4, .7); }
+    else if (T.kind === 'tree' && G.obst.includes(T.o)) clearFelled(T.o);
+    else if (T.kind === 'rubble' && (G.rubble || []).includes(T.z)) { G.rubble = G.rubble.filter(z => z !== T.z); FX.puffDust(T.x, T.y, 8, 1); }
     else if (T.kind === 'clay' && T.c.armed) { T.c.armed = false; T.c.cd = 25; FX.puffDust(T.x, T.y, 3, .6); if (G.towers.includes(T.t2)) tsay(T.t2, 'Sappers cut our Claymore wire!', { k: 'clcut', gap: 20, pri: 1 }); }
     e.task = null; return false;
   }
@@ -151,6 +153,13 @@ function updEngineer(e, dt) {
     const m = G.mines.find(m => ahead(m.x, m.y) && !G.enemies.some(o => o !== e && o.task && o.task.m === m));
     if (m) { e.task = { kind: 'mine', m, x: m.x, y: m.y, t: 1.8 }; if (!G.sapSaid) { G.sapSaid = true; RADIO.say('sapper', `Enemy sappers are lifting our mines ${placeName(m.x, m.y)}!`, { pri: 1 }); } return true; }
     for (const t of G.towers) if (t.clay) for (const c of t.clay) if (c.armed && ahead(c.x, c.y)) { e.task = { kind: 'clay', c, t2: t, x: c.x, y: c.y, t: 1.4 }; return true; }
+    /* a tree the partisans dropped, or rubble from a house, across the road ahead: saw it up and drag it clear, or
+       shovel a lane through (James, 20 Dec). Slow work in the open, so the sappers are worth shooting first */
+    const busy = x => G.enemies.some(o => o !== e && o.task && (o.task.o === x || o.task.z === x)), near2 = (x, y) => dist(x, y, e.x, e.y) < 70 && (x - e.x) * fx + (y - e.y) * fy > -10;
+    const o = (G.obst || []).find(o => o.tree && near2(o.x, o.y) && !busy(o));
+    if (o) { e.task = { kind: 'tree', o, x: o.x, y: o.y, t: 8 }; if (!G.sapTreeSaid) { G.sapTreeSaid = true; RADIO.say('sapper', `Enemy sappers are cutting through the fallen tree ${placeName(o.x, o.y)}. Take them out!`, { pri: 1 }); } return true; }
+    const z = (G.rubble || []).find(z => near2(z.x, z.y) && !busy(z));
+    if (z) { e.task = { kind: 'rubble', z, x: z.x, y: z.y, t: 7 }; if (!G.sapRubSaid) { G.sapRubSaid = true; RADIO.say('sapper', `Sappers are clearing the rubble off the road ${placeName(z.x, z.y)}.`, { pri: 1 }); } return true; }
   }
   // build the pontoon bridge
   { const B = G.bsite;   // the sappers who planned it died before they reached the bank: the next ones plan for their own road

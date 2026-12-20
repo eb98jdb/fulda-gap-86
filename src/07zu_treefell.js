@@ -82,3 +82,13 @@ function drawFelling(c) {
     drawCrown(c, ex, ey, f.t.r / 2 + 1, f.t.pal, f.t.bare, 1 + f.k * .25);
   }
 }
+/* Soviet sappers have cut the tree up and dragged it clear (07d_soviet.js): the road is open again, the sawn trunk
+   lies along the verge */
+function clearFelled(o) {
+  G.obst = G.obst.filter(x => x !== o); const F = o.fell; FX.puffDust(o.x, o.y, 8, 1);
+  if (!F || !FX.dctx) return;
+  const c = FX.dctx, nr = nearestRoad(F.x, F.y), sd = (F.x - nr.x) * Math.cos(nr.ang + Math.PI / 2) + (F.y - nr.y) * Math.sin(nr.ang + Math.PI / 2) < 0 ? -1 : 1, vx = Math.cos(nr.ang + Math.PI / 2) * sd, vy = Math.sin(nr.ang + Math.PI / 2) * sd;
+  const bx = (o.x + vx * 24) / 2, by = (o.y + vy * 24) / 2, ux = Math.cos(nr.ang), uy = Math.sin(nr.ang);
+  for (let k = -3; k <= 3; k++) { if (k === 0) continue; const x = bx + ux * k * 3, y = by + uy * k * 3; c.fillStyle = '#5a3e24'; c.fillRect(Math.round(x), Math.round(y), 2, 2); c.fillStyle = '#c8a870'; c.fillRect(Math.round(x + ux), Math.round(y + uy), 1, 1); }   // sawn logs on the verge
+  for (let k = 0; k < 10; k++) { c.fillStyle = k % 2 ? '#d8c090' : '#8a6a40'; c.fillRect(Math.round(o.x / 2 + (hash2(k, 5, bx | 0) - .5) * 14), Math.round(o.y / 2 + (hash2(k, 6, by | 0) - .5) * 8), 1, 1); }   // sawdust on the road
+}

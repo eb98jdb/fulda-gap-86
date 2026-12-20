@@ -268,6 +268,7 @@ function updTrench(t, dt) {
     if (so.organic && so.alive) { so.stCd -= dt; if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so); }   /* the stick's gunner fights as a rifleman and fires his Stinger only when a helicopter is in range (20 Dec: before, he stood idle with no Hinds about) */
     else if (so.stinger !== undefined && so.alive) { stingerSoldier(t, so, dt); continue; }
     if (!so.alive) { so.deadT -= dt; if (so.deadT <= 0) { so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; } continue; }
+    const gb = garIn(t); if (!gb) so.inB = false;   /* the squad's house, if it has one (20 Dec) */
     let tg = so.target;
     if (tg && (!tg.alive || dist(tg.x, tg.y, t.rx, t.ry) > s.leash + 25 || !canBlock(tg, t))) { if (tg.blocker === so) tg.blocker = null; so.target = tg = null; }
     if (!tg) {
@@ -281,8 +282,9 @@ function updTrench(t, dt) {
     }
     let gx, gy;
     if (tg) { const side = tg.blocker === so ? 0 : (so.i % 2 ? 1 : -1), fa = tg.ang; gx = tg.x + Math.cos(fa) * (tg.r + 7) - Math.sin(fa) * side * (tg.r + 4); gy = tg.y + Math.sin(fa) * (tg.r + 7) + Math.cos(fa) * side * (tg.r + 4); }
+    else if (gb) { [gx, gy] = garSpot(t, so); }
     else { gx = t.rx + so.ox; gy = t.ry + so.oy; }
-    const d = dist(so.x, so.y, gx, gy);
+    const d = dist(so.x, so.y, gx, gy); so.inB = !!gb && !tg && d < 6;
     if (d > 1.5 && !(so.dodgeT > 0)) { const sp = 78 * dt, k = Math.min(1, sp / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += sp; }
     so.cd -= dt * RANKS[t.rank || 0].rate;
     const engaged = tg && dist(so.x, so.y, tg.x, tg.y) <= tg.r + 14;
@@ -290,8 +292,8 @@ function updTrench(t, dt) {
       so.ang = Math.atan2(tg.y - so.y, tg.x - so.x);
       if (so.cd <= 0) { so.cd = s.rate * rm * rand(.9, 1.1); hurt(tg, s.dmg, 'SA', 'sol'); FX.tracer(so.x + Math.cos(so.ang) * 4, so.y + Math.sin(so.ang) * 4, tg.x + rand(-3, 3), tg.y + rand(-3, 3)); FX.muzzle(so.x + Math.cos(so.ang) * 5, so.y + Math.sin(so.ang) * 5, so.ang, .3, false); if (Math.random() < .3) FX.hit(tg.x, tg.y, tg.arm, false); AU.rifle(so.x); }
     } else if (so.cd <= 0) {
-      const e = firstOf(inRange(so.x, so.y, s.shoot, e => !e.air));
-      if (e) { so.cd = s.rate * rm * rand(.9, 1.1); if (d < 3) so.ang = Math.atan2(e.y - so.y, e.x - so.x); hurt(e, s.dmg * .7, 'SA', 'sol'); FX.tracer(so.x, so.y, e.x + rand(-4, 4), e.y + rand(-4, 4)); FX.muzzle(so.x + Math.cos(so.ang) * 5, so.y + Math.sin(so.ang) * 5, so.ang, .3, false); AU.rifle(so.x); }
+      const e = firstOf(inRange(so.x, so.y, s.shoot * (so.inB ? GAR.range : 1), e => !e.air));
+      if (e) { so.cd = s.rate * rm * rand(.9, 1.1); if (d < 3) so.ang = Math.atan2(e.y - so.y, e.x - so.x); hurt(e, s.dmg * (so.inB ? 1 : .7), 'SA', 'sol'); FX.tracer(so.x, so.y, e.x + rand(-4, 4), e.y + rand(-4, 4)); FX.muzzle(so.x + Math.cos(so.ang) * 5, so.y + Math.sin(so.ang) * 5, so.ang, .3, false); AU.rifle(so.x); }
     }
   }
 }
@@ -315,7 +317,7 @@ function zsuTargets() {
   return T;
 }
 function zsuHit(v, k) {
-  if (v.k === 'sol') { v.u.hp -= k; if (v.u.hp <= 0) killSoldier(v.u); }
+  if (v.k === 'sol') { v.u.hp -= k * garCover(v.u); if (v.u.hp <= 0) killSoldier(v.u); }
   else if (v.k === 'eng') { const en = v.u; en.hp -= k; if (en.hp <= 0) { en.alive = false; en.gone = true; FX.puffDust(en.x, en.y, 4, .6); if (en.home) { en.home.engLost = (en.home.engLost || 0) + 1; en.home.engCd = Math.max(en.home.engCd || 0, 12); tsay(en.home, pick(['Engineer down! The Shilka got him in the open.', 'We lost a sapper out there!']), { k: 'engdn', gap: 12 }); } } }
   else if (v.k === 'op') opHit(v.u, v.o, k, 'shilka');
   else if (v.k === 'how') howBlast(v.x, v.y, 10, k * .5);   // the gun takes splinters, the crew dive for cover

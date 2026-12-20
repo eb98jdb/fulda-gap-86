@@ -56,6 +56,7 @@ function drawNight() {
   c.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a) => { r *= ZOOM; const sx = (x - cx) * ZOOM, sy = (y - cy) * ZOOM; if (sx < -r || sy < -r || sx > LW + r || sy > LH + r) return; c.globalAlpha = a; c.drawImage(LS, sx - r, sy - r, r * 2, r * 2); };
   for (const f of G.flares || []) hole(f.x + (f.sw || 0), f.y - f.z * .3, 200 * (f.br ?? 1), .9 * (f.br ?? 1));
+  if (typeof BLD !== 'undefined') BLD.nightHoles(hole);   /* lit windows (20 Dec) */
   // at reduced quality only the brightest lights are drawn: dozens of overlapping muzzle flashes look the same as a few
   const lam = L => clamp(L.a * (1 - L.t / L.life), 0, .9), capL = QUAL.lv >= 2 ? 16 : QUAL.lv >= 1 ? 28 : 1e9;
   const LL = capL < FX.L.length ? FX.L.filter(L => lam(L) >= .12).sort((p, q) => lam(q) * q.r - lam(p) * p.r).slice(0, capL) : FX.L;

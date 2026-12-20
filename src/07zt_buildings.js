@@ -17,7 +17,16 @@ const BLD = {
     if (this.of !== TERRAIN.bld) { this.of = TERRAIN.bld; this.L = TERRAIN.bld; for (const b of this.L) this.fresh(b); }
     return this.L;
   },
-  fresh(b) { b.ch = b.ch0 || null; if (b.ch && !TERRAIN.chimneys.includes(b.ch)) TERRAIN.chimneys.push(b.ch); b.max = this.HP[b.kind] || 170; b.hp = b.max; b.st = 'ok'; b.fire = 0; b.smoke = 0; b.art = {}; b.holes = []; },
+  /* some houses still have people in them: they run when a shell lands near or Soviet armour comes up (20 Dec) */
+  HOMES: { house: 1, gasthaus: 1, shop: 1, school: 1 },
+  flee(b, fx, fy) {
+    if (b.fled || !this.HOMES[b.kind] || b.st === 'rubble') return; b.fled = true;
+    const n = hash2(Math.round(b.x), Math.round(b.y), 77) < .45 ? 0 : 1 + Math.floor(hash2(Math.round(b.y), Math.round(b.x), 78) * 3); if (!n) return;   // most have already gone
+    let ax = b.x - fx, ay = b.y - fy; const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l;
+    for (let i = 0; i < n; i++) CIV.villager(b.x + rand(-b.W * .5, b.W * .5), b.y + b.D + 8, ax - .4, ay);   // out of the front door, away and west
+    G.fledN = (G.fledN || 0) + n;
+  },
+  fresh(b) { b.ch = b.ch0 || null; if (b.ch && !TERRAIN.chimneys.includes(b.ch)) TERRAIN.chimneys.push(b.ch); b.max = this.HP[b.kind] || 170; b.hp = b.max; b.st = 'ok'; b.fire = 0; b.smoke = 0; b.art = {}; b.holes = []; b.dark = false; b.fled = false; },
   reset() { this.of = null; for (const b of this.list()) this.fresh(b); if (typeof G !== 'undefined' && G) G.rubble = []; },
   /* does a standing building lie across the line from (x0, y0) to (x1, y1)? Its walls still stand when damaged */
   blocks(x0, y0, x1, y1) {
@@ -48,7 +57,7 @@ const BLD = {
     b.fire = Math.max(b.fire, b.kind === 'church' ? 40 : 28); b.smoke = 90;
     G.bldLost = (G.bldLost || 0) + 1; G.bldLostKind = G.bldLostKind || {}; G.bldLostKind[b.kind] = (G.bldLostKind[b.kind] || 0) + 1;
     for (let k = 0; k < 10; k++) FX.blob(b.x + rand(-b.W, b.W), b.y + rand(-b.D, b.D), RAMP.dust, 3, rand(8, 14), rand(1.4, 2.4), { vz: rand(10, 30), a: .85 });
-    this.spill(b);
+    this.spill(b); if (typeof garCollapse === 'function') garCollapse(b);
     if (b.kind === 'petrol') { b.fire = 50; for (let k = 0; k < 16; k++) FX.blob(b.x + rand(-b.W, b.W), b.y + rand(-b.D, b.D), RAMP.fire, 3, rand(10, 18), rand(.8, 1.4), { vz: rand(40, 90), a: .95 }); FX.light(b.x, b.y, 160, .9, 'hot', .9); }   // the fuel tanks go up
     FX.scorch(b.x, b.y, Math.min(b.W, b.D)); AU.collapse(b.x, clamp((b.W * b.D - 700) / 1800, 0, 1));   /* the rumble scales with the building (20 Dec) */ if (G.shake !== undefined) G.shake = Math.max(G.shake || 0, 2);
     if (b.kind === 'church') RADIO.say('cmd', pick(['The church is down. The steeple just went.', 'They have flattened the church.']), { pri: 0, key: 'bldch', gap: 30 });
@@ -66,11 +75,13 @@ const BLD = {
   blast(x, y, s, o) {
     if (!G || SCREEN !== 'play' || (o && o.air)) return;
     const R = 22 + 34 * (s || 1);
-    for (const b of this.list()) { if (b.st === 'rubble') continue; const d = this.gap(b, x, y); if (d < R) this.hurt(b, 150 * (s || 1) * (1 - d / R) * (d === 0 ? 1.3 : 1), x, y); }
+    for (const b of this.list()) { if (b.st === 'rubble') continue; const d = this.gap(b, x, y); if (d < R + 130) { b.dark = true; this.flee(b, x, y); } if (d < R) this.hurt(b, 150 * (s || 1) * (1 - d / R) * (d === 0 ? 1.3 : 1), x, y); }
   },
   update(dt) {
     if (!G) return;
     const L = this.list(); if (!L.length) return;
+    // people run from houses as Soviet armour comes up the road (checked twice a second)
+    if ((this.fleeT = (this.fleeT || 0) - dt) <= 0) { this.fleeT = .5; for (const e of G.enemies) if (e.alive && !e.air && e.def.r > 6) for (const b of L) if (!b.fled && this.HOMES[b.kind] && Math.abs(e.x - b.x) < 160 && Math.abs(e.y - b.y) < 160) this.flee(b, e.x, e.y); }
     // vehicles crawl through rubble on the road
     for (const z of G.rubble || []) for (const e of G.enemies) if (e.alive && !e.air && e.def.r > 6 && Math.abs(e.x - z.x) < z.r && Math.abs(e.y - z.y) < z.r && dist(e.x, e.y, z.x, z.y) < z.r) { e.slowT = Math.max(e.slowT, .25); e.slowF = Math.max(e.slowF || 0, WHEELED[e.type] ? .55 : .4); }
     // napalm: a building in a strip of burning fuel catches fire
@@ -89,6 +100,32 @@ const BLD = {
       if (b.smoke > 0) { b.smoke -= dt; if (Math.random() < dt * (b.fire > 0 ? 4 : 1.5)) FX.blob(b.x + rand(-b.W, b.W) * .5, b.y + rand(-b.D, b.D) * .5, RAMP.smoke, 1, rand(5, 9), rand(2, 3.2), { vz: rand(14, 24), a: .6 }); }
     }
   },
+  /* night (James, 20 Dec): lit windows in the houses, inn, school and shops. Each house puts its lights out when a shell
+     lands near it, when Soviet armour comes within 220, or once it is damaged; a few windows are always dark */
+  WINDOWS: { house: [3, 6, 2], gasthaus: [3, 6, 2], school: [2, 4, 2], shop: [2, 7, 4] },
+  nightK() { return Math.max(WXV.night || 0, typeof todGrade === 'function' ? todGrade().dark : 0); },
+  lights(b) {
+    if (!(this.nightK() > .3) || b.st !== 'ok' || b.dark || !this.WINDOWS[b.kind]) return false;
+    if (G.enemies.some(e => e.alive && !e.air && e.def.r > 6 && Math.abs(e.x - b.x) < 220 && Math.abs(e.y - b.y) < 220)) { b.dark = true; return false; }
+    return true;
+  },
+  drawLights(c) {
+    if (!G || !(this.nightK() > .3)) return; const n = this.nightK();
+    c.globalCompositeOperation = 'lighter';
+    for (const b of this.list()) {
+      if (!this.lights(b)) continue;
+      const img = this.sprite(b), x0 = Math.round(b.x / 2 - img.width / 2), y0 = Math.round(b.y / 2 - (img.height - 5) / 2), h = Math.round(b.D), [s, step, ww] = this.WINDOWS[b.kind];
+      for (let x = s, i = 0; x + ww <= img.width - 2; x += step, i++) {
+        if (hash2(i, Math.round(b.x), 41) < .3) continue;   // nobody home in that room
+        const fl = .85 + .15 * Math.sin(G.t * 3 + i * 1.7 + b.x);   /* lamplight and a stove, not a bulb */
+        c.globalAlpha = clamp(n * 1.1 * fl, 0, 1); c.fillStyle = '#ffc860'; c.fillRect(x0 + x, y0 + h + 1, ww, 2);
+        c.globalAlpha = clamp(n * .35 * fl, 0, 1); c.drawImage(LIGHTSPR.warm[3], x0 + x + ww / 2 - 4, y0 + h + 3 - 4);   // the glow on the ground outside
+      }
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  },
+  /* the night overlay lets each lit window's glow through (drawNight in 07e_extra.js) */
+  nightHoles(hole) { for (const b of this.list()) if (this.lights(b)) { const n = (this.WINDOWS[b.kind] && Math.floor((b.W - 4) / this.WINDOWS[b.kind][1])) || 0; for (let i = 0; i < n; i++) if (hash2(i, Math.round(b.x), 41) >= .3) hole(b.x - b.W + (this.WINDOWS[b.kind][0] + i * this.WINDOWS[b.kind][1]) * 2 + 2, b.y + b.D + 4, 22, .55); } },
   // ------------------------------- art ---------------------------------
   wall(SN) { return SN ? hexc('#d8d4c8') : hexc('#cfc2a0'); },
   /* the front wall under the roof edge, 5 px tall: plaster with windows, timber framing, planks, shop fronts */
@@ -207,3 +244,27 @@ if (typeof FX !== 'undefined' && !FX.__bld) { const ex0 = FX.explode; FX.explode
 HINT_TXT.buildings = ['Buildings', 'A building between a Soviet gun and your position blocks its direct fire, and a position beside a building is in cover: it takes less fire until the building falls. Shells and bombs wreck buildings, and one that collapses next to a road spills rubble that slows their armour.'];
 /* a position put down beside a building says so, and the field manual explains buildings (called from build()) */
 BLD.onBuild = t => { try { if (t && SCREEN === 'play' && t.type !== 'dz' && BLD.coverOf(t)) { floater(t.x, t.y - 34, 'IN COVER', '#cfe8ff', 1.6, 16); HINTS.add('buildings', 1); } } catch (e) { } };
+// ---------------------------------------------------------------------------
+// GARRISON (James, 20 Dec; automatic, no menus): a rifle squad whose trench has a house close by makes it its base.
+// Waiting and firing, the men stand at the windows: a third more range, full rifle weight, half damage from blasts
+// and cannon. They still run out to block a vehicle that comes within reach, as from the trench. If the house
+// comes down with them inside, each man takes a heavy blow and the squad goes back to the trench.
+// ---------------------------------------------------------------------------
+const GAR = { reach: 110, range: 1.35, cover: .5, crush: 70, kinds: { house: 1, gasthaus: 1, school: 1, shop: 1, barn: 1, church: 1, mill: 1, sawmill: 1, factory: 1, garage: 1 } };
+function garHouse(t) { let best = null, bd = GAR.reach; for (const b of BLD.list()) { if (b.st === 'rubble' || !GAR.kinds[b.kind]) continue; const d = Math.min(BLD.gap(b, t.x, t.y), BLD.gap(b, t.rx ?? t.x, t.ry ?? t.y)); if (d < bd) { bd = d; best = b; } } return best; }   /* by the trench or by its rally point */
+/* the squad's house, looked for again every two seconds (a new one when the old one falls) */
+function garIn(t) {
+  if ((t.garT = (t.garT || 0) - 1 / 30) <= 0 || (t.gar && t.gar.st === 'rubble')) { t.garT = 2; const b = garHouse(t); if (b && b !== t.gar && !t.garSaid) { t.garSaid = true; tsay(t, pick(['Taking the house by the trench. We have the windows.', 'Into the building, boys. Loopholes on the road side.']), { k: 'garin', gap: 30, pri: 0 }); } t.gar = b; }
+  return t.gar && t.gar.st !== 'rubble' ? t.gar : null;
+}
+/* where man i waits: along the inside of the front wall, at a window */
+function garSpot(t, so) { const b = t.gar, n = Math.max(1, t.soldiers.length), i = t.soldiers.indexOf(so); return [b.x + ((i + .5) / n - .5) * b.W * 1.4, b.y + b.D + 13]; }   /* just in front of the wall, under the windows, so they can be seen */
+/* half damage for a man inside a standing house */
+function garCover(so) { const t = so.tower; return t && garIn(t) && so.inB ? GAR.cover : 1; }
+/* the house fell with them inside */
+function garCollapse(b) {
+  for (const t of G.towers) if (t.gar === b) {
+    for (const so of t.soldiers) if (so.alive && so.inB) { so.hp -= GAR.crush; so.inB = false; if (so.hp <= 0) killSoldier(so); }
+    t.gar = null; t.garT = 0; tsay(t, 'The house came down on us! Get them out!', { k: 'garcol', gap: 6, pri: 2 });
+  }
+}

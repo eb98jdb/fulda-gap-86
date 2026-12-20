@@ -481,6 +481,45 @@ CHECKS['buildings sound when they fall and burn'] = r"""() => { const F = [], ca
   return F; }"""
 
 
+# Village life (James, 20 Dec): lit windows at night that go out under threat; villagers who run from their houses
+# (spared by the shell that sends them, gone to ground after a few seconds); sappers who cut up a fallen tree and
+# shovel rubble off the road; and a rifle squad that makes a house by its trench its base, by itself.
+CHECKS['village life: lights, villagers, sappers, garrison'] = r"""() => { const F = [];
+  loadLevel(20, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5;
+  const H = BLD.list().filter(b => b.kind === 'house');
+  // 1. lights
+  setWeather('night', true); for (let k = 0; k < 120; k++) { wxUpdate(.1); updNight(.1); }
+  const lit = H.filter(b => BLD.lights(b)); if (!lit.length) F.push('no lit windows at night');
+  const a = lit[0]; if (a) { const e = spawnEnemy('t72', 0, 0); e.x = a.x + 150; e.y = a.y; if (BLD.lights(a)) F.push('lights stayed on with a T-72 150 away'); e.alive = false; G.enemies = []; }
+  // 2. villagers: a shell beside occupied houses
+  const occ = H.filter(b => hash2(Math.round(b.x), Math.round(b.y), 77) >= .45 && !b.fled && b.st === 'ok');
+  if (!occ.length) F.push('no occupied houses'); else {
+    const b = occ[0], n0 = CIV.V.length, d0 = G.civDead || 0, L0 = G.lives; FX.explode(b.x + b.W + 40, b.y, .6);
+    if (CIV.V.length <= n0) F.push('nobody ran from a shelled house'); if ((G.civDead || 0) > d0 || G.lives < L0) F.push('the shell that sent them running killed them');
+    for (let k = 0; k < 240; k++) CIV.update(1 / 30); if (CIV.V.length) F.push(CIV.V.length + ' villagers still out after 8 s');
+  }
+  // 3. sappers clear a fallen tree and rubble
+  let f = null; for (let d = 300; d < PATHS[0].len - 200 && !f; d += 40) { const q = pathAt(PATHS[0], d); f = fellTarget(q.x, q.y); }
+  if (!f) F.push('no tree to fell on m21'); else {
+    pgFellTree({}, { x: f.t.x, y: f.t.y }, PGROUP.wolv); for (let k = 0; k < 200; k++) updFelling(1 / 30);
+    const o = G.obst.find(o => o.fell); const s = spawnEnemy('eng', f.nr.path, Math.max(0, f.nr.s - 50)); s.ang = PATHS[f.nr.path] ? pathAt(PATHS[f.nr.path], f.nr.s).ang : 0;
+    s.x = o.x - Math.cos(s.ang) * 40; s.y = o.y - Math.sin(s.ang) * 40; s.scan = 0;
+    let k = 0; for (; k < 600 && G.obst.includes(o); k++) updEngineer(s, 1 / 30);
+    if (G.obst.includes(o)) F.push('a sapper beside a fallen tree did not clear it in 20 s'); else if (k < 200) F.push('the tree was cleared in ' + (k / 30).toFixed(1) + ' s');
+    G.rubble = [{ x: s.x + Math.cos(s.ang) * 30, y: s.y + Math.sin(s.ang) * 30, r: 24 }]; s.task = null; s.scan = 0; for (k = 0; k < 400 && G.rubble.length; k++) updEngineer(s, 1 / 30);
+    if (G.rubble.length) F.push('a sapper at rubble did not clear it');
+  }
+  // 4. garrison
+  let si = -1, hb = null; SLOTS.forEach((p, i) => { if (si < 0) { const b = garHouse({ x: p[0], y: p[1] }); if (b && b.kind !== 'church') { si = i; hb = b; } } });
+  if (si < 0) return F.concat(['no position beside a house on m21']);
+  const t = build(si, 'trench'); for (let k = 0; k < 150; k++) updTrench(t, 1 / 30);
+  if (!t.gar) return F.concat(['the squad did not take a house by itself']); hb = t.gar;
+  const ins = t.soldiers.filter(so => so.alive && so.inB); if (ins.length < t.soldiers.length) F.push(ins.length + ' of ' + t.soldiers.length + ' men inside after 5 s');
+  const so = ins[0]; if (so) { const h0 = so.hp; hurtFriendly(so.x, so.y, 10, 20); if (Math.abs((h0 - so.hp) - 10) > .5) F.push('a man inside took ' + (h0 - so.hp) + ' of 20 at the blast centre'); }
+  hb.hp = 1; BLD.hurt(hb, 5); if (t.gar) F.push('still garrisoned after the house fell'); if (ins.some(s => s.inB)) F.push('men still inside the ruins');
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

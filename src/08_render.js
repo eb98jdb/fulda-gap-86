@@ -13,12 +13,14 @@ function resize() {
   const budget = typeof QUAL !== 'undefined' ? QUAL.pxCap() : 3.7e6;
   const dpr = Math.max(.5, Math.min(window.devicePixelRatio || 1, typeof QUAL !== 'undefined' ? QUAL.dprCap() : 4, Math.sqrt(budget / Math.max(1, w * h))));
   cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr); cvs.style.width = w + 'px'; cvs.style.height = h + 'px';
-  let s = Math.min(w / LW, h / LH);
+  /* iPhone (20 Dec): the game sits inside the safe area, clear of the camera cutout and the home bar */
+  const I = safeInsets(), aw = Math.max(200, w - I.l - I.r), ah = Math.max(150, h - I.t - I.b);
+  let s = Math.min(aw / LW, ah / LH);
   // snap so each art pixel is a whole number of device pixels when that wastes little space
   const art = s * 2 * dpr, snapped = Math.floor(art);
   if (snapped >= 1 && snapped / art > .88) s = snapped / (2 * dpr);
   VIEW.s = s; VIEW.dpr = dpr; VIEW.w = w; VIEW.h = h;
-  VIEW.ox = Math.round((w - LW * s) / 2 * dpr) / dpr; VIEW.oy = Math.round((h - LH * s) / 2 * dpr) / dpr;
+  VIEW.ox = Math.round((I.l + (aw - LW * s) / 2) * dpr) / dpr; VIEW.oy = Math.round((I.t + (ah - LH * s) / 2) * dpr) / dpr;
 }
 const X = v => v / 2;
 function drawVehicle(c, v, x, y, hullAng, turAng, ph = 0, recoil = 0) {

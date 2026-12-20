@@ -59,8 +59,14 @@ function panel(x, y, w, h, a = .9) {
 function icon(img, x, y, sc = 2) { ctx.drawImage(img, Math.round(x - img.width * sc / 2), Math.round(y - img.height * sc / 2), img.width * sc, img.height * sc); }
 function hitR(x, y, w, h, fn, info, extra = {}) { UI.hits.push(Object.assign({ x, y, w, h, fn, info }, extra)); }
 function hitC(cx, cy, r, fn, info, extra = {}) { UI.hits.push(Object.assign({ cx, cy, r, fn, info }, extra)); }
-function inHit(h, x, y) { const p = UI.touch ? 7 : 0; return h.r ? dist(x, y, h.cx, h.cy) <= h.r + p : (x >= h.x - p && x <= h.x + h.w + p && y >= h.y - p && y <= h.y + h.h + p); }
-function hitAt(x, y) { for (let i = UI.prev.length - 1; i >= 0; i--) if (inHit(UI.prev[i], x, y)) return UI.prev[i]; return null; }
+function inHit(h, x, y, p = UI.touch ? (PHONE.small ? PHONE.pad : 7) : 0) { return h.r ? dist(x, y, h.cx, h.cy) <= h.r + p : (x >= h.x - p && x <= h.x + h.w + p && y >= h.y - p && y <= h.y + h.h + p); }
+function hitAt(x, y) {
+  for (let i = UI.prev.length - 1; i >= 0; i--) if (inHit(UI.prev[i], x, y, 0)) return UI.prev[i];   // a control actually under the finger wins
+  if (!UI.touch) return null;
+  let best = null, bd = 1e9;   /* otherwise the nearest one in reach (a phone's reach is wider, 20 Dec) */
+  for (let i = UI.prev.length - 1; i >= 0; i--) { const h = UI.prev[i]; if (!inHit(h, x, y)) continue; const d = h.r ? dist(x, y, h.cx, h.cy) - h.r : Math.hypot(Math.max(h.x - x, 0, x - h.x - h.w), Math.max(h.y - y, 0, y - h.y - h.h)); if (d < bd) { bd = d; best = h; } }
+  return best;
+}
 function isHover(id) { return UI.hover && UI.hover.id === id; }
 function button(x, y, w, h, label, fn, id, size = 28, col = '#f0e6c8') {
   const hv = isHover(id);
@@ -528,6 +534,7 @@ function drawTitle() {
   if (PROGRESS.stars[LAST] > 0) { button(16, LH - 64, 136, 48, 'FINALE', () => startFinale(), 't_fin', 22); button(160, LH - 64, 136, 48, 'CREDITS', () => startCredits(), 't_cred', 22); }
   if (PROGRESS.cs && PROGRESS.cs.played) button(16, LH - 64, 136, 48, 'REPORT', () => { FIN.fromFinale = false; SCREEN = 'report'; }, 't_rep', 22);
   if (UI.volOpen) drawVolume(LW - 316, LH - 298);
+  drawInstButton();   // iPhone: how to play full screen (09f_phone.js)
 }
 const THEME_COL = { summer: ['#5a7a34', 'Summer'], heath: ['#7a5a6a', 'Heathland'], autumn: ['#b0702a', 'Autumn'], winter: ['#dfe6ee', 'Winter'], thaw: ['#8a9a78', 'January thaw'] };
 function missionLabel() { return `Mission ${LV + 1}: ${LEVELS[LV].name}`; }

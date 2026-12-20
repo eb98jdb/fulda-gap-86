@@ -775,14 +775,14 @@ function cast0(id, x, y) {
     if (nr.d > 70) { floater(x, y - 10, 'Drop zone must be near a road', '#ff6a4a', 1.2, 20); return false; }
     nr.x = clamp(nr.x, 70, WW - 70); nr.y = clamp(nr.y, 70, WH - 70); // roads run off the map edge: keep the drop zone inside the sector
     const PA = abil('para'), ofs = [[-11, -8], [11, -8], [-11, 8], [11, 8], [0, -16], [0, 16], [-20, 0], [20, 0]];
-    const sq = { type: 'para', x: nr.x, y: nr.y, rx: nr.x, ry: nr.y, branch: null, soldiers: [], st: { soldiers: PA.n, hp: PA.hp, dmg: 10, rate: .9, respawn: 1e9, leash: 95, shoot: 100 }, life: PA.life, landed: false, n: PA.n, law: PA.law, stingers: feat('stingerCall') ? PARA_STINGERS[PA.n === 6 ? 1 : 0] : 0 };
+    const sq = { type: 'para', x: nr.x, y: nr.y, rx: nr.x, ry: nr.y, branch: null, soldiers: [], st: { soldiers: PA.n, hp: PA.hp, dmg: 10, rate: .9, respawn: 1e9, leash: 95, shoot: 100 }, life: PA.life, landed: false, n: PA.n, law: PA.law, stingers: feat('stingerCall') && G.abilLv.para >= 2 ? PARA_STINGERS : 0 };   /* only the reinforced platoon jumps with a Stinger gunner (James, 20 Dec) */
     { const P = G.squads.filter(q => q.type === 'para' && !q.crew && !q.c141 && !q.gone && !q.retire), aloft = G.air.filter(a => a.k === 'uh60' && a.cargo && !a.cargo.crew && !G.squads.includes(a.cargo)).length; if (P.length + aloft >= 2 && P.length) { P[0].retire = true; RADIO.say('para', 'Another stick inbound. Our first platoon is being pulled back to the brigade reserve.', { key: 'para_rot', pri: 1 }); } }
     G.squads.push(sq);
     const a = Math.random() < .5 ? rand(-.4, .4) : Math.PI + rand(-.4, .4), ux = Math.cos(a), uy = Math.sin(a);
     G.air.push({ k: 'c130', tx: nr.x, ty: nr.y, ux, uy, p: -1100, spd: 330, dropped: 0, dropT: 0, sq, ofs });
     G.abil.para = PA.cd; AU.jet(nr.x - ux * 900, nr.x + ux * 900, 4.2);
     /* the first drop with a Stinger, once per campaign (James, 20 Dec): the 505th tell you they have them */
-    if (sq.stingers && !PROGRESS.paraSt && !G.tut) { PROGRESS.paraSt = true; saveProgress(PROGRESS); RADIO.say('para', 'Blackhorse, All American Two-Six. Division has issued the 505th Stingers. Every stick now jumps with its own gunner. Point us at the Hinds.', { pri: 2 }); } else
+    if (sq.stingers && !PROGRESS.paraSt && !G.tut) { PROGRESS.paraSt = true; saveProgress(PROGRESS); RADIO.say('para', 'Blackhorse, All American Two-Six. Division has issued the 505th Stingers. Every reinforced platoon now jumps with its own gunner. Point us at the Hinds.', { pri: 2 }); } else
     RADIO.pick('para', [`Stick of ${PA.n === 6 ? 'six' : 'four'} inbound. Green light in thirty seconds.`, 'All American Two-Six, on approach. Troopers are standing in the door.'], { key: 'para' });
     return true;
   }
@@ -871,7 +871,7 @@ function updAir(dt) {
         if (a.dropT <= 0) {
           a.dropT = a.gap || .28; const i = a.dropped++, sc = 24 * wx().paraScatter, ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * sc;
           const so = { x: a.x, y: a.y, lx: a.tx + a.ofs[i][0] + Math.cos(ang) * r, ly: a.ty + a.ofs[i][1] + Math.sin(ang) * r, z: 120, alive: true, hp: a.sq.st.hp, max: a.sq.st.hp, deadT: 0, target: null, cd: Math.random(), ang: 0, walk: 0, i, tower: a.sq, law: a.sq.law, ox: a.ofs[i][0], oy: a.ofs[i][1], sway: rand(0, TAU) };
-          if (a.sq.type === 'para' && a.sq.stingers && i === a.sq.n - 1) { so.stinger = a.sq.stingers; so.stCd = .5; so.organic = true; }   /* the stick's own Stinger gunner (James, 20 Dec): the Hinds were behind most collapses */
+          if (a.sq.type === 'para' && a.sq.stingers && i === a.sq.n - 1) { so.stinger = a.sq.stingers; so.stCd = .5; so.organic = true; so.law = Math.min(so.law, 1); }   /* he carries the launcher and one LAW; the rest keep theirs */   /* the stick's own Stinger gunner (James, 20 Dec): the Hinds were behind most collapses */
           a.sq.soldiers.push(so);
           if (i === 0 && !a.sq.c141) { if (a.sq.type === 'sf') RADIO.say('GREEN LIGHT', 'Team is out. Four canopies, one package.', { col: '#c8e0a0', pri: 1 }); else RADIO.say('para', 'Green light, green light! Troopers out the door!', { key: 'para_drop' }); }
         }
@@ -1051,7 +1051,7 @@ function stingerFire(t, so) {
   if (so.stinger === 0) { if (so.organic) { delete so.stinger; so.organic = false; } else so.temp = Math.min(so.temp, 4); }   /* the stick's own gunner fights on as a rifleman once his missiles are gone */
   return true;
 }
-const PARA_STINGERS = [2, 3];   /* missiles carried by the stick's gunner: four-man stick, six-man reinforced platoon */
+const PARA_STINGERS = 3;   /* missiles carried by the reinforced platoon's Stinger gunner (the four-man stick has none: James, 20 Dec) */
 function stingerSoldier(t, so, dt) {
   so.stCd -= dt; const gx = t.rx + so.ox, gy = t.ry + so.oy, d = dist(so.x, so.y, gx, gy);
   if (d > 1.5 && !(so.dodgeT > 0)) { const k = Math.min(1, 90 * dt / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += 90 * dt; return; }

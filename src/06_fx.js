@@ -62,6 +62,7 @@ const fxParticle = () => ({ k: '', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, 
    (and every replay) are unchanged. Main guns and cannon get a paler, brighter shade of their side's colour. */
 const TRC = { n: 0, nato: ['#ff4630', '#ff6242', '#ff3a26', '#ff7650'], sov: ['#6aff4a', '#8cff6c', '#52e83e', '#a2ff88'] };
 const trN = () => TRC.nato[TRC.n++ & 3], trS = () => TRC.sov[TRC.n++ & 3], trNB = () => '#ffb4a0', trSB = () => '#c8ffb4';
+const fxRand = mulberry(86);   // visual-only randomness that must never touch the gameplay stream (see FX.blob)
 const FX = {
   P: [], L: [], MAX: 1800, decal: null, dctx: null,
   cap() { return QUAL.lv >= 3 ? 1000 : QUAL.lv >= 2 ? 1400 : this.MAX; },   // a device that is already struggling keeps fewer puffs in the air
@@ -96,7 +97,9 @@ const FX = {
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   },
-  blob(x, y, ramp, r0, r1, life, o = {}) { const n = this.P.length, M = this.cap(); if (n > M * .7 && ramp !== RAMP.fire && Math.random() < (n - M * .7) / (M * .3)) return null; const p = fxParticle(); p.k = 'b'; p.x = x; p.y = y; p.ramp = ramp; p.r0 = r0; p.r1 = r1; p.life = life; return this.push(Object.assign(p, o)); },
+  /* thinning smoke when the pool is busy draws from its own generator: it used Math.random, so how many particles were on screen
+     reshuffled the battle's dice and a purely visual change moved the golden replays (tracer review, 20 Dec) */
+  blob(x, y, ramp, r0, r1, life, o = {}) { const n = this.P.length, M = this.cap(); if (n > M * .7 && ramp !== RAMP.fire && fxRand() < (n - M * .7) / (M * .3)) return null; const p = fxParticle(); p.k = 'b'; p.x = x; p.y = y; p.ramp = ramp; p.r0 = r0; p.r1 = r1; p.life = life; return this.push(Object.assign(p, o)); },
   update(dt) {
     const P = this.P; let j = 0;
     for (let i = 0; i < P.length; i++) {

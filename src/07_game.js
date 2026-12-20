@@ -599,7 +599,7 @@ function updEnemy(e, dt) {
       stopped = true; b.hp -= e.def.dps * dt;
       e.fireT -= dt; aimAt(e, b.x, b.y, .6, 3);
       if (e.fireT <= 0) {
-        if (e.def.r <= 6) { e.fireT = rand(.6, 1); FX.tracer(e.x, e.y, b.x + rand(-3, 3), b.y + rand(-3, 3), trS()); AU.rifle(e.x, true); }
+        if (e.def.r <= 6) { e.fireT = rand(.6, 1); /* rifle ammunition was mostly ball: one shot in three shows a tracer, counted rather than rolled so the random numbers (and the replays) stay as they were */ const tx = b.x + rand(-3, 3), ty = b.y + rand(-3, 3); if ((e.trc = (e.trc || 0) + 1) % 3 === 1) FX.tracer(e.x, e.y, tx, ty, trS()); AU.rifle(e.x, true); }
         else if (e.type === 'shilka') { if (onAim(e, b.x, b.y, .25)) { e.fireT = rand(.5, .8); shilkaBurst(e, b.x, b.y); } else e.fireT = .1; }
         else if (!onAim(e, b.x, b.y, .3)) e.fireT = .1;   /* wait for the gun to come round (review, 7 Dec) */
         else if (e.arm >= 3) { e.fireT = rand(1.8, 2.6); const L = e.r + 10, mx = e.x + Math.cos(e.tang) * L, my = e.y + Math.sin(e.tang) * L; FX.muzzle(mx, my, e.tang, 1.6); FX.explode(b.x + rand(-6, 6), b.y + rand(-6, 6), .45, { silent: true, noShake: true }); AU.tankgun(e.x, e.y); }

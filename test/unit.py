@@ -189,6 +189,36 @@ CHECKS['adaptive commander keeps to the rules'] = r"""() => { const F = []; wind
   return F.slice(0, 8); }"""
 
 
+CHECKS['tracers: rifles one in three, Apache gun none'] = r"""() => { const F = [];
+  /* rifle ammunition was mostly ball and the Apache's 30mm HEDP has no tracer (James, 20 Dec) */
+  loadLevel(8, 5); newGame(); SCREEN = 'play'; HINTS_OFF = true;
+  let n = 0; const t0 = FX.tracer; FX.tracer = function () { n++; return t0.apply(this, arguments); };
+  try {
+    const e = spawnEnemy('inf', 0, 300), b = { alive: true, x: e.x + 4, y: e.y, hp: 1e9, tower: null }; b.target = e; e.blocker = b; e.stopped = true; e.aim = 0;
+    const CB = CHAT.blocking; CHAT.blocking = () => {};
+    let shots = 0; const R = AU.rifle; AU.rifle = function () { shots++; };
+    for (let i = 0; i < 400; i++) { e.blocker = b; b.target = e; e.fireT = Math.min(e.fireT, 0); updEnemy(e, 1 / 30); }
+    AU.rifle = R; CHAT.blocking = CB;
+    if (shots < 30) F.push('rifleman fired only ' + shots + ' shots');
+    else if (n > shots * .45 || n < shots * .2) F.push('rifle tracers ' + n + ' for ' + shots + ' shots, want about a third');
+    n = 0; G.enemies.length = 0; const tk = spawnEnemy('t72', 0, 300);
+    const a = { ah64: true, wow: true, i: 1, x: tk.x - 150, y: tk.y, ang: 0, hf: 0, mcd: 99, gcd: 0, hcd: 99, q: null };
+    let fired = 0; const H = hurt; hurt = function () { fired++; return H.apply(this, arguments); };
+    for (let i = 0; i < 60; i++) { tk.hp = 1e9; ah64Weapons(a, 1 / 30); }
+    hurt = H;
+    if (!fired) F.push('Apache gun never fired'); else if (n) F.push('Apache gun drew ' + n + ' tracers for ' + fired + ' hits');
+  } catch (ex) { F.push('exception ' + ex); }
+  FX.tracer = t0; return F; }"""
+
+CHECKS['visual effects never use the gameplay dice'] = r"""() => { const F = [];
+  /* how busy the particle pool is must not change how many gameplay random numbers are drawn (20 Dec: a tracer change moved the replays) */
+  const R = Math.random; let n = 0; Math.random = function () { n++; return R(); };
+  const count = full => { const P = FX.P; FX.P = []; if (full) for (let i = 0; i < FX.cap() * .95; i++) FX.P.push(Object.assign(fxParticle(), { k: 'b', life: 9, ramp: RAMP.smokeL }));
+    n = 0; for (let i = 0; i < 60; i++) FX.blob(100, 100, RAMP.smokeL, 2, 5, 1); const c = n; FX.P = P; return c; };
+  try { const a = count(false), b = count(true); if (a !== b) F.push('60 smoke puffs drew ' + a + ' random numbers with an empty pool but ' + b + ' with a full one'); }
+  catch (ex) { F.push('exception ' + ex); }
+  Math.random = R; return F; }"""
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

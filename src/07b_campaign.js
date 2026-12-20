@@ -340,7 +340,7 @@ HINT_TXT.multikill = ['Strike bonus', 'Killing three or more enemies with one st
 // Shturm ATGMs at vehicles, and landing a squad of motor riflemen.
 // ---------------------------------------------------------------------------
 function friendlySoldiers() { const o = []; for (const q of G.towers.concat(sqAll())) { if (q.lifted) continue; for (const so of q.soldiers) if (so.alive && !so.away && !(so.z > 0)) o.push(so); } return o; }
-function hurtFriendly(x, y, r, dmg) { opBlast(x, y, r, dmg); howBlast(x, y, r, dmg); opaBlast(x, y, r, dmg); for (const so of friendlySoldiers()) { const d = dist(so.x, so.y, x, y); if (d < r) { so.hp -= dmg * (1 - .5 * d / r); if (so.hp <= 0) killSoldier(so); } } for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r + 6) { j.hp -= dmg * 1.5; if (j.hp <= 0) killJeep(j); }
+function hurtFriendly(x, y, r, dmg) { opBlast(x, y, r, dmg); howBlast(x, y, r, dmg); opaBlast(x, y, r, dmg); for (const so of friendlySoldiers()) { const d = dist(so.x, so.y, x, y); if (d < r) { so.hp -= dmg * (1 - .5 * d / r) * garCover(so); if (so.hp <= 0) killSoldier(so); } } for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r + 6) { j.hp -= dmg * 1.5; if (j.hp <= 0) killJeep(j); }
   for (const en of G.engs || []) if (en.alive && !en.gone && dist(en.x, en.y, x, y) < r) zsuHit({ k: 'eng', u: en }, dmg * (1 - .5 * dist(en.x, en.y, x, y) / r)); }   // repair teams out on the road are caught by blasts too
 function suppressTower(t, s, why, dmg = s * 10.5) {
   damageTower(t, dmg); if (!G.towers.includes(t)) return;

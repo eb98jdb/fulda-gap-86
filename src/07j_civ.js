@@ -22,7 +22,7 @@ function civOut(p) {
   }
 }
 const CIV = {
-  L: [], R: [], D: [], P: [], t: 0, Pof: null,
+  L: [], R: [], D: [], P: [], V: [], t: 0, Pof: null,
   /* the abandoned cars on the verges (TERRAIN.parked), picked up whenever a new map is made */
   parked() { if (typeof TERRAIN !== 'undefined' && TERRAIN.parked && this.Pof !== TERRAIN.parked) { this.Pof = TERRAIN.parked; this.P = TERRAIN.parked.map(p => ({ k: 'car', x: p.x, y: p.y, ang: p.ang, pal: p.pal, st: 'park', empty: true })); } return this.P; },
   active() { return G && !ENDLESS && LV <= 3 && G.wave <= 1 && !G.tut; },
@@ -56,6 +56,8 @@ const CIV = {
     // people on foot who have left the road: west and away from it
     for (const p of this.R) { p.t += dt; p.ph += dt * 12; if (p.t > 2) { p.vx = lerp(p.vx, -36, dt * .5); p.vy *= 1 - dt * .4; } civAvoid(p, dt); p.x += p.vx * dt; p.y += p.vy * dt; civOut(p); p.ang = Math.atan2(p.vy, p.vx); }
     this.R = this.R.filter(p => p.x > -10 && p.y > -10 && p.y < WH + 10 && p.t < 60);
+    for (const p of this.V) { p.t += dt; p.ph += dt * 13; civAvoid(p, dt); p.x += p.vx * dt; p.y += p.vy * dt; civOut(p); p.ang = Math.atan2(p.vy, p.vx); }
+    this.V = this.V.filter(p => !p.dead && p.t < p.life);
     this.D = this.D.filter(d => (d.t -= dt) > 0);
     // people on foot get off the road when armour comes up behind them; anyone too slow is caught
     if (G.enemies.length) for (const c of this.L) { if (c.k !== 'walk' || c.st === 'gone' || c.x === undefined) continue; const e = G.enemies.find(e => e.alive && !e.air && e.def.r > 6 && dist(e.x, e.y, c.x, c.y) < 110); if (e && Math.random() < .85) this.scatter(c, e.x, e.y); }
@@ -68,12 +70,14 @@ const CIV = {
       if (e.arm >= 2) for (const c of this.L.concat(this.P)) if ((c.k === 'car' || c.k === 'tractor') && !c.flat && (c.st === 'park' || c.st === 'wreck') && c.x !== undefined && dist(c.x, c.y, e.x, e.y) < e.r + 7) this.crush(c);
       for (const p of this.L) if (p.k === 'walk' && p.st !== 'gone' && dist(p.x, p.y, e.x, e.y) < e.r + 2) this.kill(p, p.x, p.y, 'crushed');
       for (const p of this.R) if (!p.dead && dist(p.x, p.y, e.x, e.y) < e.r + 2) this.kill(p, p.x, p.y, 'crushed');
+      for (const p of this.V) if (!p.dead && dist(p.x, p.y, e.x, e.y) < e.r + 2) this.kill(p, p.x, p.y, 'crushed');
     }
+    this.V = this.V.filter(p => !p.dead);
     this.R = this.R.filter(p => !p.dead);
   },
   // a blast: s is the explosion size used by FX.explode
   blast(x, y, s) {
-    if (!G || SCREEN !== 'play' || (!this.L.length && !this.R.length && !this.parked().length)) return;
+    if (!G || SCREEN !== 'play' || (!this.L.length && !this.R.length && !this.V.length && !this.parked().length)) return;
     { const r = 10 + 18 * (s || 1); for (const c of this.P) if (c.st === 'park' && dist(c.x, c.y, x, y) < r * 1.2) { c.st = 'wreck'; c.burn = rand(12, 20); FX.scorch(c.x, c.y, 10); } }
     const r = 10 + 18 * (s || 1), rr = r * 2.2;
     for (const c of this.L) {
@@ -83,7 +87,13 @@ const CIV = {
     }
     for (const p of this.R) { if (p.dead) continue; const d = dist(p.x, p.y, x, y); if (d < r) this.kill(p, p.x, p.y); else if (d < rr) { const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 55; p.vy = Math.sin(a) * 55; p.t = 0; } }
     this.R = this.R.filter(p => !p.dead);
+    for (const p of this.V) { if (p.dead || p.t === 0) continue; const d = dist(p.x, p.y, x, y);   /* the shell that sent them running is not the one that kills them */ if (d < r) this.kill(p, p.x, p.y); else if (d < rr) { const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 60; p.vy = Math.sin(a) * 60; } }
+    this.V = this.V.filter(p => !p.dead);
   },
+  /* villagers running from their houses (James, 20 Dec): out of the front door, away from the danger, and into a
+     cellar or the woods after a few seconds. Caught in a blast or under a tank before then, they count like any
+     civilian */
+  villager(x, y, ax, ay) { const a = Math.atan2(ay, ax) + rand(-.5, .5), sp = rand(46, 60); this.V.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: rand(4, 6), ph: rand(0, TAU), pal: randi(0, 3), ang: a }); },
   runner(x, y, ax, ay, pal) { const a = Math.atan2(ay, ax) + rand(-.6, .6), sp = rand(42, 56); this.R.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, ph: rand(0, TAU), pal: pal ?? randi(0, 3), ang: a }); },
   // off the road: away from it and west, whichever side they are on
   scatter(c, x, y) { c.st = 'gone'; const side = Math.sign(c.lane) || 1; this.runner(c.x, c.y, (c.nx || 0) * side * 1.4 - .6 + (c.x - x) / 200, (c.ny || 0) * side * 1.4 + (c.y - y) / 200, c.pal); },
@@ -105,8 +115,8 @@ const CIV = {
     RADIO.say('cmd', how === 'crushed' ? pick(['Their armour ran down civilians on the road!', 'Refugees caught under the tanks. God help them.']) : pick(['Civilians hit! We have civilian casualties!', 'Rounds landed among the refugees!', 'Check fire near the road, there are families out there!']), { col: '#ffb0a0', pri: 2, key: 'civk', gap: 6 });
   },
   // is anyone in harm's way at this point? (for holding fire and the amber aim circle)
-  near(x, y, r) { for (const c of this.L) if (c.st !== 'gone' && c.st !== 'wreck' && c.x !== undefined && dist(c.x, c.y, x, y) < r) return true; for (const p of this.R) if (dist(p.x, p.y, x, y) < r) return true; return false; },
-  reset() { this.L = []; this.R = []; this.D = []; this.t = 1; this.Pof = null; this.parked(); },
+  near(x, y, r) { for (const c of this.L) if (c.st !== 'gone' && c.st !== 'wreck' && c.x !== undefined && dist(c.x, c.y, x, y) < r) return true; for (const p of this.R.concat(this.V)) if (dist(p.x, p.y, x, y) < r) return true; return false; },
+  reset() { this.L = []; this.R = []; this.D = []; this.V = []; this.t = 1; this.Pof = null; this.parked(); },
   PALS: [['#6a4a8a', '#3a2a1a'], ['#3a5a8a', '#c8a060'], ['#8a3a2a', '#2a1a10'], ['#a89a6a', '#5a3a20']],
   CARS: ['#c83a2a', '#3a6ab0', '#e8e4d8', '#e0b030', '#6a8a4a', '#8a8a90'],
   sprites() {
@@ -128,6 +138,7 @@ const CIV = {
       const ph = v.k === 'walk' && Math.sin(v.ph) > 0 ? 1 : 0; items.push({ y: v.y, f: () => { if (!v.flat) drawRotSh(c, set, v.x / 2 + 1, v.y / 2 + 1, v.ang, ph); drawRot(c, v.flat ? (v.k === 'car' ? S.carF : S.trF) : set, v.x / 2, v.y / 2, v.ang, ph); } });
     }
     for (const v of this.parked()) { const set = v.flat ? S.carF : v.st === 'wreck' ? S.carW : S.car[v.pal % S.car.length]; items.push({ y: v.y, f: () => { if (!v.flat) drawRotSh(c, set, v.x / 2 + 1, v.y / 2 + 1, v.ang); drawRot(c, set, v.x / 2, v.y / 2, v.ang); } }); }
+    for (const p of this.V) { const set = S.p[p.pal % S.p.length], ph = Math.sin(p.ph) > 0 ? 1 : 0, fade = clamp((p.life - p.t) / .6, 0, 1); items.push({ y: p.y, f: () => { c.globalAlpha = fade; drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); c.globalAlpha = 1; } }); }   /* gone to ground */
     for (const p of this.R) { const set = S.p[p.pal % S.p.length], ph = Math.sin(p.ph) > 0 ? 1 : 0; items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); } }); }
   },
 };

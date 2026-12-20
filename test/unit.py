@@ -131,6 +131,45 @@ CHECKS['artillery shells use their own armour row'] = r"""() => { const F = [];
   }
   return F; }"""
 
+CHECKS['MLRS fire plans suit the target'] = r"""() => { const F = [];
+  /* 20 Dec: the MLRS lays its rockets along the road and picks a plan and munition for the target, and says so on the net */
+  if (typeof mlrsPlan !== 'function') return ['no MLRS fire plans'];
+  loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = [];
+  const P0 = PATHS[0], d0 = P0.len * .5, at = pathAt(P0, d0);
+  const put = (k, dd) => { const e = spawnEnemy(k, 0, d0 + dd); e.spd = e.cs = 0; return e; };
+  for (let i = 0; i < 5; i++) put('inf', i * 6 - 12);
+  if (mlrsPlan(at.x, at.y) !== 'area') F.push('riflemen: ' + mlrsPlan(at.x, at.y) + ', expected area');
+  G.enemies = []; put('t72', 0); put('t80', 20);
+  if (mlrsPlan(at.x, at.y) !== 'point') F.push('tanks: ' + mlrsPlan(at.x, at.y) + ', expected point');
+  G.enemies = []; put('bmp', 0); put('brdm', 20); put('brdm', 40); put('inf', 10); put('inf', -10);
+  const mix = mlrsPlan(at.x, at.y); if (mix !== 'linear') F.push('mixed column: ' + mix + ', expected linear');
+  /* stickiness: just past the line for point fire, a battery already on a linear sheaf keeps it; a fresh one goes to point */
+  G.enemies = []; put('bmp', 0); put('brdm', 20); { const k = spawnEnemy('t72', 0, d0 + 10); k.spd = k.cs = 0; let soft = 0, hard = 0; for (const q of G.enemies) if (q.arm >= 2) hard += q.hp; else soft += q.hp; k.hp = Math.max(1, (MLRS.hard + .05) / (1 - MLRS.hard - .05) * soft - (hard - k.hp)); }
+  if (mlrsPlan(at.x, at.y) !== 'point') F.push('just over the armour line: ' + mlrsPlan(at.x, at.y) + ', expected point');
+  if (mlrsPlan(at.x, at.y, 'linear') !== 'linear') F.push('a battery on a linear sheaf switched for a small change in the mix');
+  /* rockets land along the road through the target, not in a circle */
+  G.enemies = []; const e = put('t72', 0), [ax, ay] = mlrsAxis(e, { x: 0, y: 0 }), sv = { plan: 'linear', px: e.x, py: e.y, ax, ay };
+  let worst = 0; for (let i = 0; i < 6; i++) { const [x, y] = mlrsPoint(sv, i, 6), along = (x - e.x) * ax + (y - e.y) * ay, across = Math.abs(-(x - e.x) * ay + (y - e.y) * ax); worst = Math.max(worst, across); if (along < MLRS.plans.linear.along[0] - 7 || along > MLRS.plans.linear.along[1] + 7) F.push('rocket ' + i + ' lands ' + along.toFixed(0) + ' along the road'); }
+  if (worst > MLRS.plans.linear.across + .01) F.push('rocket lands ' + worst.toFixed(1) + ' off the road line');
+  const a0 = mlrsPoint(sv, 0, 6), a5 = mlrsPoint(sv, 5, 6); if ((a5[0] - a0[0]) * ax + (a5[1] - a0[1]) * ay <= 0) F.push('linear sheaf does not walk forward along the road');
+  /* a real battery: builds, picks a plan, fires the plan's munition, calls the change; Full Ripple splits between two targets */
+  let best = null; SLOTS.forEach((s, i) => PATHS.forEach((p, pi) => { for (let d = 0; d < p.len; d += 10) { const q = pathAt(p, d), dd = Math.hypot(q.x - s[0], q.y - s[1]); if (!best || dd < best.dd) best = { i, pi, d, dd }; } }));
+  for (const lv of [4, 5]) {
+    loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = [];
+    const t = build(best.i, 'arty'); for (let L = 1; L < lv; L++) upgrade(t, L === 3 ? 'B' : t.branch);
+    if (t.branch !== 'B' || t.level !== lv) { F.push('could not build an MLRS at level ' + lv); continue; }
+    const said = [], ts = tsay; tsay = (tw, tx, o) => { if (tw === t && o && o.k === 'plan') said.push(tx); return ts(tw, tx, o); };
+    const tk = []; for (let i = 0; i < 2; i++) { const f = spawnEnemy('t72', best.pi, Math.max(0, best.d - 40 - i * 90)); f.spd = f.cs = 0; tk.push(f); }
+    const tg = new Set(); let at2 = 0, rk = 0;
+    for (let k = 0; k < 30 * 12; k++) { for (const f of tk) { f.spd = f.cs = 0; f.hp = f.max; } update(1 / 30); if (t.salvo && t.salvo.e) tg.add(t.salvo.e); for (const q of G.proj) if (q.k === 'rocket' && !q.seen) { q.seen = 1; rk++; if (q.ty === 'AT') at2++; } }
+    tsay = ts;
+    if (!rk) { F.push('level ' + lv + ' MLRS fired nothing'); continue; }
+    if (t.plan !== 'point' || at2 < rk * .9) F.push('level ' + lv + ' on two tanks: plan ' + t.plan + ', ' + at2 + ' of ' + rk + ' rockets anti-tank');
+    if (!said.some(x => MLRS.say.point.includes(x))) F.push('level ' + lv + ' did not call the converged sheaf');
+    if (lv === 5 && tg.size < 2) F.push('Full Ripple kept one target for the whole salvo');
+  }
+  return F; }"""
+
 CHECKS['positions engage enemies in range'] = r"""() => { const F = [];
   for (const [li, kind, foe] of [[3, 'th', 't72'], [0, 'trench', 'inf'], [3, 'aa', 'hind']]) {
     loadLevel(li, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e4;

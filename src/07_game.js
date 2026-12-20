@@ -143,12 +143,13 @@ function updTower2(t, dt) {
     if (s.mlrs) {
       if (t.salvo) {
         const sv = t.salvo; sv.t -= dt;
-        if (sv.e && sv.e.alive) { const [px, py] = predict(sv.e, .9 + dist(t.x, t.y, sv.e.x, sv.e.y) / 550); sv.px = px; sv.py = py; aimTurn(t, px, py, dt, 3); }
+        if (sv.e && sv.e.alive) { const [px, py] = predict(sv.e, .9 + dist(t.x, t.y, sv.e.x, sv.e.y) / 550); sv.px = px; sv.py = py; [sv.ax, sv.ay] = mlrsAxis(sv.e, t); aimTurn(t, px, py, dt, 3); }
         while (sv.t <= 0 && sv.n > 0) {
           sv.t += s.interval; sv.n--;
-          const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * s.spread, tx = sv.px + Math.cos(a) * r, ty = sv.py + Math.sin(a) * r;
+          if (sv.N > 6 && !sv.split && sv.n < sv.N / 2) { sv.split = true; mlrsSplit(t, sv); }   // Full Ripple splits its salvo
+          const P = MLRS.plans[sv.plan], [tx, ty] = sv.split ? mlrsPoint(sv, sv.N - sv.n - 1 - sv.i0, sv.N2) : mlrsPoint(sv, sv.N - sv.n - 1, sv.N / (sv.N > 6 ? 2 : 1));   // the fire plan lays the rockets along the road (07zu_mlrs.js)
           const [mx, my] = muzzle(t, 8), T = .9 + dist(mx, my, tx, ty) / 550;
-          G.proj.push({ k: 'rocket', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T, H: 40 + dist(mx, my, tx, ty) * .18, dmg: s.dmg, splash: s.splash, tt: 0, art: true });
+          G.proj.push({ k: 'rocket', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T, H: 40 + dist(mx, my, tx, ty) * .18, dmg: s.dmg * P.mul, splash: P.splash, ty: P.ty, burst: P.burst, tt: 0, art: true });
           FX.muzzle(mx, my, t.ang, 1.2); for (let i = 0; i < 4; i++) FX.blob(mx - Math.cos(t.ang) * 14, my - Math.sin(t.ang) * 14, RAMP.smokeL, 2, 7, rand(1.4, 2.4), { vx: rand(-20, 20) - Math.cos(t.ang) * 40, vy: rand(-20, 20) - Math.sin(t.ang) * 40, drag: 2, a: .7, layer: 0 });
           AU.rocket(t.x); t.recoil = .3;
         }
@@ -157,7 +158,7 @@ function updTower2(t, dt) {
       }
       if (t.cd > 0) return;
       const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
-      const [px, py] = predict(e, 1.2); t.salvo = { n: s.rockets, t: 0, e, px, py };
+      const [px, py] = predict(e, 1.2), [ax, ay] = mlrsAxis(e, t), plan = mlrsPlan(px, py, t.plan); t.salvo = { n: s.rockets, N: s.rockets, t: 0, e, px, py, ax, ay, plan }; mlrsAnnounce(t, plan);
       return;
     }
     const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
@@ -688,7 +689,7 @@ function updProj(dt) {
           if (p.navy !== 'bb' && !p.dpicm && airburstWanted(p.x, p.y, p.splash)) airburst(p.x, p.y, p.splash, p.dmg, Math.min(1.6, p.p || 1));
           else { FX.explode(p.x, p.y, p.p); splash(p.x, p.y, p.splash, p.dmg, p.art ? 'ARTY' : 'HE', 'arty'); } if (p.navy === 'bb') AU.impact16(p.x, p.y);
           if (p.dpicm) for (let i = 0; i < 6; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 60; G.proj.push({ k: 'bomb', x0: p.x, y0: p.y, x1: p.x + Math.cos(a) * r, y1: p.y + Math.sin(a) * r, t: 0, T: rand(.3, .55), z0: 30, dmg: 30, splash: 28, src: 'arty', p: .45, owner: p.owner }); }
-        } else if (p.k === 'rocket') { FX.explode(p.x, p.y, 1.05); splash(p.x, p.y, p.splash, p.dmg, p.art ? 'ARTY' : 'HE', 'arty'); }
+        } else if (p.k === 'rocket') { if (p.ty) mlrsImpact(p); else { FX.explode(p.x, p.y, 1.05); splash(p.x, p.y, p.splash, p.dmg, p.art ? 'ARTY' : 'HE', 'arty'); } }
         else { FX.explode(p.x, p.y, p.p, { noShake: Math.random() < .5, kind: p.src === 'f111' ? 'cluster' : undefined }); splash(p.x, p.y, p.splash, p.dmg, 'HE', p.src); if (p.ff) friendlyFire(p.x, p.y, p.splash, p.dmg); }
         continue;
       }

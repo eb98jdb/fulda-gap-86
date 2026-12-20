@@ -229,6 +229,44 @@ CHECKS['civilians shelter with a squad and are flown out'] = r"""() => { const F
   } finally { EVAC.flight = fl0; }
   return F; }"""
 
+CHECKS['snipers drop in: US team picks targets, Soviet marksman shoots'] = r"""() => { const F = [];
+  /* James, 20 Dec: neither side's snipers are player call-ins. A Little Bird puts a US team into a hide; it shoots
+     sappers and enemy snipers before plain riflemen and slows a tank by hitting its commander; one Soviet rifleman
+     in nine carries a Dragunov and stops to shoot our men */
+  if (typeof snipInsert !== 'function') return ['no snipers'];
+  if (firstLevelWith('feat', 'sniper') !== 10) F.push('US snipers unlock at mission ' + (firstLevelWith('feat', 'sniper') + 1));
+  if (firstLevelWith('enemies', 'svd') !== 13) F.push('Soviet snipers unlock at mission ' + (firstLevelWith('enemies', 'svd') + 1));
+  loadLevel(13, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.wx = 'clear'; G.wave = 2; G.spawning = true;
+  const keep = () => { G.spawnQ = []; G.spawning = true; };
+  let s = null; for (let k = 0; k < 30 * 40 && !(s && s.st === 'hide'); k++) { keep(); update(1 / 30); s = (G.snipers || [])[0]; }
+  if (!s) return ['no sniper team inserted by wave 2'];
+  if (s.st !== 'hide') return ['sniper team never reached its hide (' + s.st + ')'];
+  if (G.ops && G.ops.length) F.push('the team counted as a player operator');
+  /* targets: a rifleman and a sapper at the same distance: the sapper goes first */
+  let best = null; for (const [pi, P] of PATHS.entries()) for (let d = 0; d < P.len; d += 10) { const q = pathAt(P, d), dd = dist(q.x, q.y, s.hide.x, s.hide.y); if (dd < SNIP.range - 40 && !BLD.blocks(s.hide.x, s.hide.y, q.x, q.y) && (!best || dd > best.dd)) best = { pi, d, dd }; }
+  if (!best) return F.concat(['hide has no road in reach']);
+  G.enemies = []; const rf = spawnEnemy('inf', best.pi, best.d), sp = spawnEnemy('eng', best.pi, best.d + 4); for (const e of [rf, sp]) { e.spd = e.cs = 0; e.svd = false; }
+  s.cd = 0; s.heat = 0; for (let k = 0; k < 30 * 2 && sp.alive; k++) { keep(); for (const e of G.enemies) e.spd = e.cs = 0; update(1 / 30); }
+  if (sp.alive) F.push('sapper in reach not shot'); else if (!rf.alive) F.push('rifleman shot before the sapper');
+  /* a tank's commander: the tank slows */
+  G.enemies = []; const tk = spawnEnemy('t72', best.pi, best.d); s.cd = 0; s.heat = 0;
+  for (let k = 0; k < 30 * 2 && !tk.buttoned; k++) { keep(); update(1 / 30); }
+  if (!tk.buttoned || !(tk.slowT > 0)) F.push('tank commander not hit'); if (tk.hp < tk.max * .99) F.push('sniper damaged a tank');
+  /* a blown hide: searching fire, and the team moves */
+  G.enemies = []; const nb = spawnEnemy('bmp', best.pi, best.d); nb.spd = nb.cs = 0; const h0 = s.hide; s.heat = SNIP.heat + 1;
+  keep(); update(1 / 30); if (s.st !== 'move' || s.hide === h0) F.push('blown hide: team did not move (' + s.st + ')');
+  /* Soviet snipers: one in nine riflemen, and he stops to shoot at a squad in reach */
+  G.enemies = []; G.svdC = 0; const R = []; for (let i = 0; i < 18; i++) R.push(spawnEnemy('inf', 0, 20 + i * 4));
+  const n = R.filter(e => e.svd).length; if (n !== 2) F.push(n + ' snipers in 18 riflemen, expected 2');
+  const sv = R.find(e => e.svd); G.enemies = [sv]; sv.svdCd = 0;
+  const t = build(SLOTS.findIndex((p, i) => i > 1), 'trench'); for (let k = 0; k < 20; k++) update(1 / 30);
+  const so = t.soldiers.find(o => o.alive); sv.x = so.x + 150; sv.y = so.y; G.towers.forEach(tw => { if (tw !== t) tw.soldiers.forEach(o => { o.alive = false; o.deadT = 1e9; }); });
+  const hp0 = t.soldiers.reduce((a, o) => a + (o.alive ? o.hp : 0), 0), d0 = sv.d;
+  let shots0 = G.svdShots || 0; for (let k = 0; k < 30 * 6; k++) { G.snipers = []; const p = pathAt(sv.P, sv.d); updSVD(sv, 1 / 30); TIMERS.length = 0; }
+  if ((G.svdShots || 0) - shots0 < 1) F.push('Soviet sniper in reach of a squad did not shoot');
+  const hp1 = t.soldiers.reduce((a, o) => a + (o.alive ? o.hp : 0), 0); if (!(hp1 < hp0)) F.push('Soviet sniper hit nobody');
+  return F; }"""
+
 CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];
   /* James, 20 Dec: at level 2 the wingman carries AGM-65 Mavericks for the most dangerous armour near the run */
   if (typeof mavStep !== 'function') return ['no Maverick run'];

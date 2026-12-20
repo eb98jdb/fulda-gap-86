@@ -351,7 +351,7 @@ function spawnEnemy(type, path, d = 0, lane, P0) {
   const e = { id: UID++, type, def, P, path, d, hp, max: hp, arm: def.arm, r: def.r, air: !!def.air, spd: def.spd, cs: def.spd, alive: true, blocker: null, stopped: false, slowT: 0, slowF: 0, aura: false, hitT: 0, fireT: rand(.3, 1), dustT: 0, bob: rand(0, TAU), z: def.air ? 34 : 0, sup: 4, ph: 0 };
   e.lane = lane ?? (def.air ? rand(-25, 25) : rand(-9, 9));
   const p = pathAt(P, d); e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane; e.ang = p.ang; e.tang = p.ang;
-  e.unit = sovUnit(type); newUnitSpawn(e);
+  e.unit = sovUnit(type); newUnitSpawn(e); svdMaybe(e);   // one rifleman in nine is a sniper (07zw_snipers.js)
   if (type === 'hind' && LV >= 5 && Math.random() < .4) e.drop = { at: P.len * rand(.35, .65), n: randi(4, 6), k: 0, dt: 0, t: -1 };
   G.enemies.push(e);
   if (type === 'hind') { packJoin(e); if (e.pack) HINTS.add('hindPack'); }
@@ -617,6 +617,7 @@ function updEnemy(e, dt) {
   if (e.pack && !stopped && updPackHind(e, dt)) { e.stopped = false; return; }
   if (e.sapper && !stopped && updSapper(e, dt)) stopped = true;
   if (e.type === 'eng' && !stopped && updEngineer(e, dt)) stopped = true;
+  if (e.svd && !stopped && updSVD(e, dt)) stopped = true;   // a Soviet sniper settles to shoot (07zw_snipers.js)
   if (e.free) { e.stopped = stopped; updSpetsnaz(e, dt, stopped); return; }
   if (e.hip && updHip(e, dt)) { e.stopped = false; return; }
   if (e.an2 && updAn2(e, dt)) { e.stopped = false; return; }
@@ -803,7 +804,8 @@ function updAir(dt) {
   const keep = [];
   for (const a of G.air) {
     if (a.howLift) { if (updHowLift(a, dt)) keep.push(a); continue; }
-    if (a.evac) { if (updEvacHeli(a, dt)) keep.push(a); continue; }   // civilian evacuation (07zv_civevac.js)
+    if (a.evac) { if (updEvacHeli(a, dt)) keep.push(a); continue; }
+    if (a.snip) { if (updSnipDrop(a, dt)) keep.push(a); continue; }   // sniper team insertion (07zw_snipers.js)   // civilian evacuation (07zv_civevac.js)
     if (a.skyhook) { if (updSkyhookPlane(a, dt)) keep.push(a); continue; }
     if (a.k === 'apache') { if (updApache(a, dt)) keep.push(a); continue; }
     if (a.k === 'harrier') { if (updHarrier(a, dt)) keep.push(a); continue; }
@@ -976,7 +978,7 @@ function update(dt) {
   updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updBossExtras(dt); updNight(dt); updTutorial(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
   CHAT.update();
   if (G.countdown !== null && !G.spawning && !G.enemies.length && G.clearedWave !== G.wave && G.wave > 0) { G.clearedWave = G.wave; CHAT.waveClear(); if (G.wave < WAVES.length) AU.sting('clear'); }
-  updProj(dt); updMines(dt); updFelling(dt); updEvac(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);
+  updProj(dt); updMines(dt); updFelling(dt); updEvac(dt); updSnipers(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);
   G.satT = Math.max(0, G.satT - dt); G.thermT = Math.max(0, G.thermT - dt); if (G.satScan >= 0) { G.satScan += dt / 1.6; if (G.satScan > 1) G.satScan = -1; }
   for (const t of G.towers) t.smokeCd = Math.max(0, (t.smokeCd || 0) - dt);
   RADIO.update(dt); wxUpdate(dt);

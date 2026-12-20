@@ -138,7 +138,7 @@ function renderWorld() {
   for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away) items.push({ y: so.y, sol: so }); }
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z <= 0) items.push({ y: so.y, sol: so });
   for (const en of G.engs || []) items.push({ y: en.y, sol: en });
-  opItems(items, c);
+  opItems(items, c); sniperItems(items, c);
   if (G.opa) items.push({ y: G.opa.y, f: () => drawOpaTower(c) });
   if (G.igb) for (const T of G.igb.towers) items.push({ y: T.y, f: () => drawGuardTower(c, T) });
   if (G.igb) drawBreaches(c);

@@ -18,6 +18,8 @@ page() {  # $1 = output file, $2 = 1 to include the voice runtime
 page out/fulda-gap-86.html 0
 echo built $(wc -c < out/fulda-gap-86.html) bytes
 rm -rf out/voices; mkdir -p out/voices/voice; page out/voices/index.html 1; cp voice/*.js out/voices/voice/ 2>/dev/null
+# extra pages served beside the game at fuldagap.cc (site/<name>/index.html -> https://fuldagap.cc/<name>/)
+[ -d site ] && cp -r site/. out/voices/
 echo voices build $(wc -c < out/voices/index.html) bytes, $(ls out/voices/voice | wc -l) packs, $(du -sk out/voices/voice | cut -f1) KB
 # iPad / offline packages: the page plus a manifest, icons and an offline cache
 python3 - "$B" <<'PY'
@@ -37,6 +39,7 @@ def pack(src, d, zipname, voices):
     for f in ['manifest.webmanifest', 'README.txt', 'LICENSES.txt']: shutil.copy('pwa/' + f, d + '/' + f)
     for n in [180, 192, 512]: shutil.copy(f'assets/icon-{n}.png', f'{d}/icon-{n}.png')
     shutil.copy('assets/favicon.ico', d + '/favicon.ico')   # for browsers that ask the server for /favicon.ico
+    if voices and os.path.isdir('site'): shutil.copytree('site', d, dirs_exist_ok=True)   # extra pages served beside the game (site/<name>/ -> fuldagap.cc/<name>/)
     shutil.make_archive(zipname, 'zip', d)
 pack('out/fulda-gap-86.html', 'out/ipad', 'out/fulda-gap-86-ipad', False)
 pack('out/voices/index.html', 'out/ipad-voices', 'out/fulda-gap-86-voices', True)

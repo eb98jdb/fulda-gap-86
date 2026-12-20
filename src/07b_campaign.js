@@ -158,7 +158,7 @@ function updApache(a, dt) {
     a.mcd -= dt; a.gcd -= dt;
     LASTBY = { strike: a };
     if (tgtA && a.mcd <= 0) { a.mcd = rand(1.8, 2.4); G.proj.push({ k: 'missile', x: a.x, y: a.y - 10, ang: a.ang + rand(-.2, .2), spd: 200, acc: 900, max: 520, turn: 6, tg: tgtA, dmg: 280, type: 'AT', life: 3, owner: { strike: a } }); FX.blob(a.x, a.y - 10, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(a.x, 'hellfire'); }
-    if (tgt && a.gcd <= 0) { a.gcd = .28; const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); FX.tracer(a.x + Math.cos(a.ang) * 14, a.y - 10 + Math.sin(a.ang) * 14, ex, ey, trN()); hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.autocannon(a.x, true); }
+    if (tgt && a.gcd <= 0) { a.gcd = .28; const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 30mm HEDP round has no tracer: a muzzle flash at the nose and the strike at the target, no line */ FX.light(a.x + Math.cos(a.ang) * 14, a.y - 10 + Math.sin(a.ang) * 14, 22, .07, 'hot', .8); hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.autocannon(a.x, true); }
     LASTBY = null;
     // Shilka fire drives them off
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 200);

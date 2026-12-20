@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------------------
 // DATA: damage tables, towers, enemies, waves
 // ---------------------------------------------------------------------------
-const ARMOUR = { SA: [1, .55, .3, .08], HE: [1, .9, .75, .55], AT: [.4, 1, 1, 1], AP: [1, 1, .7, .3], GAU: [1, 1, 1, 1] };
+/* ARTY: the artillery positions' own shells and rockets (James, 20 Dec: artillery dearer but more effective). Plain HE lost too much
+   against tanks (.55), so the guns fell behind in the armour-heavy late missions; every other HE source keeps the HE row */
+const ARMOUR = { SA: [1, .55, .3, .08], HE: [1, .9, .75, .55], ARTY: [1, .9, .85, .75], AT: [.4, 1, 1, 1], AP: [1, 1, .7, .3], GAU: [1, 1, 1, 1] };
 const ARM_NAMES = ['None', 'Light', 'Medium', 'Heavy'];
 
 const TDEF = {
@@ -19,11 +21,11 @@ const TDEF = {
     },
   },
   arty: {
-    name: 'Artillery Battery', names: ['M109 Battery', 'M109A2', 'M109A3'], cost: [125, 160, 230],
+    name: 'Artillery Battery', names: ['M109 Battery', 'M109A2', 'M109A3'], cost: [150, 190, 275],   /* was 125, 160, 230: dearer but more effective (20 Dec) */
     desc: 'M109 155mm self-propelled howitzer. Arcing HE shells that lead the target. Ground only.',
     br: {
-      A: { name: 'M110 8-inch Howitzer', name5: 'M110A2 — DPICM Rounds', cost: 320, cost5: 260, desc: 'The heaviest gun in V Corps. Huge 203mm shells. DPICM rounds scatter bomblets as well.' },
-      B: { name: 'M270 MLRS', name5: 'M270 — Full Ripple', cost: 320, cost5: 260, desc: 'Fires a rippled salvo of 227mm rockets that saturates the road ahead.' },
+      A: { name: 'M110 8-inch Howitzer', name5: 'M110A2 — DPICM Rounds', cost: 380, cost5: 310, desc: 'The heaviest gun in V Corps. Huge 203mm shells. DPICM rounds scatter bomblets as well.' },
+      B: { name: 'M270 MLRS', name5: 'M270 — Full Ripple', cost: 380, cost5: 310, desc: 'Fires a rippled salvo of 227mm rockets that saturates the road ahead.' },
     },
   },
   aa: {
@@ -64,9 +66,9 @@ function towerStats(type, lv, br) {
     return { soldiers: 4, hp: lv === 5 ? 240 : 190, dmg: lv === 5 ? 18 : 15, rate: .8, respawn: 9, leash: 90, shoot: 100, m60: { dmg: lv === 5 ? 10 : 7, rate: lv === 5 ? .10 : .13, range: 150, slow: lv === 5 ? .5 : .35 } };
   }
   if (type === 'arty') {
-    if (lv <= 3) return [null, { dmg: 30, splash: 52, reload: 3.0, range: 200 }, { dmg: 48, splash: 55, reload: 3.0, range: 210 }, { dmg: 70, splash: 60, reload: 2.8, range: 220 }][lv];   // blasts ~15% wider: artillery was the weakest tower per supply
-    if (br === 'A') return { dmg: 190, splash: 80, reload: 4.0, range: 250, dpicm: lv === 5 };
-    return { mlrs: true, rockets: lv === 5 ? 12 : 6, interval: .13, dmg: 55, splash: 44, spread: 55, reload: 6.5, range: 300 };
+    if (lv <= 3) return [null, { dmg: 45, splash: 52, reload: 3.0, range: 200 }, { dmg: 72, splash: 55, reload: 3.0, range: 210 }, { dmg: 105, splash: 60, reload: 2.8, range: 220 }][lv];   /* 20 Dec: was 30, 48, 70. Half as much again per shell plus the ARTY armour row, for about 20% more supply: more for the money, not just more */   // blasts ~15% wider: artillery was the weakest tower per supply
+    if (br === 'A') return { dmg: 285, splash: 80, reload: 4.0, range: 250, dpicm: lv === 5 };
+    return { mlrs: true, rockets: lv === 5 ? 12 : 6, interval: .13, dmg: 82, splash: 44, spread: 55, reload: 6.5, range: 300 };
   }
   if (type === 'aa') {
     if (lv <= 3) return [null, { dmg: 5, rate: .1, range: 170 }, { dmg: 7, rate: .1, range: 175 }, { dmg: 10, rate: .1, range: 190 }][lv];

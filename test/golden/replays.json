@@ -10,14 +10,14 @@
   "end": "win",
   "lives": 10,
   "livesByWave": "20 20 20 20 20 20 20 12",
-  "sup": 97,
+  "sup": 196,
   "lost": 0
  },
  "m9_seed7_skill1.0": {
   "end": "win",
-  "lives": 10,
-  "livesByWave": "20 20 20 20 20 20 20 20 18 18 12",
-  "sup": 81,
+  "lives": 14,
+  "livesByWave": "20 20 20 20 20 20 20 20 20 20 16",
+  "sup": 36,
   "lost": 2
  }
 }

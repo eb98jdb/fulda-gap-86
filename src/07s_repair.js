@@ -29,6 +29,7 @@ function damageTower(t, dmg, why) {
   if (f > .75) t.halfSaid = false;
 }
 function destroyTower(t, why) {
+  evLog({ k: 'lost', call: towerCall(t), name: towerName(t), place: placeName(t.x, t.y), by: evNear(t.x, t.y) });   /* battle log for the after-action timeline */
   for (const s of t.soldiers) { if (s.target && s.target.blocker === s) s.target.blocker = null; }
   G.towers = G.towers.filter(x => x !== t);
   G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: SPR.bmp.wreck, t: 0, big: 1.3 });

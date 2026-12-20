@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 let G = null, SCREEN = 'title', UID = 1;
 function newGame() {
+  { const src = WAVES.src || WAVES; WAVES = src.map(w => w.map(g => g.slice())); WAVES.src = src; }   /* a fresh copy each game: the adaptive commander edits waves as it goes */
   AU.scene = null;
   G = {
     lives: 20, supply: DIFF.supply, wave: 0, waveClock: 0, spawns: [], countdown: null, spawning: false,
@@ -655,7 +656,7 @@ function updEnemy(e, dt) {
 function breach(e) {
   e.alive = false; if (e.blocker) e.blocker = null;
   (G.breaches || (G.breaches = [])).push(e.type + '@' + G.wave); if (G.breaches.length > 60) G.breaches.splice(0, 20);   // a short recent log only: endless runs leak a lot
-  G.lives = Math.max(0, G.lives - e.def.lives); AU.alarm(); HINTS.add('breach');
+  { const lv = G.lives; G.lives = Math.max(0, G.lives - e.def.lives); evLog({ k: 'leak', type: e.type, lives: lv - G.lives, road: e.path || 0 }); } AU.alarm(); HINTS.add('breach');
   RADIO.pick('cmd', [`${EDEF[e.type].name} broke through! Plug that gap!`, `We have a breach on ${exitName({ exit: (LEVELS[LV].X && LEVELS[LV].X[e.path]) || LEVELS[LV].exit })}!`, 'They are getting past us, tighten it up!', 'Leakers heading west! Stop them!'], { key: 'breach', gap: 9 });
   if (!G.lowWarned && G.lives <= 6 && G.lives > 0) { G.lowWarned = true; RADIO.say('cmd', 'We are about to lose the line. Everything you have, now!', { col: '#ff6a4a' }); }
   floater(70, 175, '-' + e.def.lives, '#ff4a3a', 1.5, 30); G.breachT = 1.2;
@@ -720,7 +721,7 @@ function updProj(dt) {
 }
 
 // ------------------------------ ABILITIES ----------------------------------
-function cast(id, x, y) { const ok = cast0(id, x, y); if (ok) { G.abilN = G.abilN || {}; G.abilN[id] = (G.abilN[id] || 0) + 1; } return ok; }
+function cast(id, x, y) { const ok = cast0(id, x, y); if (ok) { G.abilN = G.abilN || {}; G.abilN[id] = (G.abilN[id] || 0) + 1; evLog({ k: 'call', id }); } return ok; }
 function cast0(id, x, y) {
   if (G.abil[id] > 0) return false;
   if (id === 'apache') return castApache(x, y);
@@ -957,7 +958,7 @@ function update(dt) {
   if (G.spawning) {
     if (!(G.igb && G.igb.hold)) G.waveClock += dt;   // at Point Alpha nothing comes through until the wire is blown
     while (G.spawns.length && G.spawns[0].t <= G.waveClock && !(G.igb && G.igb.hold)) { const s = G.spawns.shift(); if (s.type === 'drop') sovietDrop(s.n, s.path, false, s.kind); else spawnEnemy(s.type, s.path); }
-    if (!G.spawns.length) { G.spawning = false; if (G.wave < WAVES.length) { G.countdown = 22; hindWarn(WAVES[G.wave]); } }
+    if (!G.spawns.length) { G.spawning = false; if (G.wave < WAVES.length) { G.countdown = 22; adaptWave(G.wave); hindWarn(WAVES[G.wave]); } }
   } else if (G.countdown !== null) { G.countdown -= dt; if (G.countdown <= 0) { G.countdown = 0; startWave(); } }
   // shilka aura
   const sh = G.enemies.filter(e => e.alive && e.type === 'shilka');

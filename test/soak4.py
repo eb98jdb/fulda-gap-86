@@ -18,7 +18,7 @@ async def game(b, li, sk, sd, extra):
         if extra: await pg.evaluate("(s)=>__TD.ev(s)", extra)
         try: r = await pg.evaluate(JS, [li - 1, sd, sk])
         except Exception as ex: return {'li': li, 'sk': sk, 'sd': sd, 'end': 'EXC', 'err': str(ex)[:150]}, errs
-        K = json.loads(await pg.evaluate("()=>JSON.stringify(window.__K)")); K["_stall"] = await pg.evaluate("()=>__TD.ev(`window.__STALL ? JSON.stringify(window.__STALL) : null`)"); await pg.evaluate("()=>__TD.ev(`window.__STALL=null`)"); K["_op"] = await pg.evaluate("()=>__TD.ev(`G.opa ? Math.round(G.opa.hp)+'/'+G.opa.max+(G.opa.dead?' DEAD':'')+' repl '+JSON.stringify(G.opa.used) : null`)")
+        K = json.loads(await pg.evaluate("()=>JSON.stringify(window.__K)")); K["_stall"] = await pg.evaluate("()=>__TD.ev(`window.__STALL ? JSON.stringify(window.__STALL) : null`)"); await pg.evaluate("()=>__TD.ev(`window.__STALL=null`)"); K["_op"] = await pg.evaluate("()=>__TD.ev(`G.opa ? Math.round(G.opa.hp)+'/'+G.opa.max+(G.opa.dead?' DEAD':'')+' repl '+JSON.stringify(G.opa.used) : null`)"); K["_turn"] = await pg.evaluate("()=>__TD.ev(`typeof aarTurn === 'function' ? JSON.stringify(aarTurn()) : null`)"); K["_adapt"] = await pg.evaluate("()=>__TD.ev(`(G.ev||[]).filter(e=>e.k==='adapt').length`)")
         return {'li': li, 'sk': sk, 'sd': sd, 'end': r['end'], 'lives': r['lives'], 'lbw': r['livesByWave'], 'sup': r['sup'], 'lost': r['lost'], 'gb': r.get('gb'), 'pg': r.get('pg'), 'pgk': r.get('pgk'), 'K': K}, errs
     finally:
         await c.close()

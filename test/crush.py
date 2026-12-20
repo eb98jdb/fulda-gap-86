@@ -3,6 +3,7 @@ from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
 RUN = r"""()=>__TD.ev(`(()=>{ loadLevel(3, 1); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; G.wx='clear';
+  GAR.reach = 0;   /* a squad by a house garrisons it and stands back from the road (village life, 20 Dec): this test needs one in the open */
   build(0,'trench'); const t = G.towers[0]; let crushed=0, dodged=0, trials=0, stoppedKills=0;
   for (let k=0;k<60;k++){
     G.enemies.length=0; const e = spawnEnemy('t72', 0, 200 + (k%5)*40); e.hp=e.max=1e6;

@@ -13,7 +13,7 @@ const TF = {
     t.burn = rand(14, 26); t.bt = 0; this.burning.push(t);
     if (Math.random() < .5) RADIO.say('scout', pick([`Treeline is burning ${placeName(t.x, t.y)}.`, `Woods on fire ${placeName(t.x, t.y)}, smoke drifting across the road.`]), { key: 'treefire', gap: 40, pri: 0 });
   },
-  reset() { this.burning = []; if (TERRAIN.trees) for (const t of TERRAIN.trees) { t.burn = 0; t.bt = 0; t.burnt = false; } },
+  reset() { this.burning = []; if (TERRAIN.trees) for (const t of TERRAIN.trees) { t.burn = 0; t.bt = 0; t.burnt = false; t.felled = false; } },
   update(dt) {
     const wet = clamp(WXV.rain, 0, 1);
     for (const t of this.burning) {

@@ -8,21 +8,21 @@ const PGROUP = {
     mined: 'The Wolverines have put a couple of mines on the road. Homemade, but they will do.',
     grows: ['Another farm boy has turned up with his grandfather\'s rifle. The Wolverines are growing.', 'Two more volunteers from the village. I have armed them.', 'Word is getting round. Another Wolverine has joined us.'],
     tag: 'WOLVERINES AMBUSH', hide: 'Telling the Wolverines to go to ground. They will keep their heads down till I am back.',
-    hint: 'A Green Beret has raised a partisan cell of farm boys and old men who call themselves the Wolverines. They ambush infantry and light vehicles near their woods and lay small mines on the road.',
+    hint: 'A Green Beret has raised a partisan cell of farm boys and old men who call themselves the Wolverines. They ambush infantry and light vehicles near their woods lay small mines on the road, and now and then blow a tree down across it.',
     news: 'Behind the Soviet lines a band of local partisans, schoolboys and farmers who call themselves the Wolverines, ambushed supply columns on the forest roads.' },
-  forst: { name: 'the Rhön Foresters', call: 'FÖRSTER', col: '#a8c878', body: '#3e5a32', hat: '#2e5a26', n: [3, 4], max: 6, grow: 75, hp: 50, rng: 210, dmg: 20, rate: [1.8, 2.4], arm: 1, rpg: 0, mine: 'tree', mineCd: [30, 45],
+  forst: { name: 'the Rhön Foresters', call: 'FÖRSTER', col: '#a8c878', body: '#3e5a32', hat: '#2e5a26', n: [3, 4], max: 6, grow: 75, hp: 50, rng: 210, dmg: 20, rate: [1.8, 2.4], arm: 1, rpg: 0, mine: 'tree', fell: .85, mineCd: [30, 45],
     raise: n => `${n} foresters and hunters from the Rhön have come in with their own rifles. They know these hills better than any map. Call sign Förster.`, shout: 'Förster here. We are in the trees.',
     mined: 'Tree is down across the track. Let them come.',
     grows: ['Another hunter has come down from the hills with his rifle.', 'One more forester has joined, he knows the firebreaks.'],
     tag: 'FÖRSTER SNIPING', hide: 'Telling the foresters to melt back into the trees till I am back.',
-    hint: 'A Green Beret has found the Rhön Foresters: forestry workers and hunters. Few of them, but their hunting rifles reach far and they pick off infantry and scout-car crews. Instead of mines they fell trees across the road to slow the columns.',
+    hint: 'A Green Beret has found the Rhön Foresters: forestry workers and hunters. Few of them, but their hunting rifles reach far and they pick off infantry and scout-car crews. Instead of mines they blow roadside trees down across the road to slow the columns.',
     news: 'In the Rhön hills, foresters and hunters armed with their own rifles harried Soviet columns, felling trees across the forest roads and picking off officers from the treeline.' },
-  rail: { name: 'the Kinzig Railwaymen', call: 'STELLWERK', col: '#c8a0a8', body: '#2e3448', hat: '#1e2a48', n: [4, 5], max: 7, grow: 70, hp: 35, rng: 100, dmg: 5, rate: [1, 1.4], arm: 0, rpg: 0, mine: 'charge', mineCd: [35, 50],
+  rail: { name: 'the Kinzig Railwaymen', call: 'STELLWERK', col: '#c8a0a8', body: '#2e3448', hat: '#1e2a48', n: [4, 5], max: 7, grow: 70, hp: 35, rng: 100, dmg: 5, rate: [1, 1.4], arm: 0, rpg: 0, mine: 'charge', fell: .5, mineCd: [35, 50],
     raise: n => `${n} Bundesbahn men from the Kinzig line. Not fighters, but they know explosives and every culvert on this road. Call sign Stellwerk.`, shout: 'Stellwerk, ready.',
     mined: 'Charge is under the culvert. Signal is green.',
     grows: ['Another railwayman has walked in from the depot.', 'Two more from the signal box. They brought detonators.'],
     tag: 'STELLWERK SABOTAGE', hide: 'Telling the railwaymen to lie low in the cuttings till I am back.',
-    hint: 'A Green Beret has raised the Kinzig Railwaymen: Bundesbahn workers who are saboteurs, not soldiers. They lay heavy charges on the road that can wreck BMPs and even tanks, but they fight poorly if found.',
+    hint: 'A Green Beret has raised the Kinzig Railwaymen: Bundesbahn workers who are saboteurs, not soldiers. They lay heavy charges on the road that can wreck BMPs and even tanks, and blow trees down across it, but they fight poorly if found.',
     news: 'Railway workers on the Kinzig valley line turned saboteur, blowing culverts and road charges under Soviet armour as it moved west.' },
   heim: { name: 'the Cut-off Reservists', call: 'HEIMAT', col: '#9ab0a0', body: '#4a5638', hat: '#3a4a30', n: [5, 6], max: 6, grow: 0, hp: 70, rng: 140, dmg: 11, rate: [.7, 1], arm: 1, rpg: 2, rpgArm: 3, rpgDmg: 260, mine: 'apm', mineCd: [45, 60],
     raise: n => `${n} Bundeswehr reservists from a home-defence battalion that was overrun. G3s and Panzerfausts, and they know their drills. Call sign Heimat.`, shout: 'Heimat. We hold here.',
@@ -55,7 +55,10 @@ function pgFight(o, p, dt) {
 // a partisan's road work: small mines, a felled tree, or a railwayman's heavy charge
 function pgRoadWork(o, p, dt) {
   const g = pgOf(o); p.mineCd -= dt; if (p.mineCd > 0) return;
-  p.mineCd = rand(...g.mineCd); const nr = nearestRoad(p.x, p.y);
+  p.mineCd = rand(...g.mineCd);
+  /* a roadside tree blown down across the road (20 Dec): the foresters' and railwaymen's favourite, sometimes the others' */
+  if (Math.random() < (g.fell ?? .3) && pgFellTree(o, p, g)) { if (!o.fellSaid) { o.fellSaid = true; RADIO.say(g.call, pick(['Charge is on a big tree by the road. Fire in the hole!', 'Setting a charge on a tree over the road. Watch this.']), { col: g.col, pri: 1 }); } return; }
+  const nr = nearestRoad(p.x, p.y);
   if (nr.d >= 140 || G.enemies.some(e => e.alive && !e.air && dist(e.x, e.y, nr.x, nr.y) < 90)) return;
   if (g.mine === 'apm') { if ((G.apm || []).some(f => dist(f.x, f.y, nr.x, nr.y) < 50)) return; (G.apm = G.apm || []).push({ t: null, x: nr.x + rand(-8, 8), y: nr.y + rand(-6, 6), ang: nr.ang, r: 18, n: 2, cd: 0, seed: Math.floor(Math.random() * 1e4), partisan: true }); }
   else if (g.mine === 'tree') { if ((G.obst || []).some(f => f.tree && dist(f.x, f.y, nr.x, nr.y) < 80)) return; (G.obst = G.obst || []).push({ t: null, x: nr.x, y: nr.y, ang: nr.ang, r: 34, slow: .45, life: 70, tree: true }); FX.puffDust(nr.x, nr.y, 6, 1); }

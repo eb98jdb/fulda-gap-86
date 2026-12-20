@@ -169,6 +169,7 @@ function renderWorld() {
     }
   }
   FX.draw(c, 1);
+  drawFelling(c);   /* a tree coming down is drawn above the ground and the vehicles (20 Dec) */
   FX.drawLights(c, WXV.dark);
   // helicopters
   for (const e of G.enemies) if (e.para && e.vis !== false) {

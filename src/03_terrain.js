@@ -400,7 +400,7 @@ function buildTerrain() {
     }
   }
   trees.sort((a, b) => a.y - b.y);
-  TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0 }));
+  TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0, pal: t.pal, conifer: t.conifer, bare: t.bare }));   /* the look, for a tree the partisans fell */
   TERRAIN.treeGrid = new Map(); for (const t of TERRAIN.trees) { const k = Math.floor(t.x / 64) + ',' + Math.floor(t.y / 64); if (!TERRAIN.treeGrid.has(k)) TERRAIN.treeGrid.set(k, []); TERRAIN.treeGrid.get(k).push(t); }
   for (const t of trees) { // shadows
     const R = t.r + .5; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) { const X = Math.floor(t.x + x + 2.5), Y = Math.floor(t.y + y + 2.5); if (X >= 0 && Y >= 0 && X < PW && Y < PH) { const k = Y * PW + X; pm.d[k] = cdark(pm.d[k], .3); } }

@@ -212,6 +212,23 @@ CHECKS['buildings: block fire, give cover, rubble slows armour'] = r"""() => { c
   return F; }"""
 
 
+# Partisans blow roadside trees down across the road (James, 20 Dec): the tree leaves its place, its trunk lies
+# across the road as an obstacle that slows armour, and no tree is felled onto Soviet vehicles already there.
+CHECKS['partisans fell trees across the road'] = r"""() => { const F = [];
+  loadLevel(9, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true;
+  let f = null; for (let d = 200; d < PATHS[0].len && !f; d += 40) { const q = pathAt(PATHS[0], d); f = fellTarget(q.x, q.y); }
+  if (!f) return ['no roadside tree within reach on m10'];
+  const e0 = spawnEnemy('bmp', 0, 0); e0.x = f.nr.x; e0.y = f.nr.y; if (fellTarget(f.t.x, f.t.y) && fellTarget(f.t.x, f.t.y).t === f.t) F.push('would fell a tree onto a BMP on the road'); e0.alive = false; G.enemies = [];
+  if (!pgFellTree({}, { x: f.t.x, y: f.t.y }, PGROUP.forst)) return F.concat(['the foresters did not fell it']);
+  for (let k = 0; k < 200; k++) updFelling(1 / 30);
+  const o = (G.obst || []).find(o => o.fell); if (!o) return F.concat(['no tree across the road']);
+  if (!f.t.felled) F.push('the tree is still standing');
+  if (nearestRoad(o.fell.ex, o.fell.ey).d > 30) F.push('the crown did not land on the road');
+  const e = spawnEnemy('t72', 0, 0); e.x = o.x; e.y = o.y; if (!(obstSlow(e) <= .4)) F.push('a T-72 at the fallen tree is not slowed (' + obstSlow(e) + ')');
+  const g = fellTarget(f.t.x, f.t.y); if (g && g.t === f.t) F.push('the same tree can be felled twice');
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

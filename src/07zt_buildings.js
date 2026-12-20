@@ -2,7 +2,10 @@
 // BUILDINGS (James, 20 Dec): every house, the church and the windmill stands at true scale beside the armour and
 // can be wrecked. Nobody aims at them; shells, bombs, rockets and napalm that land near one damage it (the same
 // FX.explode hook the civilians use). Three looks: intact, damaged (holes in the roof, chimney gone, smoke) and
-// rubble that burns for a while and then smoulders. Looks only for now: routes and fire are as before.
+// rubble that burns for a while and then smoulders.
+// What they do in a fight (James, 20 Dec): a standing building blocks Soviet direct fire (tank guns, cannon,
+// machine guns) at a position behind it; a position beside one is in cover and takes less of that fire until the
+// building falls; a building that collapses next to a road spills rubble across it, which slows vehicles.
 // The end-of-mission newspaper reports how many were destroyed. Data from the map: TERRAIN.bld (03_terrain.js),
 // W and D are half-extents in world units, which are the full width and depth in canvas pixels.
 // ---------------------------------------------------------------------------
@@ -15,7 +18,21 @@ const BLD = {
     return this.L;
   },
   fresh(b) { b.ch = b.ch0 || null; if (b.ch && !TERRAIN.chimneys.includes(b.ch)) TERRAIN.chimneys.push(b.ch); b.max = this.HP[b.kind] || 170; b.hp = b.max; b.st = 'ok'; b.fire = 0; b.smoke = 0; b.art = {}; b.holes = []; },
-  reset() { this.of = null; for (const b of this.list()) this.fresh(b); },
+  reset() { this.of = null; for (const b of this.list()) this.fresh(b); if (typeof G !== 'undefined' && G) G.rubble = []; },
+  /* does a standing building lie across the line from (x0, y0) to (x1, y1)? Its walls still stand when damaged */
+  blocks(x0, y0, x1, y1) {
+    for (const b of this.list()) {
+      if (b.st === 'rubble' || b.kind === 'petrol') continue;   // a canopy on posts hides nothing
+      const W = b.W - 2, D = b.D - 2; let t0 = 0, t1 = 1; const dx = x1 - x0, dy = y1 - y0;
+      const slab = (p, d, lo, hi) => { if (Math.abs(d) < 1e-9) return p >= lo && p <= hi; let a = (lo - p) / d, c = (hi - p) / d; if (a > c) [a, c] = [c, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, c); return t0 <= t1; };
+      if (slab(x0, dx, b.x - W, b.x + W) && slab(y0, dy, b.y - D, b.y + D)) return true;
+    }
+    return false;
+  },
+  /* a position's cover: the nearest standing building within 75 of it; direct fire on it is cut by a third (a
+     damaged building, a sixth) */
+  coverOf(t) { let best = null, bd = 75; for (const b of this.list()) { if (b.st === 'rubble') continue; const d = this.gap(b, t.x, t.y); if (d < bd) { bd = d; best = b; } } return best; },
+  coverK(t) { const b = this.coverOf(t); return !b ? 1 : b.st === 'dmg' ? .83 : .67; },
   state(b) { return b.hp <= 0 ? 'rubble' : b.hp < b.max * .6 ? 'dmg' : 'ok'; },
   /* distance from a point to the building's footprint, world units */
   gap(b, x, y) { return Math.hypot(Math.max(0, Math.abs(x - b.x) - b.W), Math.max(0, Math.abs(y - b.y) - b.D)); },
@@ -31,9 +48,19 @@ const BLD = {
     b.fire = Math.max(b.fire, b.kind === 'church' ? 40 : 28); b.smoke = 90;
     G.bldLost = (G.bldLost || 0) + 1; G.bldLostKind = G.bldLostKind || {}; G.bldLostKind[b.kind] = (G.bldLostKind[b.kind] || 0) + 1;
     for (let k = 0; k < 10; k++) FX.blob(b.x + rand(-b.W, b.W), b.y + rand(-b.D, b.D), RAMP.dust, 3, rand(8, 14), rand(1.4, 2.4), { vz: rand(10, 30), a: .85 });
+    this.spill(b);
     if (b.kind === 'petrol') { b.fire = 50; for (let k = 0; k < 16; k++) FX.blob(b.x + rand(-b.W, b.W), b.y + rand(-b.D, b.D), RAMP.fire, 3, rand(10, 18), rand(.8, 1.4), { vz: rand(40, 90), a: .95 }); FX.light(b.x, b.y, 160, .9, 'hot', .9); }   // the fuel tanks go up
     FX.scorch(b.x, b.y, Math.min(b.W, b.D)); if (AU.crush) AU.crush(b.x); if (G.shake !== undefined) G.shake = Math.max(G.shake || 0, 2);
     if (b.kind === 'church') RADIO.say('cmd', pick(['The church is down. The steeple just went.', 'They have flattened the church.']), { pri: 0, key: 'bldch', gap: 30 });
+  },
+  /* a building that comes down within 40 of a road throws rubble across it: a patch that slows vehicles */
+  spill(b) {
+    const nr = nearestRoad(b.x, b.y); if (!nr || nr.d - Math.max(b.W, b.D) > 40) return;
+    const r = 16 + Math.min(b.W, b.D) * .5, z = { x: nr.x + (b.x - nr.x) * .15, y: nr.y + (b.y - nr.y) * .15, r };
+    (G.rubble = G.rubble || []).push(z);
+    if (FX.dctx) { const c = FX.dctx, base = b.c || hexc('#8a3a2a'), cols = ['#6a625a', '#4a443c', '#8a8478', '#5a3a22', '#2a2520'];   /* painted on the ground once */
+      for (let k = 0; k < r * 3; k++) { const a = hash2(k, 1, b.x | 0) * TAU, d = Math.sqrt(hash2(k, 2, b.y | 0)) * r / 2; c.fillStyle = cols[k % cols.length]; c.fillRect(Math.round(z.x / 2 + Math.cos(a) * d), Math.round(z.y / 2 + Math.sin(a) * d * .8), 1 + (k % 3 === 0), 1); } }
+    if (!G.rubbleSaid) { G.rubbleSaid = true; RADIO.say('scout', pick(['A house came down across the road. Rubble everywhere, their armour will have to crawl through it.', 'Road is blocked with rubble by the village. That will slow them.']), { pri: 0 }); }
   },
   /* every explosion: s is FX.explode's size */
   blast(x, y, s, o) {
@@ -44,6 +71,8 @@ const BLD = {
   update(dt) {
     if (!G) return;
     const L = this.list(); if (!L.length) return;
+    // vehicles crawl through rubble on the road
+    for (const z of G.rubble || []) for (const e of G.enemies) if (e.alive && !e.air && e.def.r > 6 && Math.abs(e.x - z.x) < z.r && Math.abs(e.y - z.y) < z.r && dist(e.x, e.y, z.x, z.y) < z.r) { e.slowT = Math.max(e.slowT, .25); e.slowF = Math.max(e.slowF || 0, WHEELED[e.type] ? .55 : .4); }
     // napalm: a building in a strip of burning fuel catches fire
     for (const f of G.nape || []) if (!f.c && f.t < 8) for (const b of L) if (b.st !== 'rubble' && this.gap(b, f.x, f.y) < F4.len / 2 + 6) {
       const along = (b.x - f.x) * f.ux + (b.y - f.y) * f.uy, across = Math.abs(-(b.x - f.x) * f.uy + (b.y - f.y) * f.ux);
@@ -173,3 +202,6 @@ const BLD = {
 };
 // every explosion in the game goes through FX.explode (set up once FX exists), as for the civilians
 if (typeof FX !== 'undefined' && !FX.__bld) { const ex0 = FX.explode; FX.explode = function (x, y, s, o) { try { BLD.blast(x, y, s, o); } catch (e) { } return ex0.apply(this, arguments); }; FX.__bld = true; }
+HINT_TXT.buildings = ['Buildings', 'A building between a Soviet gun and your position blocks its direct fire, and a position beside a building is in cover: it takes less fire until the building falls. Shells and bombs wreck buildings, and one that collapses next to a road spills rubble that slows their armour.'];
+/* a position put down beside a building says so, and the field manual explains buildings (called from build()) */
+BLD.onBuild = t => { try { if (t && SCREEN === 'play' && t.type !== 'dz' && BLD.coverOf(t)) { floater(t.x, t.y - 34, 'IN COVER', '#cfe8ff', 1.6, 16); HINTS.add('buildings', 1); } } catch (e) { } };

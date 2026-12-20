@@ -186,6 +186,32 @@ CHECKS['buildings: true scale and destructible'] = r"""() => { const F = [];
   return F.slice(0, 6); }"""
 
 
+# What buildings do in a fight (James, 20 Dec): they block Soviet direct fire, give the position beside them cover
+# until they fall, and a collapse beside a road spills rubble that slows armour.
+CHECKS['buildings: block fire, give cover, rubble slows armour'] = r"""() => { const F = [];
+  loadLevel(20, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5;
+  const L = BLD.list().filter(b => b.kind === 'house');
+  /* a house with clear ground just north of it (a town is crowded): a line through it is blocked, one past it is not */
+  const b = L.find(h => !BLD.blocks(h.x - h.W - 40, h.y - h.D - 30, h.x + h.W + 40, h.y - h.D - 30)); if (!b) return ['no house with open ground beside it'];
+  if (!BLD.blocks(b.x - b.W - 40, b.y, b.x + b.W + 40, b.y)) F.push('a line straight through a house is not blocked');
+  // a position whose nearest building is within cover range, and a T-72 with that building between them
+  let s = -1, cb = null; SLOTS.forEach((p, i) => { if (s >= 0) return; const c = BLD.coverOf({ x: p[0], y: p[1] }); if (c && c.kind !== 'petrol') { s = i; cb = c; } });
+  if (s < 0) return F.concat(['no position beside a building on m21']);
+  const t = build(s, 'th'); if (!t) return F.concat(['could not build']);
+  if (!(BLD.coverK(t) < .7)) F.push('cover factor ' + BLD.coverK(t));
+  const ux = cb.x - t.x, uy = cb.y - t.y, ul = Math.hypot(ux, uy), e = spawnEnemy('t72', 0, 0); e.x = cb.x + ux / ul * (Math.max(cb.W, cb.D) + 40); e.y = cb.y + uy / ul * (Math.max(cb.W, cb.D) + 40); e.spd = e.cs = 0;
+  if (!BLD.blocks(e.x, e.y, t.x, t.y)) F.push('test set-up: the house is not between them');
+  syncTowerHp(t); const h0 = t.thp; e.tfCd = 0; for (let k = 0; k < 400; k++) { e.tfCd = Math.min(e.tfCd, .01); updArmourFire(1 / 30); }
+  if (t.thp < h0) F.push('a T-72 hit a position through a house');
+  cb.hp = 1; BLD.hurt(cb, 5); if (cb.st !== 'rubble') F.push('house did not fall'); if (BLD.coverK(t) !== 1 && BLD.coverOf(t) === cb) F.push('cover kept after the house fell');
+  // rubble across a road
+  G.rubble = []; const nb = L.slice(1).find(h => h.st !== 'rubble' && nearestRoad(h.x, h.y).d - Math.max(h.W, h.D) < 30);
+  if (!nb) return F.concat(['no house near a road on m21']);
+  nb.hp = 1; BLD.hurt(nb, 5); if (!(G.rubble || []).length) return F.concat(['a house beside a road fell without spilling rubble']);
+  const z = G.rubble[0], tk = spawnEnemy('t72', 0, 0); tk.x = z.x; tk.y = z.y; BLD.update(1 / 30); if (!(tk.slowT > 0 && tk.slowF >= .4)) F.push('a tank in rubble is not slowed (' + tk.slowF + ')');
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

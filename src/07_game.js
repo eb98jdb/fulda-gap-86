@@ -46,7 +46,7 @@ function build(slotIdx, type) {
   if (type === 'ce') HINTS.add('cesite', 6);
   refreshTower(t); t.unit = natoUnit(t); t.cmdr = pick(NATO_NAMES); t.kills = 0; rosterJoin(t); t.kills0 = t.kills || 0;
   G.towers.push(t); CHAT.build(t);
-  FX.puffDust(x, y + 6, 10, 1.6); AU.build(x);
+  FX.puffDust(x, y + 6, 10, 1.6); AU.build(x); BLD.onBuild(t);
   return t;
 }
 function refreshTower(t) {
@@ -635,7 +635,7 @@ function updEnemy(e, dt) {
     e.dustT -= dt; if (e.dustT <= 0) { e.dustT = WHEELED[e.type] ? .08 : .12; const bx = e.x - Math.cos(e.ang) * e.r, by = e.y - Math.sin(e.ang) * e.r; FX.blob(bx + rand(-3, 3), by + rand(-3, 3), RAMP.dust, 1, rand(3, 6), rand(.6, 1.1), { vx: -Math.cos(e.ang) * 10 + rand(-6, 6), vy: -Math.sin(e.ang) * 10, vz: 6, layer: 0, a: .5 }); if (e.arm >= 2 && Math.random() < .25) FX.blob(bx, by, RAMP.smoke, 1, 3, .8, { vz: 14, a: .5 }); } }
   if (e.type === 'boss') {
     e.sup -= dt;
-    const near = G.towers.filter(t => dist(t.x, t.y, e.x, e.y) <= 240);
+    const near = G.towers.filter(t => dist(t.x, t.y, e.x, e.y) <= 240 && !BLD.blocks(e.x, e.y, t.x, t.y));
     if (near.length && !(e.supT && near.includes(e.supT))) e.supT = sovPick(near, { cls: 'armour', x: e.x, y: e.y, r: 240, dmg: 26 });
     if (e.supT && near.includes(e.supT)) aimAt(e, e.supT.x, e.supT.y, .5, 2);
     if (e.sup <= 0) {
@@ -647,7 +647,7 @@ function updEnemy(e, dt) {
         const [mx, my] = gunTip(e);
         FX.muzzle(mx, my, e.tang, 3); AU.tankgun(e.x, e.y);
         if (smokeCovers(t)) { const mxx = t.x + rand(-70, 70), myy = t.y + rand(-60, 60); FX.tracer(mx, my, mxx, myy, trSB()); FX.explode(mxx, myy, .8); floater(t.x, t.y - 30, 'MISSED, SMOKE', '#d8e0e8', 1.4, 18); tsay(t, pick(['Round went wide, they cannot see us in the smoke!', 'Missed us! Smoke is working!']), { k: 'sm2', gap: 10, pri: 1 }); }
-        else { t.supT = 3.5; damageTower(t, 26); FX.tracer(mx, my, t.x, t.y, trSB()); FX.explode(t.x + rand(-8, 8), t.y + rand(-6, 6), .9, { silent: true }); AU.explosion(t.x, 1); floater(t.x, t.y - 30, 'SUPPRESSED', '#ff6a4a', 1.6, 18); CHAT.suppressed(t); }
+        else { t.supT = 3.5; damageTower(t, 26 * BLD.coverK(t)); FX.tracer(mx, my, t.x, t.y, trSB()); FX.explode(t.x + rand(-8, 8), t.y + rand(-6, 6), .9, { silent: true }); AU.explosion(t.x, 1); floater(t.x, t.y - 30, 'SUPPRESSED', '#ff6a4a', 1.6, 18); CHAT.suppressed(t); }
       }
     }
   }

@@ -50,7 +50,7 @@ function updArmourFire(dt) {
   for (const e of G.enemies) {
     const W = TFIRE[e.type]; if (!W || !e.alive || e.air || e.vis === false) continue;
     e.tfCd = (e.tfCd ?? rand(3, 8)) - dt; if (e.tfCd > 0) continue;
-    const nm = G.wx === 'night' ? .7 : 1, inR = o => !o.lifted && dist(o.x, o.y, e.x, e.y) < (nm < 1 && towerLit(o) ? W.r : W.r * nm);
+    const nm = G.wx === 'night' ? .7 : 1, inR = o => !o.lifted && dist(o.x, o.y, e.x, e.y) < (nm < 1 && towerLit(o) ? W.r : W.r * nm) && !BLD.blocks(e.x, e.y, o.x, o.y);   /* no shot through a building (20 Dec) */
     let t = e.tfT && G.towers.includes(e.tfT) && inR(e.tfT) ? e.tfT : null;   // keep the target while the gun comes round
     if (!t) { t = sovPick(G.towers.filter(inR), { cls: 'armour', x: e.x, y: e.y, r: W.r, dmg: W.dmg }); e.tfT = t; }   /* the most effective target, not just the nearest (build 118) */
     if (!t) { e.tfCd = 1; continue; }
@@ -61,7 +61,7 @@ function updArmourFire(dt) {
     if (smokeCovers(t)) { const ex = t.x + rand(-60, 60), ey = t.y + rand(-50, 50); FX.tracer(mx, my, ex, ey, trSB()); if (W.gun) FX.explode(ex, ey, .6, { silent: true, noShake: true }); continue; }
     FX.tracer(mx, my, t.x + rand(-6, 6), t.y + rand(-5, 5), W.gun ? trSB() : trS());
     if (W.gun) FX.explode(t.x + rand(-8, 8), t.y + rand(-6, 6), .7, { silent: true, noShake: true }); else FX.add({ k: 'sp', x: t.x + rand(-6, 6), y: t.y + rand(-5, 5), vx: rand(-60, 60), vy: rand(-60, 60), vz: rand(20, 50), drag: 4, life: .2, ramp: RAMP.spark });
-    damageTower(t, W.dmg * (DIFF.hpLevel > 1.3 ? 1.15 : 1) * (towerLit(t) ? 1.15 : 1));
+    damageTower(t, W.dmg * (DIFF.hpLevel > 1.3 ? 1.15 : 1) * (towerLit(t) ? 1.15 : 1) * BLD.coverK(t));   /* less through cover (20 Dec) */
     if (W.gun && G.towers.includes(t) && Math.random() < .3) tsay(t, pick(['Main-gun round on our position!', 'Tank is shelling us!', 'Direct hit, we are taking damage!']), { k: 'tfire', gap: 18 });
   }
 }

@@ -234,7 +234,11 @@ CHECKS['paratroopers carry a Stinger from mission 8'] = r"""() => { const F = []
   /* before Stinger teams are on call: the same drop without the feature carries no Stinger (no second mission load: they are slow) */
   UNL.feat.delete('stingerCall'); G.abil.para = 0; { const P = PATHS[0], q = pathAt(P, P.len * .3); if (cast('para', q.x, q.y) && G.squads[G.squads.length - 1].stingers) F.push('a stick without Stinger teams on call should have no Stinger'); } UNL.feat.add('stingerCall');
   const g = sq.soldiers.filter(s => s.organic); if (g.length !== 1 || g[0].stinger !== 2) F.push('mission 10 four-man stick should have one gunner with 2 missiles, got ' + JSON.stringify(g.map(s => s.stinger)));
-  else { const h = spawnEnemy('hind', 0, 0); h.x = g[0].x + 120; h.y = g[0].y; h.z = 40; h.hp = 1e6; g[0].stCd = 0; for (let i = 0; i < 300 && g[0].stinger !== undefined; i++) { h.x = g[0].x + 120; h.y = g[0].y; g[0].stCd = Math.min(g[0].stCd, 0); stingerSoldier(sq, g[0], 1 / 30); }
+  else { /* with no helicopter about he fights as a rifleman: he takes a ground target like the rest of the stick (he stood idle before, 20 Dec) */
+    const so = g[0], P = PATHS[sq.path || 0]; let tg = false; for (let i = 0; i < 8; i++) { const e = spawnEnemy('inf', 0, 0); e.x = so.x + 30 + i * 6; e.y = so.y + 4; e.hp = 1e6; }
+    for (let i = 0; i < 150 && !tg; i++) { update(1 / 30); tg = !!so.target || so.cd < 0; } if (!tg) F.push('the Stinger gunner never took a ground target'); if (so.stinger !== 2) F.push('he fired Stingers with no helicopter about');
+    for (const e of G.enemies) e.alive = false; G.enemies = [];
+    const h = spawnEnemy('hind', 0, 0); h.x = g[0].x + 120; h.y = g[0].y; h.z = 40; h.hp = 1e6; g[0].stCd = 0; for (let i = 0; i < 300 && g[0].stinger !== undefined; i++) { h.x = g[0].x + 120; h.y = g[0].y; g[0].stCd = Math.min(g[0].stCd, 0); stingerSoldier(sq, g[0], 1 / 30); }
     if (g[0].stinger !== undefined || g[0].organic) F.push('the gunner should become a rifleman after his missiles');
     if (G.proj.filter(p => p.k === 'missile' && p.tg === h).length < 2) F.push('the gunner did not fire both missiles at the Hind'); }
   return F; }"""

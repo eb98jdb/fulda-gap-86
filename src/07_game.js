@@ -265,7 +265,8 @@ function updTrench(t, dt) {
     if (so.board && so.alive) { const h = G.air.find(a => a.k === 'huey' && a.tgt === t); if (h) { const d = dist(so.x, so.y, h.hx, h.hy + 16), k = Math.min(1, 60 * dt / Math.max(d, 1)); so.x += (h.hx - so.x) * k; so.y += (h.hy + 16 - so.y) * k; so.ang = Math.atan2(h.hy - so.y, h.hx - so.x); so.walk += 60 * dt; continue; } so.board = false; }
     if ((bo === 'm203' || mega) && so.alive) { so.gl = (so.gl ?? rand(0, 1.5)) - dt; if (so.gl <= 0) { const g = firstOf(inRange(so.x, so.y, 160, e => !e.air)); if (g) { so.gl = rand(2.2, 2.8); const T = .45 + dist(so.x, so.y, g.x, g.y) / 400; G.proj.push({ k: 'shell', x0: so.x, y0: so.y, x1: g.x + rand(-8, 8), y1: g.y + rand(-8, 8), t: 0, T, H: 18, dmg: 28, splash: 30, p: .45 }); FX.muzzle(so.x, so.y, Math.atan2(g.y - so.y, g.x - so.x), .5, true); AU.noiseHit({ x: so.x, f: 700, dec: .08, gain: .3, rev: .2 }); } } }
     if (so.law > 0 && so.alive && (so.lawCd = (so.lawCd || 0) - dt) <= 0) { const a = firstOf(inRange(so.x, so.y, 110, e => !e.air && e.arm >= 2)); if (a) { so.law--; so.lawCd = 2.5; so.ang = Math.atan2(a.y - so.y, a.x - so.x); G.proj.push({ k: 'missile', x: so.x, y: so.y, ang: so.ang, spd: 260, acc: 400, max: 420, turn: 3, tg: a, dmg: 160, type: 'AT', life: 2 }); FX.muzzle(so.x, so.y, so.ang, .9); FX.blob(so.x - Math.cos(so.ang) * 8, so.y - Math.sin(so.ang) * 8, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(so.x, 'law'); } }
-    if (so.stinger !== undefined && so.alive) { stingerSoldier(t, so, dt); continue; }
+    if (so.organic && so.alive) { so.stCd -= dt; if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so); }   /* the stick's gunner fights as a rifleman and fires his Stinger only when a helicopter is in range (20 Dec: before, he stood idle with no Hinds about) */
+    else if (so.stinger !== undefined && so.alive) { stingerSoldier(t, so, dt); continue; }
     if (!so.alive) { so.deadT -= dt; if (so.deadT <= 0) { so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; } continue; }
     let tg = so.target;
     if (tg && (!tg.alive || dist(tg.x, tg.y, t.rx, t.ry) > s.leash + 25 || !canBlock(tg, t))) { if (tg.blocker === so) tg.blocker = null; so.target = tg = null; }
@@ -1041,20 +1042,20 @@ function endGame(r) {
   if (r === 'win') { const s = G.opa ? opaStars(starsFor(G.lives)) : starsFor(G.lives); G.stars = s; if (!G.tut && s > (PROGRESS.stars[LV] || 0)) { PROGRESS.stars[LV] = s; saveProgress(PROGRESS); } AU.horn(); }
 }
 
+function stingerFire(t, so) {
+  const h = firstOf(inRange(so.x, so.y, 300, e => e.air && !e.para)); if (!h) return false;
+  so.stinger--; so.stCd = 2.6; so.ang = Math.atan2(h.y - h.z - so.y, h.x - so.x);
+  G.proj.push({ k: 'missile', x: so.x, y: so.y, ang: so.ang - .6, spd: 120, acc: 900, max: 600, turn: 7, tg: h, dmg: 300, type: 'AP', life: 3.2, light: true, owner: t });
+  FX.muzzle(so.x, so.y, so.ang, .8); FX.blob(so.x - Math.cos(so.ang) * 8, so.y - Math.sin(so.ang) * 8, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(so.x, 'stinger');
+  if (so.organic && !so.saidSt) { so.saidSt = true; paraSay(t, pick(['Stinger away! Rotary wing on the road!', 'Hind in range. Stinger out!']), { key: 'para_st', gap: 20 }); }
+  if (so.stinger === 0) { if (so.organic) { delete so.stinger; so.organic = false; } else so.temp = Math.min(so.temp, 4); }   /* the stick's own gunner fights on as a rifleman once his missiles are gone */
+  return true;
+}
 const PARA_STINGERS = [2, 3];   /* missiles carried by the stick's gunner: four-man stick, six-man reinforced platoon */
 function stingerSoldier(t, so, dt) {
   so.stCd -= dt; const gx = t.rx + so.ox, gy = t.ry + so.oy, d = dist(so.x, so.y, gx, gy);
   if (d > 1.5 && !(so.dodgeT > 0)) { const k = Math.min(1, 90 * dt / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += 90 * dt; return; }
-  if (so.stinger > 0 && so.stCd <= 0) {
-    const h = firstOf(inRange(so.x, so.y, 300, e => e.air && !e.para));
-    if (h) {
-      so.stinger--; so.stCd = 2.6; so.ang = Math.atan2(h.y - h.z - so.y, h.x - so.x);
-      G.proj.push({ k: 'missile', x: so.x, y: so.y, ang: so.ang - .6, spd: 120, acc: 900, max: 600, turn: 7, tg: h, dmg: 300, type: 'AP', life: 3.2, light: true, owner: t });
-      FX.muzzle(so.x, so.y, so.ang, .8); FX.blob(so.x - Math.cos(so.ang) * 8, so.y - Math.sin(so.ang) * 8, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(so.x, 'stinger');
-      if (so.organic && !so.saidSt) { so.saidSt = true; paraSay(t, pick(['Stinger away! Rotary wing on the road!', 'Hind in range. Stinger out!']), { key: 'para_st', gap: 20 }); }
-      if (so.stinger === 0) { if (so.organic) { delete so.stinger; so.organic = false; } else so.temp = Math.min(so.temp, 4); }   /* the stick's own gunner fights on as a rifleman once his missiles are gone */
-    }
-  }
+  if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so);
 }
 
 // ------------------------- MULTI-KILL STRIKE BONUS -------------------------

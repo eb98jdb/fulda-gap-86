@@ -254,7 +254,7 @@ function planeAA(a, dt) {
 }
 function hurtPlane(a, amt) {
   if (a.down) return;
-  if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= .3; // a few air-to-air missiles will not bring down a four-engine strategic bomber
+  if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
   a.hp -= amt; a.hitT = .06;
   if (a.hp > 0) return;
   planeBreakUp(a);

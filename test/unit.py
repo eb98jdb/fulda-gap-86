@@ -86,6 +86,31 @@ CHECKS['damage follows the armour table'] = r"""() => { const F = [];
   hurt(e, 1e7, ty); if (m > 0 && e.alive) F.push('enemy survives overwhelming damage');
   return F; }"""
 
+CHECKS['the Bear draws the Eagles'] = r"""() => { const F = [];
+  /* 20 Dec: the Bear should come down about one time in four, like the AWACS to the Foxbat; the bot never shot it down before */
+  loadLevel(25, 7); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.wave = 1;
+  if (!feat('f15')) return ['F-15s not available on mission 26'];
+  G.f15cd = 80; launchBear(true); const B = G.air.find(a => a.k === 'tu95');
+  if (!B) return ['no Bear launched'];
+  if (!(G.f15cd <= BEAR.scramble)) F.push('Bear launch left the Eagles on an ' + G.f15cd + ' s cooldown');
+  B.x = WW * .5; B.y = WH * .5;
+  const h = spawnEnemy('hind', 0, 200); h.vis = true;
+  const E = { k: 'f15', x: h.x - 30, y: h.y, ang: 0, spd: 430, t: 0, msl: 4, mcd: 0, i: 1, cs: 'EAGLE' }; G.air.push(E);
+  const n0 = G.proj.length; updF15(E, 1 / 30); const m = G.proj.slice(n0).find(q => q.k === 'missile');
+  if (Math.hypot(B.x - E.x, B.y - E.y) < 420) { if (!m) F.push('no missile fired'); else if (m.tg !== B) F.push('Eagle fired at a ' + (m.tg.k || m.tg.type) + ' with the Bear in range'); }
+  else { const want = Math.atan2(B.y - E.y, B.x - E.x); if (m && m.tg !== B) F.push('Eagle fired at a ' + (m.tg.k || m.tg.type) + ', not the Bear'); if (Math.abs(angDiff(E.ang, want)) > Math.abs(angDiff(0, want)) + 1e-9) F.push('Eagle did not turn towards the Bear'); }
+  const hp = B.hp; LASTBY = { strike: E }; hurtPlane(B, 100); LASTBY = null;
+  if (Math.abs((hp - B.hp) - 100 * BEAR.f15) > 1e-6) F.push('an Eagle missile took ' + (hp - B.hp) + ' from the Bear, expected ' + 100 * BEAR.f15);
+  return F; }"""
+
+CHECKS['the Bear has every crash ending'] = r"""() => { const F = [];
+  /* 20 Dec: the Bear can now be shot down, so it must break up as many ways as the other jets */
+  loadLevel(25, 7); newGame(); G.wave = 1; const got = {};
+  for (const v of [.1, .3, .5, .8]) { launchBear(true); const a = G.air.filter(o => o.k === 'tu95' && !o.down).pop(); const r = Math.random; Math.random = () => v; hurtPlane(a, 1e6); Math.random = r;
+    got[a.mode] = a.pieces.length; for (let k = 0; k < 200 && G.air.includes(a); k++) if (!updBear(a, 1 / 30)) break; if (!isFinite(a.x) || !isFinite(a.y)) F.push(a.mode + ' crash left the wreck at NaN'); }
+  for (const [m, n] of [['wing', 1], ['wings', 2], ['tail', 1], ['tumble', 0]]) if (got[m] !== n) F.push('ending ' + m + ': ' + (got[m] === undefined ? 'never chosen' : got[m] + ' pieces, expected ' + n));
+  return F; }"""
+
 CHECKS['positions engage enemies in range'] = r"""() => { const F = [];
   for (const [li, kind, foe] of [[3, 'th', 't72'], [0, 'trench', 'inf'], [3, 'aa', 'hind']]) {
     loadLevel(li, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e4;

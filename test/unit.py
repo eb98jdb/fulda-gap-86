@@ -160,7 +160,7 @@ CHECKS['MLRS fire plans suit the target'] = r"""() => { const F = [];
     const t = build(best.i, 'arty'); for (let L = 1; L < lv; L++) upgrade(t, L === 3 ? 'B' : t.branch);
     if (t.branch !== 'B' || t.level !== lv) { F.push('could not build an MLRS at level ' + lv); continue; }
     const said = [], ts = tsay; tsay = (tw, tx, o) => { if (tw === t && o && o.k === 'plan') said.push(tx); return ts(tw, tx, o); };
-    const tk = []; for (let i = 0; i < 2; i++) { const f = spawnEnemy('t72', best.pi, Math.max(0, best.d - 40 - i * 90)); f.spd = f.cs = 0; tk.push(f); }
+    const tk = []; for (let i = 0; i < 2; i++) { const f = spawnEnemy('t72', best.pi, Math.max(0, best.d - 40 - i * 90)); f.spd = f.cs = 0; f.max = f.hp = 300; tk.push(f); }   /* worn tanks: since the salvo is sized to the target, a full-strength mission-29 T-72 (806 hp) takes all twelve rockets and leaves none for a second target */
     const tg = new Set(); let at2 = 0, rk = 0;
     for (let k = 0; k < 30 * 12; k++) { for (const f of tk) { f.spd = f.cs = 0; f.hp = f.max; } update(1 / 30); if (t.salvo && t.salvo.e) tg.add(t.salvo.e); for (const q of G.proj) if (q.k === 'rocket' && !q.seen) { q.seen = 1; rk++; if (q.ty === 'AT') at2++; } }
     tsay = ts;
@@ -169,6 +169,34 @@ CHECKS['MLRS fire plans suit the target'] = r"""() => { const F = [];
     if (!said.some(x => MLRS.say.point.includes(x))) F.push('level ' + lv + ' did not call the converged sheaf');
     if (lv === 5 && tg.size < 2) F.push('Full Ripple kept one target for the whole salvo');
   }
+  return F; }"""
+
+CHECKS['MLRS sizes its salvo to the target'] = r"""() => { const F = [];
+  /* James, 20 Dec: the MLRS fires 1 to 6 rockets (Full Ripple 1 to 12), enough to kill what is there, reloads per rocket
+     fired, and calls a full salvo on the net */
+  if (typeof mlrsSize !== 'function') return ['no salvo sizing'];
+  let best = null; SLOTS.forEach((s, i) => PATHS.forEach((p, pi) => { for (let d = 0; d < p.len; d += 10) { const q = pathAt(p, d), dd = Math.hypot(q.x - s[0], q.y - s[1]); if (!best || dd < best.dd) best = { i, pi, d, dd }; } }));
+  const run = (lv, kinds, gap) => {
+    loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = [];
+    const t = build(best.i, 'arty'); for (let L = 1; L < lv; L++) upgrade(t, L === 3 ? 'B' : t.branch);
+    const said = [], ts = tsay; tsay = (tw, tx, o) => { if (tw === t && o && o.k === 'full') said.push(tx); return ts(tw, tx, o); };
+    const es = kinds.map((k, i) => { const e = spawnEnemy(k, best.pi, Math.max(0, best.d - 30 - i * gap)); e.spd = e.cs = 0; return e; });
+    let sv = null, cd = 0;
+    for (let k = 0; k < 30 * 8 && !(sv && !t.salvo); k++) { for (const e of es) e.spd = e.cs = 0; update(1 / 30); if (t.salvo && !sv) sv = t.salvo; if (sv && !t.salvo) cd = t.cd; }
+    tsay = ts; return { N: sv ? sv.N : 0, cd, said, t };
+  };
+  const one = run(4, ['inf'], 0);
+  if (one.N !== 1) F.push('one rifleman: ' + one.N + ' rockets, expected 1');
+  if (one.N === 1 && !(one.cd < one.t.st.reload * .5)) F.push('one rocket fired but reload ' + one.cd.toFixed(2) + ' s of ' + one.t.st.reload);
+  if (one.said.length) F.push('called a full salvo for one rocket');
+  const bmp = run(4, ['brdm'], 0);
+  if (!(bmp.N >= 2 && bmp.N < 6)) F.push('one BRDM: ' + bmp.N + ' rockets, expected 2 to 5');
+  const col = run(4, ['t72', 't72', 't80', 't72', 't80', 't72'], 14);
+  if (col.N !== 6) F.push('tank column: ' + col.N + ' rockets, expected the full 6');
+  if (!col.said.some(x => MLRS_FULL[6].includes(x))) F.push('no full-salvo call for six rockets');
+  const rip = run(5, ['t72', 't72', 't80', 't72', 't80', 't72', 't80', 't72', 't80', 't72'], 12);
+  if (rip.N !== 12) F.push('Full Ripple on a big column: ' + rip.N + ' rockets, expected 12');
+  if (!rip.said.some(x => MLRS_FULL[12].includes(x))) F.push('no full-ripple call for twelve rockets');
   return F; }"""
 
 CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];

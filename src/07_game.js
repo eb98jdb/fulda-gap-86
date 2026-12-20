@@ -146,19 +146,19 @@ function updTower2(t, dt) {
         if (sv.e && sv.e.alive) { const [px, py] = predict(sv.e, .9 + dist(t.x, t.y, sv.e.x, sv.e.y) / 550); sv.px = px; sv.py = py; [sv.ax, sv.ay] = mlrsAxis(sv.e, t); aimTurn(t, px, py, dt, 3); }
         while (sv.t <= 0 && sv.n > 0) {
           sv.t += s.interval; sv.n--;
-          if (sv.N > 6 && !sv.split && sv.n < sv.N / 2) { sv.split = true; mlrsSplit(t, sv); }   // Full Ripple splits its salvo
-          const P = MLRS.plans[sv.plan], [tx, ty] = sv.split ? mlrsPoint(sv, sv.N - sv.n - 1 - sv.i0, sv.N2) : mlrsPoint(sv, sv.N - sv.n - 1, sv.N / (sv.N > 6 ? 2 : 1));   // the fire plan lays the rockets along the road (07zu_mlrs.js)
+          const i = sv.N - sv.n - 1; if (i === sv.n1 && sv.second) mlrsSplit(t, sv);   // Full Ripple: the rest of the salvo goes to the second target
+          const P = MLRS.plans[sv.plan], [tx, ty] = i < sv.n1 ? mlrsPoint(sv, i, sv.n1) : mlrsPoint(sv, i - sv.n1, sv.N - sv.n1);   // the fire plan lays the rockets along the road (07zu_mlrs.js)
           const [mx, my] = muzzle(t, 8), T = .9 + dist(mx, my, tx, ty) / 550;
           G.proj.push({ k: 'rocket', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T, H: 40 + dist(mx, my, tx, ty) * .18, dmg: s.dmg * P.mul, splash: P.splash, ty: P.ty, burst: P.burst, tt: 0, art: true });
           FX.muzzle(mx, my, t.ang, 1.2); for (let i = 0; i < 4; i++) FX.blob(mx - Math.cos(t.ang) * 14, my - Math.sin(t.ang) * 14, RAMP.smokeL, 2, 7, rand(1.4, 2.4), { vx: rand(-20, 20) - Math.cos(t.ang) * 40, vy: rand(-20, 20) - Math.sin(t.ang) * 40, drag: 2, a: .7, layer: 0 });
           AU.rocket(t.x); t.recoil = .3;
         }
-        if (sv.n <= 0) { t.salvo = null; t.cd = s.reload; }
+        if (sv.n <= 0) { t.salvo = null; t.cd = s.reload * Math.max(.25, sv.N / s.rockets); }   // reload per rocket fired, with a floor for laying the launcher again
         return;
       }
       if (t.cd > 0) return;
       const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
-      const [px, py] = predict(e, 1.2), [ax, ay] = mlrsAxis(e, t), plan = mlrsPlan(px, py, t.plan); t.salvo = { n: s.rockets, N: s.rockets, t: 0, e, px, py, ax, ay, plan }; mlrsAnnounce(t, plan);
+      mlrsStart(t, e);   // how many rockets, and where (07zu_mlrs.js)
       return;
     }
     const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;

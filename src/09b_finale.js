@@ -130,6 +130,10 @@ const CREDITS = [
   ['NO SOVIET TANKS WERE HARMED', 'in the making of this game'],
   ['', '(that is a lie)'],
   ['', ''],
+  ['ACTUALLY MADE BY', 'James Brown', 'with Claude (Anthropic)'],   /* the real credits (20 Dec; see ABOUT in 09e_about.js) */
+  ['FONTS', 'VT323 by Peter Hull', 'Black Ops One by James Grieshaber and Eben Sorkin', 'SIL Open Font License 1.1'],
+  ['RADIO VOICES (REALLY)', 'Kokoro-82M by hexgrad', 'Apache License 2.0'],
+  ['', ''],
   ['SPECIAL THANKS', 'Our moms', 'The 11th Armored Cavalry Regiment', 'The people of the Federal Republic of Germany', 'And YOU, Commander'],
   ['', ''], ['', ''],
   ['THE END', '@end'],

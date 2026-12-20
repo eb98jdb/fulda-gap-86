@@ -8,7 +8,7 @@ JS = r"""async (mode)=>{ loadLevel(0); newGame(); SCREEN='play'; G.hintQ=[]; HIN
   let killedFO=false, sawPara=false, sawHide=0, batKills=0; const ke=killEnemy; window.killEnemy=function(e){ if (e.by&&e.by.strike&&e.by.strike.k==='opa') batKills++; return ke(e); };
   const hp=[]; let n=0;
   for (let i=0;i<30*900 && SCREEN==='play';i++){ if (!G.spawning && !G.enemies.some(e=>e.alive) && G.wave<WAVES.length) startWave(); update(1/30);
-    if (i===30*60 && mode==='kill'){ const f=G.ops.find(o=>o.kind==='fo'); if (f){ opHit(f,f,9999,'test'); killedFO=true; } }
+    if (i>=30*60 && mode==='kill' && !killedFO){ const f=G.ops.find(o=>o.kind==='fo' && o.alive); if (f){ opHit(f,f,9999,'test'); killedFO=true; } }   /* from 60 s on, the first observer alive: the Soviets sometimes get him first, and then there was none to kill at exactly 60 s (1 run in 14, CI 20 Dec) */
     if (G.ops.some(o=>o.para)) sawPara=true; if (G.ops.some(o=>o.st==='op')) sawHide++;
     if (i%(30*30)===0) hp.push(Math.round(O.hp)); }
   return { ...info, mode, end: SCREEN, wave: G.wave, lives: G.lives, opHp: Math.round(O.hp), dead: O.dead, hp: hp.join(' '), batKills, killedFO, sawPara, hideFrames: sawHide, used: O.used, opsNow: G.ops.filter(o=>o.alive).map(o=>o.call+(o.para?'(para)':'')), stars: G.stars };

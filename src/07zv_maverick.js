@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// AGM-65 MAVERICK (James, 20 Dec). At level 2 the A-10 pair splits the work: Hog One-One flies the gun run and
+// AGM-65 MAVERICK (James, 20 Dec; first released with the public repository). At level 2 the A-10 pair splits the work: Hog One-One flies the gun run and
 // Hog One-Two comes in behind it with Mavericks. Approaching the strafe line he locks the most dangerous armour
 // near the run, Shilkas and the heaviest tanks first, and ripples his missiles off one by one ("Rifle!"). Each
 // missile is a shaped charge that kills most tanks outright. With no armour near the line he keeps the Mavericks

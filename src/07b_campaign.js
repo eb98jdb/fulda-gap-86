@@ -138,6 +138,7 @@ const AIR_ID = {
   tu95: ['Tu-95V "Bear" (enemy)', 'Soviet Long Range Aviation, carrying an AN602 "Tsar Bomba"'],
   mh6: ['MH-6 Little Bird', '"NIGHT STALKER 2-1", 160th Special Operations Aviation Regiment'],
   uh60: ['UH-60A Black Hawk', '"SUPER 6-1", 82nd Aviation Brigade'],
+  snipdrop: ['MH-6 Little Bird', '"NIGHT STALKER 2-4", putting a sniper team into a hide'],
   civevac: ['Civilian evacuation', 'Flying villagers out from behind a rifle position'],
   a10: ['A-10A Thunderbolt II', '81st Tactical Fighter Wing, RAF Bentwaters'], f111: ['F-111F Aardvark', '48th Tactical Fighter Wing, RAF Lakenheath'],
   c130: ['C-130E Hercules', '435th Tactical Airlift Wing, Rhein-Main Air Base'], huey: ['UH-1H Iroquois "Huey"', 'Air Cavalry Troop, 4th Squadron, 11th ACR'],
@@ -341,7 +342,7 @@ HINT_TXT.multikill = ['Strike bonus', 'Killing three or more enemies with one st
 // Shturm ATGMs at vehicles, and landing a squad of motor riflemen.
 // ---------------------------------------------------------------------------
 function friendlySoldiers() { const o = []; for (const q of G.towers.concat(sqAll())) { if (q.lifted) continue; for (const so of q.soldiers) if (so.alive && !so.away && !(so.z > 0)) o.push(so); } return o; }
-function hurtFriendly(x, y, r, dmg) { opBlast(x, y, r, dmg); howBlast(x, y, r, dmg); opaBlast(x, y, r, dmg); for (const so of friendlySoldiers()) { const d = dist(so.x, so.y, x, y); if (d < r) { so.hp -= dmg * (1 - .5 * d / r) * garCover(so); if (so.hp <= 0) killSoldier(so); } } for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r + 6) { j.hp -= dmg * 1.5; if (j.hp <= 0) killJeep(j); }
+function hurtFriendly(x, y, r, dmg) { opBlast(x, y, r, dmg); snipBlast(x, y, r, dmg); howBlast(x, y, r, dmg); opaBlast(x, y, r, dmg); for (const so of friendlySoldiers()) { const d = dist(so.x, so.y, x, y); if (d < r) { so.hp -= dmg * (1 - .5 * d / r) * garCover(so); if (so.hp <= 0) killSoldier(so); } } for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r + 6) { j.hp -= dmg * 1.5; if (j.hp <= 0) killJeep(j); }
   for (const en of G.engs || []) if (en.alive && !en.gone && dist(en.x, en.y, x, y) < r) zsuHit({ k: 'eng', u: en }, dmg * (1 - .5 * dist(en.x, en.y, x, y) / r)); }   // repair teams out on the road are caught by blasts too
 function suppressTower(t, s, why, dmg = s * 10.5) {
   damageTower(t, dmg); if (!G.towers.includes(t)) return;

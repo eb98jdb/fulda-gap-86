@@ -905,6 +905,7 @@ function buildSprites() {
   const sovInf = { b: PAL.khaki, h: PAL.shelm, d: PAL.khakiD, pack: PAL.khakiD };
   const natInf = { b: PAL.sol, h: PAL.helm, d: cdark(PAL.sol, .3), pack: cdark(PAL.sol, .25) };
   SPR.inf = { hull: rotSet([infantry(sovInf, 0), infantry(sovInf, 1)]), r: 5 };
+  SPR.svd = SPR.inf;   // the Soviet sniper is a rifleman to look at; his scope glints while he aims (07zw_snipers.js)
   const vdvInf = { b: hexc('#6e6a48'), h: hexc('#3a62b0'), d: hexc('#4a4630'), pack: hexc('#4a4630') };
   SPR.vdv = { hull: rotSet([infantry(vdvInf, 0), infantry(vdvInf, 1)]), r: 5 };
   SPR.sol = rotSet([infantry(natInf, 0), infantry(natInf, 1)]);

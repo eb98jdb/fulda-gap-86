@@ -168,10 +168,10 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /*  8 */ { branches: ['aaA', 'aaB'], maxLv: 5, abil: ['therm', 'apache'], feat: ['stingerCall', 'engineers'], enemies: ['eng', 't80'] },
   /*  9 */ { towers: ['dz'], abil: ['chinook'], feat: ['huey'], enemies: ['sa13'] },
   /* 10 */ { enemies: ['boss'], feat: ['hornet', 'sovArty'] },
-  /* 11 */ { wx: ['snow', 'blizzard'], enemies: ['t64'], feat: ['stealth', 'divert'] },
+  /* 11 */ { wx: ['snow', 'blizzard'], enemies: ['t64'], feat: ['stealth', 'divert', 'sniper'] },
   /* 12 */ { feat: ['nuke', 'sovAir'], enemies: ['grad'] },
   /* 13 */ { enemies: ['bossSpot', 'pt76'], feat: ['sadm', 'smoke'] },
-  /* 14 */ { enemies: ['r145'], feat: ['gazelle', 'arclight'] },
+  /* 14 */ { enemies: ['r145', 'svd'], feat: ['gazelle', 'arclight'] },
   /* 15 */ { enemies: ['bossCmd'], feat: ['fpf'] },
   /* 16 */ { enemies: ['hip'] },                 // and the M198 howitzer (HOW.from)
   /* 17 */ { enemies: ['sa8'] },                 // and the Mi-26 Halo (HALO.from)

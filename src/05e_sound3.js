@@ -85,6 +85,22 @@ Object.assign(AU, {
   // ----- a tank over a man: the crunch, and a cry cut short -----
   crush(x) { if (!this.ok('crush', .25)) return; this.noiseHit({ x, buf: this.crk, rate: .7, type: 'bandpass', f: 700, q: .8, dec: .22, drive: this.dirt, gain: .4, rev: .2 }); this.noiseHit({ x, f: 1800, q: 1.5, dec: .08, drive: this.hard, gain: .15 });
     if (Math.random() < .6) this.tone({ x, wave: 'sawtooth', f: rand(560, 680), f2: rand(320, 420), dec: .32, gain: .045, lp: 1700, rev: .3 }); },
+  /* a building coming down (James, 20 Dec): a deep rumble and thump, timbers cracking, brick clattering down and the
+     rubble settling. big: 0 for a shed or house, up to 1 for the church or a factory */
+  collapse(x, big = 0) {
+    if (!this.ok('collapse', .4)) return;
+    this.noiseHit({ x, buf: this.brown, type: 'lowpass', f: 420, f2: 60, a: .05, dec: 1.6 + big, gain: .5 + .2 * big, drive: this.dirt, rev: .5, pri: true });
+    this.tone({ x, wave: 'sine', f: 72, f2: 30, dec: .9 + .4 * big, gain: .4 + .15 * big, drive: this.dirt, rev: .3 });
+    for (let i = 0; i < 3 + Math.round(big * 2); i++) this.noiseHit({ x, delay: rand(.03, .55), f: rand(1200, 2200), q: 2, dec: rand(.04, .09), drive: this.hard, gain: rand(.12, .22), rev: .3 });
+    for (let i = 0; i < 6 + Math.round(big * 4); i++) this.noiseHit({ x, delay: .3 + i * rand(.07, .17), buf: this.crk, rate: rand(.8, 1.3), type: 'bandpass', f: rand(900, 2600), q: 1.2, dec: rand(.03, .07), gain: rand(.05, .1) * (1 - i / 14), rev: .25 });
+    this.noiseHit({ x, delay: .45, buf: this.brown, type: 'lowpass', f: 900, f2: 200, a: .2, dec: 1.2 + big, gain: .22, rev: .4 });
+  },
+  /* fire in a ruin: a few snaps and pops, now and then the low roar of the flames; k 0..1 with the size of the fire */
+  burn(x, k = .6) {
+    if (!this.ok('burn', .16)) return;
+    for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) this.noiseHit({ x, delay: i * rand(.03, .12), buf: this.crk, rate: rand(.9, 1.4), type: 'bandpass', f: rand(1400, 3600), q: 1, dec: rand(.03, .1), gain: rand(.03, .06) * (.5 + k), rev: .15 });
+    if (Math.random() < .25) this.noiseHit({ x, buf: this.brown, type: 'lowpass', f: 380, a: .25, dec: .7, gain: .06 + .06 * k, rev: .2 });
+  },
   // a round cooking off inside a burnt-out hulk
   cookoff(x) { this.noiseHit({ x, f: 2400, hp: 800, dec: .05, drive: this.hard, gain: .18, rev: .4 }); this.noiseHit({ x, delay: .02, buf: this.brown, type: 'lowpass', f: 900, f2: 120, dec: .4, gain: .22, rev: .5 }); },
   // ----- the newspaper: the press thumps, the sheet slaps down and rustles -----

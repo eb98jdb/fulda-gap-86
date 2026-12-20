@@ -43,14 +43,14 @@ const BLD = {
     const st = this.state(b); if (st === b.st) { if (st === 'dmg') b.art.dmg = null; return; }
     b.st = st; b.art.dmg = null;
     if (b.ch) { const i = TERRAIN.chimneys.indexOf(b.ch); if (i >= 0) TERRAIN.chimneys.splice(i, 1); b.ch = null; }   // no more smoke from the hearth
-    if (st === 'dmg') { b.smoke = 20; return; }
+    if (st === 'dmg') { b.smoke = 20; if (AU.crush) AU.crush(b.x); return; }   // the roof caves in
     // collapse: a cloud of brick dust, then fire in the ruins
     b.fire = Math.max(b.fire, b.kind === 'church' ? 40 : 28); b.smoke = 90;
     G.bldLost = (G.bldLost || 0) + 1; G.bldLostKind = G.bldLostKind || {}; G.bldLostKind[b.kind] = (G.bldLostKind[b.kind] || 0) + 1;
     for (let k = 0; k < 10; k++) FX.blob(b.x + rand(-b.W, b.W), b.y + rand(-b.D, b.D), RAMP.dust, 3, rand(8, 14), rand(1.4, 2.4), { vz: rand(10, 30), a: .85 });
     this.spill(b);
     if (b.kind === 'petrol') { b.fire = 50; for (let k = 0; k < 16; k++) FX.blob(b.x + rand(-b.W, b.W), b.y + rand(-b.D, b.D), RAMP.fire, 3, rand(10, 18), rand(.8, 1.4), { vz: rand(40, 90), a: .95 }); FX.light(b.x, b.y, 160, .9, 'hot', .9); }   // the fuel tanks go up
-    FX.scorch(b.x, b.y, Math.min(b.W, b.D)); if (AU.crush) AU.crush(b.x); if (G.shake !== undefined) G.shake = Math.max(G.shake || 0, 2);
+    FX.scorch(b.x, b.y, Math.min(b.W, b.D)); AU.collapse(b.x, clamp((b.W * b.D - 700) / 1800, 0, 1));   /* the rumble scales with the building (20 Dec) */ if (G.shake !== undefined) G.shake = Math.max(G.shake || 0, 2);
     if (b.kind === 'church') RADIO.say('cmd', pick(['The church is down. The steeple just went.', 'They have flattened the church.']), { pri: 0, key: 'bldch', gap: 30 });
   },
   /* a building that comes down within 40 of a road throws rubble across it: a patch that slows vehicles */
@@ -80,6 +80,8 @@ const BLD = {
     }
     for (const b of L) {
       if (b.fire > 0) {
+        /* crackling you hear when the fire is on screen; a timer, not the dice, so games without sound play out the same */
+        if (AU.ctx && AU.on && (b.snd = (b.snd || 0) - dt) <= 0) { b.snd = .3 + hash2(Math.round(b.x), Math.round(G.t * 10), 5) * .5; const sx = sX(b.x), sy = sY(b.y); if (sx > -60 && sx < LW + 60 && sy > -60 && sy < LH + 60) AU.burn(b.x, clamp(b.fire / 30, .2, 1)); }
         b.fire -= dt; if (b.st !== 'rubble') this.hurt(b, 9 * dt);
         if (Math.random() < dt * (b.st === 'rubble' ? 5 : 3)) FX.blob(b.x + rand(-b.W, b.W) * .7, b.y + rand(-b.D, b.D) * .7, RAMP.fire, 2, rand(4, 8), rand(.5, .9), { vz: rand(20, 40), a: .9 });
         if (Math.random() < dt * 2) FX.light(b.x, b.y, 50 + b.W, .3, 'hot', .5);

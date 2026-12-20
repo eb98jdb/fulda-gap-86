@@ -437,6 +437,22 @@ CHECKS['credits and licences screen'] = r"""() => { const F = [], txt = JSON.str
   titleInit('title'); return F; }"""
 
 
+# Building sounds (James, 20 Dec): a collapse plays the rumble (scaled to the building), a fire on screen crackles,
+# and a fire off screen does not.
+CHECKS['buildings sound when they fall and burn'] = r"""() => { const F = [], calls = { c: [], b: 0 }, c0 = AU.collapse, b0 = AU.burn, ctx0 = AU.ctx, on0 = AU.on;
+  try {
+    AU.collapse = (x, big) => calls.c.push(big); AU.burn = () => calls.b++;
+    loadLevel(5, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true;
+    const L = BLD.list(), h = L.find(b => b.kind === 'house'), ch = L.find(b => b.kind === 'church');
+    h.hp = 1; BLD.hurt(h, 5); if (calls.c.length !== 1) F.push('a house fell with ' + calls.c.length + ' collapse sounds');
+    if (ch) { ch.hp = 1; BLD.hurt(ch, 5); if (!(calls.c[1] > calls.c[0])) F.push('the church rumble is no bigger than a house (' + calls.c.join(', ') + ')'); }
+    AU.ctx = {}; AU.on = true; camCentre(h.x, h.y); for (let k = 0; k < 90; k++) BLD.update(1 / 30);
+    if (calls.b < 2) F.push('a burning ruin on screen crackled ' + calls.b + ' times in 3 s');
+    const n = calls.b; camCentre(h.x > WW / 2 ? 0 : WW, h.y > WH / 2 ? 0 : WH); if (Math.abs(sX(h.x) - LW / 2) > LW) { for (let k = 0; k < 90; k++) BLD.update(1 / 30); if (calls.b !== n) F.push('a fire off screen crackled'); }
+  } finally { AU.collapse = c0; AU.burn = b0; AU.ctx = ctx0; AU.on = on0; }
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

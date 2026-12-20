@@ -171,6 +171,30 @@ CHECKS['MLRS fire plans suit the target'] = r"""() => { const F = [];
   }
   return F; }"""
 
+CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];
+  /* James, 20 Dec: at level 2 the wingman carries AGM-65 Mavericks for the most dangerous armour near the run */
+  if (typeof mavStep !== 'function') return ['no Maverick run'];
+  const setup = foes => { loadLevel(25, 7); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.wx = 'clear'; G.countdown = 1e9; G.civ = []; G.abilLv.a10 = 2; G.abil.a10 = 0;
+    const P = PATHS[0], E = foes.map((k, i) => { const e = spawnEnemy(k, 0, P.len * .45 + i * 18); e.spd = e.cs = 0; e.hp = e.max = 1e5; return e; });
+    const q = pathAt(P, P.len * .45 + 40); const said = [], rs = RADIO.say; RADIO.say = function (f, t, o) { said.push(f + '|' + t); return rs.apply(this, arguments); };
+    const ok = cast('a10', q.x, q.y); const hogs = G.air.filter(a => a.k === 'a10'); const hits = new Map(); let mav = 0;
+    for (let k = 0; k < 30 * 12 && G.air.some(a => a.k === 'a10'); k++) { for (const e of E) { e.spd = e.cs = 0; } update(1 / 30); for (const p of G.proj) if (p.mav && !p.seen) { p.seen = 1; mav++; hits.set(p.tg, (hits.get(p.tg) || 0) + 1); } }
+    RADIO.say = rs; return { ok, hogs, E, hits, mav, said }; };
+  const A = setup(['inf', 't72', 'shilka', 'bmp', 'inf', 't80']);
+  if (!A.ok) return ['A-10 cast refused'];
+  if (A.hogs.length !== 2 || A.hogs.filter(h => h.mav).length !== 1 || !A.hogs[1].mav) F.push('expected the wingman (only) to carry Mavericks: ' + A.hogs.map(h => !!h.mav));
+  if (A.mav !== MAV.n) F.push('fired ' + A.mav + ' Mavericks, expected ' + MAV.n);
+  const tg = [...A.hits.keys()].map(e => e.type); if (tg.some(t => !['t72', 'shilka', 'bmp', 't80'].includes(t))) F.push('Maverick at an unarmoured target: ' + tg);
+  if (!tg.includes('shilka') || !tg.includes('t80')) F.push('the Shilka and the T-80 should be first on the list: ' + tg);
+  if (A.hogs[1].hit.size) F.push('the Maverick Hog also strafed');
+  if (!A.hogs[0].hit.size) F.push('the lead did not strafe');
+  if (!A.said.some(x => x.startsWith('HOG 1-2|') && MAV.say.rifle.includes(x.slice(8)))) F.push('no "Rifle" call from Hog One-Two');
+  if (!A.said.some(x => MAV.say.cast.includes(x.split('|')[1]))) F.push('the check-in does not mention the Mavericks');
+  const B = setup(['inf', 'inf', 'inf', 'brdm']);
+  if (B.mav) F.push('fired Mavericks at a column with no armour');
+  if (!B.hogs[1].hit.size) F.push('with no armour about the wingman should strafe');
+  return F; }"""
+
 CHECKS['positions engage enemies in range'] = r"""() => { const F = [];
   for (const [li, kind, foe] of [[3, 'th', 't72'], [0, 'trench', 'inf'], [3, 'aa', 'hind']]) {
     loadLevel(li, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e4;

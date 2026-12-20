@@ -159,6 +159,33 @@ CHECKS['civilian cars: true size and destructible'] = r"""() => { const F = [];
   return F; }"""
 
 
+# Buildings (James, 20 Dec): true scale beside the armour, laid out clear of roads and positions, and wrecked by
+# blasts: damaged, then rubble, counted for the newspaper. Neither side aims at them.
+CHECKS['buildings: true scale and destructible'] = r"""() => { const F = [];
+  const len = set => { const d = set.src[0]; let a = 1e9, b = -1; for (let y = 0; y < set.h; y++) for (let x = 0; x < set.w; x++) if (cA(d[y * set.w + x]) > 8) { a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
+  const t72 = len(SPR.t72.hull);
+  for (let li = 0; li < LEVELS.length; li++) {
+    loadLevel(li, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true;
+    const L = BLD.list(), H = L.filter(b => b.kind === 'house');
+    if (H.length < 8) F.push('m' + (li + 1) + ': only ' + H.length + ' houses');
+    for (const b of H) if (Math.max(b.W, b.D) < t72 * 1.0 || Math.min(b.W, b.D) < t72 * .7) { F.push('m' + (li + 1) + ': a ' + b.W + 'x' + b.D + ' px house beside a ' + t72 + ' px T-72'); break; }
+    /* every drawn pixel (roof, front wall, shadow) off the road surface (roadD < 10 px is road), and no two overlapping */
+    const box = b => { const img = BLD.sprite(b), x = Math.round(b.x / 2 - img.width / 2), y = Math.round(b.y / 2 - (img.height - 5) / 2); return [x, y, x + img.width + 4, y + img.height + 2]; };
+    let onRoad = 0, over = 0, onPos = 0; const B = L.map(box);
+    for (const [x0, y0, x1, y1] of B) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (x >= 0 && y >= 0 && x < PW && y < PH && TERRAIN.roadD[y * PW + x] < 10) { onRoad++; y = y1; break; }
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i][0] < B[j][2] && B[j][0] < B[i][2] && B[i][1] < B[j][3] && B[j][1] < B[i][3]) over++;
+    for (const b of L) if (SLOTS.some(s => Math.abs(s[0] - b.x) < b.W + 30 && Math.abs(s[1] - b.y) < b.D + 24)) onPos++;
+    if (onRoad) F.push('m' + (li + 1) + ': ' + onRoad + ' buildings over a road'); if (over) F.push('m' + (li + 1) + ': ' + over + ' pairs of buildings overlap'); if (onPos) F.push('m' + (li + 1) + ': ' + onPos + ' buildings on a position');
+  }
+  loadLevel(0, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true;
+  const b = BLD.list().find(b => b.kind === 'house'), L0 = G.lives;
+  FX.explode(b.x + b.W + 12, b.y, .8); if (b.st !== 'dmg') F.push('a shell beside a house left it ' + b.st + ' (' + Math.round(b.hp) + ' hp)');
+  FX.explode(b.x, b.y, 2); FX.explode(b.x, b.y, 2); if (b.st !== 'rubble') F.push('two bombs on a house left it ' + b.st);
+  if (G.bldLost !== 1) F.push('bldLost ' + G.bldLost); if (G.lives !== L0) F.push('a house cost a life');
+  if (BLD.sprite(b).width < b.W) F.push('rubble drawn smaller than the house');
+  return F.slice(0, 6); }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

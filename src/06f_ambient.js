@@ -166,9 +166,10 @@ const AMB = {
     }
     for (const a of this.animals) drawAnimal(c, a);
     // windmill sails
-    if (TERRAIN.windmill) {
-      const [wx0, wy0] = TERRAIN.windmill, x = wx0 / 2, y = wy0 / 2 - 2;
-      for (let i = 0; i < 4; i++) { const a = this.mill + i * Math.PI / 2, ex = x + Math.cos(a) * 9, ey = y + Math.sin(a) * 9 * .8; pline(c, x, y, ex, ey, '#5a4630'); const px = -Math.sin(a), py = Math.cos(a) * .8; pline(c, x + Math.cos(a) * 3 + px * 1.5, y + Math.sin(a) * 2.4 + py * 1.5, ex + px * 1.5, ey + py * 1.5, '#d8d0bc'); }
+    const mb = typeof BLD !== 'undefined' && BLD.list().find(b => b.kind === 'mill');   /* true-scale sails; a wrecked mill stops, a ruined one has none (20 Dec) */
+    if (TERRAIN.windmill && !(mb && mb.st === 'rubble')) {
+      const [wx0, wy0] = TERRAIN.windmill, x = wx0 / 2, y = wy0 / 2 - 4, L = 22, sp = mb && mb.st === 'dmg' ? .6 : 0;
+      for (let i = 0; i < 4; i++) { const a = (sp ? sp : this.mill) + i * Math.PI / 2, ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L * .8; pline(c, x, y, ex, ey, '#5a4630'); const px = -Math.sin(a), py = Math.cos(a) * .8; for (const o of [1.5, 2.5, 3.5]) pline(c, x + Math.cos(a) * 6 + px * o, y + Math.sin(a) * 4.8 + py * o, ex + px * o, ey + py * o, '#d8d0bc'); }
       c.fillStyle = '#3a2a20'; c.fillRect(Math.round(x), Math.round(y), 1, 1);
     }
     // Soviet military train: locomotive at the west end, flatcars with this mission's armour, boxcars for the riflemen

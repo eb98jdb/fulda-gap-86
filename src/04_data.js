@@ -167,7 +167,7 @@ const FULDA_WAVES = [
 const ABIL = {
   a10: { name: 'A-10 Thunderbolt II', key: '1', cd: 35, desc: 'GAU-8 gun run along the road, hitting every ground target on the strafe line. Flies in against the direction of enemy travel. Grounded in fog and storms.' },
   f111: { name: 'F-111 Air Strike', key: '2', cd: 55, desc: 'All-weather cluster-bomb strike on a circle. Ground only. Rain and storms scatter the bombs wider.' },
-  para: { name: 'Paratroopers', key: '4', cd: 75, desc: 'A C-130 drops 82nd Airborne troopers onto the road. They block and fight like riflemen, fire LAWs at armour and stay for the rest of the mission (up to two squads). If nothing is coming their way they call a UH-60 Black Hawk to fly them to the fight. Grounded in thunderstorms.' },
+  para: { name: 'Paratroopers', key: '4', cd: 75, desc: 'A C-130 drops 82nd Airborne troopers onto the road. They block and fight like riflemen, fire LAWs at armour (once Stinger teams are on call, one trooper also carries a Stinger for Hinds) and stay for the rest of the mission (up to two squads). If nothing is coming their way they call a UH-60 Black Hawk to fly them to the fight. Grounded in thunderstorms.' },
   sat: { name: 'SR-71 Blackbird Pass', key: '5', cd: 70, instant: true, desc: 'An SR-71 from RAF Mildenhall crosses the sector at Mach 3 and 80,000 feet. Its radar picture reveals every enemy on the map, through fog of war and bad weather.' },
   therm: { name: 'Thermal Sights', key: '6', cd: 60, instant: true, desc: 'All positions switch to thermal imagers: 50% more vision, and weather no longer cuts tower range.' },
   apache: { name: 'AH-1F Cobra Team', key: '7', cd: 75, desc: 'Two attack helicopters hover where you click and hunt armour with TOW missiles and 20mm cannon. Shilka fire drives them off early. Grounded in storms and blizzards.' },
@@ -191,7 +191,7 @@ const ABIL_LV = {
     descs: [null, null, 'A Green Light team from the 10th Special Forces Group at Bad Tölz jumps from an MC-130 Combat Talon, runs to the road and plants a W54 atomic demolition charge. The team waits in a hide until enough of the enemy are on top of it, fires it, then calls an MH-6 Little Bird of the 160th SOAR for extraction. The W54 is far smaller than the B61, but it destroys everything near ground zero and leaves a huge crater across the road. It recharges slowly (200 seconds); each detonation costs 2 lives, counted as civilian casualties.'],
     st: [{ n: 1, dmg: 680, cd: 20 }, { n: 2, dmg: 780, cd: 20 }, { sadm: true, cd: 200, r: 95, r2: 165, n: 4, hp: 140 }] },
   para: { cost: [180, 320], need: [null, 'spectre'], names: ['Paratroopers', 'Paratroopers', 'AC-130 Spectre'],
-    up: ['Reinforced platoon: 6 troopers, 110 HP, 3 LAWs each', 'Replace with AC-130H SPECTRE: the gunship orbits a point for 20s, firing its 105mm howitzer, 40mm Bofors and 20mm Vulcans into the circle.'],
+    up: ['Reinforced platoon: 6 troopers, 110 HP, 3 LAWs each, 3 Stinger missiles', 'Replace with AC-130H SPECTRE: the gunship orbits a point for 20s, firing its 105mm howitzer, 40mm Bofors and 20mm Vulcans into the circle.'],
     descs: [null, null, 'An AC-130H gunship flies a left-hand orbit around the point you click and pours 105mm, 40mm and 20mm fire into everything inside the circle. Grounded in thunderstorms and blizzards.'],
     st: [{ n: 4, hp: 90, law: 2, life: 40, cd: 75 }, { n: 6, hp: 110, law: 3, life: 50, cd: 75 }, { spectre: true, dur: 20, r: 150, orbit: 230, cd: 90 }] },
 };

@@ -70,6 +70,6 @@ function adaptWave(wi) {
   else if (airShare > .3 && w.some(g => AD_AIR.includes(g[1]))) { const m = adShift(w, wi, AD_AIR, AD_HEAVY.concat(AD_SOFT), Math.max(left, 12), rng); if (m) { m.why = 'ground'; made.push(m); } }
   if (!made.length) return null;
   for (const m of made) evLog({ k: 'adapt', w: wi + 1, text: m.text, to: m.to, why: m.why });
-  if (!window.__QUIETADAPT) RADIO.say('S2', pick(AD_SAY[made[0].why]), { col: '#90d0ff', pri: 1 });
+  if (!window.__QUIETADAPT) RADIO.say('KEYHOLE', pick(AD_SAY[made[0].why]), { col: '#90d0ff', pri: 1 });
   return made;
 }

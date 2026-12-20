@@ -227,6 +227,16 @@ CHECKS['adaptive commander keeps to the rules'] = r"""() => { const F = []; wind
   loadLevel(19, 7); newGame(); G.towers = [{ type: 'th', branch: null, spent: 2000 }]; window.__NOADAPT = true; const s0 = sig(WAVES[6]); adaptWave(6); if (sig(WAVES[6]) !== s0) F.push('__NOADAPT did not switch it off'); window.__NOADAPT = false;
   return F.slice(0, 8); }"""
 
+CHECKS['paratroopers carry a Stinger from mission 8'] = r"""() => { const F = [];
+  const drop = li => { loadLevel(li, 3); newGame(); G.countdown = 1e9; const P = PATHS[0], q = pathAt(P, P.len * .5); if (!cast('para', q.x, q.y)) return null; const sq = G.squads[G.squads.length - 1]; for (let i = 0; i < 900 && !(sq.landed && sq.soldiers.length === sq.n && sq.soldiers.every(s => !(s.z > 0))); i++) update(1 / 30); return sq; };
+  let sq = drop(4); if (!sq) return ['no drop on mission 5']; if (sq.soldiers.some(s => s.stinger !== undefined)) F.push('mission 5 stick should have no Stinger');
+  sq = drop(9); if (!sq) return F.concat(['no drop on mission 10']);
+  const g = sq.soldiers.filter(s => s.organic); if (g.length !== 1 || g[0].stinger !== 2) F.push('mission 10 four-man stick should have one gunner with 2 missiles, got ' + JSON.stringify(g.map(s => s.stinger)));
+  else { const h = spawnEnemy('hind', 0, 0); h.x = g[0].x + 120; h.y = g[0].y; h.z = 40; h.hp = 1e6; g[0].stCd = 0; for (let i = 0; i < 300 && g[0].stinger !== undefined; i++) { h.x = g[0].x + 120; h.y = g[0].y; g[0].stCd = Math.min(g[0].stCd, 0); stingerSoldier(sq, g[0], 1 / 30); }
+    if (g[0].stinger !== undefined || g[0].organic) F.push('the gunner should become a rifleman after his missiles');
+    if (G.proj.filter(p => p.k === 'missile' && p.tg === h).length < 2) F.push('the gunner did not fire both missiles at the Hind'); }
+  return F; }"""
+
 
 CHECKS['tracers: rifles one in three, Apache gun none'] = r"""() => { const F = [];
   /* rifle ammunition was mostly ball and the Apache's 30mm HEDP has no tracer (James, 20 Dec) */

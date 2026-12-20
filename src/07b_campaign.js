@@ -29,7 +29,7 @@ const HINT_TXT = {
   fow: ['Fog of war', 'You only see what your units can see. Towers cannot fire at enemies they cannot see, so artillery needs other positions to spot for it.'],
   huey: ['Helicopter support', 'Hueys now visit battered infantry. They bring weapons, carry the wounded out and return them healed (dustoff), or bring extra riflemen.'],
   smoke: ['Smoke dischargers', 'Level 4 and 5 vehicles can fire a smoke screen. It slows enemies, and tank guns, the command tank and anti-tank missiles cannot aim through it: pop smoke on a position under fire.'],   /* review I-01 */
-  stingerCall: ['Stinger teams on call', 'Infantry who spot a Hind nearby call a Stinger team forward. The team fires two missiles and then returns to the rear.'],
+  stingerCall: ['Stinger teams on call', 'Infantry who spot a Hind nearby call a Stinger team forward. The team fires two missiles and then returns to the rear. Paratroopers now jump with their own Stinger gunner as well.'],
   maxLv2: ['Upgrades', 'Click a position to upgrade it. Upgrades cost supply but make the position much stronger.'],
   maxLv3: ['Level 3', 'Positions can now be upgraded to level 3.'],
   maxLv4: ['Specialisations', 'At level 3, each position can specialise into one of two branches. The choice cannot be undone, so think about what you face.'],
@@ -210,7 +210,7 @@ function enemyCard(e) {
 function squadCard(q) {
   const live = q.soldiers.filter(s => !s.away);
   const name = q.type === 'para' ? (q.call || 'ALL AMERICAN 2-6') : towerCall(q), unit = q.crew ? q.crew + ' (dismounted)' : q.type === 'para' ? 'Company C, 1st Battalion, 505th Parachute Infantry, 82nd Airborne Division' : (q.unit || natoUnit(q));
-  const rows = live.map((s, i) => `${s.name || (s.name = pick(NATO_NAMES))}${s.temp ? (s.stinger !== undefined ? ' (Stinger team)' : s.gb ? ' (British Army)' : ' (reinforcement)') : ''}: ${s.alive ? Math.ceil(s.hp) + '/' + s.max + ' HP' : 'down, returns in ' + Math.max(0, Math.ceil(s.deadT)) + 's'}`);
+  const rows = live.map((s, i) => `${s.name || (s.name = pick(NATO_NAMES))}${s.organic ? ` (Stinger gunner, ${plu(s.stinger, 'missile')})` : s.temp ? (s.stinger !== undefined ? ' (Stinger team)' : s.gb ? ' (British Army)' : ' (reinforcement)') : ''}: ${s.alive ? Math.ceil(s.hp) + '/' + s.max + ' HP' : 'down, returns in ' + Math.max(0, Math.ceil(s.deadT)) + 's'}`);
   const away = q.soldiers.filter(s => s.away).length;
   return { title: name, sub: unit, lines: rows.concat(away ? [`${away} wounded away with Dustoff`] : []).concat(q.boost ? [`Resupplied: ${RESUP_W[q.boost.w][0]} (${Math.ceil(q.boost.t)}s)`] : []), desc: q.type === 'para' ? (q.quietT > 2 ? 'Nothing moving here. Calling a Black Hawk to move to the fight.' : 'Stays for the rest of the mission. If the fighting is elsewhere they call a UH-60 to move them.') : `Rifles ${q.st.dmg} dmg / ${q.st.rate}s  ·  ${plu(q.kills || 0, 'kill')}` };
 }

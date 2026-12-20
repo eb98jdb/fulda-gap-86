@@ -262,7 +262,7 @@ function updTrench(t, dt) {
   if (t.boost) { t.boost.t -= dt; if (t.boost.t <= 0) t.boost = null; }
   for (const so of t.soldiers) {
     if (so.z > 0 || so.away) continue;
-    if (so.board && so.alive) { const h = G.air.find(a => a.k === 'huey' && a.tgt === t); if (h) { const d = dist(so.x, so.y, h.hx, h.hy + 16), k = Math.min(1, 60 * dt / Math.max(d, 1)); so.x += (h.hx - so.x) * k; so.y += (h.hy + 16 - so.y) * k; so.ang = Math.atan2(h.hy - so.y, h.hx - so.x); so.walk += 60 * dt; continue; } so.board = false; }
+    if (so.board && so.alive) { const h = G.air.find(a => a.k === 'huey' && a.tgt === t && !a.evac); if (h) { const d = dist(so.x, so.y, h.hx, h.hy + 16), k = Math.min(1, 60 * dt / Math.max(d, 1)); so.x += (h.hx - so.x) * k; so.y += (h.hy + 16 - so.y) * k; so.ang = Math.atan2(h.hy - so.y, h.hx - so.x); so.walk += 60 * dt; continue; } so.board = false; }
     if ((bo === 'm203' || mega) && so.alive) { so.gl = (so.gl ?? rand(0, 1.5)) - dt; if (so.gl <= 0) { const g = firstOf(inRange(so.x, so.y, 160, e => !e.air)); if (g) { so.gl = rand(2.2, 2.8); const T = .45 + dist(so.x, so.y, g.x, g.y) / 400; G.proj.push({ k: 'shell', x0: so.x, y0: so.y, x1: g.x + rand(-8, 8), y1: g.y + rand(-8, 8), t: 0, T, H: 18, dmg: 28, splash: 30, p: .45 }); FX.muzzle(so.x, so.y, Math.atan2(g.y - so.y, g.x - so.x), .5, true); AU.noiseHit({ x: so.x, f: 700, dec: .08, gain: .3, rev: .2 }); } } }
     if (so.law > 0 && so.alive && (so.lawCd = (so.lawCd || 0) - dt) <= 0) { const a = firstOf(inRange(so.x, so.y, 110, e => !e.air && e.arm >= 2)); if (a) { so.law--; so.lawCd = 2.5; so.ang = Math.atan2(a.y - so.y, a.x - so.x); G.proj.push({ k: 'missile', x: so.x, y: so.y, ang: so.ang, spd: 260, acc: 400, max: 420, turn: 3, tg: a, dmg: 160, type: 'AT', life: 2 }); FX.muzzle(so.x, so.y, so.ang, .9); FX.blob(so.x - Math.cos(so.ang) * 8, so.y - Math.sin(so.ang) * 8, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(so.x, 'law'); } }
     if (so.organic && so.alive) { so.stCd -= dt; if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so); }   /* the stick's gunner fights as a rifleman and fires his Stinger only when a helicopter is in range (20 Dec: before, he stood idle with no Hinds about) */
@@ -448,7 +448,7 @@ const casualties = t => t.soldiers.filter(so => !so.temp && !so.away && (!so.ali
 function updResupply(dt) {
   if (!G.wave || !feat('huey')) return;
   G.resupT = (G.resupT ?? 30) - dt;
-  if (G.resupT > 0 || G.air.some(a => a.k === 'huey' && a.mission !== 'eng' && a.mission !== 'ammo')) return; // an engineer flight does not hold up resupply and medevac
+  if (G.resupT > 0 || G.air.some(a => a.k === 'huey' && a.mission !== 'eng' && a.mission !== 'ammo' && !a.evac)) return; // an engineer flight does not hold up resupply and medevac
   const C = heloTargets(); if (!C.length || (!G.spawning && !G.enemies.length)) { G.resupT = 4; return; }
   if (!wx().para) { G.resupT = 10; RADIO.say('EAGLE 5', 'Helicopters are grounded in this storm. We will come when it clears.', { col: '#c8e090', key: 'hueygnd', gap: 40, pri: 0 }); return; }
   const need = q => q.soldiers.reduce((s, so) => s + (so.away ? 0 : so.alive ? 1 - so.hp / so.max : 1.3), 0);
@@ -803,6 +803,7 @@ function updAir(dt) {
   const keep = [];
   for (const a of G.air) {
     if (a.howLift) { if (updHowLift(a, dt)) keep.push(a); continue; }
+    if (a.evac) { if (updEvacHeli(a, dt)) keep.push(a); continue; }   // civilian evacuation (07zv_civevac.js)
     if (a.skyhook) { if (updSkyhookPlane(a, dt)) keep.push(a); continue; }
     if (a.k === 'apache') { if (updApache(a, dt)) keep.push(a); continue; }
     if (a.k === 'harrier') { if (updHarrier(a, dt)) keep.push(a); continue; }
@@ -975,7 +976,7 @@ function update(dt) {
   updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updBossExtras(dt); updNight(dt); updTutorial(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
   CHAT.update();
   if (G.countdown !== null && !G.spawning && !G.enemies.length && G.clearedWave !== G.wave && G.wave > 0) { G.clearedWave = G.wave; CHAT.waveClear(); if (G.wave < WAVES.length) AU.sting('clear'); }
-  updProj(dt); updMines(dt); updFelling(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);
+  updProj(dt); updMines(dt); updFelling(dt); updEvac(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);
   G.satT = Math.max(0, G.satT - dt); G.thermT = Math.max(0, G.thermT - dt); if (G.satScan >= 0) { G.satScan += dt / 1.6; if (G.satScan > 1) G.satScan = -1; }
   for (const t of G.towers) t.smokeCd = Math.max(0, (t.smokeCd || 0) - dt);
   RADIO.update(dt); wxUpdate(dt);

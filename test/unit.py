@@ -199,6 +199,36 @@ CHECKS['MLRS sizes its salvo to the target'] = r"""() => { const F = [];
   if (!rip.said.some(x => MLRS_FULL[12].includes(x))) F.push('no full-ripple call for twelve rockets');
   return F; }"""
 
+CHECKS['civilians shelter with a squad and are flown out'] = r"""() => { const F = [];
+  /* James, 20 Dec: fleeing villagers run to the nearest rifle squad; at 3+ it calls a helicopter by itself, sized to the
+     head count (Huey 3-8, Black Hawk 9-11, Chinook 12+), which lifts them out */
+  if (typeof evacTake !== 'function') return ['no civilian evacuation'];
+  const run = n => {
+    loadLevel(5, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.enemies = []; G.spawnQ = []; G.wx = 'clear';
+    const i = SLOTS.findIndex((s, k) => k > 2); const t = build(i, 'trench'); for (let k = 0; k < 30; k++) update(1 / 30);
+    for (let k = 0; k < n; k++) CIV.villager(t.x + 120 + (k % 4) * 6, t.y + 40, 1, 0);
+    const took = CIV.V.filter(p => p.sq === t).length; let kind = null, saved0 = G.civSaved || 0, helis = 0;
+    for (let k = 0; k < 30 * 90; k++) { G.enemies = []; update(1 / 30); const H = G.air.filter(a => a.evac); if (H.length && !kind) { kind = H[0].k; helis = H.length; } if (kind && !H.length) break; }
+    return { took, kind, helis, saved: (G.civSaved || 0) - saved0, t };
+  };
+  const fl0 = EVAC.flight; EVAC.flight = 0;
+  try {
+    const two = run(2); if (two.took !== 2) F.push('2 villagers: ' + two.took + ' went to the squad'); if (two.kind) F.push('called ' + two.kind + ' for only 2 civilians');
+    const r3 = run(3); if (r3.kind !== 'huey') F.push('3 civilians: ' + r3.kind + ', expected huey'); if (r3.saved !== 3) F.push('3 civilians: ' + r3.saved + ' evacuated');
+    const r9 = run(9); if (r9.kind !== 'uh60') F.push('9 civilians: ' + r9.kind + ', expected uh60'); if (r9.saved !== 9) F.push('9 civilians: ' + r9.saved + ' evacuated');
+    const r12 = run(12); if (r12.kind !== 'chinook') F.push('12 civilians: ' + r12.kind + ', expected chinook'); if (r12.saved !== 12) F.push('12 civilians: ' + r12.saved + ' evacuated');
+    if (G.civDead) F.push(G.civDead + ' civilians killed in a quiet evacuation');
+    /* a big group can get a flight of Hueys instead (James, 20 Dec) */
+    EVAC.flight = 1; const fl = run(12); if (fl.kind !== 'huey' || fl.helis !== 2) F.push('flight for 12: ' + fl.helis + ' x ' + fl.kind + ', expected 2 x huey'); if (fl.saved !== 12) F.push('flight for 12: ' + fl.saved + ' evacuated');
+    EVAC.flight = 1; const sm = run(5); if (sm.helis !== 1) F.push('a flight sent for only 5 civilians');
+    /* a squad that is wiped out lets its civilians run on */
+    loadLevel(5, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.enemies = []; G.spawnQ = [];
+    G.wx = 'clear'; const t = build(SLOTS.findIndex((s, k) => k > 2), 'trench'); CIV.villager(t.x + 100, t.y, 1, 0); const p = CIV.V[CIV.V.length - 1];
+    for (const so of t.soldiers) { so.alive = false; so.deadT = 1e9; } t.st = Object.assign({}, t.st, { respawn: 1e9 }); update(1 / 30);
+    if (p.sq) F.push('villager stayed with a dead squad');
+  } finally { EVAC.flight = fl0; }
+  return F; }"""
+
 CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];
   /* James, 20 Dec: at level 2 the wingman carries AGM-65 Mavericks for the most dangerous armour near the run */
   if (typeof mavStep !== 'function') return ['no Maverick run'];

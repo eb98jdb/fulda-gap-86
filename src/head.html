@@ -22,9 +22,28 @@
 /* Fonts: VT323 and Black Ops One, SIL Open Font License 1.1 */
 html,body{margin:0;height:100%;background:#0b0c09;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;position:absolute;left:0;top:0;touch-action:none}
+/* iPhone (James, 20 Dec): safe-area probe, the Add to Home Screen card, and the turn-sideways screen */
+#fg-sa{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.fg-ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,9,6,.92);z-index:5;font-family:'VT323',monospace;color:#e8e0c8;text-align:center;touch-action:none}
+.fg-ov.on{display:flex}
+.fg-card{max-width:min(560px,88vw);max-height:86vh;overflow:auto;padding:18px 22px;border:3px solid #b89a50;background:#1a1d14;box-shadow:0 0 0 3px #0c0d08}
+.fg-card h2{font-family:'Black Ops One',Impact,sans-serif;font-weight:normal;color:#ffd84a;margin:0 0 8px;font-size:26px;letter-spacing:1px}
+.fg-card p{font-size:22px;line-height:1.15;margin:6px 0}
+.fg-card b{color:#ffe08a;font-weight:normal}
+.fg-card button{font-family:'Black Ops One',Impact,sans-serif;font-size:22px;min-height:48px;min-width:150px;margin:10px 6px 0;padding:6px 16px;background:#2a2e20;color:#f0e6c8;border:3px solid #b89a50;border-radius:4px}
+.fg-share{display:inline-block;width:22px;height:26px;vertical-align:-5px;margin:0 2px}
+#fg-rot .fg-phone{width:56px;height:96px;border:4px solid #b89a50;border-radius:10px;margin:0 auto 16px;animation:fgturn 2.2s ease-in-out infinite}
+@keyframes fgturn{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="fg-sa"></div>
+<div id="fg-inst" class="fg-ov"><div class="fg-card"><h2>PLAY FULL SCREEN</h2>
+<p>iPhone Safari can't show a game full screen, but you can add it to your Home Screen. Opened from there, it fills the whole screen with no Safari bars.</p>
+<p>Tap <b>Share</b> <svg class="fg-share" viewBox="0 0 22 26"><path d="M11 2v14M6 7l5-5 5 5" stroke="#ffe08a" stroke-width="2.4" fill="none"/><path d="M5 11H2v13h18V11h-3" stroke="#ffe08a" stroke-width="2.4" fill="none"/></svg> in Safari's toolbar, then <b>Add to Home Screen</b>.</p>
+<p>Then open <b>Fulda Gap '86</b> from your Home Screen.</p>
+<button id="fg-inst-ok">GOT IT</button></div></div>
+<div id="fg-rot" class="fg-ov"><div class="fg-card"><div class="fg-phone"></div><h2>TURN YOUR PHONE SIDEWAYS</h2><p>Fulda Gap '86 is played in landscape. The battle is paused.</p></div></div>
 <script>
 'use strict';

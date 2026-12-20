@@ -15,7 +15,7 @@ function newGame() {
   };
   try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') { VOX.stop(); VOX.forMission(LV); } } catch (e) { } // last mission's radio voice must not carry over
   FX.clear(); AMB.init(); CIV.reset(); BLD.reset(); TF.reset(); FOW.reset(); FOW.on = feat('fow'); TIMERS.length = 0; UID = 1;
-  { const P = PATHS[0], q = pathAt(P, P.len * .5); camCentre(q.x, q.y); }
+  { const P = PATHS[0], q = pathAt(P, P.len * .5); camCentre(q.x, q.y); phoneZoom(); }   // a phone starts zoomed in a little (09f_phone.js)
   setupEngineers(); sartInit(); G.endless = ENDLESS; G.flares = []; G.jeeps = []; G.jeepSel = null; G.apReq = null; if (typeof UI !== 'undefined') { UI.aar = false; UI.armed = null; }
   SCREEN = 'play'; G.fromCode = !!(typeof UI !== 'undefined' && UI.fromCode);
   if (LV === 0 && !ENDLESS) opaInit();   // mission 1 is fought from OP Alpha

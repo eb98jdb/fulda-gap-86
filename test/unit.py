@@ -428,6 +428,15 @@ CHECKS['partisans fell trees across the road'] = r"""() => { const F = [];
   return F; }"""
 
 
+# Credits and licences (James, 20 Dec): the notices the font and voice licences ask for are on the ABOUT screen and in
+# the end credits, and the screen opens from the title and draws without errors.
+CHECKS['credits and licences screen'] = r"""() => { const F = [], txt = JSON.stringify(ABOUT), roll = JSON.stringify(CREDITS);
+  for (const k of ['VT323', 'Peter Hull', 'Black Ops One', 'Sorkin Type Co', 'SIL Open Font License', 'Kokoro-82M', 'hexgrad', 'Apache License', 'James Brown']) if (!txt.includes(k)) F.push('ABOUT lacks ' + k);
+  for (const k of ['VT323', 'Black Ops One', 'Kokoro-82M', 'James Brown']) if (!roll.includes(k)) F.push('the credits roll lacks ' + k);
+  SCREEN = 'title'; startAbout(); if (SCREEN !== 'about') F.push('ABOUT did not open'); try { drawAbout(); } catch (e) { F.push('drawAbout: ' + e.message); }
+  titleInit('title'); return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

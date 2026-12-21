@@ -1,7 +1,8 @@
 """Touch aiming for call-ins (James, 20 Dec), with real touch events on an iPad-sized page:
 - a tap while aiming places the strike and does not fire it;
 - dragging the marker moves it; dragging the TURN handle turns an A-10 run off the road's line;
-- CALL IN fires it, along the turned line, and ends the aiming;
+- a second tap on the marker fires it, along the turned line, and ends the aiming (James, 21 Dec: no CALL IN
+  button); a tap away from the marker only moves it;
 - a mouse click still fires at once.
 Prints PASS or FAIL."""
 from fgpaths import ROOT, CHROME
@@ -38,16 +39,20 @@ async def main():
             a = math.atan2(hy - cy, hx - cx) + math.pi / 2
             await drag(hx, hy, cx + math.cos(a) * r, cy + math.sin(a) * r); await ev("draw(); 1")
         ang = await ev("G.aimAng"); R['turned'] = ang is not None
-        R['fired before CALL IN'] = await ev("G.air.some(a => a.k === 'a10')")
-        bx, by = json.loads(await css("LW / 2 + 76", 625)); await tap(bx, by)
+        R['fired before the second tap'] = await ev("G.air.some(a => a.k === 'a10')")
+        R['CALL IN button gone'] = not await ev("UI.prev.some(h => h.id === 'aim_fire')")
+        mx, my = json.loads(await ev("JSON.stringify([sX(G.aimAt.x), sY(G.aimAt.y)])")); fx, fy = json.loads(await css(mx + 120, my))
+        await tap(fx, fy); await ev("draw(); 1")
+        R['tap away moves, not fires'] = await ev("!G.air.some(a => a.k === 'a10') && !!G.aimAt && Math.abs(sX(G.aimAt.x) - (" + str(mx + 120) + ")) < 2")
+        mx, my = json.loads(await ev("JSON.stringify([sX(G.aimAt.x), sY(G.aimAt.y)])")); bx, by = json.loads(await css(mx + 8, my + 6)); await tap(bx, by)
         run = json.loads(await ev("JSON.stringify(G.air.filter(a => a.k === 'a10').map(a => [a.ux, a.uy]))"))
-        R['A-10s after CALL IN'] = len(run); R['aim over'] = await ev("!G.aim && !G.aimAt")
+        R['A-10s after the second tap'] = len(run); R['aim over'] = await ev("!G.aim && !G.aimAt")
         R['run follows the turn'] = bool(run) and ang is not None and abs(math.atan2(run[0][1], run[0][0]) - ang) % (2 * math.pi) < .05
         # a mouse click still fires at once
         await ev("G.air = []; G.abil.a10 = 0; G.aim = 'a10'; draw(); 1"); await pg.mouse.click(x, y); await pg.wait_for_timeout(60)
         R['mouse click fires'] = await ev("G.air.some(a => a.k === 'a10')")
         print(json.dumps(R))
-        ok = (R['placed'] and not R['fired on tap'] and R['marker moved'] > 20 and R['turn handle'] and R['turned'] and not R['fired before CALL IN']
-              and R['A-10s after CALL IN'] >= 1 and R['aim over'] and R['run follows the turn'] and R['mouse click fires'] and not errs)
+        ok = (R['placed'] and not R['fired on tap'] and R['marker moved'] > 20 and R['turn handle'] and R['turned'] and not R['fired before the second tap']
+              and R['A-10s after the second tap'] >= 1 and R['aim over'] and R['run follows the turn'] and R['mouse click fires'] and R['CALL IN button gone'] and R['tap away moves, not fires'] and not errs)
         print('ERRS', errs); print('PASS' if ok else 'FAIL'); await b.close()
 asyncio.run(main())

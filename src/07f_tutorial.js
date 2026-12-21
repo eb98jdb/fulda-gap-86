@@ -24,7 +24,7 @@ function startTutorial() {
   newGame(); G.opa = null; G.ops = []; G.igb = null; G.hintQ = []; G.forecast = WAVES.map(() => 'clear'); G.tut = { step: 0, t0: 0, slot: tutSlot(), rallied: false };
   { const s = SLOTS[G.tut.slot]; camCentre(s[0], s[1] - 60); }
 }
-function restartMission() { if (G && G.tut) startTutorial(); else if (G && G.endless) startEndless(); else newGame(); }
+function restartMission() { if (G && G.tut) startTutorial(); else if (G && G.endless) startEndless(MAPSEED); else newGame(); }
 function updTutorial() {
   const T = G.tut; if (!T) return;
   const S = TUT_STEPS[T.step]; if (!S) return;

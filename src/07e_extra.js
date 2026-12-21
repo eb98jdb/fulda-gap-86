@@ -140,8 +140,8 @@ function genEndless() {
   }
   return out;
 }
-function startEndless() {
-  loadLevel(9); ENDLESS = true; UNL = unlockedAt(LAST); WAVES = genEndless(); DIFF.hpPerWave = .045; DIFF.supply = 340;
+function startEndless(seed) {   /* a seed when the run is started again: the same map, as RETRY keeps it in a mission */
+  loadLevel(9, seed); ENDLESS = true; UNL = unlockedAt(LAST); WAVES = genEndless(); DIFF.hpPerWave = .045; DIFF.supply = Math.round(340 * DIFFS[PROGRESS.diff || 'regular'].supply / 5) * 5;
   newGame(); G.endless = true; HINTS.add('endless', 1);
 }
 function endlessScore() { return G.wave * 100 + G.kills * 5; }

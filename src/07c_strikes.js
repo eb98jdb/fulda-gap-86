@@ -80,7 +80,7 @@ function detonateNuke(x, y) {
   for (const so of friendlySoldiers()) if (dist(so.x, so.y, x, y) < A.r2) killSoldier(so);
   for (const t of G.towers.slice()) {
     const d = dist(t.x, t.y, x, y);
-    if (d < 120) { lost++; for (const so of t.soldiers) if (so.target && so.target.blocker === so) so.target.blocker = null; G.towers = G.towers.filter(o => o !== t); G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: SPR.bmp.wreck, t: 0, big: 1.6 }); if (G.menu && G.menu.tower === t) G.menu = null; }
+    if (d < 120) { lost++; blastTower(t, 'our own nuclear strike', 1.6); }
     else if (d < A.r2) { hit++; t.supT = Math.max(t.supT || 0, 18); }
   }
   // the blast itself

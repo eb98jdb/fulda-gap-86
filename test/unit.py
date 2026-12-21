@@ -660,6 +660,75 @@ CHECKS['a tap on a hover-only zone does nothing'] = r"""() => { const F = [], s0
   return F; }"""
 
 
+CHECKS['RETRY starts with the routes as the map drew them'] = r"""() => { const F = [], snap = () => FLANKS.map(f => [!!f.locked, !!f.ditched, !!f.cutting, f.felled || 0, f.used].join('/')).join(' ');
+  /* 21 Dec: lanes the Soviet engineers had cut were still open after RETRY, and ditched routes stayed closed */
+  loadLevel(19, 55); newGame(); const a = snap(); if (!FLANKS.some(f => f.locked)) F.push('no lane to cut on this map: pick another seed');
+  for (const f of FLANKS) { if (f.locked) { f.locked = false; f.cutting = true; f.cutT = 30; f.order = f.trees; f.felled = f.trees.length; } else { f.ditched = {}; f.dx = 1; f.dy = 1; } f.used = 3; }
+  restartMission(); if (snap() !== a) F.push('routes before: ' + a + ', after RETRY: ' + snap());
+  return F; }"""
+
+CHECKS['cross-country radio calls are spaced out'] = r"""() => { const F = [], r0 = Math.random, say = RADIO.say, X = JSON.stringify(1); let n = 0;
+  /* 21 Dec: the 45 second gap read a clock that does not exist, so every vehicle leaving the road made a call */
+  loadLevel(19, 55); newGame(); const f = FLANKS.find(q => !q.locked); if (!f) return ['no open route on this map: pick another seed'];
+  try { Math.random = () => 0; RADIO.say = () => n++; G.t = 100; for (let i = 0; i < 5; i++) if (!pickFlank('t72', f.base)) F.push('no route taken'); if (n !== 1) F.push(n + ' calls for five tanks at once');
+    G.t = 150; pickFlank('t72', f.base); if (n !== 2) F.push('no call 50 seconds later: ' + n);
+  } finally { Math.random = r0; RADIO.say = say; }
+  return F.slice(0, 3); }"""
+
+CHECKS['the after-action report lists lost positions'] = r"""() => { const F = [], T0 = T; let txt = [];
+  /* 21 Dec: destroyed positions were missing from the list, and a nuclear strike's own losses from the timeline too */
+  loadLevel(19, 55); newGame(); G.supply = 5000; G.wave = 1; build(0, 'trench'); build(1, 'trench'); build(2, 'trench'); const [a, b, c] = G.towers; if (!c) return ['could not build three positions'];
+  G.towers = [a, b, c]; b.x = a.x + 2000; destroyTower(a, false); detonateNuke(c.x, c.y);
+  const lost = (G.ev || []).filter(e => e.k === 'lost').map(e => e.call); for (const t of [a, c]) if (!lost.includes(towerCall(t))) F.push(towerCall(t) + ' is missing from the battle log');
+  if (!evWave(1).some(l => /our own nuclear strike/.test(l))) F.push('timeline does not name the nuclear strike: ' + evWave(1).join(' | '));
+  try { T = s => { txt.push(String(s)); return 0; }; drawAAR(); } finally { T = T0; }
+  for (const t of [a, c]) if (!txt.includes(towerCall(t) + ' (lost)')) F.push(towerCall(t) + ' not listed as lost');
+  newGame(); return F; }"""
+
+
+CHECKS['endless follows the difficulty and RETRY keeps its map'] = r"""() => { const F = [], d0 = PROGRESS.diff, S = {};
+  /* 21 Dec: every difficulty started endless with the same supply, and RETRY rolled a different map */
+  try { for (const d in DIFFS) { PROGRESS.diff = d; startEndless(77); S[d] = G.supply; }
+    if (S.regular !== 340) F.push('Regular starts with ' + S.regular + ', not 340'); if (!(S.recruit > S.regular && S.veteran < S.regular)) F.push('starting supply ' + JSON.stringify(S));
+    PROGRESS.diff = 'regular'; startEndless(); const m = MAPSEED; restartMission(); if (MAPSEED !== m) F.push('RETRY changed the map'); if (!G.endless || !ENDLESS) F.push('RETRY left endless');
+  } finally { PROGRESS.diff = d0; loadLevel(0, 1); newGame(); }
+  return F; }"""
+
+
+CHECKS['the civilians warning is drawn round the aim point'] = r"""() => { const F = [], T0 = T, near = CIV.near, mx = UI.mx, my = UI.my; let at = null;
+  /* 21 Dec: it used the pointer's screen position on the world layer, so on a scrolled map the ring was nowhere near the strike */
+  loadLevel(4, 1); newGame(); camCentre(WW - 300, WH - 300); UI.mx = 640; UI.my = 360; G.aim = 'a10';
+  try { CIV.near = () => true; T = (s, x, y) => { if (s === 'CIVILIANS') at = [x, y]; return 0; }; drawAim(); } finally { CIV.near = near; T = T0; G.aim = null; }
+  const x = wX(640), y = wY(360); if (!at) F.push('no warning drawn'); else if (Math.abs(at[0] - x) > 1 || Math.abs(at[1] - y) > 100) F.push('warning at ' + at.map(Math.round) + ', strike at ' + Math.round(x) + ',' + Math.round(y));
+  UI.mx = mx; UI.my = my; return F; }"""
+
+
+CHECKS['keys do not stick'] = r"""() => { const F = [], key = (t, k, o = {}) => window.dispatchEvent(new KeyboardEvent(t, Object.assign({ key: k }, o)));
+  /* 21 Dec: a scroll key held while switching window, or + released after Shift, stayed down for the rest of the battle */
+  loadLevel(0, 1); newGame();
+  key('keydown', 'w'); if (!KEYS.w) F.push('W does nothing'); window.dispatchEvent(new Event('blur')); if (KEYS.w) F.push('W still down after switching window');
+  G.paused = false; key('keydown', '+', { shiftKey: true }); if (!KEYS['+']) F.push('+ does nothing'); key('keyup', '='); if (KEYS['+']) F.push('+ still down after letting go of Shift first');
+  key('keydown', 's', { ctrlKey: true }); if (KEYS.s) F.push('Ctrl+S scrolls the map'); const v = G.speed; key('keydown', 'f', { ctrlKey: true }); if (G.speed !== v) F.push('Ctrl+F changes the speed');
+  for (const k in KEYS) KEYS[k] = false; return F; }"""
+
+
+CHECKS['no two buttons share a place on the menus'] = r"""() => { const F = [], s0 = SCREEN, st = PROGRESS.stars.slice(), cs = PROGRESS.cs, h0 = UI.hits;
+  /* 21 Dec: once the campaign was won, REPORT was drawn on top of FINALE on the title screen, so the finale could not be opened */
+  try { PROGRESS.stars = PROGRESS.stars.map(() => 3); campaignStats().played = 30;
+    for (const [n, f] of [['title', drawTitle], ['select', drawSelect], ['brief', drawBrief]]) { SCREEN = n; UI.hits = []; f(); const B = UI.hits.filter(h => h.fn && h.w && h.w < 400 && h.h < 100 && h.id);
+      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (ox > 4 && oy > 4) F.push(n + ': ' + a.id + ' and ' + b.id); } }
+  } finally { PROGRESS.stars = st; PROGRESS.cs = cs; SCREEN = s0; UI.hits = h0; }
+  return F; }"""
+
+
+CHECKS['paratroopers in a house use their own call sign'] = r"""() => { const F = [], say = RADIO.say, from = [];
+  /* 21 Dec: a para squad that took over a house came up on the radio as "undefined 1" */
+  loadLevel(8, 1); newGame(); const b = BLD.list().find(b => GAR.kinds[b.kind] && b.st !== 'rubble'); if (!b) return ['no house on this map: pick another seed'];
+  try { RADIO.say = f => { from.push(String(f)); }; garIn({ type: 'para', x: b.x, y: b.y, soldiers: [] }); garIn({ type: 'trench', num: 2, x: b.x, y: b.y, soldiers: [] }); } finally { RADIO.say = say; }
+  if (from.length !== 2) F.push('expected two calls, got ' + from); if (/undefined/.test(from[0])) F.push('paratroopers call as "' + from[0] + '"'); if (from[1] !== 'RIFLES 2') F.push('the trench calls as ' + from[1]);
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

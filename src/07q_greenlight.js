@@ -145,7 +145,7 @@ function detonateSADM(x, y) {
   let lost = 0;
   for (const t of G.towers.slice()) {
     const d = dist(t.x, t.y, x, y);
-    if (d < 70) { lost++; for (const so of t.soldiers) if (so.target && so.target.blocker === so) so.target.blocker = null; G.towers = G.towers.filter(o => o !== t); G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: SPR.bmp.wreck, t: 0, big: 1.4 }); if (G.menu && G.menu.tower === t) G.menu = null; }
+    if (d < 70) { lost++; blastTower(t, 'our own demolition charge', 1.4); }
     else if (d < A.r2) t.supT = Math.max(t.supT || 0, 10);
   }
   // the crater: the whole point of an atomic demolition is to cut the road

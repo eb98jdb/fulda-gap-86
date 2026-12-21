@@ -348,7 +348,8 @@ CHECKS['adaptive commander keeps to the rules'] = r"""() => { const F = []; wind
   let changed = 0;
   for (const [li, prof] of [[12, 'AT'], [28, 'SOFT']].map(([l, k]) => [l, k === 'AT' ? ['th', 'th', 'th', 'trench'] : ['trench', 'trench', 'arty', 'th']])) {   /* two missions: loadLevel is slow (CI runs the unit script in under 420 s) */
     loadLevel(li, 7); newGame(); const before = sig(WAVES.src); const fresh = UNLOCKS[li].enemies || [];
-    G.towers = prof.map((type, i) => ({ type, branch: null, spent: 400, x: 0, y: 0, id: 900 + i }));
+    const mid = pathAt(PATHS[0], PATHS[0].len * .5);   /* on the road: since pass 2 only positions in reach of the wave's road count */
+    G.towers = prof.map((type, i) => ({ type, branch: null, spent: 400, x: mid.x, y: mid.y, id: 900 + i }));
     for (let wi = 0; wi < WAVES.length; wi++) {
       const p0 = pts(WAVES[wi]), types0 = new Set(WAVES[wi].map(g => g[1])); G.wave = wi; adaptWave(wi);
       const w = WAVES[wi]; if (pts(w) > p0 + 1e-6) F.push('m' + (li + 1) + ' w' + (wi + 1) + ' grew from ' + p0 + ' to ' + pts(w));
@@ -365,6 +366,33 @@ CHECKS['adaptive commander keeps to the rules'] = r"""() => { const F = []; wind
   if (!changed) F.push('the commander never re-tasked anything');
   loadLevel(19, 7); newGame(); G.towers = [{ type: 'th', branch: null, spent: 2000 }]; window.__NOADAPT = true; const s0 = sig(WAVES[6]); adaptWave(6); if (sig(WAVES[6]) !== s0) F.push('__NOADAPT did not switch it off'); window.__NOADAPT = false;
   return F.slice(0, 8); }"""
+
+CHECKS['commander reads only positions that can fight the next wave'] = r"""() => { const F = []; window.__QUIETADAPT = true;
+  /* review finding FG-01 (21 Dec): money spent is not defence. Lifted, unmanned and out-of-reach positions count for nothing on the ground */
+  loadLevel(19, 7); newGame(); const wi = 6, pts = adRoadPts(wi); if (!pts.length) return ['no road points for wave 7'];
+  const near = pts[Math.floor(pts.length / 2)], R = adReach({ type: 'th', level: 1, branch: null });
+  let far = null; for (let x = 20; x < WW && !far; x += 40) for (let y = 20; y < WH && !far; y += 40) if (pts.every(q => dist(q.x, q.y, x, y) > R + 40)) far = { x, y };
+  if (!far) return ['no spot out of reach of every road'];
+  const man = () => [{ alive: true, away: false }], T = (o) => Object.assign({ type: 'th', branch: null, level: 1, spent: 1000, soldiers: man() }, o);
+  G.towers = [T({ x: near.x, y: near.y })]; let D = defenceProfile(wi); if (Math.round(D.at) !== 1000) F.push('a manned tank killer on the road should count 1000, got ' + Math.round(D.at));
+  G.towers = [T({ x: far.x, y: far.y })]; D = defenceProfile(wi); if (D.at > 0) F.push('a tank killer out of reach of the road still counts ' + Math.round(D.at));
+  G.towers = [T({ x: near.x, y: near.y, lifted: true })]; D = defenceProfile(wi); if (D.at > 0) F.push('a position lifted out still counts');
+  G.towers = [T({ x: near.x, y: near.y, soldiers: [{ alive: false }] })]; D = defenceProfile(wi); if (D.at > 0) F.push('a position with no crew left still counts');
+  G.towers = [T({ type: 'aa', x: far.x, y: far.y })]; D = defenceProfile(wi); if (Math.round(D.air) !== 1000) F.push('air defence away from the road should still count, got ' + Math.round(D.air));
+  G.towers = [T({ x: far.x, y: far.y })]; window.__ADSPEND = true; D = defenceProfile(wi); window.__ADSPEND = false; if (Math.round(D.at) !== 1000) F.push('__ADSPEND should bring back the spend-only reading');
+  return F; }"""
+CHECKS['battle log blames only positions the breakthrough passed'] = r"""() => { const F = []; window.__QUIETADAPT = true;
+  /* review finding FG-14 (21 Dec): a position lost far from the road the tanks took did not let them through */
+  loadLevel(9, 5); newGame(); G.supply = 1e4;
+  const P = PATHS[0]; let far = null; for (let x = 20; x < WW && !far; x += 40) for (let y = 20; y < WH && !far; y += 40) { let ok = true; for (let d = 0; d <= P.len && ok; d += 25) { const q = pathAt(P, d); if (dist(q.x, q.y, x, y) < adReach({ type: 'trench', level: 1 }) + 60) ok = false; } if (ok) far = { x, y }; }
+  if (!far) return ['no spot far from road 1'];
+  const t = { type: 'trench', branch: null, level: 1, num: 7, x: far.x, y: far.y, soldiers: [], spent: 100 }; G.towers.push(t);
+  G.wave = 1; G.waveLog.push({ wave: 1, livesStart: G.lives, killsStart: 0 });
+  G.wave = 2; G.waveLog.push({ wave: 2, livesStart: G.lives, killsStart: 0 }); G.t = 100;
+  destroyTower(t); G.t = 110; for (let i = 0; i < 3; i++) breach(spawnEnemy('t72', 0, 100));
+  const tp = aarTurn(); if (!tp || tp.w !== 2) return ['turning point should be wave 2, got ' + JSON.stringify(tp)];
+  if (/destroyed/.test(tp.text)) F.push('blames a position the T-72s never passed: ' + tp.text);
+  return F; }"""
 
 CHECKS['the reinforced platoon jumps with a Stinger gunner'] = r"""() => { const F = [];
   /* James, 20 Dec: the Stinger comes with the level-2 upgrade (reinforced platoon), not with every stick; the platoon keeps its LAWs */

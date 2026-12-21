@@ -24,19 +24,24 @@ JS = r"""async () => {
   const ab = G.towers.find(t => t.type === 'th'); if (ab) { CAM.x = ab.x - LW / 2; CAM.y = ab.y - LH / 2; }
   AU.loops = null;
   for (const e of G.enemies) e.vis = true;
+  /* record the gains asked for, not the gains reached: without a sound card (CI) the audio clock may not move */
+  const asked = new Map(), sl = AU.setLoop, bs = AU.bedSet;
+  AU.setLoop = function (Lp, gain, ...a) { asked.set(Lp.g, gain); return sl.call(this, Lp, gain, ...a); };
+  AU.bedSet = function (B, v, ...a) { if (B) asked.set(B.g, v); return bs.call(this, B, v, ...a); };
   for (let i = 0; i < 30 * 6; i++) { update(1 / 30); AU.loopTick(1 / 30); }
   const L = AU.loops;
   if (!L) F.push('the beds were never built');
   else {
     for (const k of ['track', 'rotN', 'rotS']) if (!L[k].srcs || !L[k].srcs.every(s => s.buffer && SFX_DATA && Object.values(SFX.buf).includes(s.buffer))) F.push(k + ' bed is not the recording');
-    const tg = L.track.g.gain.value, rg = L.rotS.g.gain.value;
+    const tg = asked.get(L.track.g) || 0, rg = asked.get(L.rotS.g) || 0;
     if (!(tg > .01)) F.push('track bed silent with armour on the map: ' + tg.toFixed(3));
     if (!(rg > .001)) F.push('Soviet rotor bed silent with Hinds on the map: ' + rg.toFixed(3));
   }
-  const tb = AU.beds && AU.beds.turbine; if (!tb) F.push('no Abrams turbine bed'); else if (!(tb.g.gain.value > 0)) F.push('Abrams turbine silent next to an Abrams');
+  const tb = AU.beds && AU.beds.turbine; if (!tb) F.push('no Abrams turbine bed'); else if (!((asked.get(tb.g) || 0) > 0)) F.push('Abrams turbine silent next to an Abrams');
   // every sound with a recording: once with it, once without (the synthesised fallback)
   const fire = () => { AU.last = {}; AU.jet(0, 1280, 2.4); AU.last = {}; AU.jet(0, 1280, 6); AU.whistle(600, .85); AU.whistle(600, 2.6); AU.distant(); AU.distantMG(); AU.siren();
     AU.chanOpen(1); AU.chanClose(); AU.scene && (AU.scene.heli = 0); AU.sceneTick(1 / 30); };
+  AU.setLoop = sl; AU.bedSet = bs;
   const played = new Set(), play0 = SFX.play; SFX.play = function (k, ...a) { const s = play0.call(this, k, ...a); if (s) played.add(k); return s; };
   G.enemies = []; AU.active = 0; fire(); SFX.play = play0;
   for (const k of ['jetF', 'jetT', 'whistle', 'cannon', 'mg', 'siren', 'heliFar']) if (!played.has(k)) F.push('recording ' + k + ' never played');

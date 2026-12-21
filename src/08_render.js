@@ -135,7 +135,7 @@ function renderWorld() {
   const items = [];
   for (const j of G.jeeps || []) if (j.alive) items.push({ y: j.y, f: () => { drawRotSh(c, SPR.jeep.hull, j.x / 2 + 1, j.y / 2 + 1, j.ang); drawRot(c, SPR.jeep.hull, j.x / 2, j.y / 2, j.ang, Math.floor(j.walk / 4) % 2); if (j.gun !== undefined) pline(c, j.x / 2, j.y / 2 - 1, j.x / 2 + Math.cos(j.gun) * 4, j.y / 2 - 1 + Math.sin(j.gun) * 4, '#1a1a14'); if (j.hp < j.max) hpBar(c, j.x / 2, j.y / 2 - 8, 8, j.hp / j.max); } });
   CIV.items(items, c); BLD.items(items, c);   /* houses, the church and the windmill (20 Dec) */   /* refugees sort with the soldiers (build 120) */
-  for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away) items.push({ y: so.y, sol: so }); }
+  for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away && !so.inB) items.push({ y: so.y, sol: so }); }   /* men inside their house are out of sight (James, 21 Dec) */
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z <= 0) items.push({ y: so.y, sol: so });
   for (const en of G.engs || []) items.push({ y: en.y, sol: en });
   opItems(items, c); sniperItems(items, c);
@@ -243,7 +243,7 @@ function renderWorld() {
   for (const e of G.enemies) if (e.hp < e.max && e.vis !== false) { const w = e.def.boss ? 0 : Math.max(8, Math.round(e.r * .9)); if (w) hpBar(c, e.x / 2, (e.y - (e.air ? e.z : 0)) / 2 - e.r / 2 - 6, w, e.hp / e.max); }
   for (const a of G.air) if ((a.k === 'an12' || a.k === 'tu95') && !a.down && a.hp < a.max) hpBar(c, a.x / 2, a.y / 2 - (a.k === 'tu95' ? 34 : 24), a.k === 'tu95' ? 34 : 24, a.hp / a.max);
   drawTowerDamage(c);
-  for (const tw of G.towers.concat(G.squads)) for (const so of tw.soldiers) if (so.alive && so.hp < so.max && !(so.z > 0)) hpBar(c, so.x / 2, so.y / 2 - 7, 6, so.hp / so.max);
+  for (const tw of G.towers.concat(G.squads)) for (const so of tw.soldiers) if (so.alive && so.hp < so.max && !(so.z > 0) && !so.inB) hpBar(c, so.x / 2, so.y / 2 - 7, 6, so.hp / so.max);
   const th = SCREEN === 'play' && G.thermT > 0 ? thermK() : 0;
   if (th < 1) { if (SCREEN !== 'title') FOW.draw(c); wxDrawPixel(c); }
   if (th > 0) thermalPass(c, th);
@@ -260,7 +260,7 @@ function thermHeat(c, k) {
   const fl = .85 + Math.sin(G.t * 9) * .08;
   for (const e of G.enemies) { if (!e.alive) continue; const y = e.y - (e.air ? e.z : 0); if (e.arm >= 1 || e.air) { const bx = e.x - Math.cos(e.ang) * e.r * .35, by = y - Math.sin(e.ang) * e.r * .35; heat(c, bx, by, e.r * .7 + 4, .95 * fl); heat(c, e.x, y, e.r * .6 + 3, .55); } else heat(c, e.x, y, 5, 1); }
   for (const t of G.towers) { if (t.lifted) continue; if (t.type !== 'trench') { heat(c, t.x - Math.cos(t.hullAng) * 8, t.y - 4 - Math.sin(t.hullAng) * 8, 12, .75); heat(c, t.x, t.y - 4, 10, .4 + t.recoil); } }
-  for (const q of G.towers.concat(G.squads)) for (const so of q.soldiers) if (so.alive && !so.away) heat(c, so.x, so.y - (so.z || 0), 5, 1);
+  for (const q of G.towers.concat(G.squads)) for (const so of q.soldiers) if (so.alive && !so.away && !so.inB) heat(c, so.x, so.y - (so.z || 0), 5, 1);
   for (const a of G.air) { if (a.x === undefined || a.st === 'away') continue; const heli = a.k === 'huey' || a.k === 'apache' || a.k === 'chinook'; heat(c, a.x, heli ? a.y - a.z * .3 : a.y, heli ? 10 : 14, .7); if (a.k === 'chinook' && a.t && a.st === 'carry') heat(c, a.t.x, a.t.y, 9, .5); }
   for (const w of G.wrecks) { const f = w.t < 9 ? 1 : clamp(1 - (w.t - 9) / 14, 0, 1); heat(c, w.x, w.y, 9 + 5 * (w.big || 1), f * .9); }
   for (const t of TF.burning) heat(c, t.x, t.y, t.r * .7 + 4, .9);

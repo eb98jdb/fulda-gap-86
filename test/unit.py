@@ -621,6 +621,9 @@ CHECKS['village life: lights, villagers, sappers, garrison'] = r"""() => { const
   const t = build(si, 'trench'); for (let k = 0; k < 150; k++) updTrench(t, 1 / 30);
   if (!t.gar) return F.concat(['the squad did not take a house by itself']); hb = t.gar;
   const ins = t.soldiers.filter(so => so.alive && so.inB); if (ins.length < t.soldiers.length) F.push(ins.length + ' of ' + t.soldiers.length + ' men inside after 5 s');
+  { const d0 = drawRot, seen = []; drawRot = function (c, set, x, y) { if (set === SPR.sol || set === SPR.solGB) seen.push([x, y]); return d0.apply(this, arguments); };   /* men inside their house are not drawn (James, 21 Dec) */
+    try { renderWorld(); } finally { drawRot = d0; }
+    const shown = ins.filter(so => seen.some(([x, y]) => Math.abs(x - so.x / 2) < .01 && Math.abs(y - so.y / 2) < .01)).length; if (shown) F.push(shown + ' of ' + ins.length + ' men inside the house drawn on the map'); }
   const so = ins[0]; if (so) { const h0 = so.hp; hurtFriendly(so.x, so.y, 10, 20); if (Math.abs((h0 - so.hp) - 10) > .5) F.push('a man inside took ' + (h0 - so.hp) + ' of 20 at the blast centre'); }
   hb.hp = 1; BLD.hurt(hb, 5); if (t.gar) F.push('still garrisoned after the house fell'); if (ins.some(s => s.inB)) F.push('men still inside the ruins');
   return F; }"""

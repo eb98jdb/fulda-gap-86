@@ -246,7 +246,7 @@ HINT_TXT.buildings = ['Buildings', 'A building between a Soviet gun and your pos
 BLD.onBuild = t => { try { if (t && SCREEN === 'play' && t.type !== 'dz' && BLD.coverOf(t)) { floater(t.x, t.y - 34, 'IN COVER', '#cfe8ff', 1.6, 16); HINTS.add('buildings', 1); } } catch (e) { } };
 // ---------------------------------------------------------------------------
 // GARRISON (James, 20 Dec; automatic, no menus): a rifle squad whose trench has a house close by makes it its base.
-// Waiting and firing, the men stand at the windows: a third more range, full rifle weight, half damage from blasts
+// Waiting and firing, the men are inside at the windows, out of sight (only their shots show): a third more range, full rifle weight, half damage from blasts
 // and cannon. They still run out to block a vehicle that comes within reach, as from the trench. If the house
 // comes down with them inside, each man takes a heavy blow and the squad goes back to the trench.
 // ---------------------------------------------------------------------------
@@ -258,7 +258,7 @@ function garIn(t) {
   return t.gar && t.gar.st !== 'rubble' ? t.gar : null;
 }
 /* where man i waits: along the inside of the front wall, at a window */
-function garSpot(t, so) { const b = t.gar, n = Math.max(1, t.soldiers.length), i = t.soldiers.indexOf(so); return [b.x + ((i + .5) / n - .5) * b.W * 1.4, b.y + b.D + 13]; }   /* just in front of the wall, under the windows, so they can be seen */
+function garSpot(t, so) { const b = t.gar, n = Math.max(1, t.soldiers.length), i = t.soldiers.indexOf(so); return [b.x + ((i + .5) / n - .5) * b.W * 1.4, b.y + b.D + 13]; }   /* just in front of the wall, under the windows: their shots come from there, but once inside (so.inB) they are not drawn (James, 21 Dec) */
 /* half damage for a man inside a standing house */
 function garCover(so) { const t = so.tower; return t && garIn(t) && so.inB ? GAR.cover : 1; }
 /* the house fell with them inside */

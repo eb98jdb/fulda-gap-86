@@ -974,7 +974,8 @@ function idkfa() {
 }
 function cancel() { if (!G) return; if (G.aim || G.rally || G.ceSel || G.menu || G.sel || G.jeepSel) { G.aim = null; G.rally = null; G.ceSel = null; G.menu = null; G.sel = null; G.chinSel = null; G.jeepSel = null; return true; } return false; }
 function onClick(x, y) {
-  if (SCREEN !== 'play' || G.paused) { const h = hitAt(x, y); if (h) { AU.click(); h.fn(); } return; }
+  /* a hit with no fn is a hover-only zone (the after-action wave columns): it shows a card but is not a button */
+  if (SCREEN !== 'play' || G.paused) { const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); } return; }
   const wx = wX(x), wy = wY(y);
   if (false && G.jeepSel && !G.aim && !G.rally) { const h = hitAt(x, y); if (h) { AU.click(); h.fn(); return; } const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.jeepSel = pj.ref; G.sel = pj; AU.click(); return; } G.jeepSel.tx = clamp(wx, 20, WW - 20); G.jeepSel.ty = clamp(wy, 20, WH - 20); FX.puffDust(wx, wy, 2, .4); AU.click(); if (Math.random() < .4) RADIO.say(CALLNAME.jeep + ' ' + G.jeepSel.num, pick(['Moving.', 'On our way.', 'Roger, relocating.']), { col: CALLCOL.jeep, key: 'jmove', gap: 8, pri: 0 }); return; }
   if (G.aim) {
@@ -987,7 +988,7 @@ function onClick(x, y) {
   }
   if (G.ceSel) {
     const h = hitAt(x, y); if (h && (String(h.id || '').startsWith('ce_') || h.id === 'aim_cancel' || h.id === 'hint' || h.mm)) { h.fn(); return; }
-    if (y > 600 || (h && h.abil)) { if (h) { AU.click(); h.fn(); } return; }
+    if (y > 600 || (h && h.abil)) { if (h && h.fn) { AU.click(); h.fn(); } return; }
     cePlaceBelt(G.ceSel.t, wx, wy); return;
   }
   if (G.rally) {
@@ -996,7 +997,7 @@ function onClick(x, y) {
     else floater(wx, wy - 10, 'Out of range', '#ff6a4a', 1, 20);
     G.rally = null; return;
   }
-  const h = hitAt(x, y); if (h) { AU.click(); h.fn(); return; }
+  const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); return; }
   const idx = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32);
   { const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.sel = pj; G.menu = null; AU.click(); return; } }
   if (idx >= 0) { G.sel = null; const t = slotTower(idx); const same = G.menu && ((G.menu.kind === 'build' && G.menu.slot === idx) || (G.menu.kind === 'tower' && G.menu.tower === t)); G.menu = same ? null : t ? { kind: 'tower', tower: t } : { kind: 'build', slot: idx }; UI.armed = null; AU.click(); return; }

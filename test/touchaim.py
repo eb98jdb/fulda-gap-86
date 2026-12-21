@@ -4,6 +4,8 @@
 - a second tap on the marker fires it, along the turned line, and ends the aiming (James, 21 Dec: no CALL IN
   button); a tap away from the marker only moves it;
 - a mouse click still fires at once.
+The game's frame loop is off (as QUIET in test/replay.py): the test calls draw() after each step, so a slow CI runner
+can't run frames between the taps (one fast-gate run failed here on 21 Dec and the next passed on the same commit).
 Prints PASS or FAIL."""
 from fgpaths import ROOT, CHROME
 import asyncio, json, math
@@ -12,6 +14,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME); R = {}; errs = []
         ctx = await b.new_context(viewport={'width': 1180, 'height': 820}, device_scale_factor=2, has_touch=True)
+        await ctx.add_init_script('window.requestAnimationFrame = () => 0;')   # no frame loop: the test draws each step itself, so a slow runner can't move anything between taps
         pg = await ctx.new_page(); cdp = await ctx.new_cdp_session(pg); pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html'); await pg.wait_for_timeout(1500)
         ev = lambda s: pg.evaluate("(s)=>__TD.ev(s)", s)
@@ -54,5 +57,8 @@ async def main():
         print(json.dumps(R))
         ok = (R['placed'] and not R['fired on tap'] and R['marker moved'] > 20 and R['turn handle'] and R['turned'] and not R['fired before the second tap']
               and R['A-10s after the second tap'] >= 1 and R['aim over'] and R['run follows the turn'] and R['mouse click fires'] and R['CALL IN button gone'] and R['tap away moves, not fires'] and not errs)
-        print('ERRS', errs); print('PASS' if ok else 'FAIL'); await b.close()
+        want = {'placed': True, 'fired on tap': False, 'turn handle': True, 'turned': True, 'fired before the second tap': False, 'aim over': True,
+                'run follows the turn': True, 'mouse click fires': True, 'CALL IN button gone': True, 'tap away moves, not fires': True}
+        bad = [k for k, v in want.items() if R[k] != v] + (['marker moved'] if R['marker moved'] <= 20 else []) + (['A-10s after the second tap'] if R['A-10s after the second tap'] < 1 else [])
+        print('ERRS', errs); print('PASS' if ok else 'FAIL: ' + ', '.join(bad or ['page errors'])); await b.close()   # the failing checks on the last line, which run_all shows
 asyncio.run(main())

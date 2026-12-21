@@ -650,6 +650,15 @@ CHECKS['rivers: ground units cross only at bridges'] = r"""() => { const F = [];
       const r = { x: q.x + q.nx * 30, y: q.y + q.ny * 30, vx: -q.nx * 50, vy: -q.ny * 50 }; for (let k = 0; k < 60; k++) { r.x += r.vx / 30; r.y += r.vy / 30; riverKeep(r, true); if (riverWet(r.x, r.y)) { F.push('runner went into the water'); break; } } } }
   return F; }"""
 
+CHECKS['a tap on a hover-only zone does nothing'] = r"""() => { const F = [], s0 = SCREEN, p0 = UI.prev;
+  /* 21 Dec: tapping a wave column in the after-action report threw "h.fn is not a function" (its hit is hover-only) */
+  try {
+    SCREEN = 'win'; UI.prev = [{ x: 100, y: 100, w: 50, h: 50, fn: null, info: null, id: 'aarw1' }];
+    try { onClick(120, 120); } catch (e) { F.push('a click on a hover-only zone threw: ' + e.message); }
+    let hit = 0; UI.prev = [{ x: 100, y: 100, w: 50, h: 50, fn: () => hit++, id: 'b' }]; onClick(120, 120); if (hit !== 1) F.push('a real button no longer fires');
+  } finally { SCREEN = s0; UI.prev = p0; }
+  return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

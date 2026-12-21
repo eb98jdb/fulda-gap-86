@@ -9,7 +9,7 @@ const TRACKED = { bmp: 1, t72: 1, t80: 1, shilka: 1 };
 // road, so a vehicle on it simply leaves the tarmac, churns across country and rejoins further down.
 function genFlanks() {
   FLANKS = []; const cuts = [];
-  const rng = mulberry(9100 + LV * 37 + MAPSEED), frozen = !!(THEMES[MAP.theme] && (THEMES[MAP.theme].snow || THEMES[MAP.theme].ice)) && RIVER_K < 1.5, big = WW > 1700;
+  const rng = mulberry(9100 + LV * 37 + MAPSEED), big = WW > 1700;   /* no run crosses a river, frozen or not: ground units cross only at bridges and pontoons (James, 21 Dec) */
   for (let pi = 0; pi < BASE_PATHS; pi++) {
     const P = PATHS[pi], S = [];
     for (let d = P.len * .1; d < P.len * .86; d += 24) { const q = pathAt(P, d); S.push({ d, x: q.x, y: q.y }); }
@@ -23,16 +23,16 @@ function genFlanks() {
         const r0 = (rng() - .5) * .2, r1 = rng();
         for (const k of [r0, r0 + .18, r0 - .18, r0 + .34, r0 - .34]) {
           const bow = k * ch, c = [mx + nx * bow, my + ny * bow];
-          if (flankClear(a, b, c, frozen, 60)) { cands.push({ a, b, c, sc: (pl - ch) * (.85 + r1 * .3) + 100 - Math.abs(k - r0) * 60 }); break; }
+          if (flankClear(a, b, c, 60)) { cands.push({ a, b, c, sc: (pl - ch) * (.85 + r1 * .3) + 100 - Math.abs(k - r0) * 60 }); break; }
         }
       } else if (ch > 300 && ch < 620 && (i + j) % 3 === 0) {    // bypass: swing wide round the road through the fields
         const w0 = rng(), w1 = rng(); let found = false;
         for (const sd of [-1, 1]) for (const wide of [150 + w0 * 60, 120, 210]) { if (found) break; const off = sd * wide, c = [mx + nx * off * 2, my + ny * off * 2];
-          if (flankClear(a, b, c, frozen, 80)) { cands.push({ a, b, c, sc: 60 + w1 * 40 }); found = true; } }
+          if (flankClear(a, b, c, 80)) { cands.push({ a, b, c, sc: 60 + w1 * 40 }); found = true; } }
       }
     }
     cands.sort((u, v) => v.sc - u.sc);
-    if (!cuts.length || cuts.every(c => c.pi !== pi)) for (const c of cutCands(S, frozen, rng)) { cuts.push(Object.assign(c, { pi })); break; }
+    if (!cuts.length || cuts.every(c => c.pi !== pi)) for (const c of cutCands(S, rng)) { cuts.push(Object.assign(c, { pi })); break; }
     const want = big ? 2 : 1;
     for (const c of cands) {
       if (FLANKS.filter(f => f.base === pi).length >= want) break;
@@ -42,7 +42,7 @@ function genFlanks() {
       FLANKS.push(mkFlank(pi, c.a, c.b, c.c));
     }
   }
-  genCrossTracks(frozen, big);
+  genCrossTracks(big);
   // lanes the Soviet engineers will cut through a wood partway through the mission (one, two on big maps)
   cuts.sort((u, v) => v.sc - u.sc);
   if (!feat('engineers')) return;   // only once Soviet engineers are in the order of battle
@@ -54,9 +54,9 @@ function genFlanks() {
 /* Cross-country tracks onto a different road (James, 18 Dec: "there should be a greater ability for the Soviets to
    move to a totally different road along a cross country track"). A track leaves one road, crosses the fields and
    joins another road further on, so a column can switch roads mid-battle without going back to the start. Same
-   rules as the other flanks: clear of rivers (unless frozen), the coast, woods, farmhouses, other roads and every
+   rules as the other flanks: clear of rivers, the coast, woods, farmhouses, other roads and every
    position. Its own random numbers, so the bend-cutting flanks are exactly as before. */
-function genCrossTracks(frozen, big) {
+function genCrossTracks(big) {
   if (BASE_PATHS < 2) return;
   const rng = mulberry(9300 + LV * 41 + MAPSEED), best = [];
   // points along each road, and how far each is from every other road (once, not per pair of points)
@@ -73,7 +73,7 @@ function genCrossTracks(frozen, big) {
     cand.sort((u, v) => v.sc - u.sc);
     for (const k0 of cand.slice(0, 160)) {   // the clearance walk only for the most promising few
       const { a, b, ch } = k0, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, nx = -(b.y - a.y) / ch, ny = (b.x - a.x) / ch; let c = null;
-      for (const k of [0, .18, -.18, .32, -.32]) { const cc = [mx + nx * k * ch, my + ny * k * ch]; if (flankClear(a, b, cc, frozen, 50)) { c = cc; break; } }
+      for (const k of [0, .18, -.18, .32, -.32]) { const cc = [mx + nx * k * ch, my + ny * k * ch]; if (flankClear(a, b, cc, 50)) { c = cc; break; } }
       if (c) { best.push({ pi, pj, a, b, c, sc: k0.sc }); break; }
     }
   }
@@ -93,7 +93,7 @@ function mkCross(pi, pj, a, b, c) {
   return { base: pi, to: pj, cross: true, a, b, c, P: rawPath(pts), used: 0 };
 }
 // candidate cut lanes: a short run through woodland (several trees, but no houses or positions in the way)
-function cutCands(S, frozen, rng) {
+function cutCands(S, rng) {
   const out = [];
   for (let i = 0; i < S.length; i += 2) for (let j = i + 6; j < S.length; j += 2) {
     const a = S[i], b = S[j], ch = dist(a.x, a.y, b.x, b.y), pl = b.d - a.d; if (ch < 200 || ch > 520 || pl / ch < 1.15) continue;
@@ -102,7 +102,7 @@ function cutCands(S, frozen, rng) {
     for (let k = 1; k < n && ok; k++) {
       const t = k / n, [x, y] = qb(a, b, c, t);
       if (x < 40 || y < 40 || x > WW - (MAP.igb ? 190 : MAP.border ? 110 : 40) || y > WH - 40) ok = false;
-      else if ((!frozen && RIVERP && riverD(x, y) < 34) || coastD(x, y) < 34) ok = false;   // the sea never freezes hard enough
+      else if ((RIVERP && riverD(x, y) < 34) || coastD(x, y) < 34) ok = false;
       else { const nr = nearestRoad(x, y); off = Math.max(off, nr.d); if (t > .18 && t < .82 && nr.d < 28) ok = false; }
       if (ok && (inPosition(x, y, 12) || (TERRAIN.houses || []).some(h => dist(h[0], h[1], x, y) < 12 + Math.max(10, h[2] || 0)))) ok = false;
       if (ok) for (const tr of TF.near(x, y, 14)) if (dist(tr.x, tr.y, x, y) < tr.r * .8 + 10) trees.add(tr);
@@ -144,13 +144,13 @@ const blockedAt = (x, y, pad = 0, noTowers) => obstaclesNear(x, y, 20, noTowers)
 const POS_RX = 42, POS_RY = 34;
 function inPosition(x, y, m = 10, list = SLOTS) { for (const s of list) { const sx = s.x ?? s[0], sy = s.y ?? s[1]; if (((x - sx) / (POS_RX + m)) ** 2 + ((y - sy) / (POS_RY + m)) ** 2 < 1) return true; } return false; }
 const qb = (a, b, c, t) => { const u = 1 - t; return [u * u * a.x + 2 * u * t * c[0] + t * t * b.x, u * u * a.y + 2 * u * t * c[1] + t * t * b.y]; };
-function flankClear(a, b, c, frozen, minOff) {
+function flankClear(a, b, c, minOff) {
   const n = Math.ceil(dist(a.x, a.y, b.x, b.y) / 12);
   let off = 0;
   for (let k = 1; k < n; k++) {
     const t = k / n, [x, y] = qb(a, b, c, t);
     if (x < 40 || y < 40 || x > WW - (MAP.igb ? 190 : MAP.border ? 110 : 40) || y > WH - 40) return false;
-    if (!frozen && RIVERP && riverD(x, y) < 34) return false;        // rivers stop vehicles unless frozen
+    if (RIVERP && riverD(x, y) < 34) return false;        // rivers stop vehicles, even frozen ones: bridges only
     if (coastD(x, y) < 34) return false;
     const nr = nearestRoad(x, y); if (t > .18 && t < .82 && nr.d < 28) return false;  // a real cross-country run, not along another road
     off = Math.max(off, nr.d);

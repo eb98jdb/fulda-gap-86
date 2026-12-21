@@ -36,7 +36,7 @@ const MISSION_STORY = [
   'The Coburg salient, a finger of Bavaria pointing deep into East Germany, was always going to be fought over. It was held.',
   'In Lower Saxony the Göttingen corridor runs between the Harz and the Weser hills. The Soviets hoped to slip through it towards the Ruhr.',
   'On the Lüneburg heath, where the German armies surrendered to Montgomery in 1945, British and American troops fought side by side in the snow.',
-  'The new year opened with a Soviet offensive across the Werra. The river was frozen hard enough to take tanks, and every crossing had to be watched.',
+  'The new year opened with a Soviet offensive across the Werra. The ice would not carry tanks, so every bridge over it had to be held.',
   'Kassel, the industrial city on the Fulda river, was ringed by Soviet columns. The ring road became the front line.',
   'The bridges over the Weser at Hamelin and Holzminden were the prize. Engineers on both sides worked through the night under fire.',
   'Nuremberg\'s ring road was the scene of desperate fighting as a Soviet thrust aimed at the heart of Bavaria.',

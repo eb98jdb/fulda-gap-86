@@ -63,7 +63,7 @@ function buildWeatherTex() {
     fns.forEach(([k], i) => { pms[k] = out[i]; WXV[k] = out[i].canvas(); });
   };
   const band = (v, steps) => Math.floor(clamp(v, 0, .999) * steps) / steps;
-  mk(80, 91, [['cloudTex', n => { const d = band((n - .48) * 2.6, 3); return d > 0 ? rgba(6, 8, 14, Math.round(60 + d * 120)) : null; }],
+  mk(80, 91, [['cloudTex', (n, b) => { const d = band((n - .45) * 2.4 + (b - .5) * .12, 8); return d > 0 ? rgba(12, 16, 30, Math.round(d * 125)) : null; }],
     // on snow a black shadow reads as dirt: there it is a soft, cool blue, in more steps and fainter
     ['cloudTexS', n => { const d = band((n - .46) * 2.2, 6); return d > 0 ? rgba(70, 92, 140, Math.round(24 + d * 86)) : null; }]]);
   // over snow, white fog vanishes: the winter banks are a cooler, darker grey
@@ -147,6 +147,6 @@ function wxDrawMain() {
   // fog thickens with distance: the edges of the view go first
   if (WXV.fog > .25 && QUAL.lv >= 3) { const cw = MAP && MAP.theme === 'winter' ? '150,160,176' : '200,206,204'; ctx.fillStyle = `rgba(${cw},${((WXV.fog - .25) * .3).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
   else if (WXV.fog > .25) { const a = (WXV.fog - .25) * .7, cw = MAP && MAP.theme === 'winter' ? '150,160,176' : '200,206,204', g = ctx.createRadialGradient(LW / 2, LH / 2, LH * .32, LW / 2, LH / 2, LW * .62); g.addColorStop(0, `rgba(${cw},0)`); g.addColorStop(1, `rgba(${cw},${a.toFixed(3)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
-  drawTOD(); drawNight();
+  drawTOD(); drawNight(); drawNightLamps();
   if (WXV.flash > 0) { ctx.fillStyle = `rgba(226,232,255,${(WXV.flash * WXV.flash * (typeof CALM !== 'undefined' && CALM ? .08 : .55)).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
 }

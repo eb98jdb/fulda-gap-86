@@ -1,7 +1,8 @@
 FULDA GAP '86: HOLD THE LINE - CREDITS AND LICENCES
 ===================================================
-Made by James Brown, with Claude (Anthropic). The game's sprites, sound effects, music
-and code are its own.
+Made by James Brown, with Claude (Anthropic). The game's sprites, music and code are its
+own, and most of its sound effects are synthesised by the game itself. The recorded sound
+effects are credited below.
 
 The game embeds two fonts, each under the SIL Open Font License, version 1.1 (text below):
   VT323 - Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com).
@@ -21,6 +22,34 @@ and its tools are written in Python with NumPy and Pillow. None of these is incl
 
 A work of fiction: the units, places and equipment are real; the war of 1986, its events
 and its people are invented.
+
+RECORDED SOUND EFFECTS
+The game contains short pieces of these recordings from Freesound (freesound.org). They
+were cut, filtered, levelled, looped and re-encoded for the game
+(tools/sfx/build_sfx.py in the source).
+
+Under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/):
+  "UH-1 "Huey" Iroquois Helicopter" by OroborosNZ - https://freesound.org/s/157722/
+  "Tank crew gunnery exercise audio.wav" by Baelphazoar - https://freesound.org/s/568003/
+  "HLS273 Sirene Signal: Warnung" by dcf77 - https://freesound.org/s/324576/
+Under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/):
+  "WAR-LEOPARD, TANK-ENGINE, THROTTLES-Leopard 2A4 engine, throttle-0002.wav"
+      by JoniHeinonen - https://freesound.org/s/161882/
+  "Incoming Artillery.wav" by bendodge - https://freesound.org/s/170991/
+Dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/),
+credited with thanks:
+  "UH-1 helicopter.wav" by Rmutt - https://freesound.org/s/156906/
+  "Aircraft Flyover (Likely Helicopter) with Rural Ambience - Altenthann" and
+      "Heavy Aircraft Pass-By - High-Resolution Rural Snippet" by TSP-Talk
+      - https://freesound.org/s/847112/ and https://freesound.org/s/847113/
+  "Fighter Jet Aircraft Fly by (synthesised)" by Headphaze - https://freesound.org/s/347795/
+  "t26_moving_01.wav" by greatmganga - https://freesound.org/s/329800/
+  "S20-26 Various groups of machine guns medium distance.wav" and "S20-12 Distant cannon
+      fire.wav" by craigsmith (USC Sunset Editorial library)
+      - https://freesound.org/s/675604/ and https://freesound.org/s/675613/
+  "Radio Going in and Out then a Cut at the End" by DRFX - https://freesound.org/s/353712/
+  "radio_static.wav" by jascha23 - https://freesound.org/s/161083/
+No endorsement by the recordists is implied.
 
 -----------------------------------------------------------------------------------------
 SIL OPEN FONT LICENSE

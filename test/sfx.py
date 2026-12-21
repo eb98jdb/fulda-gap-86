@@ -1,0 +1,73 @@
+"""Recorded sound effects (21 Dec): every clip in SFX_DATA decodes; the armour and rotor beds are built from the
+recordings and follow the battle; each sound that has a recording plays it without errors, and still plays its
+synthesised version when the recording is missing; every recording is credited on the credits screen and in
+THIRD_PARTY_LICENSES.txt. Prints PASS or FAIL."""
+from fgpaths import ROOT, CHROME
+import asyncio, json, os, re, sys
+from playwright.async_api import async_playwright
+
+JS = r"""async () => {
+  const F = [], sleep = ms => new Promise(r => setTimeout(r, ms));
+  AU.init(); await AU.ctx.resume();
+  for (let i = 0; i < 80 && SFX.state !== 2; i++) await sleep(100);
+  const keys = Object.keys(SFX_DATA);
+  if (SFX.state !== 2) F.push('recordings still decoding after 8 s');
+  if (SFX.failed) F.push(SFX.failed + ' recordings failed to decode');
+  for (const k of keys) if (!SFX.has(k)) F.push('no buffer for ' + k);
+  for (const k of keys) { const L = SFX_DATA[k].loop; if (L && !(L[0] > 0 && L[1] < SFX.buf[k].duration && L[1] - L[0] > 3)) F.push('bad loop points for ' + k + ': ' + L); }
+  if (!(SFX_DATA.cannon.hits || []).length) F.push('no shots found in the distant cannon recording');
+  // a battle with armour, Soviet and NATO helicopters and an Abrams position in view
+  loadLevel(22, 5); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.lives = 99; G.supply = 99999; UNL = unlockedAt(LAST);
+  SLOTS.slice(0, 10).forEach((s, i) => build(i, ['th', 'trench', 'arty', 'aa', 'th'][i % 5]));
+  for (const t of G.towers) if (t.type === 'th') { t.branch = 'A'; refreshTower(t); }
+  startWave(); ['t72', 't64', 'bmp', 'hind', 'hip', 't72'].forEach((t, i) => spawnEnemy(t, i % PATHS.length, 150 + i * 40));
+  const ab = G.towers.find(t => t.type === 'th'); if (ab) { CAM.x = ab.x - LW / 2; CAM.y = ab.y - LH / 2; }
+  AU.loops = null;
+  for (const e of G.enemies) e.vis = true;
+  for (let i = 0; i < 30 * 6; i++) { update(1 / 30); AU.loopTick(1 / 30); }
+  const L = AU.loops;
+  if (!L) F.push('the beds were never built');
+  else {
+    for (const k of ['track', 'rotN', 'rotS']) if (!L[k].srcs || !L[k].srcs.every(s => s.buffer && SFX_DATA && Object.values(SFX.buf).includes(s.buffer))) F.push(k + ' bed is not the recording');
+    const tg = L.track.g.gain.value, rg = L.rotS.g.gain.value;
+    if (!(tg > .01)) F.push('track bed silent with armour on the map: ' + tg.toFixed(3));
+    if (!(rg > .001)) F.push('Soviet rotor bed silent with Hinds on the map: ' + rg.toFixed(3));
+  }
+  const tb = AU.beds && AU.beds.turbine; if (!tb) F.push('no Abrams turbine bed'); else if (!(tb.g.gain.value > 0)) F.push('Abrams turbine silent next to an Abrams');
+  // every sound with a recording: once with it, once without (the synthesised fallback)
+  const fire = () => { AU.last = {}; AU.jet(0, 1280, 2.4); AU.last = {}; AU.jet(0, 1280, 6); AU.whistle(600, .85); AU.whistle(600, 2.6); AU.distant(); AU.distantMG(); AU.siren();
+    AU.chanOpen(1); AU.chanClose(); AU.scene && (AU.scene.heli = 0); AU.sceneTick(1 / 30); };
+  const played = new Set(), play0 = SFX.play; SFX.play = function (k, ...a) { const s = play0.call(this, k, ...a); if (s) played.add(k); return s; };
+  G.enemies = []; AU.active = 0; fire(); SFX.play = play0;
+  for (const k of ['jetF', 'jetT', 'whistle', 'cannon', 'mg', 'siren', 'heliFar']) if (!played.has(k)) F.push('recording ' + k + ' never played');
+  const saved = SFX.buf; SFX.buf = {};
+  try { fire(); } catch (e) { F.push('fallback threw: ' + e.message); }
+  SFX.buf = saved;
+  return { F, n: keys.length, srcs: Object.values(SFX_DATA).map(d => d.src), credits: SFX_CREDITS, about: ABOUT.map(a => a[1].join(' ')).join(' ') };
+}"""
+
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME, args=['--autoplay-policy=no-user-gesture-required'])
+        pg = await b.new_page(viewport={'width': 1280, 'height': 720})
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        await pg.goto(f'file://{ROOT}/out/fulda-gap-86.html'); await pg.wait_for_timeout(800)
+        r = await pg.evaluate(JS)
+        await b.close()
+    F = r['F'] + ['page error: ' + e for e in errs]
+    lic = open(os.path.join(ROOT, 'THIRD_PARTY_LICENSES.txt')).read()
+    if lic != open(os.path.join(ROOT, 'pwa', 'LICENSES.txt')).read(): F.append('pwa/LICENSES.txt differs from THIRD_PARTY_LICENSES.txt')
+    for s in set(r['srcs']):
+        c = r['credits'].get(str(s))
+        if not c: F.append(f'recording {s} has no credit'); continue
+        if f'freesound.org/s/{s}/' not in lic: F.append(f'recording {s} by {c["by"]} missing from THIRD_PARTY_LICENSES.txt')
+        if c['by'] not in r['about']: F.append(f'{c["by"]} missing from the credits screen')
+        if c['licence'] not in ('CC0', 'CC BY 3.0', 'CC BY 4.0'): F.append(f'recording {s} has licence {c["licence"]}')
+    print(f'{r["n"]} recordings from {len(set(r["srcs"]))} sources')
+    for f in F: print('  ' + f)
+    print('FAIL' if F else 'PASS')
+    sys.exit(1 if F else 0)
+
+asyncio.run(main())

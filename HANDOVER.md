@@ -57,6 +57,8 @@ Read this first. It replaces re-reading old conversations.
   - Snipers (#42, `07zw_snipers.js`): US team dropped in by a Little Bird from mission 11 (no call-in), Soviet SVD marksman with one rifleman in nine from mission 14.
   - Jo's birthday page `site/joeyapples78/` (served at fuldagap.cc/joeyapples78/; `site/` is copied into the voices package and triggers a release, test `site.py`). Mission 2 `budK: 1.25` (#45).
 
+- Recorded sound effects (21 Dec, thread "Find free sound effects for realism"): 14 Freesound recordings (9 CC0, 5 CC BY) cut by `tools/sfx/build_sfx.py` into `src/05g_sfxdata.js` (generated, about 1 MB of base64 MP3 in both builds; re-run the tool to change a cut, it downloads Freesound previews into /tmp/sfx/dl). `src/05h_samples.js` (SFX) plays them: rotor, track and diesel beds, Abrams turbine idle, jet and transport passes over a quieter synth jet, incoming-shell whistle, distant guns and MGs, siren, radio static and drop-outs, a far helicopter now and then. Every one falls back to the synthesised sound if its clip is missing. Credits: ABOUT (09e, text shrinks to fit), end credits (09b), THIRD_PARTY_LICENSES.txt = pwa/LICENSES.txt. Test `sfx.py` (in the fast gate).
+
 ## James's decisions (keep)
 - British English. Ask before changes when he asks for confirmation; mock-ups before look changes.
 - Mi-26 carries T-72/T-64; Tu-95 drops the AN602 Tsar Bomba (both deliberate).

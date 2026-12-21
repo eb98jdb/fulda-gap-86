@@ -660,6 +660,26 @@ CHECKS['a tap on a hover-only zone does nothing'] = r"""() => { const F = [], s0
   return F; }"""
 
 
+CHECKS['interface and radio sounds use the 1980s kit'] = r"""() => { const F = [], A = AU, keep = { ctx: A.ctx, on: A.on, tone: A.tone, noiseHit: A.noiseHit, last: A.last };
+  /* 22 Dec: the menu, supply and radio sounds were square-wave beeps and a roger beep; now switches, latches and a squelch tail */
+  try {
+    let v = []; A.ctx = { currentTime: 100 }; A.on = true; A.tone = o => v.push(['t', o]); A.noiseHit = o => v.push(['n', o]);
+    for (const k of ['click', 'coin', 'build', 'upgrade', 'sell', 'ptt', 'sqTail']) {
+      v = []; A.last = {}; if (k === 'ptt') A.ptt(); else A[k](wX(LW / 2));
+      if (v.length < 2) F.push(k + ' made ' + v.length + ' voices');
+      if (v.some(([, o]) => o.wave === 'square')) F.push(k + ' still uses a square-wave beep');
+      if (k === 'sqTail' && v.some(([w, o]) => w === 't')) F.push('the squelch tail has a roger beep');
+      if (['build', 'upgrade', 'sell'].includes(k) && !v.some(([w, o]) => w === 'n' && o.q === 5)) F.push(k + ' has no latch');
+      if (k !== 'ptt' && k !== 'sqTail') { const n = v.length; A[k](wX(LW / 2)); if (v.length !== n) F.push(k + ' is not rate-limited'); }
+    }
+    v = []; A.ptt(true); if (v.length) F.push('a faint call still clicks');
+    const src = A._radio.toString() + A.chanClose.toString();
+    if (!/this\.ptt\(/.test(src) || !/this\.sqTail\(/.test(src)) F.push('the radio does not use the handset click and squelch tail');
+    if (/1250/.test(src)) F.push('the radio still has its roger beep');
+  } finally { Object.assign(A, keep); }
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

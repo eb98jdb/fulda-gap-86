@@ -12,7 +12,7 @@ function fellTarget(x, y) {
   let best = null, bd = 1e9;
   for (const t of near) {
     const nr = nearestRoad(t.x, t.y); if (nr.d < FELL.reach[0] || nr.d > FELL.reach[1]) continue;
-    if ((G.obst || []).some(o => dist(o.x, o.y, nr.x, nr.y) < 90)) continue;
+    if ((G.obst || []).some(o => dist(o.x, o.y, nr.x, nr.y) < 90) || (G.felling || []).some(f => dist(f.nr.x, f.nr.y, nr.x, nr.y) < 90)) continue;   /* nor beside a tree already on its way down (two groups at once, pass 3) */
     if (G.enemies.some(e => e.alive && !e.air && dist(e.x, e.y, nr.x, nr.y) < 70)) continue;
     const d = dist(t.x, t.y, x, y) - t.r * 6; if (d < bd) { bd = d; best = { t, nr }; }   /* the nearest big tree: a bigger crown blocks more road */
   }
@@ -26,6 +26,9 @@ function pgFellTree(o, p, g) {
   (G.felling = G.felling || []).push({ t, x: t.x, y: t.y, ang, L, k: 0, fuse: 2.5, nr, g });
   return true;
 }
+/* obstacles with a lifetime (felled trees) run out once per frame, engineers or not (pass 3, 21 Dec: this used to
+   run inside each combat-engineer position's update, so with none a felled tree never cleared, with two it went twice as fast) */
+function updObstLife(dt) { if (G.obst && G.obst.length) G.obst = G.obst.filter(o => !o.life || (o.life -= dt) > 0); }
 function updFelling(dt) {
   if (!G.felling || !G.felling.length) return;
   for (const f of G.felling) {

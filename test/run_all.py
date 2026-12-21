@@ -19,7 +19,7 @@ SKIP = {
     # screenshots only, nothing to check
     'art', 'badges', 'branch', 'fx', 'play', 'raw', 'terr', 'tips',
     # tools, wrappers and long soaks: run these by hand
-    'run_all', 'fgpaths', 'balance_table', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak', 'coverage', 'cuts', 'sim',
+    'run_all', 'fgpaths', 'scenlib', 'balance_table', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak', 'coverage', 'cuts', 'sim',
 }
 # The fast gate (13 Dec): unit checks, golden replays, the smoke test with real rendering, plus quick existing
 # scripts that cover mission 1, the quality settings, touch input and the offline package. Keep it under ~5 minutes
@@ -27,7 +27,7 @@ SKIP = {
 FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'touchflow', 'touchaim', 'pwa', 'phone', 'site', 'reviewpack']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
-LONG = {'bridges': 900, 'unit': 900, 'touchflow': 900}   # unit and touchflow take 150 s each locally but over 400 s on a slow CI runner (20 Dec)
+LONG = {'bridges': 900, 'unit': 900, 'touchflow': 900, 'combined_world': 3000, 'evac_edges': 1500, 'tree_obstacles': 1200, 'sniper_edges': 900, 'mlrs_moving': 900}   # pass 3 scenario tests (21 Dec)   # unit and touchflow take 150 s each locally but over 400 s on a slow CI runner (20 Dec)
 # the browser or machine could not run the test at all: reported as BLOCKED, not as a game failure (ChatGPT review, 19 Dec)
 INFRA = r"Executable doesn't exist[^\n]*|ERR_BLOCKED_BY_ADMINISTRATOR|Host system is missing dependencies|BrowserType\.launch: [^\n]*|playwright install[^\n]*"
 SAYS_PASS = lambda name: "'PASS'" in open(os.path.join(ROOT, 'test', name + '.py')).read() or '"PASS"' in open(os.path.join(ROOT, 'test', name + '.py')).read()   # scripts that legitimately need longer (bridges plays two whole river missions)

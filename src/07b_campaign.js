@@ -148,10 +148,20 @@ const AIR_ID = {
 // ---------------------------------------------------------------------------
 // APACHE, CHINOOK, STINGER CALLS
 // ---------------------------------------------------------------------------
+/* fly a helicopter to a spot: full speed far off, slowing as it closes. Within 100 px it slides straight onto the
+   spot while the nose comes round: steering by heading alone there could orbit the spot for good (a Cobra circled
+   50 px out for 4+ minutes in the pass-3 combined test, 21 Dec). Returns the distance left. */
+function approach(a, tx, ty, dt, max, base, k, turn) {
+  const d = dist(a.x, a.y, tx, ty), sp = Math.min(max, base + d * k), want = Math.atan2(ty - a.y, tx - a.x);
+  a.ang = turnTo(a.ang, want, turn * dt);
+  if (d < 100) { const st = Math.min(d, sp * dt); a.x += Math.cos(want) * st; a.y += Math.sin(want) * st; }
+  else { a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; }
+  return d;
+}
 function updApache(a, dt) {
   a.rot += dt * 32; a.sway += dt;
   if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, a.ah64 ? AH64.call : 'SNAKE 6', '#9ad0ff');   /* look for Shilkas and SAMs before settling (build 119) */
-  if (a.st === 'in') { const d = dist(a.x, a.y, a.hx, a.hy), sp = Math.min(280, 50 + d * 1.6); a.ang = turnTo(a.ang, Math.atan2(a.hy - a.y, a.hx - a.x), 2.6 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; if (d < 8) { a.st = 'hover'; } return true; }
+  if (a.st === 'in') { const d = approach(a, a.hx, a.hy, dt, 280, 50, 1.6, 2.6); if (d < 8) { a.st = 'hover'; } return true; }
   if (a.st === 'hover') {
     a.dur -= dt; a.x = a.hx + Math.sin(a.sway * 1.3) * 3; a.y = a.hy + Math.cos(a.sway) * 2;
     const tgtA = a.ah64 ? null : safeArmour(a, 320), tgt = a.ah64 ? null : tgtA || firstOf(inRange(a.x, a.y, 240, e => !e.air));

@@ -13,6 +13,7 @@ const EVAC = {
   cap: { huey: 8, uh60: 11, chinook: 33 },
   call: { huey: 'DUSTOFF 7', uh60: 'SUPER 6-4', chinook: 'HOOK 5' },
   col: '#ffc8a0',
+  giveUp: 90,        // seconds a group too small for a flight waits before walking west on its own
   flight: .4,        // chance that a group of nine or more gets a flight of Hueys instead of one bigger helicopter
 };
 // visual and radio variety only: drawn from fxRand so an evacuation never shifts the gameplay random stream
@@ -43,7 +44,9 @@ function updEvac(dt) {
     if (!G.towers.includes(p.sq) || p.sq.doomed || !p.sq.soldiers.some(so => so.alive && !so.away)) { evacRelease(p); continue; }
     const h = p.board, tx = h ? h.hx : p.mx, ty = h ? h.hy + 16 : p.my, d = dist(p.x, p.y, tx, ty), sp = h ? 62 : 52;
     if (h && d < 8) { h.aboard++; p.life = 0; p.gone = true; continue; }   // climbed in
-    if (d < 4 && !h) { p.vx = p.vy = 0; p.wait = true; p.ph -= dt * 13; continue; }   // standing, not running on the spot
+    if (d < 4 && !h) { p.vx = p.vy = 0; p.wait = true; p.ph -= dt * 13; p.waitT = (p.waitT || 0) + dt;
+      if (p.waitT > EVAC.giveUp && !G.air.some(a => a.evac && a.tgt === p.sq) && evacWaiting(p.sq).length < EVAC.min) { p.sq = null; p.wait = false; p.vx = -50; p.vy = erand(-10, 10); p.life = p.t + 6; }   // too few for a flight: after a while they walk west on their own (pass 3, 21 Dec)
+      continue; }   // standing, not running on the spot
     p.vx = (tx - p.x) / d * sp; p.vy = (ty - p.y) / d * sp;
   }
   for (const t of evacSquads()) {

@@ -56,6 +56,7 @@ Read this first. It replaces re-reading old conversations.
   - iPhone (#40, `09f_phone.js`): Add to Home Screen card, safe area, turn-sideways screen, wider touch reach, closer starting zoom; test `phone.py`.
   - Snipers (#42, `07zw_snipers.js`): US team dropped in by a Little Bird from mission 11 (no call-in), Soviet SVD marksman with one rifleman in nine from mission 14.
   - Jo's birthday page `site/joeyapples78/` (served at fuldagap.cc/joeyapples78/; `site/` is copied into the voices package and triggers a release, test `site.py`). Mission 2 `budK: 1.25` (#45).
+- Rivers (21 Dec, James: "all ground units are only able to cross rivers via bridges or crossings"): `07zx_rivers.js`. Cross-country runs never cross a river, frozen or not (`flankClear`/`cutCands` in `07i_routes.js` lost their `frozen` argument); lanes narrow onto the bridge deck (`riverLane`); after all movement `riverGuard` takes back any step into the water by a free mover (riflemen, paratroopers, engineers, jeeps, Special Forces, partisans, snipers, Spetsnaz, civilians), sliding along the bank or walking round by the nearest crossing (`riverCrossings`, `riverKeep`). PT-76 and Aist still swim (amphibians; left in pending James). Tests: `test/rivers.py` (survey + four bot games), unit check `rivers`.
 
 ## James's decisions (keep)
 - British English. Ask before changes when he asks for confirmation; mock-ups before look changes.
@@ -64,6 +65,7 @@ Read this first. It replaces re-reading old conversations.
 - Tanks crushing riflemen who fail to dodge is deliberate (`07y_crush.js`); other vehicles push men aside (`07zn_spacing.js`).
 - KH-11 level 3 has the false-colour heat view; thermal stays white-hot.
 - Restart lives in the pause menu (and R twice), not the top bar.
+- Ground units cross rivers only at bridges and pontoons, even when the river is frozen (21 Dec).
 
 ## Open items
 - Not yet tested together: a pontoon bridge, a cross-country switch and a diversion in the same wave; buildings, felled trees, snipers and evacuation in one battle (plan pass 3); real iPhone and iPad play (pass 5).

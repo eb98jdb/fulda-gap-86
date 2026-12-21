@@ -49,6 +49,7 @@ const CIV = {
       c.d += v * dt; c.ph = (c.ph || 0) + dt * 9;
       const q = pathAt(c.P, Math.max(0, c.d)); let ln = c.lane;
       if (c.k === 'walk') while (Math.abs(ln) > 8 && inPosition(q.x + q.nx * ln, q.y + q.ny * ln, 3)) ln -= Math.sign(ln) * 2;   // keep to the road edge past a position, never through it
+      ln = riverLane(q, ln);   /* walkers keep to the bridge deck (07zx_rivers.js) */
       c.x = q.x + q.nx * ln; c.y = q.y + q.ny * ln; c.ang = q.ang; c.nx = q.nx; c.ny = q.ny;
       if (c.k === 'car' && Math.random() < dt * 3) FX.blob(c.x - Math.cos(c.ang) * 14, c.y - Math.sin(c.ang) * 14, RAMP.dust, 1, 2, .6, { a: .4 });
     }

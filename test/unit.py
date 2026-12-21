@@ -626,6 +626,28 @@ CHECKS['village life: lights, villagers, sappers, garrison'] = r"""() => { const
   return F; }"""
 
 
+CHECKS['rivers: ground units cross only at bridges'] = r"""() => { const F = [];
+  /* James, 21 Dec: tanks crossed frozen rivers on cross-country runs, and engineers, paratroopers, partisans and
+     civilians walked straight through the water. */
+  for (const li of [15]) for (const sd of [1]) { loadLevel(li, sd); if (!RIVERP) continue;   /* mission 16 (frozen) only: test/rivers.py checks every mission */
+    for (const f of FLANKS) for (let s = 0; s < f.P.len; s += 6) { const q = pathAt(f.P, s); if (riverD(q.x, q.y) < 13 && nearestRoad(q.x, q.y).d > 20) { F.push(`m${li + 1} seed ${sd}: a cross-country run fords the river`); s = 1e9; } } }
+  loadLevel(8, 1); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true;
+  const X = riverCrossings(); if (!X.length) F.push('no crossings found on mission 9');
+  // a tank on a bridge with a wide lane stays on the deck
+  { const c = X[0], P = PATHS[c.pi], n = nearestOnPath(P, c.cx, c.cy), e = spawnEnemy('t72', c.pi, Math.max(0, n.s - 30)); e.lane = 18; e.laneGoal = 18;
+    for (let k = 0; k < 40; k++) { updEnemy(e, 1 / 30); if (riverWet(e.x, e.y)) { F.push('a tank with lane 18 drove off the bridge deck into the water'); break; } } e.alive = false; G.enemies = []; }
+  // a man walking straight at the far bank goes round by a bridge and never gets his feet wet
+  { let best = null; for (let s = 40; s < RIVERP.len - 40; s += 10) { const q = pathAt(RIVERP, s); if (q.x < 120 || q.y < 120 || q.x > WW - 120 || q.y > WH - 120) continue; const far = Math.min(...X.map(c => dist(c.cx, c.cy, q.x, q.y))); if (far > 220 && far < 420 && (!best || far > best.far)) best = { q, far }; }
+    if (!best) F.push('no stretch of river away from the bridges'); else {
+      const q = best.q, o = { x: q.x + q.nx * 60, y: q.y + q.ny * 60 }, gx = q.x - q.nx * 60, gy = q.y - q.ny * 60; let wet = 0, t = 0, byBridge = false;
+      if (riverWet(o.x, o.y) || riverWet(gx, gy)) F.push('test points in the water');
+      for (; t < 90 && dist(o.x, o.y, gx, gy) > 6; t += 1 / 30) { const d = dist(o.x, o.y, gx, gy), k = Math.min(1, 40 / 30 / d); o.x += (gx - o.x) * k; o.y += (gy - o.y) * k; riverKeep(o); if (riverWet(o.x, o.y)) wet++; if (X.some(c => onDeck(o.x, o.y, c))) byBridge = true; }
+      if (wet) F.push(`walker in the water for ${wet} frames`); if (dist(o.x, o.y, gx, gy) > 6) F.push(`walker never reached the far bank (${Math.round(dist(o.x, o.y, gx, gy))} px short after 90 s)`); if (!byBridge) F.push('walker did not use a bridge');
+      // a civilian running at the water stops at the bank instead
+      const r = { x: q.x + q.nx * 30, y: q.y + q.ny * 30, vx: -q.nx * 50, vy: -q.ny * 50 }; for (let k = 0; k < 60; k++) { r.x += r.vx / 30; r.y += r.vy / 30; riverKeep(r, true); if (riverWet(r.x, r.y)) { F.push('runner went into the water'); break; } } } }
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

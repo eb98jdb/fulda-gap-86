@@ -112,7 +112,7 @@ function vehKey(t) {
 }
 function predict(e, T) {
   if (e.stopped || e.air) return [e.x, e.y];
-  const p = pathAt(e.P, e.d + e.cs * T); return [p.x + p.nx * e.lane, p.y + p.ny * e.lane];
+  const p = pathAt(e.P, e.d + e.cs * T), ln = e.air ? e.lane : riverLane(p, e.lane); return [p.x + p.nx * ln, p.y + p.ny * ln];
 }
 function aimTurn(t, tx, ty, dt, rate = 6, tol = .25) { const want = Math.atan2(ty - (t.y - 4), tx - t.x); t.ang = turnTo(t.ang, want, rate * dt); return Math.abs(angDiff(t.ang, want)) < tol; }
 /* stay on a target (James, 1 Dec: the Vulcan flicked between targets about every 1.3 s): keep the one we have while it
@@ -631,7 +631,7 @@ function updEnemy(e, dt) {
   spaceLane(e, dt);
   const p = pathAt(e.P, e.d);
   if (e.air && !e.pack && AIRAVOID[e.type]) airAvoid(e, dt);   /* Hinds and Hips steer away from air defence ahead (build 119) */
-  e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane;
+  { const ln = e.air || riverSwims(e) ? e.lane : riverLane(p, e.lane); e.x = p.x + p.nx * ln; e.y = p.y + p.ny * ln; }   /* on a bridge the lane narrows onto the deck (07zx_rivers.js) */
   e.ang = turnTo(e.ang, p.ang, (e.air ? 1.5 : 2.6) * dt);
   if (!e.air) turretStep(e, dt, stopped); else if (!stopped) e.tang = turnTo(e.tang, e.ang, 1.5 * dt);   /* one aim per turret (build 118) */
   if (e.air) { e.bob += dt * 2; e.z = (e.zt ?? 34) + Math.sin(e.bob) * (e.zt < 20 ? 1 : 3); }
@@ -982,6 +982,7 @@ function update(dt) {
   G.satT = Math.max(0, G.satT - dt); G.thermT = Math.max(0, G.thermT - dt); if (G.satScan >= 0) { G.satScan += dt / 1.6; if (G.satScan > 1) G.satScan = -1; }
   for (const t of G.towers) t.smokeCd = Math.max(0, (t.smokeCd || 0) - dt);
   RADIO.update(dt); wxUpdate(dt);
+  riverGuard();   /* nobody on the ground steps into a river except over a bridge or pontoon (07zx_rivers.js) */
   G.enemies = G.enemies.filter(e => e.alive);
   for (const k in G.abil) G.abil[k] = Math.max(0, G.abil[k] - dt);
   // chimney smoke from the villages

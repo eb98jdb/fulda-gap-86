@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Build src/05g_sfxdata.js: the recorded sound effects, cut from free recordings on Freesound.
+
+Every source is CC0 or CC BY (credits in THIRD_PARTY_LICENSES.txt and on the credits screen, 09e_about.js).
+The tool downloads Freesound's high-quality previews once into a cache (default /tmp/sfx/dl), cuts the
+pieces listed in CLIPS, filters and levels them, turns the beds into seamless loops, encodes each as a
+small mono MP3 and writes them, base64, into one JS file that build.sh puts in both versions of the game.
+
+  python3 tools/sfx/build_sfx.py [cache_dir]          (needs ffmpeg with libmp3lame, numpy)
+"""
+import base64, json, os, subprocess, sys, urllib.request
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+CACHE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/sfx/dl'
+SR, KBPS = 24000, 40
+
+# freesound id -> (preview path, author, title, licence)
+SOURCES = {
+    156906: ('156/156906_981371', 'Rmutt', 'UH-1 helicopter.wav', 'CC0'),
+    157722: ('157/157722_2051721', 'OroborosNZ', 'UH-1 "Huey" Iroquois Helicopter', 'CC BY 4.0'),
+    847112: ('847/847112_14079354', 'TSP-Talk', 'Aircraft Flyover (Likely Helicopter) with Rural Ambience - Altenthann', 'CC0'),
+    847113: ('847/847113_14079354', 'TSP-Talk', 'Heavy Aircraft Pass-By - High-Resolution Rural Snippet', 'CC0'),
+    347795: ('347/347795_847303', 'Headphaze', 'Fighter Jet Aircraft Fly by (synthesised)', 'CC0'),
+    329800: ('329/329800_1204841', 'greatmganga', 't26_moving_01.wav', 'CC0'),
+    161882: ('161/161882_2826383', 'JoniHeinonen', 'WAR-LEOPARD, TANK-ENGINE, THROTTLES-Leopard 2A4 engine, throttle-0002.wav', 'CC BY 3.0'),
+    568003: ('568/568003_12768240', 'Baelphazoar', 'Tank crew gunnery exercise audio.wav', 'CC BY 4.0'),
+    675604: ('675/675604_2524442', 'craigsmith', 'S20-26 Various groups of machine guns medium distance.wav', 'CC0'),
+    675613: ('675/675613_2524442', 'craigsmith', 'S20-12 Distant cannon fire.wav', 'CC0'),
+    170991: ('170/170991_2475499', 'bendodge', 'Incoming Artillery.wav', 'CC BY 3.0'),
+    353712: ('353/353712_5106192', 'DRFX', 'Radio Going in and Out then a Cut at the End', 'CC0'),
+    324576: ('324/324576_3897079', 'dcf77', 'HLS273 Sirene Signal: Warnung', 'CC BY 4.0'),
+    # weapons (second batch, 21 Dec). qubodup's are cut from US government videos (public domain), marked CC0
+    189344: ('189/189344_71257', 'qubodup', 'Tanks Shooting.flac', 'CC0'),
+    239135: ('239/239135_71257', 'qubodup', 'Tank Shots', 'CC0'),
+    182822: ('182/182822_71257', 'qubodup', 'Artillery Shots.flac', 'CC0'),
+    184365: ('184/184365_71257', 'qubodup', 'K-55 Artillery.flac', 'CC0'),
+    239137: ('239/239137_71257', 'qubodup', 'Artillery Gunfire', 'CC0'),
+    702245: ('702/702245_14083205', 'InMotionAudio', 'GUNArtl_69thFieldArtilleryGun01_InMotionAudio_FREESampleSunday.wav', 'CC0'),
+    182794: ('182/182794_71257', 'qubodup', 'Rocket Launch.flac', 'CC0'),
+    184274: ('184/184274_71257', 'qubodup', 'Launching Anti-Tank Missiles.flac', 'CC0'),
+    249298: ('249/249298_181941', 'klangfabrik', 'rpg launcher  three shots.wav', 'CC0'),
+    854186: ('854/854186_71257', 'qubodup', 'Autocannon Three Shot Burst', 'CC0'),
+    249146: ('249/249146_181941', 'klangfabrik', '50 CAL Machine Gun.wav', 'CC0'),
+    538302: ('538/538302_6209324', 'FranklinRook1984', 'Authentic M60 Firing.mp3', 'CC0'),
+    238916: ('238/238916_71257', 'qubodup', 'Rifle Shooting', 'CC0'),
+    675944: ('675/675944_2524442', 'craigsmith', 'S20-47 50 cal Browning machine gun bullet impacts.wav', 'CC0'),
+    318964: ('318/318964_5421667', 'GryffDavid', 'Bouncing Shell Casings (Various Sizes)', 'CC0'),
+    64647: ('64/64647_649468', 'juskiddink', 'Military exercise.wav', 'CC BY 4.0'),
+    # ----- animals and birds (all CC0) -----
+    163727: ('163/163727_1661766', 'felix.blume', 'Cow mooing in south of France (Limousin)', 'CC0'),
+    177253: ('177/177253_276010', 'JosephSardin', 'Cow moos', 'CC0'),
+    210511: ('210/210511_770707', 'Yuval', 'sheep bleat outdoors', 'CC0'),
+    149024: ('149/149024_2581089', 'foxen10', 'Horse_Whinny.wav', 'CC0'),
+    257858: ('257/257858_257367', 'tompallant', 'Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav', 'CC0'),
+    346961: ('346/346961_2367065', 'evsecrets', 'Chickens clucking and rooster with cockadoodledoo.wav', 'CC0'),
+    316920: ('316/316920_4921277', 'Rudmer_Rotteveel', 'Chicken Single Alarm Call', 'CC0'),
+    425488: ('425/425488_2291325', 'EpicWizard', 'Geese Fly Overhead - Sweden', 'CC0'),
+    423346: ('423/423346_2247456', 'Kinoton', 'Canada Geese Honks', 'CC0'),
+    616827: ('616/616827_97550', 'TRP', 'Ducks, mostly Mallard, High Park, Toronto (2012).wav', 'CC0'),
+    792532: ('792/792532_15895934', 'TheKingOfGeeks360', 'Waterfowl - Mallard Drake Quack, Close Perspective', 'CC0'),
+    386768: ('386/386768_5768130', 'ken788', 'Crows.wav', 'CC0'),
+    361470: ('361/361470_6512973', 'Jofae', 'Crow Caw', 'CC0'),
+    616623: ('616/616623_97550', 'TRP', '121003 Pigeon flock fly away, wing flaps, Toronto.wav', 'CC0'),
+    528250: ('528/528250_1147184', 'csaszi', 'pigeons_fly away_ wing flaps_CsG', 'CC0'),
+    203593: ('203/203593_548893', 'raoul_slayer', 'barkingroedeer.wav', 'CC0'),
+    612995: ('612/612995_1661766', 'felix.blume', 'Wild boars', 'CC0'),
+    425241: ('425/425241_2061858', 'Garuda1982', 'wild boar squeak field recording', 'CC0'),
+    648430: ('648/648430_11519060', 'bruno.auzet', 'Two buzzards in a windy forest.wav', 'CC0'),
+    194678: ('194/194678_2824510', 'Jaturo', 'a buzzard call', 'CC0'),
+    725214: ('725/725214_14889307', 'Sacha.Julien', 'Blackbird Song Solo Dawn Chorus South of France', 'CC0'),
+    725054: ('725/725054_14889307', 'Sacha.Julien', 'Maeiran Chaffinch Solo, Short and Good', 'CC0'),
+    853566: ('853/853566_17756109', 'hoshisato', 'Nightingale Singing', 'CC0'),
+    522299: ('522/522299_9084007', 'Defelozedd94', 'Crickets At Night - Raw sound', 'CC0'),
+    462462: ('462/462462_2752236', 'Soojay', 'Seagulls / gaviotas clean wildtrack.WAV', 'CC0'),
+    688869: ('688/688869_6903350', 'Elanor1995', 'Tawny owl.wav', 'CC0'),
+    440865: ('440/440865_1751509', 'v23', 'Angry big dog barking - Far [d15].wav', 'CC0'),
+}
+
+# name: source id, [(start, length), ...] joined in order, loop length (beds) or None, band (hp, lp), level
+#   level: 'rms' dB for beds, 'peak' dB for one-shots
+CLIPS = {
+    'rotN':    dict(src=156906, cut=[(70.0, 5.4)], loop=5.0, band=(45, 6000), rms=-20),     # NATO rotors (Huey, Black Hawk ...)
+    'rotS':    dict(src=157722, cut=[(68.0, 5.4)], loop=5.0, band=(40, 6000), rms=-20),     # Soviet rotors, played lower and slower
+    'track':   dict(src=329800, cut=[(3.0, 6.4)], loop=6.0, band=(40, 7000), rms=-20),      # tracks squealing and clanking
+    'diesel':  dict(src=161882, cut=[(14.0, 5.4)], loop=5.0, band=(30, 4000), rms=-20),     # tank diesel under the tracks
+    'turbine': dict(src=568003, cut=[(46.0, 5.4)], loop=5.0, band=(60, 9000), rms=-20),     # Abrams gas turbine at idle
+    'radio':   dict(src=353712, cut=[(0.0, 6.7)], band=(250, 4500), peak=-1),               # breaks and drop-outs
+    'mg':      dict(src=675604, cut=[(2.0, 14.0)], band=(80, 7000), peak=-1),               # distant machine guns
+    'cannon':  dict(src=675613, cut=[(3.0, 24.0)], band=(30, 6000), peak=-1, hits=True),    # distant guns
+    'whistle': dict(src=170991, cut=[(1.5, 1.24)], band=(60, 6000), peak=-1),               # incoming shell, ends at impact
+    'jetF':    dict(src=347795, cut=[(14.5, 14.0)], band=(40, 9000), peak=-1),              # fast jet pass, loudest at 7 s
+    'jetT':    dict(src=847113, cut=[(58.0, 24.0)], band=(30, 2600), peak=-1),              # heavy aircraft pass, loudest at 12 s (birds filtered out)
+    'heliFar': dict(src=847112, cut=[(116.0, 24.0)], band=(30, 2600), peak=-1),             # a helicopter going over a village, loudest at 16 s
+    'siren':   dict(src=324576, cut=[(56.5, 6.0), (119.0, 9.0)], band=(80, 6000), peak=-1),  # civil defence siren: wind-up, steady, run-down
+    # ----- weapons: 'shots' are separate firings, each levelled and laid end to end (hits = where each starts);
+    #       'rounds' is a stretch of automatic fire whose single rounds are found by onset (hits) -----
+    'tank':    dict(shots=[(189344, t, 1.6) for t in (0.16, 3.83, 8.43, 11.44, 14.70, 21.35, 28.62)] + [(239135, 3.49, 1.6), (239135, 8.60, 1.6)], band=(30, 9000), peak=-1),
+    'arty':    dict(shots=[(182822, t, 2.0) for t in (7.41, 19.87, 22.32, 24.10, 29.01, 33.02, 37.61)] + [(184365, 8.03, 1.9), (239137, 3.09, 1.9), (239137, 5.12, 1.7), (702245, 0.05, 2.0)], band=(25, 9000), peak=-1),
+    'rocket':  dict(shots=[(182794, 0.58, 2.4), (182794, 7.29, 2.4), (182794, 19.26, 2.4)], band=(40, 9000), peak=-1),
+    'atgm':    dict(shots=[(184274, 10.02, 2.4), (184274, 20.06, 2.4)], band=(40, 9000), peak=-1),
+    'rpg':     dict(shots=[(249298, 0.11, 1.8), (249298, 3.97, 1.8), (249298, 7.89, 1.8)], band=(40, 9000), peak=-1),
+    'cannon25': dict(src=854186, cut=[(0.2, 1.75)], band=(40, 9000), peak=-1, rounds=True),
+    'hmg':     dict(src=249146, cut=[(0.0, 2.45)], band=(50, 9000), peak=-1, rounds=True),
+    'm60':     dict(src=538302, cut=[(0.0, 5.2)], band=(60, 9000), peak=-1, rounds=True),
+    'rifle':   dict(src=238916, cut=[(0.2, 2.3)], band=(80, 9000), peak=-1, rounds=True),
+    'impact':  dict(src=675944, cut=[(3.1, 5.2)], band=(80, 9000), peak=-1, rounds=True),
+    'brass':   dict(shots=[(318964, t, 0.35) for t in (4.67, 8.54, 11.21, 13.11, 16.89, 19.06, 21.02, 26.03)], band=(800, 11000), peak=-1),
+    'battle':  dict(src=64647, cut=[(0.0, 20.4)], loop=20.0, band=(30, 6000), rms=-20),  # a night exercise heard from 300 m: the battle bed
+    # ----- animals: two to six calls each, levelled and laid end to end like the weapons (fo: fade-out of each call) -----
+    'cow':     dict(shots=[(163727, .25, 2.1), (177253, 1.25, 1.1), (177253, 3.7, 1.5), (177253, 6.25, 1.65), (177253, 10.15, 1.25)], band=(50, 6000), peak=-1),
+    'sheep':   dict(shots=[(210511, t, 1.15) for t in (1.3, 6.0, 21.55, 28.75)], band=(120, 9000), peak=-1),
+    'horse':   dict(shots=[(149024, 3.45, 1.8), (149024, 5.45, .75), (149024, 2.25, .45)], band=(80, 10000), peak=-1),
+    'pig':     dict(shots=[(257858, t, .42) for t in (1.2, 3.2, 3.9, 9.55, 14.65, 20.0)], band=(60, 8000), peak=-1, fo=.12),
+    'chicken': dict(shots=[(346961, 2.0, 1.0), (346961, 5.3, 1.35), (346961, 10.25, 1.3), (316920, 0.0, .9)], band=(200, 10000), peak=-1),
+    'rooster': dict(shots=[(346961, 21.65, 2.05), (346961, 32.7, 2.05)], band=(200, 10000), peak=-1),
+    'goose':   dict(shots=[(423346, 1.3, .7), (423346, 2.25, .8), (423346, 7.0, 2.4), (423346, 30.1, .95), (425488, 2.6, 1.5), (425488, 5.65, 1.5)], band=(150, 8000), peak=-1),
+    'duck':    dict(shots=[(792532, .9, .5)] + [(616827, t - .3, 1.2) for t in (8.15, 16.2, 38.3, 50.15)], band=(150, 9000), peak=-1, fo=.15),
+    'crow':    dict(shots=[(361470, 0.0, .42)] + [(386768, t - .3, 1.3) for t in (45.3, 55.2, 89.55)], band=(200, 9000), peak=-1, fo=.12),
+    'pigeon':  dict(shots=[(616623, .55, 2.4), (616623, 2.95, 2.2), (528250, 0.0, 2.6)], band=(250, 10000), peak=-1),
+    'deer':    dict(shots=[(203593, t - .25, .8) for t in (3.3, 11.65, 17.5, 19.75)], band=(400, 9000), peak=-1, fo=.15),
+    'boar':    dict(shots=[(612995, 33.85, 1.2), (612995, 42.7, 1.75), (612995, 111.45, 1.8), (425241, 2.85, 2.2)], band=(60, 8000), peak=-1),
+    'buzzard': dict(shots=[(194678, 1.4, 1.6), (194678, 4.6, 1.6), (648430, 102.55, 1.6), (648430, 117.05, 1.6)], band=(800, 9000), peak=-1),
+    'song':    dict(shots=[(725214, t - .1, 1.3) for t in (6.0, 37.1, 80.8, 92.55)] + [(725054, t - .1, 2.5) for t in (.85, 9.4, 17.7)], band=(1000, 10000), peak=-1),
+    'nightingale': dict(shots=[(853566, 0.0, 3.6), (853566, 5.8, 6.0), (853566, 12.45, 7.1)], band=(1200, 9000), peak=-1),
+    'owl':     dict(shots=[(688869, t - .1, 1.35) for t in (2.45, 7.5, 14.6, 19.95)], band=(250, 3000), peak=-1),
+    'gull':    dict(shots=[(462462, 46.2, 2.4), (462462, 48.75, 3.1), (462462, 53.85, 2.4), (462462, 61.45, 3.0)], band=(600, 8000), peak=-1),
+    'dog':     dict(shots=[(440865, t - .05, .7) for t in (.8, 5.1, 6.3, 8.65, 11.5, 15.7)], band=(150, 5000), peak=-1, fo=.15),
+    'crickets': dict(src=522299, cut=[(30.0, 8.4)], loop=8.0, band=(3500, 8000), rms=-20),   # a summer night
+}
+# where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
+PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}
+
+
+def fetch(i):
+    os.makedirs(CACHE, exist_ok=True)
+    p = os.path.join(CACHE, f'{i}.mp3')
+    if not os.path.exists(p) or os.path.getsize(p) < 10000:
+        url = f'https://cdn.freesound.org/previews/{SOURCES[i][0]}-hq.mp3'
+        print('downloading', url)
+        urllib.request.urlretrieve(url, p)
+    return p
+
+
+def decode(p, start, dur, band):
+    hp, lp = band
+    out = subprocess.run(['ffmpeg', '-v', 'error', '-ss', str(start), '-t', str(dur), '-i', p, '-ac', '1', '-ar', str(SR),
+                          '-af', f'highpass=f={hp},highpass=f={hp},lowpass=f={lp},lowpass=f={lp}', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(out, dtype=np.float32).copy()
+
+
+def fade(a, n_in, n_out):
+    if n_in: a[:n_in] *= np.linspace(0, 1, n_in) ** .5
+    if n_out: a[-n_out:] *= np.linspace(1, 0, n_out) ** .5
+    return a
+
+
+def onsets(a, db_rise=5, floor=14, gap=.06):
+    h = int(.005 * SR); env = np.array([np.abs(a[i:i + h]).max() for i in range(0, len(a) - h, h)]); db = 20 * np.log10(env + 1e-6); out = []
+    for k in range(2, len(db)):
+        if db[k] - db[k - 2] > db_rise and db[k] > db.max() - floor and (not out or (k - out[-1]) * .005 > gap): out.append(k)
+    return [round(max(0, k * .005 - .005), 3) for k in out]
+
+
+def make(name, C):
+    if C.get('shots'):   # separate firings laid end to end, each to the same peak
+        parts, hits, t = [], [], 0.
+        for src, st, ln in C['shots']:
+            x = fade(decode(fetch(src), max(0, st - .02), ln, C['band']), int(.004 * SR), int(C.get('fo', .25) * SR))
+            x *= 10 ** (C['peak'] / 20) / np.abs(x).max(); hits.append(round(t + .02, 3)); parts.append(x); t += len(x) / SR
+        a = np.concatenate(parts)
+        meta = {'hits': hits}
+        srcs = sorted(set(s for s, _, _ in C['shots']))
+        return finish(name, C, a, meta, srcs[0] if len(srcs) == 1 else srcs)
+    p = fetch(C['src'])
+    parts = [decode(p, s, d, C['band']) for s, d in C['cut']]
+    xf = int(.04 * SR)
+    a = parts[0]
+    for b in parts[1:]:   # join with a short crossfade
+        w = np.linspace(0, 1, xf)
+        a = np.concatenate([a[:-xf], a[-xf:] * (1 - w) + b[:xf] * w, b[xf:]])
+    meta = {}
+    if C.get('loop'):
+        # a seamless loop: L seconds whose end crossfades into its start; PAD of real audio either side so
+        # MP3 padding never reaches the loop points (the game loops between loopStart and loopEnd)
+        L, X, PAD = int(C['loop'] * SR), int(.35 * SR), int(.1 * SR)
+        body = a[:L].copy(); tail = a[L:L + X]
+        w = np.linspace(0, 1, X) ** .5
+        body[:X] = a[:X] * w + tail * np.sqrt(1 - w ** 2)
+        a = np.concatenate([body[-PAD:], body, body[:PAD]])
+        meta['loop'] = [round(PAD / SR, 4), round((PAD + L) / SR, 4)]
+        rms = np.sqrt(np.mean(body ** 2))
+        a *= 10 ** (C['rms'] / 20) / rms
+    else:
+        a = fade(a, int(.01 * SR), int(.08 * SR))
+        a *= 10 ** (C['peak'] / 20) / np.abs(a).max()
+    a = np.clip(a, -.99, .99)
+    if C.get('rounds'): meta['hits'] = onsets(a)
+    if C.get('hits'):   # onsets of the separate shots, so the game can start a slice on a bang
+        h = int(.05 * SR); e = np.array([np.sqrt(np.mean(a[i:i + h] ** 2)) for i in range(0, len(a) - h, h)])
+        db = 20 * np.log10(e + 1e-9); hits = []
+        for k in range(2, len(db)):
+            if db[k] - db[k - 2] > 9 and db[k] > db.max() - 20 and (not hits or k * .05 - hits[-1] > .8): hits.append(round(k * .05 - .1, 2))
+        meta['hits'] = [t for t in hits if t < len(a) / SR - 1.5]
+    return finish(name, C, a, meta, C['src'])
+
+
+def finish(name, C, a, meta, src):
+    if name in PEAKS: meta['peak'] = PEAKS[name]
+    enc = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{KBPS}k', '-f', 'mp3', '-'],
+                         input=a.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
+    meta['d'] = base64.b64encode(enc).decode()
+    meta['src'] = src
+    return meta, len(a) / SR, len(enc)
+
+
+def main():
+    out, total = {}, 0
+    for name, C in CLIPS.items():
+        meta, dur, size = make(name, C); out[name] = meta; total += size
+        srcs = meta['src'] if isinstance(meta['src'], list) else [meta['src']]
+        print(f'{name:8s} {dur:5.1f}s {size // 1024:4d} KB  ' + ', '.join(f'{SOURCES[s][1]} ({SOURCES[s][3]})' for s in srcs) + (f'  {len(meta["hits"])} hits' if 'hits' in meta else ''))
+    credits = {str(k): {'by': v[1], 'title': v[2], 'licence': v[3], 'url': f'https://freesound.org/s/{k}/'} for k, v in SOURCES.items()}
+    js = ('// Recorded sound effects (generated by tools/sfx/build_sfx.py; do not edit by hand). Cut from free recordings on\n'
+          '// Freesound, CC0 or CC BY: see SFX_CREDITS below, THIRD_PARTY_LICENSES.txt and the credits screen.\n'
+          f'const SFX_DATA = {json.dumps(out, separators=(",", ":"))};\n'
+          f'const SFX_CREDITS = {json.dumps(credits, ensure_ascii=False, indent=1)};\n')
+    open(os.path.join(ROOT, 'src', '05g_sfxdata.js'), 'w').write(js)
+    print(f'total {total // 1024} KB of MP3, {len(js) // 1024} KB of JS')
+
+
+if __name__ == '__main__':
+    main()

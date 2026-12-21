@@ -28,6 +28,6 @@ Copyright © 2026 James Brown. All rights reserved.
 
 The source is published so that people can read it and see how the game is made. No licence is granted to copy, modify or redistribute the game or its code, sprites, sound, music or recorded voices.
 
-The game includes two fonts under the SIL Open Font License 1.1 (VT323 and Black Ops One). The radio voices were generated with the Kokoro-82M model, which is under the Apache License 2.0. The notices and licence texts are in [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt).
+The game includes two fonts under the SIL Open Font License 1.1 (VT323 and Black Ops One). The radio voices were generated with the Kokoro-82M model, which is under the Apache License 2.0. Some sound effects are cut from recordings on Freesound, under CC BY or CC0; those pieces stay under their own licences. The notices and licence texts are in [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt).
 
 A work of fiction: the units, places and equipment are real; the war of 1986, its events and its people are invented.

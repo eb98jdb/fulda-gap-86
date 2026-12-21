@@ -1,7 +1,8 @@
 FULDA GAP '86: HOLD THE LINE - CREDITS AND LICENCES
 ===================================================
-Made by James Brown, with Claude (Anthropic). The game's sprites, sound effects, music
-and code are its own.
+Made by James Brown, with Claude (Anthropic). The game's sprites, music and code are its
+own, and most of its sound effects are synthesised by the game itself. The recorded sound
+effects are credited below.
 
 The game embeds two fonts, each under the SIL Open Font License, version 1.1 (text below):
   VT323 - Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com).
@@ -21,6 +22,77 @@ and its tools are written in Python with NumPy and Pillow. None of these is incl
 
 A work of fiction: the units, places and equipment are real; the war of 1986, its events
 and its people are invented.
+
+RECORDED SOUND EFFECTS
+The game contains short pieces of these recordings from Freesound (freesound.org). They
+were cut, filtered, levelled, looped and re-encoded for the game
+(tools/sfx/build_sfx.py in the source).
+
+Under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/):
+  "UH-1 "Huey" Iroquois Helicopter" by OroborosNZ - https://freesound.org/s/157722/
+  "Tank crew gunnery exercise audio.wav" by Baelphazoar - https://freesound.org/s/568003/
+  "HLS273 Sirene Signal: Warnung" by dcf77 - https://freesound.org/s/324576/
+  "Military exercise.wav" by juskiddink - https://freesound.org/s/64647/
+Under Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/):
+  "WAR-LEOPARD, TANK-ENGINE, THROTTLES-Leopard 2A4 engine, throttle-0002.wav"
+      by JoniHeinonen - https://freesound.org/s/161882/
+  "Incoming Artillery.wav" by bendodge - https://freesound.org/s/170991/
+Dedicated to the public domain under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/),
+credited with thanks:
+  "UH-1 helicopter.wav" by Rmutt - https://freesound.org/s/156906/
+  "Aircraft Flyover (Likely Helicopter) with Rural Ambience - Altenthann" and
+      "Heavy Aircraft Pass-By - High-Resolution Rural Snippet" by TSP-Talk
+      - https://freesound.org/s/847112/ and https://freesound.org/s/847113/
+  "Fighter Jet Aircraft Fly by (synthesised)" by Headphaze - https://freesound.org/s/347795/
+  "t26_moving_01.wav" by greatmganga - https://freesound.org/s/329800/
+  "S20-26 Various groups of machine guns medium distance.wav" and "S20-12 Distant cannon
+      fire.wav" by craigsmith (USC Sunset Editorial library)
+      - https://freesound.org/s/675604/ and https://freesound.org/s/675613/
+  "Radio Going in and Out then a Cut at the End" by DRFX - https://freesound.org/s/353712/
+  Weapons cut by qubodup from US government videos (public domain), marked CC0:
+      "Tanks Shooting.flac" https://freesound.org/s/189344/, "Tank Shots" https://freesound.org/s/239135/,
+      "Artillery Shots.flac" https://freesound.org/s/182822/, "K-55 Artillery.flac" https://freesound.org/s/184365/,
+      "Artillery Gunfire" https://freesound.org/s/239137/, "Rocket Launch.flac" https://freesound.org/s/182794/,
+      "Launching Anti-Tank Missiles.flac" https://freesound.org/s/184274/,
+      "Autocannon Three Shot Burst" https://freesound.org/s/854186/, "Rifle Shooting" https://freesound.org/s/238916/
+  "GUNArtl_69thFieldArtilleryGun01" by InMotionAudio - https://freesound.org/s/702245/
+  "rpg launcher three shots.wav" and "50 CAL Machine Gun.wav" by klangfabrik
+      - https://freesound.org/s/249298/ and https://freesound.org/s/249146/
+  "Authentic M60 Firing.mp3" by FranklinRook1984 - https://freesound.org/s/538302/
+  "S20-47 50 cal Browning machine gun bullet impacts.wav" by craigsmith - https://freesound.org/s/675944/
+  "Bouncing Shell Casings (Various Sizes)" by GryffDavid - https://freesound.org/s/318964/
+  Animals and birds, all CC0:
+      "Cow mooing in south of France (Limousin)" and "Wild boars" by felix.blume
+          - https://freesound.org/s/163727/ and https://freesound.org/s/612995/
+      "Cow moos" by JosephSardin - https://freesound.org/s/177253/
+      "sheep bleat outdoors" by Yuval - https://freesound.org/s/210511/
+      "Horse_Whinny.wav" by foxen10 - https://freesound.org/s/149024/
+      "Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav" by tompallant
+          - https://freesound.org/s/257858/
+      "Chickens clucking and rooster with cockadoodledoo.wav" by evsecrets
+          - https://freesound.org/s/346961/
+      "Chicken Single Alarm Call" by Rudmer_Rotteveel - https://freesound.org/s/316920/
+      "Geese Fly Overhead - Sweden" by EpicWizard - https://freesound.org/s/425488/
+      "Canada Geese Honks" by Kinoton - https://freesound.org/s/423346/
+      "Ducks, mostly Mallard, High Park, Toronto (2012).wav" and "121003 Pigeon flock fly away, wing flaps, Toronto.wav" by TRP
+          - https://freesound.org/s/616827/ and https://freesound.org/s/616623/
+      "Waterfowl - Mallard Drake Quack, Close Perspective" by TheKingOfGeeks360
+          - https://freesound.org/s/792532/
+      "Crows.wav" by ken788 - https://freesound.org/s/386768/
+      "Crow Caw" by Jofae - https://freesound.org/s/361470/
+      "pigeons_fly away_ wing flaps_CsG" by csaszi - https://freesound.org/s/528250/
+      "barkingroedeer.wav" by raoul_slayer - https://freesound.org/s/203593/
+      "wild boar squeak field recording" by Garuda1982 - https://freesound.org/s/425241/
+      "Two buzzards in a windy forest.wav" by bruno.auzet - https://freesound.org/s/648430/
+      "a buzzard call" by Jaturo - https://freesound.org/s/194678/
+      "Blackbird Song Solo Dawn Chorus South of France" and "Maeiran Chaffinch Solo, Short and Good" by Sacha.Julien
+          - https://freesound.org/s/725214/ and https://freesound.org/s/725054/
+      "Nightingale Singing" by hoshisato - https://freesound.org/s/853566/
+      "Crickets At Night - Raw sound" by Defelozedd94 - https://freesound.org/s/522299/
+      "Seagulls / gaviotas clean wildtrack.WAV" by Soojay - https://freesound.org/s/462462/
+      "Tawny owl.wav" by Elanor1995 - https://freesound.org/s/688869/
+      "Angry big dog barking - Far [d15].wav" by v23 - https://freesound.org/s/440865/
+No endorsement by the recordists is implied.
 
 -----------------------------------------------------------------------------------------
 SIL OPEN FONT LICENSE

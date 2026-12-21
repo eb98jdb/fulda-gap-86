@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // SOUND II: distance and perspective, engine and rotor beds, explosion and
 // weapon variety, reactive radio, per-map ambience, ducking and feedback cues.
-// Extends AU from 05_audio.js; everything stays synthesised.
+// Extends AU from 05_audio.js. Recorded beds and effects replace some of these in 05h_samples.js.
 // ---------------------------------------------------------------------------
 Object.assign(AU, {
   // ----- listener: the camera hangs above the view centre, higher when zoomed out -----
@@ -161,7 +161,7 @@ Object.assign(AU, {
       const r = this.src(this.brown, .6); r.loop = true; this.chain(r, this.filt('lowpass', 230), g);
       const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 38; const og = c.createGain(); og.gain.value = .35; this.chain(o, this.filt('lowpass', 150), og, g);
       const n = this.src(this.white); n.loop = true; const nb = this.filt('bandpass', 2700, 2.2), am = c.createGain(); am.gain.value = 0; const lfo = c.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 7; const lg = c.createGain(); lg.gain.value = .07; lfo.connect(lg); lg.connect(am.gain); this.chain(n, nb, am, g);
-      r.start(); o.start(); n.start(); lfo.start(); L.track = { g, p, o, lfo };
+      r.start(); o.start(); n.start(); lfo.start(); L.track = { g, p, o, lfo, srcs: [r, o, n, lfo] };
     }
     { // wheeled: higher engine whine and tyre roar
       const g = c.createGain(); g.gain.value = 0; const p = end(g);
@@ -175,7 +175,7 @@ Object.assign(AU, {
       const lfo = c.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 12; const lg = c.createGain(); lg.gain.value = .75; lfo.connect(lg); lg.connect(am.gain);
       const th = c.createOscillator(); th.frequency.value = 55; const tg = c.createGain(); tg.gain.value = 0; const lg2 = c.createGain(); lg2.gain.value = .4; lfo.connect(lg2); lg2.connect(tg.gain);
       this.chain(r, bp, am, g); this.chain(th, tg, g); const wh = c.createOscillator(); wh.type = 'triangle'; wh.frequency.value = 1150; const wg = c.createGain(); wg.gain.value = .012; this.chain(wh, wg, g);
-      r.start(); lfo.start(); th.start(); wh.start(); L[k] = { g, p, lfo };
+      r.start(); lfo.start(); th.start(); wh.start(); L[k] = { g, p, lfo, srcs: [r, lfo, th, wh] };
     }
     { // wind for the map: band-passed noise, slowly gusting
       const g = c.createGain(); g.gain.value = 0; const r = this.src(this.brown, .5); r.loop = true; const bp = this.filt('bandpass', 500, .6);

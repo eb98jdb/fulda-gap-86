@@ -433,9 +433,11 @@ function drawBoss() {
   hitR(x, y, w, 40, () => camCentre(e.x, e.y), { title: EDEF[e.type].name, sub: 'Click to view', lines: [`Last seen ${placeName(e.x, e.y)}`] }, { id: 'bossbar' });
 }
 /* touch aiming (James, 20 Dec): on a touch screen a tap places the strike instead of firing it; the preview stays
-   there to be dragged, the line strikes get a handle to turn them, and CALL IN fires. A mouse still clicks to fire;
+   there to be dragged, the line strikes get a handle to turn them, and a second tap on the marker fires it (James, 21 Dec:
+   no separate CALL IN button). A tap elsewhere moves the marker. A mouse still clicks to fire;
    Q and E turn a line strike */
 const lineAim = () => G.aim === 'a10';
+const AIM_TAP = 34;   // logical pixels round the placed marker that count as tapping it again
 function aimPoint() { return UI.touch && G.aimAt ? G.aimAt : UI.mx < 0 ? null : { x: wX(UI.mx), y: wY(UI.my) }; }
 function aimTurnHandle(hx, hy, cx, cy) {
   G.aimH = { x: hx, y: hy, cx, cy };
@@ -905,11 +907,11 @@ function draw() {
   if (G && G.flash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(CALM ? Math.min(G.flash, .18) : G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
   if (SCREEN === 'play' && G.thermT > 0) { const k = thermK(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(230,230,210,.55)'; ctx.lineWidth = 2; const cx = LW / 2, cy = LH / 2; ctx.beginPath(); ctx.moveTo(cx - 60, cy); ctx.lineTo(cx - 18, cy); ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 60, cy); ctx.moveTo(cx, cy - 60); ctx.lineTo(cx, cy - 18); ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 60); ctx.stroke(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x0 = cx + sx * 420, y0 = cy + sy * 230; ctx.beginPath(); ctx.moveTo(x0, y0 - sy * 30); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * 30, y0); ctx.stroke(); } T('WHT HOT  ·  TIS  ·  ' + Math.ceil(G.thermT) + 's', cx, cy + 262, 20, 'rgba(230,230,210,.8)', 'center', FU, 0); ctx.globalAlpha = 1; }
   if (SCREEN === 'play' && G.satT > 0 && abLv('sat') > 1) { const p = (G.satT * 40) % (LW + 60) - 30; ctx.save(); ctx.translate(LW - p, 112); icon(ICONS.sat, 0, 0, 3); ctx.restore(); }
-  if (SCREEN === 'play' && G.aim) { const msg = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP: click an infantry position · right-click to cancel' : G.aim === 'apache' ? 'COBRA SUPPORT: click an infantry position · right-click to cancel' : abName(G.aim).toUpperCase() + (UI.touch ? ' — tap to place, drag to move' + (lineAim() ? ', TURN to turn' : '') + ', then CALL IN' : ' — click to strike' + (lineAim() ? ' · Q / E to turn' : '') + ' · right-click to cancel'); T(UI.touch ? msg.replace('click an infantry position · right-click to cancel', 'tap an infantry position, then CALL IN') : msg, LW / 2, 590, 22, '#ffd0a0', 'center', FU, 2); }
+  if (SCREEN === 'play' && G.aim) { const msg = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP: click an infantry position · right-click to cancel' : G.aim === 'apache' ? 'COBRA SUPPORT: click an infantry position · right-click to cancel' : abName(G.aim).toUpperCase() + (UI.touch ? ' — tap to place, drag to move' + (lineAim() ? ', TURN to turn' : '') + ', tap it again to call in' : ' — click to strike' + (lineAim() ? ' · Q / E to turn' : '') + ' · right-click to cancel'); T(UI.touch ? msg.replace('click an infantry position · right-click to cancel', 'tap an infantry position, then CALL IN') : msg, LW / 2, 590, 22, '#ffd0a0', 'center', FU, 2); }
   if (false) T(`${CALLNAME.jeep} ${G.jeepSel.num}: click the map to drive · right-click to release`, LW / 2, 590, 22, '#ffe08a', 'center');
   if (SCREEN === 'play' && G.rally) T('SET RALLY POINT — click a road point · right-click to cancel', LW / 2, 590, 22, '#b0d8ff', 'center');
   if (SCREEN === 'play' && G.ceSel && !G.paused) drawCeBar();
-  if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) { const two = G.aim && UI.touch && G.aimAt; button(two ? LW / 2 - 140 : LW / 2 - 64, 608, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; aimClear(); }, 'aim_cancel', 18); if (two) button(LW / 2 + 12, 608, 128, 34, 'CALL IN', () => aimFire(), 'aim_fire', 18); }
+  if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) { const two = G.aim && UI.touch && G.aimAt; button(LW / 2 - 64, 608, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; aimClear(); }, 'aim_cancel', 18); if (two) T('Tap the marker again to call it in', LW / 2, 590, 18, '#ffd0a0', 'center', FU, 2); }
   ctx.restore();
   if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'about') drawAbout(); else if (SCREEN === 'report') drawCampaignReport();
   else {
@@ -980,7 +982,7 @@ function onClick(x, y) {
     // clicking one of your positions (or an empty slot) while aiming means you changed your mind: drop the aim and select it
     const onSlot = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32) >= 0, posAbil = G.aim === 'apache' || G.aim === 'chinook';
     if (onSlot && !posAbil) { G.aim = null; }
-    else if (UI.touch) { G.aimAt = { x: wx, y: wy }; AU.click(); return; }
+    else if (UI.touch) { const a = G.aimAt; if (a && Math.hypot(sX(a.x) - x, sY(a.y) - y) < AIM_TAP) { aimFire(); return; } G.aimAt = { x: wx, y: wy }; AU.click(); return; }   // second tap on the marker calls it in
     else { const id = G.aim; if (cast(id, wx, wy)) G.aim = null; else if (G.abil[id] > 0 || (id === 'f111' && abil('f111').nuke && G.nukeUsed)) G.aim = null; return; }
   }
   if (G.ceSel) {

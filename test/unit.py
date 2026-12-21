@@ -285,6 +285,26 @@ CHECKS['helicopters reach their spot instead of circling it'] = r"""() => { cons
     if (n >= 30 * 20) F.push(`${d0} px out (speed ${base} + ${k}d, turn ${turn}): never arrived`); }
   return F; }"""
 
+CHECKS['commander reads effective defence; battle log names only relevant losses'] = r"""() => { const F = [];
+  /* ChatGPT review FG-01 and FG-14 (21 Dec): the commander counted money spent, whatever became of the position; the
+     turning-point line named any position lost before the first breakthrough, as if it were the cause */
+  if (typeof adEffective !== 'function') return ['no effective defence profile'];
+  loadLevel(19, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5;
+  const t = build(SLOTS.findIndex((s, i) => i > 0), 'trench'); const all = new Set(PATHS.map((P, i) => i)), mine = new Set(towerRoads(t));
+  let k = adEffective(t, all); if (k[1] !== 1) F.push('a full crew in reach counts ' + k[1]);
+  t.soldiers.slice(0, Math.floor(t.soldiers.length / 2)).forEach(s => { s.alive = false; }); k = adEffective(t, all);
+  if (!(k[1] > .3 && k[1] < .7)) F.push('half a crew counts ' + k[1].toFixed(2));
+  t.soldiers.forEach(s => { s.alive = true; }); const other = new Set([...all].filter(i => !mine.has(i)));
+  if (other.size) { k = adEffective(t, other); if (Math.abs(k[1] - ADAPT.offRoad) > .01) F.push('out of reach of the next wave counts ' + k[1].toFixed(2)); if (k[2] !== 1) F.push('air defence out of reach of the roads was cut'); }
+  t.doomed = true; if (adEffective(t, all).some(v => v)) F.push('a position being lost still counts'); t.doomed = false;
+  /* battle log */
+  G.waveLog = [{ livesStart: 20 }, { livesStart: 12 }]; G.lives = 12;
+  G.ev = [{ k: 'lost', w: 1, t: 10, call: 'NEAR', roads: [0] }, { k: 'lost', w: 1, t: 12, call: 'FAR', roads: [1] }, { k: 'leak', w: 1, t: 20, type: 't72', lives: 4, road: 0 }, { k: 'leak', w: 1, t: 30, type: 't72', lives: 4, road: 0 }];
+  const tx = aarTurn().text;
+  if (!/NEAR/.test(tx)) F.push('the position on the breakers\u2019 road was not named: ' + tx);
+  if (/FAR/.test(tx)) F.push('a position on another road was named as if it mattered: ' + tx);
+  return F; }"""
+
 CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];
   /* James, 20 Dec: at level 2 the wingman carries AGM-65 Mavericks for the most dangerous armour near the run */
   if (typeof mavStep !== 'function') return ['no Maverick run'];

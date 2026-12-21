@@ -25,6 +25,12 @@ function evWave(w) {
   return out;
 }
 /* the turning point: the wave that cost the most lives (3 or more), how fast it went, and whether a position fell first */
+/* the roads a position could fire on: path indices with a point inside its reach (pass 2, 21 Dec) */
+function towerRoads(t) {
+  const R = (t.st && t.st.range ? rg(t, t.st.range) : 200) + 20, out = [];
+  PATHS.forEach((P, i) => { for (let d = 0; d < P.len; d += 25) { const q = pathAt(P, d); if (dist(q.x, q.y, t.x, t.y) <= R) { out.push(i); return; } } });
+  return out;
+}
 function aarTurn() {
   const L = G.waveLog || [], E = G.ev || []; if (!L.length) return null;
   let best = null;
@@ -38,7 +44,10 @@ function aarTurn() {
   let s = `Wave ${best.w} cost ${plu(best.lost, 'life', 'lives')}`;
   if (span > 0 && span <= 90) s += ` in ${span} seconds`;
   if (top) s += `: ${n} ${evName(top, n)} broke through`;
-  const first = leaks[0], fell = first ? pos.filter(p => p.t <= first.t) : pos;
+  /* a lost position is named only if it fell before the first breakthrough AND covered a road the breakers used:
+     falling earlier is not by itself a cause (ChatGPT review FG-14, 21 Dec) */
+  const roads = new Set(leaks.filter(e => e.type === top).map(e => e.road)), first = leaks[0];
+  const fell = pos.filter(p => (!first || p.t <= first.t) && (!p.roads || p.roads.some(r => roads.has(r))));
   if (fell.length) s += ` after ${fell.map(p => p.call).join(' and ')} ${fell.length > 1 ? 'were' : 'was'} destroyed`;
   return { w: best.w, lost: best.lost, text: s + '.', collapse: span <= 60 && best.lost >= 6 };
 }

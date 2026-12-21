@@ -8,7 +8,7 @@ const LEVELS = [
     brief: 'War. For three days the cavalry has been getting the border ready: riflemen digging in, engineers stringing wire and laying mines along the roads out of the East. At first light the Soviets come over the wire. OP Alpha, the watchtower above Rasdorf, calls the guns and the air strikes, and it cannot be repaired. You have only riflemen and engineers. Hold until the covering force is in place behind you.',
     A: [[1320, 330], [1160, 320], [1020, 380], [880, 330], [740, 260], [600, 300], [480, 400], [360, 430], [220, 370], [100, 330], [-40, 340]],
     names: ['Rasdorf', 'Grüsselbach', 'Setzelbach', 'Soisdorf', 'Wenigentaft', 'Buttlar'] },
-  { name: 'Rasdorf Crossroads', date: '1 OCTOBER 1986', theme: 'summer', border: true, exit: 'TO HÜNFELD',
+  { name: 'Rasdorf Crossroads', date: '1 OCTOBER 1986', theme: 'summer', border: true, exit: 'TO HÜNFELD', budK: 1.25,   /* tougher: the bot kept 19.5 of 20 lives (overnight soak, 21 Dec) */ 
     brief: 'OP Alpha has gone quiet behind us. Motor rifle columns are over the border on two roads. Hold the crossroads at Rasdorf while the covering force deploys.',
     A: [[1320, 140], [1180, 170], [1040, 250], [900, 330], [780, 360]], B: [[1320, 600], [1180, 560], [1040, 480], [900, 400], [780, 360]],
     C: [[780, 360], [640, 340], [520, 400], [400, 470], [260, 430], [140, 350], [-40, 360]], names: ['Rasdorf', 'Grüsselbach', 'Leimbach', 'Schwarzbach', 'Wölf', 'Großentaft'] },

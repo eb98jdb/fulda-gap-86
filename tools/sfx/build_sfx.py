@@ -31,6 +31,23 @@ SOURCES = {
     353712: ('353/353712_5106192', 'DRFX', 'Radio Going in and Out then a Cut at the End', 'CC0'),
     161083: ('161/161083_146317', 'jascha23', 'radio_static.wav', 'CC0'),
     324576: ('324/324576_3897079', 'dcf77', 'HLS273 Sirene Signal: Warnung', 'CC BY 4.0'),
+    # weapons (second batch, 21 Dec). qubodup's are cut from US government videos (public domain), marked CC0
+    189344: ('189/189344_71257', 'qubodup', 'Tanks Shooting.flac', 'CC0'),
+    239135: ('239/239135_71257', 'qubodup', 'Tank Shots', 'CC0'),
+    182822: ('182/182822_71257', 'qubodup', 'Artillery Shots.flac', 'CC0'),
+    184365: ('184/184365_71257', 'qubodup', 'K-55 Artillery.flac', 'CC0'),
+    239137: ('239/239137_71257', 'qubodup', 'Artillery Gunfire', 'CC0'),
+    702245: ('702/702245_14083205', 'InMotionAudio', 'GUNArtl_69thFieldArtilleryGun01_InMotionAudio_FREESampleSunday.wav', 'CC0'),
+    182794: ('182/182794_71257', 'qubodup', 'Rocket Launch.flac', 'CC0'),
+    184274: ('184/184274_71257', 'qubodup', 'Launching Anti-Tank Missiles.flac', 'CC0'),
+    249298: ('249/249298_181941', 'klangfabrik', 'rpg launcher  three shots.wav', 'CC0'),
+    854186: ('854/854186_71257', 'qubodup', 'Autocannon Three Shot Burst', 'CC0'),
+    249146: ('249/249146_181941', 'klangfabrik', '50 CAL Machine Gun.wav', 'CC0'),
+    538302: ('538/538302_6209324', 'FranklinRook1984', 'Authentic M60 Firing.mp3', 'CC0'),
+    238916: ('238/238916_71257', 'qubodup', 'Rifle Shooting', 'CC0'),
+    675944: ('675/675944_2524442', 'craigsmith', 'S20-47 50 cal Browning machine gun bullet impacts.wav', 'CC0'),
+    318964: ('318/318964_5421667', 'GryffDavid', 'Bouncing Shell Casings (Various Sizes)', 'CC0'),
+    64647: ('64/64647_649468', 'juskiddink', 'Military exercise.wav', 'CC BY 4.0'),
 }
 
 # name: source id, [(start, length), ...] joined in order, loop length (beds) or None, band (hp, lp), level
@@ -50,6 +67,20 @@ CLIPS = {
     'jetT':    dict(src=847113, cut=[(58.0, 24.0)], band=(30, 2600), peak=-1),              # heavy aircraft pass, loudest at 12 s (birds filtered out)
     'heliFar': dict(src=847112, cut=[(116.0, 24.0)], band=(30, 2600), peak=-1),             # a helicopter going over a village, loudest at 16 s
     'siren':   dict(src=324576, cut=[(56.5, 6.0), (119.0, 9.0)], band=(80, 6000), peak=-1),  # civil defence siren: wind-up, steady, run-down
+    # ----- weapons: 'shots' are separate firings, each levelled and laid end to end (hits = where each starts);
+    #       'rounds' is a stretch of automatic fire whose single rounds are found by onset (hits) -----
+    'tank':    dict(shots=[(189344, t, 1.6) for t in (0.16, 3.83, 8.43, 11.44, 14.70, 21.35, 28.62)] + [(239135, 3.49, 1.6), (239135, 8.60, 1.6)], band=(30, 9000), peak=-1),
+    'arty':    dict(shots=[(182822, t, 2.0) for t in (7.41, 19.87, 22.32, 24.10, 29.01, 33.02, 37.61)] + [(184365, 8.03, 1.9), (239137, 3.09, 1.9), (239137, 5.12, 1.7), (702245, 0.05, 2.0)], band=(25, 9000), peak=-1),
+    'rocket':  dict(shots=[(182794, 0.58, 2.4), (182794, 7.29, 2.4), (182794, 19.26, 2.4)], band=(40, 9000), peak=-1),
+    'atgm':    dict(shots=[(184274, 10.02, 2.4), (184274, 20.06, 2.4)], band=(40, 9000), peak=-1),
+    'rpg':     dict(shots=[(249298, 0.11, 1.8), (249298, 3.97, 1.8), (249298, 7.89, 1.8)], band=(40, 9000), peak=-1),
+    'cannon25': dict(src=854186, cut=[(0.2, 1.75)], band=(40, 9000), peak=-1, rounds=True),
+    'hmg':     dict(src=249146, cut=[(0.0, 2.45)], band=(50, 9000), peak=-1, rounds=True),
+    'm60':     dict(src=538302, cut=[(0.0, 5.2)], band=(60, 9000), peak=-1, rounds=True),
+    'rifle':   dict(src=238916, cut=[(0.2, 2.3)], band=(80, 9000), peak=-1, rounds=True),
+    'impact':  dict(src=675944, cut=[(3.1, 5.2)], band=(80, 9000), peak=-1, rounds=True),
+    'brass':   dict(shots=[(318964, t, 0.35) for t in (4.67, 8.54, 11.21, 13.11, 16.89, 19.06, 21.02, 26.03)], band=(800, 11000), peak=-1),
+    'battle':  dict(src=64647, cut=[(0.0, 20.4)], loop=20.0, band=(30, 6000), rms=-20),  # a night exercise heard from 300 m: the battle bed
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
 PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}
@@ -78,7 +109,23 @@ def fade(a, n_in, n_out):
     return a
 
 
+def onsets(a, db_rise=5, floor=14, gap=.06):
+    h = int(.005 * SR); env = np.array([np.abs(a[i:i + h]).max() for i in range(0, len(a) - h, h)]); db = 20 * np.log10(env + 1e-6); out = []
+    for k in range(2, len(db)):
+        if db[k] - db[k - 2] > db_rise and db[k] > db.max() - floor and (not out or (k - out[-1]) * .005 > gap): out.append(k)
+    return [round(max(0, k * .005 - .005), 3) for k in out]
+
+
 def make(name, C):
+    if C.get('shots'):   # separate firings laid end to end, each to the same peak
+        parts, hits, t = [], [], 0.
+        for src, st, ln in C['shots']:
+            x = fade(decode(fetch(src), max(0, st - .02), ln, C['band']), int(.004 * SR), int(.25 * SR))
+            x *= 10 ** (C['peak'] / 20) / np.abs(x).max(); hits.append(round(t + .02, 3)); parts.append(x); t += len(x) / SR
+        a = np.concatenate(parts)
+        meta = {'hits': hits}
+        srcs = sorted(set(s for s, _, _ in C['shots']))
+        return finish(name, C, a, meta, srcs[0] if len(srcs) == 1 else srcs)
     p = fetch(C['src'])
     parts = [decode(p, s, d, C['band']) for s, d in C['cut']]
     xf = int(.04 * SR)
@@ -102,17 +149,22 @@ def make(name, C):
         a = fade(a, int(.01 * SR), int(.08 * SR))
         a *= 10 ** (C['peak'] / 20) / np.abs(a).max()
     a = np.clip(a, -.99, .99)
+    if C.get('rounds'): meta['hits'] = onsets(a)
     if C.get('hits'):   # onsets of the separate shots, so the game can start a slice on a bang
         h = int(.05 * SR); e = np.array([np.sqrt(np.mean(a[i:i + h] ** 2)) for i in range(0, len(a) - h, h)])
         db = 20 * np.log10(e + 1e-9); hits = []
         for k in range(2, len(db)):
             if db[k] - db[k - 2] > 9 and db[k] > db.max() - 20 and (not hits or k * .05 - hits[-1] > .8): hits.append(round(k * .05 - .1, 2))
         meta['hits'] = [t for t in hits if t < len(a) / SR - 1.5]
+    return finish(name, C, a, meta, C['src'])
+
+
+def finish(name, C, a, meta, src):
     if name in PEAKS: meta['peak'] = PEAKS[name]
     enc = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{KBPS}k', '-f', 'mp3', '-'],
                          input=a.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
     meta['d'] = base64.b64encode(enc).decode()
-    meta['src'] = C['src']
+    meta['src'] = src
     return meta, len(a) / SR, len(enc)
 
 
@@ -120,7 +172,8 @@ def main():
     out, total = {}, 0
     for name, C in CLIPS.items():
         meta, dur, size = make(name, C); out[name] = meta; total += size
-        print(f'{name:8s} {dur:5.1f}s {size // 1024:4d} KB  {SOURCES[C["src"]][1]} ({SOURCES[C["src"]][3]})' + (f'  hits {meta["hits"]}' if 'hits' in meta else ''))
+        srcs = meta['src'] if isinstance(meta['src'], list) else [meta['src']]
+        print(f'{name:8s} {dur:5.1f}s {size // 1024:4d} KB  ' + ', '.join(f'{SOURCES[s][1]} ({SOURCES[s][3]})' for s in srcs) + (f'  {len(meta["hits"])} hits' if 'hits' in meta else ''))
     credits = {str(k): {'by': v[1], 'title': v[2], 'licence': v[3], 'url': f'https://freesound.org/s/{k}/'} for k, v in SOURCES.items()}
     js = ('// Recorded sound effects (generated by tools/sfx/build_sfx.py; do not edit by hand). Cut from free recordings on\n'
           '// Freesound, CC0 or CC BY: see SFX_CREDITS below, THIRD_PARTY_LICENSES.txt and the credits screen.\n'

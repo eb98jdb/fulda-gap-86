@@ -133,7 +133,7 @@ const CREDITS = [
   ['ACTUALLY MADE BY', 'James Brown', 'with Claude (Anthropic)'],   /* the real credits (20 Dec; see ABOUT in 09e_about.js) */
   ['FONTS', 'VT323 by Peter Hull', 'Black Ops One by James Grieshaber and Eben Sorkin', 'SIL Open Font License 1.1'],
   ['RADIO VOICES (REALLY)', 'Kokoro-82M by hexgrad', 'Apache License 2.0'],
-  ['RECORDED SOUNDS', 'From Freesound, under CC BY:', 'OroborosNZ, JoniHeinonen, Baelphazoar,', 'bendodge and dcf77', 'and in the public domain:', 'Rmutt, TSP-Talk, Headphaze, greatmganga,', 'craigsmith, DRFX and jascha23'],
+  ['RECORDED SOUNDS', 'From Freesound, under CC BY:', 'OroborosNZ, JoniHeinonen, Baelphazoar,', 'bendodge, dcf77 and juskiddink', 'and in the public domain:', 'Rmutt, TSP-Talk, Headphaze, greatmganga,', 'craigsmith, DRFX, jascha23, qubodup,', 'klangfabrik, FranklinRook1984,', 'InMotionAudio and GryffDavid'],
   ['', ''],
   ['SPECIAL THANKS', 'Our moms', 'The 11th Armored Cavalry Regiment', 'The people of the Federal Republic of Germany', 'And YOU, Commander'],
   ['', ''], ['', ''],

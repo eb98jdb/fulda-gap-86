@@ -18,7 +18,7 @@ JS = r"""async () => {
   if (!(SFX_DATA.cannon.hits || []).length) F.push('no shots found in the distant cannon recording');
   // a battle with armour, Soviet and NATO helicopters and an Abrams position in view
   loadLevel(22, 5); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.lives = 99; G.supply = 99999; UNL = unlockedAt(LAST);
-  SLOTS.slice(0, 10).forEach((s, i) => build(i, ['th', 'trench', 'arty', 'aa', 'th'][i % 5]));
+  SLOTS.slice(0, 10).forEach((s, i) => build(i, ['th', 'trench', 'arty', 'th'][i % 4]));
   for (const t of G.towers) if (t.type === 'th') { t.branch = 'A'; refreshTower(t); }
   startWave(); ['t72', 't64', 'bmp', 'hind', 'hip', 't72'].forEach((t, i) => spawnEnemy(t, i % PATHS.length, 150 + i * 40));
   const ab = G.towers.find(t => t.type === 'th'); if (ab) { CAM.x = ab.x - LW / 2; CAM.y = ab.y - LH / 2; }
@@ -26,9 +26,9 @@ JS = r"""async () => {
   for (const e of G.enemies) e.vis = true;
   /* record the gains asked for, not the gains reached: without a sound card (CI) the audio clock may not move */
   const asked = new Map(), sl = AU.setLoop, bs = AU.bedSet;
-  AU.setLoop = function (Lp, gain, ...a) { asked.set(Lp.g, gain); return sl.call(this, Lp, gain, ...a); };
-  AU.bedSet = function (B, v, ...a) { if (B) asked.set(B.g, v); return bs.call(this, B, v, ...a); };
-  for (let i = 0; i < 30 * 6; i++) { update(1 / 30); AU.loopTick(1 / 30); }
+  AU.setLoop = function (Lp, gain, ...a) { asked.set(Lp.g, Math.max(asked.get(Lp.g) || 0, gain)); return sl.call(this, Lp, gain, ...a); };
+  AU.bedSet = function (B, v, ...a) { if (B) asked.set(B.g, Math.max(asked.get(B.g) || 0, v)); return bs.call(this, B, v, ...a); };
+  for (let i = 0; i < 30 * 6; i++) { update(1 / 30); for (const e of G.enemies) e.vis = true; AU.loopTick(1 / 30); }
   const L = AU.loops;
   if (!L) F.push('the beds were never built');
   else {
@@ -37,18 +37,20 @@ JS = r"""async () => {
     if (!(tg > .01)) F.push('track bed silent with armour on the map: ' + tg.toFixed(3));
     if (!(rg > .001)) F.push('Soviet rotor bed silent with Hinds on the map: ' + rg.toFixed(3));
   }
+  if (!(AU.beds && AU.beds.battle)) F.push('no recorded battle bed');
   const tb = AU.beds && AU.beds.turbine; if (!tb) F.push('no Abrams turbine bed'); else if (!((asked.get(tb.g) || 0) > 0)) F.push('Abrams turbine silent next to an Abrams');
   // every sound with a recording: once with it, once without (the synthesised fallback)
-  const fire = () => { AU.last = {}; AU.jet(0, 1280, 2.4); AU.last = {}; AU.jet(0, 1280, 6); AU.whistle(600, .85); AU.whistle(600, 2.6); AU.distant(); AU.distantMG(); AU.siren();
+  const fire = () => { AU.last = {}; AU.tankgun(600, 300); AU.howitzer(600); AU.howitzer(600, true); AU.rocket(600); for (const k of ['tow', 'law', 'grad', 'kobra']) AU.missile(600, k);
+    AU.autocannon(600); AU.autocannon(600, true); AU.bushmaster(600); AU.mg(600); AU.rifle(600); AU.rifle(600, true); AU.ricochet(600); AU.last = {}; AU.jet(0, 1280, 2.4); AU.last = {}; AU.jet(0, 1280, 6); AU.whistle(600, .85); AU.whistle(600, 2.6); AU.distant(); AU.distantMG(); AU.siren();
     AU.chanOpen(1); AU.chanClose(); AU.scene && (AU.scene.heli = 0); AU.sceneTick(1 / 30); };
   AU.setLoop = sl; AU.bedSet = bs;
   const played = new Set(), play0 = SFX.play; SFX.play = function (k, ...a) { const s = play0.call(this, k, ...a); if (s) played.add(k); return s; };
-  G.enemies = []; AU.active = 0; fire(); SFX.play = play0;
-  for (const k of ['jetF', 'jetT', 'whistle', 'cannon', 'mg', 'siren', 'heliFar']) if (!played.has(k)) F.push('recording ' + k + ' never played');
+  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); AU.MAXV = mv; SFX.play = play0;
+  for (const k of ['jetF', 'jetT', 'whistle', 'cannon', 'mg', 'siren', 'heliFar', 'tank', 'arty', 'rocket', 'atgm', 'rpg', 'cannon25', 'rifle', 'impact']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   const saved = SFX.buf; SFX.buf = {};
   try { fire(); } catch (e) { F.push('fallback threw: ' + e.message); }
   SFX.buf = saved;
-  return { F, n: keys.length, srcs: Object.values(SFX_DATA).map(d => d.src), credits: SFX_CREDITS, about: ABOUT.map(a => a[1].join(' ')).join(' ') };
+  return { F, n: keys.length, srcs: Object.values(SFX_DATA).flatMap(d => [].concat(d.src)), credits: SFX_CREDITS, about: ABOUT.map(a => a[1].join(' ')).join(' ') };
 }"""
 
 

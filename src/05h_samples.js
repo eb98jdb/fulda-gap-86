@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // RECORDED SOUNDS: real recordings (Freesound, CC0 and CC BY; see SFX_CREDITS in 05g_sfxdata.js and the credits
 // screen) for the sounds synthesis does worst: helicopter rotors, tracks and diesels, the Abrams turbine, jets and
-// transports going over, distant guns and machine guns, incoming shells, radio static and drop-outs, and the
-// civil-defence siren. Each one is decoded once when the audio starts; until then, or if a clip fails to decode,
+// transports going over, distant guns and machine guns, incoming shells, radio static and drop-outs, the
+// civil-defence siren, and the weapons (tank guns, howitzers, rockets, missiles, autocannon, machine guns, rifles). Each one is decoded once when the audio starts; until then, or if a clip fails to decode,
 // the synthesised sound plays as before. tools/sfx/build_sfx.py cuts and encodes the clips.
 // ---------------------------------------------------------------------------
 const SFX = {
@@ -40,7 +40,27 @@ const SFX = {
 
 (() => {
   const base = { init: AU.init, _mkLoops: AU._mkLoops, loopTick: AU.loopTick, jet: AU.jet, whistle: AU.whistle, distant: AU.distant, distantMG: AU.distantMG,
-    siren: AU.siren, chanOpen: AU.chanOpen, chanClose: AU.chanClose, sceneTick: AU.sceneTick, extraTick: AU.extraTick };
+    siren: AU.siren, chanOpen: AU.chanOpen, chanClose: AU.chanClose, sceneTick: AU.sceneTick, extraTick: AU.extraTick,
+    tankgun: AU.tankgun, howitzer: AU.howitzer, rocket: AU.rocket, missile: AU.missile, autocannon: AU.autocannon, bushmaster: AU.bushmaster, mg: AU.mg, rifle: AU.rifle, ricochet: AU.ricochet };
+  // weapons: the recording carries the body of the shot; the synthesised one stays underneath, quieter, for the crack and the
+  // sub-bass (and keeps its own throttle: when the synthesised shot is skipped, so is the recording)
+  const SYN = .5;
+  const layered = (name, key, rec) => function (...a) {
+    const k = typeof key === 'function' ? key(...a) : key, before = this.last[k], o = this._trim, has = rec.ok ? rec.ok(...a) : SFX.has(rec.clip);
+    if (has) this._trim = o * SYN;
+    try { base[name].apply(this, a); } finally { this._trim = o; }
+    if (!has || this.last[k] === before || !this.room(false, a[0])) return;
+    rec.play.apply(this, a);
+  };
+  // one firing from a clip of several: a random hit, played to the next hit (or len seconds), never the same one twice running
+  const lastHit = {};
+  const shot = (k, dest, o = {}) => {
+    const H = SFX_DATA[k].hits, B = SFX.buf[k]; if (!H || !B) return null;
+    let i = randi(0, H.length - 1); if (H.length > 1 && i === lastHit[k]) i = (i + 1) % H.length; lastHit[k] = i;
+    const end = i + 1 < H.length ? H[i + 1] : B.duration;
+    return SFX.play(k, dest, Object.assign({ off: H[i], len: Math.min(o.len || 9, end - H[i]), fadeIn: .002, fadeOut: o.fadeOut ?? .06, rate: o.rate || rand(.95, 1.05) }, o.delay ? { delay: o.delay } : {}));
+  };
+  const MSL = { tow: 'atgm', hellfire: 'atgm', shturm: 'atgm', kobra: 'atgm', law: 'rpg', grad: 'rocket', rockets: 'rocket' };
   // a fake AudioParam, so loopTick can keep setting an oscillator's frequency on a bed that is now a recording
   const param = fn => ({ setTargetAtTime: (v, t, tc) => fn(v, t, tc) });
   const stopAll = L => { if (!L || !L.srcs) return; for (const s of L.srcs) { try { s.stop(); } catch (e) { } } try { L.g.disconnect(); } catch (e) { } };
@@ -66,6 +86,19 @@ const SFX = {
         return { lfo: { frequency: param((v, t, tc) => s.playbackRate.setTargetAtTime(clamp(Math.sqrt(v / base0), lo, hi), t, tc)) }, srcs: [s] };
       });
     },
+    // ----- weapons -----
+    tankgun: layered('tankgun', 'tank', { clip: 'tank', play(x, y) { shot('tank', this.out(x, .45, .7 * this._trim, y), { delay: this.sdelay ? this.sdelay(x, y) : 0 }); } }),
+    howitzer: layered('howitzer', 'how', { clip: 'arty', play(x, big) { shot('arty', this.out(x, .6, (big ? 1.85 : 1.5) * this._trim), { rate: rand(.92, 1.02) * (big ? .9 : 1) }); } }),
+    rocket: layered('rocket', 'rocket', { clip: 'rocket', play(x) { shot('rocket', this.out(x, .5, .85 * this._trim), { len: 2.2 }); } }),
+    missile: layered('missile', (x, kind) => 'msl' + (kind || ''), { ok: (x, kind) => SFX.has(MSL[kind]), play(x, kind) {
+      const k = MSL[kind]; shot(k, this.out(x, .4, (k === 'rocket' ? .5 : .32) * this._trim), { len: k === 'rocket' ? 1.4 : 2.2, rate: kind === 'grad' ? rand(1, 1.1) : undefined }); } }),
+    autocannon: layered('autocannon', (x, low) => 'ac' + (low ? 1 : 0), { clip: 'cannon25', play(x, low) { shot('cannon25', this.out(x, .35, (low ? .33 : .44) * this._trim), { len: .3, rate: low ? rand(.85, .92) : rand(.98, 1.06) }); } }),
+    bushmaster: layered('bushmaster', 'bush', { clip: 'cannon25', play(x) { SFX.play('cannon25', this.out(x, .35, .45 * this._trim), { off: 0, rate: rand(.97, 1.03), fadeOut: .3 }); } }),
+    mg: layered('mg', 'mg', { clip: 'm60', play(x) { const k = SFX.has('hmg') && Math.random() < .3 ? 'hmg' : 'm60'; shot(k, this.out(x, .25, .23 * this._trim), { len: .16, fadeOut: .05 }); } }),
+    rifle: layered('rifle', (x, sov) => sov ? 'ak' : 'rifle', { clip: 'rifle', play(x, sov) {
+      shot('rifle', this.out(x, .3, (sov ? .27 : .36) * this._trim), { len: .22, fadeOut: .05, rate: sov ? rand(.84, .9) : rand(.97, 1.05) });
+      if (SFX.has('brass') && Math.random() < .12) shot('brass', this.out(x, .05, .1 * this._trim), { delay: rand(.15, .3), len: .3 }); } }),
+    ricochet: layered('ricochet', 'ric', { clip: 'impact', play(x) { shot('impact', this.out(x, .3, .14 * this._trim), { len: .25 }); } }),
     // jets and transports: the recorded pass lined up with the moment the aircraft is overhead, over a quieter synthesised one
     jet(x0, x1, dur = 2.4) {
       const k = dur >= 4 ? 'jetT' : 'jetF';
@@ -137,6 +170,12 @@ const SFX = {
       const B = this.bed('turbine', (c, g) => { SFX.loop('turbine', g, 1); });
       let w = 0, x = 0; if (live) for (const tw of G.towers) if (tw.type === 'th' && tw.branch === 'A') { const n = this.listen(tw.x, tw.y).near ** 2; if (n > w) { w = n; x = tw.x; } }
       this.bedSet(B, Math.min(.06, w * .07), w ? sX(x) / LW * 2 - 1 : 0, t, .6);
+      // the battle beyond the map edge, recorded: rises with the fight, under the synthesised murmur
+      if (SFX.has('battle')) {
+        const bb = this.bed('battle', (c, g) => { SFX.loop('battle', g, 1); });
+        const fight = live && G ? clamp(G.enemies.filter(e => e.alive && !e.air).length / 22, 0, 1) : 0;
+        this.bedSet(bb, fight * .12, 0, t, 2);
+      }
     },
   });
 })();

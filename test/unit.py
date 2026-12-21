@@ -276,6 +276,15 @@ CHECKS['sniper team: no hide means a pause, not a search every frame'] = r"""() 
   if (n < 1) F.push('no hide search at all');
   return F; }"""
 
+CHECKS['helicopters reach their spot instead of circling it'] = r"""() => { const F = [];
+  /* pass 3 combined test (21 Dec): a Cobra 50 px from its hover spot, nose 90 degrees off, flew round it for 4+ minutes:
+     at that range its speed over its turn rate made a circle of exactly 50 px */
+  if (typeof approach !== 'function') return ['no approach helper'];
+  for (const [base, k, turn, mx] of [[50, 1.6, 2.6, 280], [40, 1.4, 2, 240]]) for (const d0 of [30, 50, 66, 90, 150]) {
+    const a = { x: 400, y: 300 + d0, ang: 0 }; let n = 0; while (n < 30 * 20 && approach(a, 400, 300, 1 / 30, mx, base, k, turn) >= 8) n++;
+    if (n >= 30 * 20) F.push(`${d0} px out (speed ${base} + ${k}d, turn ${turn}): never arrived`); }
+  return F; }"""
+
 CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];
   /* James, 20 Dec: at level 2 the wingman carries AGM-65 Mavericks for the most dangerous armour near the run */
   if (typeof mavStep !== 'function') return ['no Maverick run'];

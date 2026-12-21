@@ -149,7 +149,8 @@ function updSVD(e, dt) {
     if ((e.svdFire -= dt) > 0) { e.svdAim = .4; return true; }
     let best = null, bs = 0;
     for (const T of svdTargets()) { const d = dist(T.u.x, T.u.y, e.x, e.y); if (d > SNIP.svdRange || BLD.blocks(e.x, e.y, T.u.x, T.u.y)) continue; const sc = T.w - d / 300; if (sc > bs) { bs = sc; best = T; } }
-    if (!best) { e.svdFire = .6; return true; }
+    if (!best) { e.svdFire = .6; if ((e.svdIdle = (e.svdIdle || 0) + .6) >= 3) { e.svdSet = 0; e.svdIdle = 0; e.svdCd = SNIP.svdRest; return false; } return true; }   // nothing left to shoot: back to the column after 3 s, not the full stay (pass 3, 21 Dec)
+    e.svdIdle = 0;
     e.svdFire = SNIP.svdRate; const u = best.u; e.tang = Math.atan2(u.y - e.y, u.x - e.x);
     FX.tracer(e.x, e.y - 2, u.x, u.y, trS()); FX.muzzle(e.x, e.y - 2, e.tang, .5, false); AU.rifle && AU.rifle(e.x, true); G.svdShots = (G.svdShots || 0) + 1;
     const dmg = SNIP.svdDmg * (best.k === 'so' ? garCover(u) : 1);

@@ -47,7 +47,6 @@ function updEngineers(t, dt) {
   if (s.mines && t.cd <= 0) {
     const site = pick(mine.length ? mine : t.plan || []); if (site && G.mines.filter(m => m.ce === t).length < s.mines.cap) { t.cd = s.mines.cd; for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, r = rand(4, 18); G.mines.push({ x: site.x + Math.cos(a) * r, y: site.y + Math.sin(a) * r * .6, t: 0, dmg: s.mines.dmg, ce: t }); } FX.puffDust(site.x, site.y, 4, .6); AU.thud && AU.thud(site.x, .3); }
   }
-  G.obst = G.obst.filter(o => !o.life || (o.life -= dt) > 0);
 }
 // how much an obstacle slows a unit driving through it: tracked vehicles grind through, wheeled ones crawl, infantry pick their way
 function obstSlow(e) {

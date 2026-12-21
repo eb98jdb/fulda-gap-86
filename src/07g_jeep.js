@@ -32,7 +32,7 @@ function castChinook(x, y, qq) {
 }
 function updChinook(a, dt) {
   a.rot += dt * 24;
-  const goTo = (tx, ty) => { const d = dist(a.x, a.y, tx, ty), sp = Math.min(240, 40 + d * 1.4); a.ang = turnTo(a.ang, Math.atan2(ty - a.y, tx - a.x), 2 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; return d < 8; };
+  const goTo = (tx, ty) => approach(a, tx, ty, dt, 240, 40, 1.4, 2) < 8;   /* no orbiting the spot (approach, 07b_campaign.js) */
   if (a.st === 'in') { const R = heliRoute(a, a.hx, a.hy - 20); if (goTo(R[0], R[1]) && !a.via) { a.st = 'drop'; a.hov = 2.2; } return true; }   /* round Shilka/SAM cover (build 119) */
   if (a.st === 'drop') {
     a.hov -= dt; if (Math.random() < dt * 22) FX.puffDust(a.hx + rand(-34, 34), a.hy + rand(-22, 22), 1, 1.1);

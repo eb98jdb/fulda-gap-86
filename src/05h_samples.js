@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // RECORDED SOUNDS: real recordings (Freesound, CC0 and CC BY; see SFX_CREDITS in 05g_sfxdata.js and the credits
 // screen) for the sounds synthesis does worst: helicopter rotors, tracks and diesels, the Abrams turbine, jets and
-// transports going over, distant guns and machine guns, incoming shells, radio static and drop-outs, the
+// transports going over, distant guns and machine guns, incoming shells, radio drop-outs, the
 // civil-defence siren, and the weapons (tank guns, howitzers, rockets, missiles, autocannon, machine guns, rifles). Each one is decoded once when the audio starts; until then, or if a clip fails to decode,
 // the synthesised sound plays as before. tools/sfx/build_sfx.py cuts and encodes the clips.
 // ---------------------------------------------------------------------------
@@ -137,17 +137,13 @@ const SFX = {
       if (!this.ctx || !this.on) return;
       SFX.play('siren', this.out(wX(LW * .3), 1, .15), { delay: .2, fadeIn: .3, fadeOut: 1.5 });
     },
-    // a spoken radio line: recorded carrier static under the voice instead of white noise, and the odd drop-out
+    // a spoken radio line: the odd recorded drop-out (James kept the synthesised hiss, 21 Dec)
     chanOpen(stress = 0) {
       base.chanOpen.call(this, stress);
-      const C = this.chan; if (!C || !SFX.has('static')) return;
-      const st = SFX.loop('static', C.g, 2.2); if (!st) return;
-      try { C.s.disconnect(); } catch (e) { }
-      C.st = st;
-      if (SFX.has('radio') && Math.random() < .18) SFX.play('radio', this.gRadio, { delay: rand(.8, 2.2), off: rand(.2, 5.6), len: rand(.15, .35), gain: .05 + .02 * stress, fadeIn: .01, fadeOut: .03 });
+      if (this.chan && SFX.has('radio') && Math.random() < .18) SFX.play('radio', this.gRadio, { delay: rand(.8, 2.2), off: rand(.2, 5.6), len: rand(.15, .35), gain: .05 + .02 * stress, fadeIn: .01, fadeOut: .03 });
     },
     chanClose(quiet) {
-      const C = this.chan; if (C && C.st) { try { C.st.stop(this.ctx.currentTime + .2); } catch (e) { } }
+      const C = this.chan;
       base.chanClose.call(this, quiet);
       if (C && !quiet && SFX.has('radio') && Math.random() < .3) SFX.play('radio', this.gRadio, { off: SFX.buf.radio.duration - .45, gain: .05, fadeIn: .01, fadeOut: .05 });
     },

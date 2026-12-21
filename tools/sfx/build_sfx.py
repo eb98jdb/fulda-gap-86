@@ -29,7 +29,6 @@ SOURCES = {
     675613: ('675/675613_2524442', 'craigsmith', 'S20-12 Distant cannon fire.wav', 'CC0'),
     170991: ('170/170991_2475499', 'bendodge', 'Incoming Artillery.wav', 'CC BY 3.0'),
     353712: ('353/353712_5106192', 'DRFX', 'Radio Going in and Out then a Cut at the End', 'CC0'),
-    161083: ('161/161083_146317', 'jascha23', 'radio_static.wav', 'CC0'),
     324576: ('324/324576_3897079', 'dcf77', 'HLS273 Sirene Signal: Warnung', 'CC BY 4.0'),
     # weapons (second batch, 21 Dec). qubodup's are cut from US government videos (public domain), marked CC0
     189344: ('189/189344_71257', 'qubodup', 'Tanks Shooting.flac', 'CC0'),
@@ -58,7 +57,6 @@ CLIPS = {
     'track':   dict(src=329800, cut=[(3.0, 6.4)], loop=6.0, band=(40, 7000), rms=-20),      # tracks squealing and clanking
     'diesel':  dict(src=161882, cut=[(14.0, 5.4)], loop=5.0, band=(30, 4000), rms=-20),     # tank diesel under the tracks
     'turbine': dict(src=568003, cut=[(46.0, 5.4)], loop=5.0, band=(60, 9000), rms=-20),     # Abrams gas turbine at idle
-    'static':  dict(src=161083, cut=[(1.0, 6.4)], loop=6.0, band=(300, 4200), rms=-20),     # radio carrier hiss
     'radio':   dict(src=353712, cut=[(0.0, 6.7)], band=(250, 4500), peak=-1),               # breaks and drop-outs
     'mg':      dict(src=675604, cut=[(2.0, 14.0)], band=(80, 7000), peak=-1),               # distant machine guns
     'cannon':  dict(src=675613, cut=[(3.0, 24.0)], band=(30, 6000), peak=-1, hits=True),    # distant guns

@@ -49,7 +49,6 @@ credited with thanks:
       fire.wav" by craigsmith (USC Sunset Editorial library)
       - https://freesound.org/s/675604/ and https://freesound.org/s/675613/
   "Radio Going in and Out then a Cut at the End" by DRFX - https://freesound.org/s/353712/
-  "radio_static.wav" by jascha23 - https://freesound.org/s/161083/
   Weapons cut by qubodup from US government videos (public domain), marked CC0:
       "Tanks Shooting.flac" https://freesound.org/s/189344/, "Tank Shots" https://freesound.org/s/239135/,
       "Artillery Shots.flac" https://freesound.org/s/182822/, "K-55 Artillery.flac" https://freesound.org/s/184365/,

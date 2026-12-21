@@ -88,6 +88,30 @@ SOURCES = {
                  'Church bells - Leverkusen, 2007', 'Public domain', 'https://commons.wikimedia.org/wiki/File:Church_bells_-_Leverkusen,_2007.oga'),
     'wm-press': ('https://upload.wikimedia.org/wikipedia/commons/d/dd/WWS_PrintingmachineGrafopress.ogg', 'Work With Sounds / Museum of Municipal Engineering',
                  'WWS PrintingmachineGrafopress', 'CC BY 4.0', 'https://commons.wikimedia.org/wiki/File:WWS_PrintingmachineGrafopress.ogg'),
+    # ----- picked by James from the overnight search (21 Dec) -----
+    164939: ('164/164939_2986493', 'Hssmusic', 'car burning.wav', 'CC BY 4.0'),
+    563765: ('563/563765_6253486', 'florianreichelt', 'Fire Auto - car on fire', 'CC0'),
+    651328: ('651/651328_14128260', 'iliyabylich04', 'Firecracker - Multiple String.wav', 'CC0'),
+    184750: ('184/184750_71257', 'qubodup', 'AK-47', 'CC0'),
+    405086: ('405/405086_612689', 'kyles', 'truck large diesel or military tank APC armored personnel carrier accelerate big rev and pull away (Saravena, Colombia 2016)', 'CC0'),
+    162365: ('162/162365_71257', 'qubodup', 'Navy Battleship Soundscape: Turret Gunshots', 'CC0'),
+    487142: ('487/487142_2524442', 'craigsmith', 'R29-04-Crashing Collapse of Wood Building.wav', 'CC0'),
+    712918: ('712/712918_15139380', 'greyfeather', 'building collapse / demolition', 'CC0'),
+    77086: ('77/77086_634166', 'Benboncan', 'Bricks Falling 2.wav', 'CC BY 4.0'),
+    854481: ('854/854481_71257', 'qubodup', 'Mortar Shell Loading Slide 3', 'CC0'),
+    162153: ('162/162153_1212810', 'beerbelly38', 'lee enfield open+close breech slow.wav', 'CC BY 4.0'),
+    559459: ('559/559459_2679905', 'mshahen', 'Footsteps or Walking in Hard Crunchy Snow', 'CC0'),
+    175939: ('175/175939_964357', '32cheeseman32', 'Snow crunch on grass', 'CC BY 4.0'),
+    146932: ('146/146932_1274078', 'crashoverride6', 'Wind Gust', 'CC0'),
+    117513: ('117/117513_181941', 'klangfabrik', 'winter wind 01c.aiff', 'CC0'),
+    578524: ('578/578524_5487341', 'SamsterBirdies', 'Calm ocean waves', 'CC0'),
+    569543: ('569/569543_12816528', 'bmacphail', 'Many Frogs at Night in Marsh.wav', 'CC0'),
+    503206: ('503/503206_2977885', 'Danjocross', 'Lilipads and frogs at night.wav', 'CC0'),
+    760245: ('760/760245_16236894', 'LukaCafuka', 'Walkie-talkie end of transmission', 'CC0'),
+    524205: ('524/524205_9561949', 'JovianSounds', 'Radio Sign Off / Squelch', 'CC0'),
+    47646: ('47/47646_545448', 'ReadeOnly', 'End radio transmission', 'CC0'),
+    'wm-klaxon': ('https://upload.wikimedia.org/wikipedia/commons/8/83/WWII_submarine_dive_klaxon.ogg', 'United States Navy',
+                  'WWII submarine dive klaxon', 'Public domain (US government work)', 'https://commons.wikimedia.org/wiki/File:WWII_submarine_dive_klaxon.ogg'),
 }
 
 # name: source id, [(start, length), ...] joined in order, loop length (beds) or None, band (hp, lp), level
@@ -149,6 +173,24 @@ CLIPS = {
     'bells':   dict(src='wm-bells', cut=[(4.0, 14.0)], band=(80, 9000), peak=-1),
     'press':   dict(src='wm-press', cut=[(3.0, 6.0)], band=(40, 10000), peak=-1),
     'heart':   dict(src=485076, cut=[(0.0, 1.0)], band=(20, 2000), peak=-1),
+    # ----- the overnight search (picked 21 Dec) -----
+    'fire':    dict(shots=[(164939, 0.0, 12.0), (563765, 0.0, 10.0)], band=(60, 10000), peak=-1, fo=1.0),   # burning vehicles and buildings: slices
+    'cookoff': dict(src=651328, cut=[(0.0, 6.0)], band=(60, 10000), peak=-1, rounds=True),   # a firecracker string, played low: rounds cooking off
+    'ak':      dict(src=184750, cut=[(22.0, 4.0), (76.0, 4.0)], band=(80, 9000), peak=-1, rounds=True),   # Kalashnikov (US government footage)
+    'truck':   dict(src=405086, cut=[(28.0, 10.4)], loop=10.0, band=(30, 6000), rms=-20),   # heavy diesel truck / APC: the wheeled bed
+    'b16':     dict(shots=[(162365, 0.0, 2.1), (162365, 2.3, 4.0)], band=(25, 8000), peak=-1, fo=.8),   # battleship turret guns
+    'collapse': dict(shots=[(487142, 0.0, 8.1), (712918, 0.0, 3.0)], band=(30, 9000), peak=-1, fo=.6),   # a big building, a small one
+    'bricks':  dict(src=77086, cut=[(0.0, 2.9)], band=(80, 10000), peak=-1),
+    'breech':  dict(shots=[(854481, 0.0, .6), (162153, 3.15, .4), (162153, 0.0, .6)], band=(100, 10000), peak=-1, fo=.08),   # shell slide, breech shut, breech open
+    'snowS':   dict(src=559459, cut=[(4.0, 8.4)], loop=8.0, band=(300, 10000), rms=-20),   # crunching snow under tracks and wheels
+    'snowC':   dict(src=175939, cut=[(0.0, 6.4)], loop=6.0, band=(300, 10000), rms=-20),
+    'gust':    dict(src=146932, cut=[(0.0, 7.5)], band=(40, 8000), peak=-1),
+    'wind':    dict(src=117513, cut=[(140.0, 12.4)], loop=12.0, band=(40, 6000), rms=-20),   # the map's wind bed
+    'surf':    dict(src=578524, cut=[(120.0, 12.4)], loop=12.0, band=(30, 9000), rms=-20),   # waves on the coastal maps
+    'frogs':   dict(src=569543, cut=[(15.0, 10.4)], loop=10.0, band=(200, 9000), rms=-20),   # frogs in a marsh at night
+    'frogs2':  dict(src=503206, cut=[(25.0, 12.4)], loop=12.0, band=(200, 9000), rms=-20),
+    'squelch': dict(shots=[(760245, 0.0, .48), (524205, 0.0, 1.25), (47646, 0.0, .42)], band=(200, 6000), peak=-1, fo=.08),   # end of transmission
+    'klaxon':  dict(src='wm-klaxon', cut=[(0.0, 1.9)], band=(100, 8000), peak=-1),   # US Navy dive alarm, two blasts
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
 PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}

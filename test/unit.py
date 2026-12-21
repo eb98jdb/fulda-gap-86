@@ -662,6 +662,7 @@ CHECKS['a tap on a hover-only zone does nothing'] = r"""() => { const F = [], s0
 
 CHECKS['interface and radio sounds use the 1980s kit'] = r"""() => { const F = [], A = AU, keep = { ctx: A.ctx, on: A.on, tone: A.tone, noiseHit: A.noiseHit, last: A.last };
   /* 22 Dec: the menu, supply and radio sounds were square-wave beeps and a roger beep; now switches, latches and a squelch tail */
+  const sb = SFX.buf; SFX.buf = {};   /* the synthesised voices: the recorded squelch tail is checked by test/sfx.py */
   try {
     let v = []; A.ctx = { currentTime: 100 }; A.on = true; A.tone = o => v.push(['t', o]); A.noiseHit = o => v.push(['n', o]);
     for (const k of ['click', 'coin', 'build', 'upgrade', 'sell', 'ptt', 'sqTail']) {
@@ -676,7 +677,7 @@ CHECKS['interface and radio sounds use the 1980s kit'] = r"""() => { const F = [
     const src = A._radio.toString() + A.chanClose.toString();
     if (!/this\.ptt\(/.test(src) || !/this\.sqTail\(/.test(src)) F.push('the radio does not use the handset click and squelch tail');
     if (/1250/.test(src)) F.push('the radio still has its roger beep');
-  } finally { Object.assign(A, keep); }
+  } finally { Object.assign(A, keep); SFX.buf = sb; }
   return F; }"""
 
 

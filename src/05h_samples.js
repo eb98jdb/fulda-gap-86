@@ -60,6 +60,7 @@ const SFX = {
     const end = i + 1 < H.length ? H[i + 1] : B.duration;
     return SFX.play(k, dest, Object.assign({ off: H[i], len: Math.min(o.len || 9, end - H[i]), fadeIn: .002, fadeOut: o.fadeOut ?? .06, rate: o.rate || rand(.95, 1.05) }, o.delay ? { delay: o.delay } : {}));
   };
+  SFX.shot = shot;   // the animals use it too (06fa_animalsfx.js)
   const MSL = { tow: 'atgm', hellfire: 'atgm', shturm: 'atgm', kobra: 'atgm', law: 'rpg', grad: 'rocket', rockets: 'rocket' };
   // a fake AudioParam, so loopTick can keep setting an oscillator's frequency on a bed that is now a recording
   const param = fn => ({ setTargetAtTime: (v, t, tc) => fn(v, t, tc) });

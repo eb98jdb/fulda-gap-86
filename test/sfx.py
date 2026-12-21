@@ -1,6 +1,6 @@
 """Recorded sound effects (21 Dec): every clip in SFX_DATA decodes; the armour and rotor beds are built from the
 recordings and follow the battle; each sound that has a recording plays it without errors, and still plays its
-synthesised version when the recording is missing; every recording is credited on the credits screen and in
+synthesised version when the recording is missing; the animals, birdsong, gulls and crickets are recordings too; every recording is credited on the credits screen and in
 THIRD_PARTY_LICENSES.txt. Prints PASS or FAIL."""
 from fgpaths import ROOT, CHROME
 import asyncio, json, os, re, sys
@@ -42,10 +42,21 @@ JS = r"""async () => {
   // every sound with a recording: once with it, once without (the synthesised fallback)
   const fire = () => { AU.last = {}; AU.tankgun(600, 300); AU.howitzer(600); AU.howitzer(600, true); AU.rocket(600); for (const k of ['tow', 'law', 'grad', 'kobra']) AU.missile(600, k);
     AU.autocannon(600); AU.autocannon(600, true); AU.bushmaster(600); AU.mg(600); AU.rifle(600); AU.rifle(600, true); AU.ricochet(600); AU.last = {}; AU.jet(0, 1280, 2.4); AU.last = {}; AU.jet(0, 1280, 6); AU.whistle(600, .85); AU.whistle(600, 2.6); AU.distant(); AU.distantMG(); AU.siren();
-    AU.chanOpen(1); AU.chanClose(); AU.scene && (AU.scene.heli = 0); AU.sceneTick(1 / 30); };
+    AU.chanOpen(1); AU.chanClose(); AU.scene && (AU.scene.heli = 0); AU.sceneTick(1 / 30);
+    for (const k of ANIMALS) { AU.last = {}; AU.animal(k, 600); AU.last = {}; AU.animal(k, 600, true); }
+    AU.chirp(); AU.gull();
+    /* the night and dawn calls: a quiet summer map at 2 am, then at 6 am with chickens about */
+    const th = MAP.theme, tod = todHour; MAP.theme = 'summer'; AMB.animals.push({ alive: true, kind: 'chicken', x: 600, y: 300 });
+    try {
+      for (const h of [2, 6]) { todHour = () => h; Object.assign(AU.scene, { owl: 0, ngale: 0, cock: 0, dog: 0 }); AU.sceneTick(1 / 30); AU.extraTick(1 / 30, true, AU.ctx.currentTime); }
+    } finally { MAP.theme = th; todHour = tod; AMB.animals.pop(); } };
+  const ANIMALS = ['cow', 'sheep', 'horse', 'pig', 'chicken', 'goose', 'duck', 'crow', 'pigeon', 'deer', 'boar', 'buzzard'];
   AU.setLoop = sl; AU.bedSet = bs;
   const played = new Set(), play0 = SFX.play; SFX.play = function (k, ...a) { const s = play0.call(this, k, ...a); if (s) played.add(k); return s; };
-  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); AU.MAXV = mv; SFX.play = play0;
+  AU.bedSet = function (B, v, ...a) { if (B) asked.set(B.g, Math.max(asked.get(B.g) || 0, v)); return bs.call(this, B, v, ...a); };
+  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); AU.MAXV = mv; SFX.play = play0; AU.bedSet = bs;
+  for (const k of ANIMALS.concat(['song', 'gull', 'owl', 'nightingale', 'rooster', 'dog'])) if (!played.has(k)) F.push('recording ' + k + ' never played');
+  const cb = AU.beds && AU.beds.crickets; if (!cb) F.push('no crickets bed'); else if (!((asked.get(cb.g) || 0) > 0)) F.push('no crickets on a quiet summer night');
   for (const k of ['jetF', 'jetT', 'whistle', 'cannon', 'mg', 'siren', 'heliFar', 'tank', 'arty', 'rocket', 'atgm', 'rpg', 'cannon25', 'rifle', 'impact']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   const saved = SFX.buf; SFX.buf = {};
   try { fire(); } catch (e) { F.push('fallback threw: ' + e.message); }

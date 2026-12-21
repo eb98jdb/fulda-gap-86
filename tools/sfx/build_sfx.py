@@ -47,6 +47,34 @@ SOURCES = {
     675944: ('675/675944_2524442', 'craigsmith', 'S20-47 50 cal Browning machine gun bullet impacts.wav', 'CC0'),
     318964: ('318/318964_5421667', 'GryffDavid', 'Bouncing Shell Casings (Various Sizes)', 'CC0'),
     64647: ('64/64647_649468', 'juskiddink', 'Military exercise.wav', 'CC BY 4.0'),
+    # ----- animals and birds (all CC0) -----
+    163727: ('163/163727_1661766', 'felix.blume', 'Cow mooing in south of France (Limousin)', 'CC0'),
+    177253: ('177/177253_276010', 'JosephSardin', 'Cow moos', 'CC0'),
+    210511: ('210/210511_770707', 'Yuval', 'sheep bleat outdoors', 'CC0'),
+    149024: ('149/149024_2581089', 'foxen10', 'Horse_Whinny.wav', 'CC0'),
+    257858: ('257/257858_257367', 'tompallant', 'Pig_Grunts_Snorts_Breathing_Hackney_City_Farm.wav', 'CC0'),
+    346961: ('346/346961_2367065', 'evsecrets', 'Chickens clucking and rooster with cockadoodledoo.wav', 'CC0'),
+    316920: ('316/316920_4921277', 'Rudmer_Rotteveel', 'Chicken Single Alarm Call', 'CC0'),
+    425488: ('425/425488_2291325', 'EpicWizard', 'Geese Fly Overhead - Sweden', 'CC0'),
+    423346: ('423/423346_2247456', 'Kinoton', 'Canada Geese Honks', 'CC0'),
+    616827: ('616/616827_97550', 'TRP', 'Ducks, mostly Mallard, High Park, Toronto (2012).wav', 'CC0'),
+    792532: ('792/792532_15895934', 'TheKingOfGeeks360', 'Waterfowl - Mallard Drake Quack, Close Perspective', 'CC0'),
+    386768: ('386/386768_5768130', 'ken788', 'Crows.wav', 'CC0'),
+    361470: ('361/361470_6512973', 'Jofae', 'Crow Caw', 'CC0'),
+    616623: ('616/616623_97550', 'TRP', '121003 Pigeon flock fly away, wing flaps, Toronto.wav', 'CC0'),
+    528250: ('528/528250_1147184', 'csaszi', 'pigeons_fly away_ wing flaps_CsG', 'CC0'),
+    203593: ('203/203593_548893', 'raoul_slayer', 'barkingroedeer.wav', 'CC0'),
+    612995: ('612/612995_1661766', 'felix.blume', 'Wild boars', 'CC0'),
+    425241: ('425/425241_2061858', 'Garuda1982', 'wild boar squeak field recording', 'CC0'),
+    648430: ('648/648430_11519060', 'bruno.auzet', 'Two buzzards in a windy forest.wav', 'CC0'),
+    194678: ('194/194678_2824510', 'Jaturo', 'a buzzard call', 'CC0'),
+    725214: ('725/725214_14889307', 'Sacha.Julien', 'Blackbird Song Solo Dawn Chorus South of France', 'CC0'),
+    725054: ('725/725054_14889307', 'Sacha.Julien', 'Maeiran Chaffinch Solo, Short and Good', 'CC0'),
+    853566: ('853/853566_17756109', 'hoshisato', 'Nightingale Singing', 'CC0'),
+    522299: ('522/522299_9084007', 'Defelozedd94', 'Crickets At Night - Raw sound', 'CC0'),
+    462462: ('462/462462_2752236', 'Soojay', 'Seagulls / gaviotas clean wildtrack.WAV', 'CC0'),
+    688869: ('688/688869_6903350', 'Elanor1995', 'Tawny owl.wav', 'CC0'),
+    440865: ('440/440865_1751509', 'v23', 'Angry big dog barking - Far [d15].wav', 'CC0'),
 }
 
 # name: source id, [(start, length), ...] joined in order, loop length (beds) or None, band (hp, lp), level
@@ -79,6 +107,26 @@ CLIPS = {
     'impact':  dict(src=675944, cut=[(3.1, 5.2)], band=(80, 9000), peak=-1, rounds=True),
     'brass':   dict(shots=[(318964, t, 0.35) for t in (4.67, 8.54, 11.21, 13.11, 16.89, 19.06, 21.02, 26.03)], band=(800, 11000), peak=-1),
     'battle':  dict(src=64647, cut=[(0.0, 20.4)], loop=20.0, band=(30, 6000), rms=-20),  # a night exercise heard from 300 m: the battle bed
+    # ----- animals: two to six calls each, levelled and laid end to end like the weapons (fo: fade-out of each call) -----
+    'cow':     dict(shots=[(163727, .25, 2.1), (177253, 1.25, 1.1), (177253, 3.7, 1.5), (177253, 6.25, 1.65), (177253, 10.15, 1.25)], band=(50, 6000), peak=-1),
+    'sheep':   dict(shots=[(210511, t, 1.15) for t in (1.3, 6.0, 21.55, 28.75)], band=(120, 9000), peak=-1),
+    'horse':   dict(shots=[(149024, 3.45, 1.8), (149024, 5.45, .75), (149024, 2.25, .45)], band=(80, 10000), peak=-1),
+    'pig':     dict(shots=[(257858, t, .42) for t in (1.2, 3.2, 3.9, 9.55, 14.65, 20.0)], band=(60, 8000), peak=-1, fo=.12),
+    'chicken': dict(shots=[(346961, 2.0, 1.0), (346961, 5.3, 1.35), (346961, 10.25, 1.3), (316920, 0.0, .9)], band=(200, 10000), peak=-1),
+    'rooster': dict(shots=[(346961, 21.65, 2.05), (346961, 32.7, 2.05)], band=(200, 10000), peak=-1),
+    'goose':   dict(shots=[(423346, 1.3, .7), (423346, 2.25, .8), (423346, 7.0, 2.4), (423346, 30.1, .95), (425488, 2.6, 1.5), (425488, 5.65, 1.5)], band=(150, 8000), peak=-1),
+    'duck':    dict(shots=[(792532, .9, .5)] + [(616827, t - .3, 1.2) for t in (8.15, 16.2, 38.3, 50.15)], band=(150, 9000), peak=-1, fo=.15),
+    'crow':    dict(shots=[(361470, 0.0, .42)] + [(386768, t - .3, 1.3) for t in (45.3, 55.2, 89.55)], band=(200, 9000), peak=-1, fo=.12),
+    'pigeon':  dict(shots=[(616623, .55, 2.4), (616623, 2.95, 2.2), (528250, 0.0, 2.6)], band=(250, 10000), peak=-1),
+    'deer':    dict(shots=[(203593, t - .25, .8) for t in (3.3, 11.65, 17.5, 19.75)], band=(400, 9000), peak=-1, fo=.15),
+    'boar':    dict(shots=[(612995, 33.85, 1.2), (612995, 42.7, 1.75), (612995, 111.45, 1.8), (425241, 2.85, 2.2)], band=(60, 8000), peak=-1),
+    'buzzard': dict(shots=[(194678, 1.4, 1.6), (194678, 4.6, 1.6), (648430, 102.55, 1.6), (648430, 117.05, 1.6)], band=(800, 9000), peak=-1),
+    'song':    dict(shots=[(725214, t - .1, 1.3) for t in (6.0, 37.1, 80.8, 92.55)] + [(725054, t - .1, 2.5) for t in (.85, 9.4, 17.7)], band=(1000, 10000), peak=-1),
+    'nightingale': dict(shots=[(853566, 0.0, 3.6), (853566, 5.8, 6.0), (853566, 12.45, 7.1)], band=(1200, 9000), peak=-1),
+    'owl':     dict(shots=[(688869, t - .1, 1.35) for t in (2.45, 7.5, 14.6, 19.95)], band=(250, 3000), peak=-1),
+    'gull':    dict(shots=[(462462, 46.2, 2.4), (462462, 48.75, 3.1), (462462, 53.85, 2.4), (462462, 61.45, 3.0)], band=(600, 8000), peak=-1),
+    'dog':     dict(shots=[(440865, t - .05, .7) for t in (.8, 5.1, 6.3, 8.65, 11.5, 15.7)], band=(150, 5000), peak=-1, fo=.15),
+    'crickets': dict(src=522299, cut=[(30.0, 8.4)], loop=8.0, band=(3500, 8000), rms=-20),   # a summer night
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
 PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}
@@ -118,7 +166,7 @@ def make(name, C):
     if C.get('shots'):   # separate firings laid end to end, each to the same peak
         parts, hits, t = [], [], 0.
         for src, st, ln in C['shots']:
-            x = fade(decode(fetch(src), max(0, st - .02), ln, C['band']), int(.004 * SR), int(.25 * SR))
+            x = fade(decode(fetch(src), max(0, st - .02), ln, C['band']), int(.004 * SR), int(C.get('fo', .25) * SR))
             x *= 10 ** (C['peak'] / 20) / np.abs(x).max(); hits.append(round(t + .02, 3)); parts.append(x); t += len(x) / SR
         a = np.concatenate(parts)
         meta = {'hits': hits}

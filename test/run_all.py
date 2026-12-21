@@ -19,7 +19,7 @@ SKIP = {
     # screenshots only, nothing to check
     'art', 'badges', 'branch', 'fx', 'play', 'raw', 'terr', 'tips',
     # tools, wrappers and long soaks: run these by hand
-    'run_all', 'fgpaths', 'scenlib', 'balance_table', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak', 'coverage', 'cuts', 'sim',
+    'run_all', 'fgpaths', 'scenlib', 'perf_stress', 'balance_table', 'covwrap', 'jack', 'soak', 'soak2', 'soak3', 'soak4', 'invsoak', 'coverage', 'cuts', 'sim',
 }
 # The fast gate (13 Dec): unit checks, golden replays, the smoke test with real rendering, plus quick existing
 # scripts that cover mission 1, the quality settings, touch input and the offline package. Keep it under ~5 minutes

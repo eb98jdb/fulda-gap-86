@@ -4,7 +4,7 @@
 // and the threat points moved are trimmed (ADAPT.k) so a re-tasked wave is no bigger than the planned one.
 // Off in the tutorial and endless mode; window.__NOADAPT switches it off for soak comparisons.
 // ---------------------------------------------------------------------------
-const ADAPT = { share: { recruit: .15, regular: .25, veteran: .35 }, k: .9, from: 3 };
+const ADAPT = { share: { recruit: .15, regular: .25, veteran: .35 }, k: .9, from: 3, effective: true, offRoad: 1 / 3 };   /* effective: count only working positions in reach of the next wave's roads (FG-01); false = spend alone, as on 20 Dec */
 const AD_SOFT = ['inf', 'btr70', 'bmp', 'brdm', 'pt76']   /* sappers are left alone: they build the pontoon bridges */, AD_HEAVY = ['t72', 't64', 't80'], AD_AIR = ['hind', 'hip'];
 /* what each position is good against, as shares of its spend: [anti-armour, anti-soft, air defence] */
 function adRole(t) {
@@ -16,8 +16,18 @@ function adRole(t) {
   if (t.type === 'ce') return b ? [.65, .35, 0] : [.3, .7, 0];
   return [0, 0, 0];
 }
-function defenceProfile() {
-  const p = [0, 0, 0]; for (const t of G.towers) { const r = adRole(t), v = t.spent || 0; for (let i = 0; i < 3; i++) p[i] += r[i] * v; }
+/* how much of a position's spend still counts (ChatGPT review FG-01, 21 Dec): nothing if it is being lost, in
+   proportion to the crew still alive, and a third for ground fire if it cannot reach any road the next wave uses.
+   Air defence counts in full wherever it is, since helicopters fly where they like. */
+function adEffective(t, roads) {
+  if (t.doomed) return [0, 0, 0];
+  const crew = t.soldiers && t.soldiers.length ? t.soldiers.filter(s => s.alive).length / t.soldiers.length : 1;
+  const reach = !roads || !roads.size || towerRoads(t).some(r => roads.has(r)) ? 1 : ADAPT.offRoad;
+  return [crew * reach, crew * reach, crew];
+}
+function defenceProfile(wi) {
+  const roads = wi !== undefined && WAVES[wi] ? new Set(WAVES[wi].map(g => g[4] || 0)) : null;
+  const p = [0, 0, 0]; for (const t of G.towers) { const r = adRole(t), v = t.spent || 0, k = ADAPT.effective ? adEffective(t, roads) : [1, 1, 1]; for (let i = 0; i < 3; i++) p[i] += r[i] * v * k[i]; }
   return { at: p[0], soft: p[1], air: p[2] };
 }
 /* the counts a mission allows for a type in one wave (the same caps as genWaves) */
@@ -57,7 +67,7 @@ const AD_SAY = {
 /* called once each wave has finished spawning, for the wave about to come */
 function adaptWave(wi) {
   if (!G || G.tut || G.endless || window.__NOADAPT || wi < ADAPT.from - 1 || !WAVES[wi]) return null;
-  const w = WAVES[wi], D = defenceProfile(), ground = D.at + D.soft; if (ground < 200) return null;
+  const w = WAVES[wi], D = defenceProfile(wi), ground = D.at + D.soft; if (ground < 200) return null;
   const pts = w.reduce((a, g) => a + (THREAT_PTS[g[1]] || 0) * g[2], 0), budget = pts * (ADAPT.share[PROGRESS.diff] || ADAPT.share.regular);
   const rng = mulberry(LV * 977 + wi * 31 + MAPSEED), r = D.at / ground, made = [];
   let left = budget;

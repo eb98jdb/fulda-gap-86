@@ -10,7 +10,7 @@ name: Build and release
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'voice/**', 'pwa/**', 'assets/**', 'build.sh']
+    paths: ['src/**', 'voice/**', 'pwa/**', 'assets/**', 'build.sh', 'site/**']   # site/: pages served beside the game (fuldagap.cc/joeyapples78/)
   workflow_dispatch:
 
 permissions:

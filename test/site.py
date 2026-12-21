@@ -16,5 +16,7 @@ import zipfile
 try:
     if 'joeyapples78/index.html' not in zipfile.ZipFile(f'{ROOT}/out/fulda-gap-86-voices.zip').namelist(): F.append('page missing from fulda-gap-86-voices.zip (what the server installs)')
 except FileNotFoundError: F.append('no voices zip: build first')
+wf = open(f'{ROOT}/.github/workflows/release.yml', encoding='utf-8').read()
+if "'site/**'" not in wf: F.append('a change to site/ does not trigger a release, so it never reaches fuldagap.cc')
 for f in F: print('  -', f)
 print('PASS' if not F else 'FAIL'); sys.exit(1 if F else 0)

@@ -50,16 +50,22 @@ JS = r"""async () => {
     try {
       for (const h of [2, 6]) { todHour = () => h; Object.assign(AU.scene, { owl: 0, ngale: 0, cock: 0, dog: 0 }); AU.sceneTick(1 / 30); AU.extraTick(1 / 30, true, AU.ctx.currentTime); }
     } finally { MAP.theme = th; todHour = tod; AMB.animals.pop(); } };
+  /* the second search (21 Dec): Vulcan, hovercraft, rain, thunder, foghorn, bells, press, heartbeat */
+  const more = () => { AU.buzzes = {}; AU.buzzOn('t1', 600); AU.buzzTick(1); AU.thunder(600); AU.foghorn(); AU.bell(600); AU.press(); AU.heartbeat();
+    AU.rainG = null; AU.windG = null; AU.weather(1, .5); if (AU.beds) delete AU.beds.aist; AU.extraTick(1 / 30, false, AU.ctx.currentTime); };
   const ANIMALS = ['cow', 'sheep', 'horse', 'pig', 'chicken', 'goose', 'duck', 'crow', 'pigeon', 'deer', 'boar', 'buzzard'];
   AU.setLoop = sl; AU.bedSet = bs;
   const played = new Set(), play0 = SFX.play; SFX.play = function (k, ...a) { const s = play0.call(this, k, ...a); if (s) played.add(k); return s; };
   AU.bedSet = function (B, v, ...a) { if (B) asked.set(B.g, Math.max(asked.get(B.g) || 0, v)); return bs.call(this, B, v, ...a); };
-  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); AU.MAXV = mv; SFX.play = play0; AU.bedSet = bs;
+  const looped = new Set(), loop0 = SFX.loop; SFX.loop = function (k, ...a) { const s = loop0.call(this, k, ...a); if (s) looped.add(k); return s; };
+  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); more(); AU.MAXV = mv; SFX.play = play0; SFX.loop = loop0; AU.bedSet = bs;
+  for (const k of ['thunder', 'foghorn', 'bells', 'press', 'heart']) if (!played.has(k)) F.push('recording ' + k + ' never played');
+  for (const k of ['vulcan', 'rain', 'aist']) if (!looped.has(k)) F.push('recording ' + k + ' never looped');
   for (const k of ANIMALS.concat(['song', 'gull', 'owl', 'nightingale', 'rooster', 'dog'])) if (!played.has(k)) F.push('recording ' + k + ' never played');
   const cb = AU.beds && AU.beds.crickets; if (!cb) F.push('no crickets bed'); else if (!((asked.get(cb.g) || 0) > 0)) F.push('no crickets on a quiet summer night');
   for (const k of ['jetF', 'jetT', 'whistle', 'cannon', 'mg', 'siren', 'heliFar', 'tank', 'arty', 'rocket', 'atgm', 'rpg', 'cannon25', 'rifle', 'impact']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   const saved = SFX.buf; SFX.buf = {};
-  try { fire(); } catch (e) { F.push('fallback threw: ' + e.message); }
+  try { fire(); more(); } catch (e) { F.push('fallback threw: ' + e.message); }
   SFX.buf = saved;
   return { F, n: keys.length, srcs: Object.values(SFX_DATA).flatMap(d => [].concat(d.src)), credits: SFX_CREDITS, about: ABOUT.map(a => a[1].join(' ')).join(' ') };
 }"""
@@ -80,9 +86,9 @@ async def main():
     for s in set(r['srcs']):
         c = r['credits'].get(str(s))
         if not c: F.append(f'recording {s} has no credit'); continue
-        if f'freesound.org/s/{s}/' not in lic: F.append(f'recording {s} by {c["by"]} missing from THIRD_PARTY_LICENSES.txt')
+        if c['url'] not in lic: F.append(f'recording {s} by {c["by"]} missing from THIRD_PARTY_LICENSES.txt')
         if c['by'] not in r['about']: F.append(f'{c["by"]} missing from the credits screen')
-        if c['licence'] not in ('CC0', 'CC BY 3.0', 'CC BY 4.0'): F.append(f'recording {s} has licence {c["licence"]}')
+        if c['licence'] not in ('CC0', 'CC BY 3.0', 'CC BY 4.0', 'Public domain', 'Public domain (US government work)'): F.append(f'recording {s} has licence {c["licence"]}')   # James's rule: no NC, ND or SA
     print(f'{r["n"]} recordings from {len(set(r["srcs"]))} sources')
     for f in F: print('  ' + f)
     print('FAIL' if F else 'PASS')

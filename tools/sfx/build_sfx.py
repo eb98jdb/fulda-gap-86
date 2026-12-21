@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 CACHE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/sfx/dl'
 SR, KBPS = 24000, 40
 
-# freesound id -> (preview path, author, title, licence)
+# freesound id -> (preview path, author, title, licence); other sources: a string key -> (file URL, author, title, licence, page URL)
 SOURCES = {
     156906: ('156/156906_981371', 'Rmutt', 'UH-1 helicopter.wav', 'CC0'),
     157722: ('157/157722_2051721', 'OroborosNZ', 'UH-1 "Huey" Iroquois Helicopter', 'CC BY 4.0'),
@@ -75,6 +75,19 @@ SOURCES = {
     462462: ('462/462462_2752236', 'Soojay', 'Seagulls / gaviotas clean wildtrack.WAV', 'CC0'),
     688869: ('688/688869_6903350', 'Elanor1995', 'Tawny owl.wav', 'CC0'),
     440865: ('440/440865_1751509', 'v23', 'Angry big dog barking - Far [d15].wav', 'CC0'),
+    # ----- picked by James from the second search (21 Dec): US government video (DVIDS, public domain) and Wikimedia Commons -----
+    349454: ('349/349454_1050391', 'kvgarlic', 'LightRainDistantThunderJuly5th2016.WAV', 'CC0'),
+    485076: ('485/485076_5121236', 'InspectorJ', 'Heartbeat, Regular, Single, 01-01, LOOP.wav', 'CC BY 4.0'),
+    'dvids462336': ('https://d34w7g4gy10iej.cloudfront.net/video/1605/DOD_103286688/DOD_103286688-1024x576-1769k.mp4', 'Jesse Monford, Defense Media Activity - Navy Production',
+                    'Phalanx Close-In Weapons System (CIWS)', 'Public domain (US government work)', 'https://www.dvidshub.net/video/462336/phalanx-close-weapons-system-ciws'),
+    'dvids192312': ('https://d34w7g4gy10iej.cloudfront.net/video/1212/DOD_100658488/DOD_100658488-720x406-800k.mp4', 'Sgt. Ned Johnson, 1st Marine Division',
+                    'Sailors Support Marine Beach Landing with LCACs', 'Public domain (US government work)', 'https://www.dvidshub.net/video/192312/sailors-support-marine-beach-landing-with-lcacs'),
+    'wm-foghorn': ('https://upload.wikimedia.org/wikipedia/commons/1/14/Original_foghorn_at_East_Brother_Island_Lighthouse.ogg', 'Elwood P. Dowd',
+                   'Original foghorn at East Brother Island Lighthouse', 'CC0', 'https://commons.wikimedia.org/wiki/File:Original_foghorn_at_East_Brother_Island_Lighthouse.ogg'),
+    'wm-bells': ('https://upload.wikimedia.org/wikipedia/commons/3/36/Church_bells_-_Leverkusen%2C_2007.oga', 'natalie (PDSounds)',
+                 'Church bells - Leverkusen, 2007', 'Public domain', 'https://commons.wikimedia.org/wiki/File:Church_bells_-_Leverkusen,_2007.oga'),
+    'wm-press': ('https://upload.wikimedia.org/wikipedia/commons/d/dd/WWS_PrintingmachineGrafopress.ogg', 'Work With Sounds / Museum of Municipal Engineering',
+                 'WWS PrintingmachineGrafopress', 'CC BY 4.0', 'https://commons.wikimedia.org/wiki/File:WWS_PrintingmachineGrafopress.ogg'),
 }
 
 # name: source id, [(start, length), ...] joined in order, loop length (beds) or None, band (hp, lp), level
@@ -127,6 +140,15 @@ CLIPS = {
     'gull':    dict(shots=[(462462, 46.2, 2.4), (462462, 48.75, 3.1), (462462, 53.85, 2.4), (462462, 61.45, 3.0)], band=(600, 8000), peak=-1),
     'dog':     dict(shots=[(440865, t - .05, .7) for t in (.8, 5.1, 6.3, 8.65, 11.5, 15.7)], band=(150, 5000), peak=-1, fo=.15),
     'crickets': dict(src=522299, cut=[(30.0, 8.4)], loop=8.0, band=(3500, 8000), rms=-20),   # a summer night
+    # ----- the second search (21 Dec) -----
+    'vulcan':  dict(src='dvids462336', cut=[(14.95, 2.0), (15.15, 1.9), (15.05, 1.0)], loop=3.6, band=(60, 10000), rms=-20),   # rotary 20 mm (a Phalanx; the M163's gun is its cousin)
+    'aist':    dict(src='dvids192312', cut=[(146.0, 8.4)], loop=8.0, band=(30, 8000), rms=-20),   # an LCAC hovercraft landing, for the Soviet Aist
+    'rain':    dict(src=349454, cut=[(83.0, 10.4)], loop=10.0, band=(400, 11000), rms=-20),       # steady rain, the stretch without thunder
+    'thunder': dict(shots=[(349454, 22.0, 10.5), (349454, 93.5, 6.0), (349454, 75.5, 5.0), (349454, 47.8, 4.5)], band=(25, 2200), peak=-1, fo=1.5),
+    'foghorn': dict(src='wm-foghorn', cut=[(0.3, 4.6)], band=(40, 6000), peak=-1),
+    'bells':   dict(src='wm-bells', cut=[(4.0, 14.0)], band=(80, 9000), peak=-1),
+    'press':   dict(src='wm-press', cut=[(3.0, 6.0)], band=(40, 10000), peak=-1),
+    'heart':   dict(src=485076, cut=[(0.0, 1.0)], band=(20, 2000), peak=-1),
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
 PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}
@@ -134,11 +156,12 @@ PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}
 
 def fetch(i):
     os.makedirs(CACHE, exist_ok=True)
-    p = os.path.join(CACHE, f'{i}.mp3')
+    p = os.path.join(CACHE, f'{i}.' + (SOURCES[i][0].rsplit('.', 1)[-1] if str(SOURCES[i][0]).startswith('https://') else 'mp3'))
     if not os.path.exists(p) or os.path.getsize(p) < 10000:
-        url = f'https://cdn.freesound.org/previews/{SOURCES[i][0]}-hq.mp3'
+        url = SOURCES[i][0] if SOURCES[i][0].startswith('https://') else f'https://cdn.freesound.org/previews/{SOURCES[i][0]}-hq.mp3'
         print('downloading', url)
-        urllib.request.urlretrieve(url, p)
+        req = urllib.request.Request(url, headers={'User-Agent': 'build_sfx/1.0'})   # Wikimedia refuses Python's default agent
+        with urllib.request.urlopen(req) as r, open(p, 'wb') as f: f.write(r.read())
     return p
 
 
@@ -170,7 +193,7 @@ def make(name, C):
             x *= 10 ** (C['peak'] / 20) / np.abs(x).max(); hits.append(round(t + .02, 3)); parts.append(x); t += len(x) / SR
         a = np.concatenate(parts)
         meta = {'hits': hits}
-        srcs = sorted(set(s for s, _, _ in C['shots']))
+        srcs = sorted(set(s for s, _, _ in C['shots']), key=str)
         return finish(name, C, a, meta, srcs[0] if len(srcs) == 1 else srcs)
     p = fetch(C['src'])
     parts = [decode(p, s, d, C['band']) for s, d in C['cut']]
@@ -220,7 +243,7 @@ def main():
         meta, dur, size = make(name, C); out[name] = meta; total += size
         srcs = meta['src'] if isinstance(meta['src'], list) else [meta['src']]
         print(f'{name:8s} {dur:5.1f}s {size // 1024:4d} KB  ' + ', '.join(f'{SOURCES[s][1]} ({SOURCES[s][3]})' for s in srcs) + (f'  {len(meta["hits"])} hits' if 'hits' in meta else ''))
-    credits = {str(k): {'by': v[1], 'title': v[2], 'licence': v[3], 'url': f'https://freesound.org/s/{k}/'} for k, v in SOURCES.items()}
+    credits = {str(k): {'by': v[1], 'title': v[2], 'licence': v[3], 'url': v[4] if len(v) > 4 else f'https://freesound.org/s/{k}/'} for k, v in SOURCES.items()}
     js = ('// Recorded sound effects (generated by tools/sfx/build_sfx.py; do not edit by hand). Cut from free recordings on\n'
           '// Freesound, CC0 or CC BY: see SFX_CREDITS below, THIRD_PARTY_LICENSES.txt and the credits screen.\n'
           f'const SFX_DATA = {json.dumps(out, separators=(",", ":"))};\n'

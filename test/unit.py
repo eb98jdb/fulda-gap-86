@@ -267,6 +267,15 @@ CHECKS['snipers drop in: US team picks targets, Soviet marksman shoots'] = r"""(
   const hp1 = t.soldiers.reduce((a, o) => a + (o.alive ? o.hp : 0), 0); if (!(hp1 < hp0)) F.push('Soviet sniper hit nobody');
   return F; }"""
 
+CHECKS['sniper team: no hide means a pause, not a search every frame'] = r"""() => { const F = [];
+  /* ChatGPT review FG-04 (21 Dec): with no hide on the map, snipInsert returned without a delay and updSnipers searched again on every frame */
+  loadLevel(13, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.wx = 'clear'; G.wave = 2;
+  const h0 = snipHide; let n = 0; snipHide = () => { n++; return null; };
+  try { for (let k = 0; k < 30 * 10; k++) { G.spawnQ = []; update(1 / 30); } } finally { snipHide = h0; }
+  if (n > 2) F.push(n + ' hide searches in 10 s with no hide to find');
+  if (n < 1) F.push('no hide search at all');
+  return F; }"""
+
 CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];
   /* James, 20 Dec: at level 2 the wingman carries AGM-65 Mavericks for the most dangerous armour near the run */
   if (typeof mavStep !== 'function') return ['no Maverick run'];

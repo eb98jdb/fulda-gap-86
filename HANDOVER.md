@@ -2,9 +2,16 @@
 
 Read this first. It replaces re-reading old conversations.
 
+## Current state (update this block with every merge)
+- **21 Dec 2026, build 147 on `main`** (the number lives in `GAME_BUILD`, `src/09_ui.js`; `release.yml` writes it). Everything below up to and including PR #46 is merged; nothing is left on a branch.
+- Milestone: a **stability and integration release**, no new features (James accepted the ChatGPT review of 21 Dec; plan: https://claude.ai/artifact/WpczXdmkXWESSnjf68UHJY, five passes). Pass 1 (baseline) in progress.
+- Latest measurements: 240-game soak on build 146 code (21 Dec): 200 wins, 2,660 lives; hardest missions 24 (3 of 8), 23, 25, 26, 29; mission 20 lost most lives. Full suite 20 Dec: 161 of 162, crush test fixed since (#43). Stability: 558 bot games in one page, no page errors. Report: https://claude.ai/artifact/ALdDwgH4fMxC8pkPnEiNPZ
+- `test/golden/balance.json` is still build 130's (360 games): do not use it as the current baseline; replace it only after James approves a new table (pass 2).
+- Known blockers: none. Open questions for James: the adaptive commander's share (15/25/35%) once on/off soaks are in.
+
 ## Where things are
 - Sources: `src/*.js` (concatenated in filename order). `./build.sh` produces `out/` (single HTML, iPad zip, voices folder and zip).
-- Current build: see `GAME_BUILD` in `src/09_ui.js` (130 at time of writing, 19 Dec). Since build 126 the number is set by `release.yml`: each release is max(newest `build-N` release + 1, `GAME_BUILD`), written back to main as a "Build N" commit, so **don't bump it by hand** and pull before branching.
+- Current build: see `GAME_BUILD` in `src/09_ui.js` and the block above. Since build 126 the number is set by `release.yml`: each release is max(newest `build-N` release + 1, `GAME_BUILD`), written back to main as a "Build N" commit, so **don't bump it by hand** and pull before branching.
 - GitHub: repo `eb98jdb/fulda-gap-86` (public from 20 Dec, all rights reserved: see README.md; never commit tokens, passwords or home-network details), branch `main`. **Push after every build** (James approved automatic pushes). Each push of game changes triggers `.github/workflows/release.yml`, which publishes a `build-N` release.
 - James's Unraid server runs User Script `fulda-gap-update` (deploy/unraid-update.sh) every 30 min: downloads the newest release into `/mnt/user/appdata/fulda-gap` (served by nginx on the home network and at `https://fuldagap.cc`). Token lives in `/mnt/user/appdata/fulda-gap-private/github-token` (never inside the served folder).
 - Claude artifact (private copy, voices version): slug `c92ea063-de9b-4a8d-92e2-a40ca231ba55`, publish with `publish_files` mode `patch`; send only `index.html` unless voice packs changed (then all 35 files). Never republish the original public artifact `3876d0d2`.
@@ -39,6 +46,17 @@ Read this first. It replaces re-reading old conversations.
 - Battle log and adaptive commander branch `aar-adapt` (20 Dec): `G.ev` logs breakthroughs, lost positions, call-ins and re-taskings (`evLog`, `07zs_battlelog.js`); the after-action report marks them under each wave, shows a hover card per wave (`evWave`) and a TURNING POINT line (`aarTurn`). Soak lines carry `_turn` and `_adapt`. The Soviet commander (`07zt_adapt.js`, `adaptWave`, called when a wave finishes spawning) moves 15/25/35% (recruit/regular/veteran) of the next wave's threat points away from what your defence is strong against, trimmed by `ADAPT.k` (.9); `window.__NOADAPT=true` switches it off. `newGame` now plays a copy of the waves (`WAVES.src` is the plan). 240-game soak: 106 -> 101 wins of 120, hardest on m10-13, 20, 21, 28, 29; k .7 still harder on those. Collapse finding: almost every 6+ life collapse on m10/13/20/25/29 is Mi-24 Hinds breaking through (up to 13 in a wave on m29), with the commander on or off.
 - Paratrooper Stinger (20 Dec): once `stingerCall` is unlocked, the last trooper of a C-130 stick is a Stinger gunner (`PARA_STINGERS` = 2 for four men, 3 for six; `so.organic`), who fights as a rifleman and fires the Stinger only when a helicopter is within 300 px (`stingerFire`; he stood idle in the first version). The first such drop in a campaign gets a radio call from the 505th (`PROGRESS.paraSt`). 30-game soak on m10/13/20/25/29 against build 134 + tracer ratios: 21 -> 24 wins, 9.1 -> 11.4 lives, Hind collapses 16 -> 14. The new radio lines (commander intercepts on KEYHOLE, Stinger away, the 505th call) are voiced in `voice/common9.js` (`tools/voice/extra_common9.py`).
 
+- Builds 131-147 (20-21 Dec, PRs #18-#46; all on main):
+  - Tracers leave the barrel tip (`07zs_guntip.js`); helicopters drawn under planes. Refugee and parked cars true size, wreckable, crushable (`07j_civ.js`).
+  - Buildings recorded at true scale and laid out apart from roads, rivers, rails, positions and each other (`layoutBuildings`, end of `03_terrain.js`, own RNG); farm, town and industry variety. `07zt_buildings.js` (BLD): damage, holes, fire, collapse, rubble that slows armour, blocks Soviet direct fire, gives cover; collapse and fire sounds (`05e_sound3.js`).
+  - Partisans fell trees across roads (`07zu_treefell.js`). Credits and licences screen (`09e_about.js`). Touch aiming for strip strikes (`09_ui.js`, test `touchaim.py`).
+  - MLRS (`07zu_mlrs.js`): area/linear/point fire plans; salvo sized 1-6 (Full Ripple 1-12) to the hit points in the pattern, reload per rocket, full-salvo radio call (`voice/common11.js`).
+  - Village life (#38): lit windows at night, villagers flee shelling, Soviet engineers clear felled trees and rubble, rifle squads garrison a nearby house automatically (`GAR` in `07zt_buildings.js`).
+  - Civilian helicopter evacuation (#39, `07zv_civevac.js`): villagers shelter with the nearest rifle squad; at 3+ it calls a Huey (3-8), Black Hawk (9-11), Chinook (12+) or, 40% of the time for 9+, a flight of Hueys. Randomness from `fxRand` only.
+  - iPhone (#40, `09f_phone.js`): Add to Home Screen card, safe area, turn-sideways screen, wider touch reach, closer starting zoom; test `phone.py`.
+  - Snipers (#42, `07zw_snipers.js`): US team dropped in by a Little Bird from mission 11 (no call-in), Soviet SVD marksman with one rifleman in nine from mission 14.
+  - Jo's birthday page `site/joeyapples78/` (served at fuldagap.cc/joeyapples78/; `site/` is copied into the voices package and triggers a release, test `site.py`). Mission 2 `budK: 1.25` (#45).
+
 ## James's decisions (keep)
 - British English. Ask before changes when he asks for confirmation; mock-ups before look changes.
 - Mi-26 carries T-72/T-64; Tu-95 drops the AN602 Tsar Bomba (both deliberate).
@@ -48,7 +66,7 @@ Read this first. It replaces re-reading old conversations.
 - Restart lives in the pause menu (and R twice), not the top bar.
 
 ## Open items
-- Not yet tested together: a pontoon bridge, a cross-country switch and a diversion in the same wave; more seeds for missions 20/23/24/25/29 (the 360-game soak is one seed per skill); real iPad play.
+- Not yet tested together: a pontoon bridge, a cross-country switch and a diversion in the same wave; buildings, felled trees, snipers and evacuation in one battle (plan pass 3); real iPhone and iPad play (pass 5).
 - Rhön Foresters only exist on missions 10–12 (`pickPGroup`); the soak bot rarely gets a Green Beret out that early. Controlled trial (12 Dec, missions 10/11/12/15/20/24 x 4 seeds): with Green Berets 22/24 wins and 14.8 lives, without 22/24 and 14.4, so 150 supply on a Green Beret is worth about the same as elsewhere; about a third died before raising a cell.
 - Mission 20 wave 10 (five T-80s on one road with seven BMPs and two Grads) cost 10-17 lives in 5 of 18 games in the 12 Dec 540-game soak: the T-80s break through together (2 lives each). Not changed; James to decide.
 - Missions 20 and 29 lose games through one sudden collapse (10–20 lives and several positions in one wave), not wave size. Find the event before changing numbers.

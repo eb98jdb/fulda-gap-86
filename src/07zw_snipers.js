@@ -15,7 +15,7 @@ const SNIP = {
   range: 300, tower: 60,          // reach from a hide; a church tower or mill adds this
   rate: 3.2, spot: .75,           // seconds between shots; with the spotter alive this much of it
   hp: 120, heat: 3.6, cool: .12,  // a man's hit points; hide heat that brings searching fire, and how fast it cools
-  again: 90,                      // seconds before a lost team is replaced
+  again: 90, retry: 20,            // ... and before another hide search after one found nothing                      // seconds before a lost team is replaced
   svdEvery: 9, svdRange: 240, svdRate: 4.5, svdDmg: 75, svdStay: 16, svdRest: 10,
 };
 const SNIP_NAMES = ['Sgt Hathcock', 'SSgt Mawhinney', 'Sgt Kyle', 'Sgt Plaster', 'SSgt Coughlin', 'Sgt Furlong'];
@@ -39,7 +39,7 @@ function snipHide(not) {
 function snipLive(s) { return s.men.filter(m => m.alive); }
 // the insertion: a Little Bird with the team on its pods
 function snipInsert() {
-  const h = snipHide(); if (!h) return;
+  const h = snipHide(); if (!h) { G.snipRetry = G.t + SNIP.retry; G.snipNoHide = (G.snipNoHide || 0) + 1; return; }   // no hide on this map: look again in 20 s, not every frame (review FG-04, 21 Dec)
   const sy = clamp(h.y + 120, 40, WH - 40), n = (G.snipN = (G.snipN || 0) + 1);
   const s = { n, call: `ARCHANGEL ${n}`, hide: h, st: 'in', heat: 0, cd: 2, men: [], moveT: 0 };
   for (let i = 0; i < 2; i++) s.men.push({ x: -100, y: sy, ang: 0, walk: 0, hp: SNIP.hp, max: SNIP.hp, alive: true, spotter: i === 1, name: SNIP_NAMES[(n * 2 + i) % SNIP_NAMES.length], snip: s });
@@ -115,7 +115,7 @@ function snipMove(s) { const h = snipHide(s.hide); if (h) { s.hide = h; } s.to =
 // each frame: insert a team when one is due, run the teams
 function updSnipers(dt) {
   if (!G || !G.wave) return;
-  if (feat('sniper') && G.wave >= 2 && !(G.snipers || []).length && !G.air.some(a => a.snip) && G.t - (G.snipLost ?? -1e9) > SNIP.again && wx().para) snipInsert();
+  if (feat('sniper') && G.wave >= 2 && !(G.snipers || []).length && !G.air.some(a => a.snip) && G.t - (G.snipLost ?? -1e9) > SNIP.again && G.t >= (G.snipRetry ?? -1e9) && wx().para) snipInsert();
   for (const s of (G.snipers || []).slice()) updSniper(s, dt);
 }
 // a blast near the team hurts it like anyone else (hurtFriendly)

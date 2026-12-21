@@ -16,8 +16,31 @@ function adRole(t) {
   if (t.type === 'ce') return b ? [.65, .35, 0] : [.3, .7, 0];
   return [0, 0, 0];
 }
-function defenceProfile() {
-  const p = [0, 0, 0]; for (const t of G.towers) { const r = adRole(t), v = t.spent || 0; for (let i = 0; i < 3; i++) p[i] += r[i] * v; }
+/* The defence as the commander sees it before wave wi (review finding FG-01, 21 Dec): only positions that can fight that
+   wave count. Lost positions have already left G.towers; a position lifted out by Chinook or with no crew at its post
+   counts for nothing, and its anti-armour and anti-soft shares count only if it reaches a road the wave is planned on,
+   a flank track off one of them, or a pontoon crossing from one. Air defence counts wherever it stands, because
+   helicopters do not keep to the roads. window.__ADSPEND brings back the old reading (all money spent), for soaks. */
+function adStaffed(t) { return !t.lifted && (!t.soldiers || !t.soldiers.length || t.soldiers.some(s => s.alive && !s.away)); }
+function adReach(t) { let r = 0; try { r = towerRange(t.type, t.level || 1, t.branch); } catch (e) { r = 0; } return r || 200; }
+function adRoadPts(wi) {
+  const w = WAVES[wi] || [], ids = new Set(w.filter(g => !AD_AIR.includes(g[1])).map(g => g[4] || 0)), Ps = [];
+  for (const i of ids) if (PATHS[i]) Ps.push(PATHS[i]);
+  for (const f of FLANKS) if (ids.has(f.base) && !f.locked && !f.ditched && f.P) Ps.push(f.P);
+  if (G.bsite && G.bsite.done && ids.has(G.bsite.path) && PATHS[G.bsite.idx]) Ps.push(PATHS[G.bsite.idx]);
+  const out = []; for (const P of Ps) for (let d = 0; d <= P.len; d += 30) out.push(pathAt(P, d, {}));
+  return out;
+}
+function defenceProfile(wi) {
+  const p = [0, 0, 0], all = window.__ADSPEND || wi == null, pts = all ? null : adRoadPts(wi);
+  for (const t of G.towers) {
+    const r = adRole(t), v = t.spent || 0; if (!v) continue;
+    if (all) { for (let i = 0; i < 3; i++) p[i] += r[i] * v; continue; }
+    if (!adStaffed(t)) continue;
+    const R = adReach(t), near = pts.some(q => dist(q.x, q.y, t.x, t.y) <= R);
+    if (near) { p[0] += r[0] * v; p[1] += r[1] * v; }
+    p[2] += r[2] * v;
+  }
   return { at: p[0], soft: p[1], air: p[2] };
 }
 /* the counts a mission allows for a type in one wave (the same caps as genWaves) */
@@ -57,7 +80,9 @@ const AD_SAY = {
 /* called once each wave has finished spawning, for the wave about to come */
 function adaptWave(wi) {
   if (!G || G.tut || G.endless || window.__NOADAPT || wi < ADAPT.from - 1 || !WAVES[wi]) return null;
-  const w = WAVES[wi], D = defenceProfile(), ground = D.at + D.soft; if (ground < 200) return null;
+  const w = WAVES[wi], D = defenceProfile(wi), ground = D.at + D.soft;
+  const prof = { w: wi + 1, at: Math.round(D.at), soft: Math.round(D.soft), air: Math.round(D.air), pts: 0 }; (G.adProf = G.adProf || []).push(prof);   /* for the soak lines */
+  if (ground < 200) return null;
   const pts = w.reduce((a, g) => a + (THREAT_PTS[g[1]] || 0) * g[2], 0), budget = pts * (ADAPT.share[PROGRESS.diff] || ADAPT.share.regular);
   const rng = mulberry(LV * 977 + wi * 31 + MAPSEED), r = D.at / ground, made = [];
   let left = budget;
@@ -68,8 +93,9 @@ function adaptWave(wi) {
   const airShare = D.air / (ground + D.air);
   if (airShare < .06 && left > 6) { const m = adShift(w, wi, AD_SOFT.concat(AD_HEAVY), AD_AIR, Math.min(left, 20), rng); if (m) { m.why = 'air'; made.push(m); } }
   else if (airShare > .3 && w.some(g => AD_AIR.includes(g[1]))) { const m = adShift(w, wi, AD_AIR, AD_HEAVY.concat(AD_SOFT), Math.max(left, 12), rng); if (m) { m.why = 'ground'; made.push(m); } }
+  prof.pts = made.reduce((a, m) => a + m.pts, 0);
   if (!made.length) return null;
-  for (const m of made) evLog({ k: 'adapt', w: wi + 1, text: m.text, to: m.to, why: m.why });
+  for (const m of made) evLog({ k: 'adapt', w: wi + 1, text: m.text, to: m.to, why: m.why, pts: m.pts });
   if (!window.__QUIETADAPT) RADIO.say('KEYHOLE', pick(AD_SAY[made[0].why]), { col: '#90d0ff', pri: 1 });
   return made;
 }

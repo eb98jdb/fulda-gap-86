@@ -19,6 +19,10 @@ async def game(b, li, sk, sd, extra):
         try: r = await pg.evaluate(JS, [li - 1, sd, sk])
         except Exception as ex: return {'li': li, 'sk': sk, 'sd': sd, 'end': 'EXC', 'err': str(ex)[:150]}, errs
         K = json.loads(await pg.evaluate("()=>JSON.stringify(window.__K)")); K["_stall"] = await pg.evaluate("()=>__TD.ev(`window.__STALL ? JSON.stringify(window.__STALL) : null`)"); await pg.evaluate("()=>__TD.ev(`window.__STALL=null`)"); K["_op"] = await pg.evaluate("()=>__TD.ev(`G.opa ? Math.round(G.opa.hp)+'/'+G.opa.max+(G.opa.dead?' DEAD':'')+' repl '+JSON.stringify(G.opa.used) : null`)"); K["_turn"] = await pg.evaluate("()=>__TD.ev(`typeof aarTurn === 'function' ? JSON.stringify(aarTurn()) : null`)"); K["_adapt"] = await pg.evaluate("()=>__TD.ev(`(G.ev||[]).filter(e=>e.k==='adapt').length`)")
+        # pass 2 (21 Dec): the defence the commander read before each wave (anti-armour, anti-soft, air, threat points it
+        # moved), and every breakthrough as wave:type:lives, so a soak shows what the commander did and what got through
+        K["_prof"] = json.loads(await pg.evaluate("()=>__TD.ev(`JSON.stringify((G.adProf||[]).map(p=>[p.w,p.at,p.soft,p.air,p.pts]))`)"))
+        K["_leak"] = json.loads(await pg.evaluate("()=>__TD.ev(`JSON.stringify((G.ev||[]).filter(e=>e.k==='leak').map(e=>e.w+':'+e.type+':'+e.lives))`)"))
         return {'li': li, 'sk': sk, 'sd': sd, 'end': r['end'], 'lives': r['lives'], 'lbw': r['livesByWave'], 'sup': r['sup'], 'lost': r['lost'], 'gb': r.get('gb'), 'pg': r.get('pg'), 'pgk': r.get('pgk'), 'K': K}, errs
     finally:
         await c.close()

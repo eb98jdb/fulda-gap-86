@@ -10,6 +10,16 @@ function evNear(x, y, r = 230) {
   for (const e of G.enemies) if (e.alive && dist(e.x, e.y, x, y) < r) m[e.type] = (m[e.type] || 0) + (THREAT_PTS[e.type] || (EDEF[e.type] && EDEF[e.type].boss ? 40 : 2));
   return Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 2);
 }
+/* the lost positions (their log ids) whose reach the route of a unit that broke through ran past: only those can be
+   blamed for its breakthrough (review finding FG-14, 21 Dec) */
+function evPassed(e) {
+  const P = e.P || PATHS[e.path || 0], out = []; if (!P || !G.ev) return out;
+  for (const l of G.ev) {
+    if (l.k !== 'lost' || l.x == null) continue;
+    for (let d = 0; d <= P.len; d += 25) { const q = pathAt(P, d, {}); if (dist(q.x, q.y, l.x, l.y) <= l.r + 30) { out.push(l.id); break; } }
+  }
+  return out;
+}
 const evName = (type, n = 1) => { const d = EDEF[type]; const s = d ? d.name : type; return n === 1 ? s : /man$/.test(s) ? s.slice(0, -3) + 'men' : /s$|ry$/.test(s) ? s : s + 's'; };
 const CALL_NAME = { a10: 'A-10', f111: 'F-111', mines: 'mines', para: 'paratroopers', sat: 'satellite', therm: 'thermal', apache: 'Apache', chinook: 'Chinook' };
 /* one wave's story in short lines, for the hover card on the timeline */
@@ -38,7 +48,9 @@ function aarTurn() {
   let s = `Wave ${best.w} cost ${plu(best.lost, 'life', 'lives')}`;
   if (span > 0 && span <= 90) s += ` in ${span} seconds`;
   if (top) s += `: ${n} ${evName(top, n)} broke through`;
-  const first = leaks[0], fell = first ? pos.filter(p => p.t <= first.t) : pos;
+  /* a lost position is named only if it fell before the first of those breakthroughs and that unit's route ran past it */
+  const tl = top ? leaks.filter(e => e.type === top) : [], first = tl[0];
+  const fell = first ? pos.filter(p => p.t <= first.t && tl.some(e => !e.passed || e.passed.includes(p.id))) : pos;
   if (fell.length) s += ` after ${fell.map(p => p.call).join(' and ')} ${fell.length > 1 ? 'were' : 'was'} destroyed`;
   return { w: best.w, lost: best.lost, text: s + '.', collapse: span <= 60 && best.lost >= 6 };
 }

@@ -661,7 +661,7 @@ function updEnemy(e, dt) {
 function breach(e) {
   e.alive = false; if (e.blocker) e.blocker = null;
   (G.breaches || (G.breaches = [])).push(e.type + '@' + G.wave); if (G.breaches.length > 60) G.breaches.splice(0, 20);   // a short recent log only: endless runs leak a lot
-  { const lv = G.lives; G.lives = Math.max(0, G.lives - e.def.lives); evLog({ k: 'leak', type: e.type, lives: lv - G.lives, road: e.path || 0 }); } AU.alarm(); HINTS.add('breach');
+  { const lv = G.lives; G.lives = Math.max(0, G.lives - e.def.lives); evLog({ k: 'leak', type: e.type, lives: lv - G.lives, road: e.path || 0, passed: evPassed(e) }); } AU.alarm(); HINTS.add('breach');
   RADIO.pick('cmd', [`${EDEF[e.type].name} broke through! Plug that gap!`, `We have a breach on ${exitName({ exit: (LEVELS[LV].X && LEVELS[LV].X[e.path]) || LEVELS[LV].exit })}!`, 'They are getting past us, tighten it up!', 'Leakers heading west! Stop them!'], { key: 'breach', gap: 9 });
   if (!G.lowWarned && G.lives <= 6 && G.lives > 0) { G.lowWarned = true; RADIO.say('cmd', 'We are about to lose the line. Everything you have, now!', { col: '#ff6a4a' }); }
   floater(70, 175, '-' + e.def.lives, '#ff4a3a', 1.5, 30); G.breachT = 1.2;

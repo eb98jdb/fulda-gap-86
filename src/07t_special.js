@@ -91,7 +91,7 @@ function awacsWarn(kind, x, y, launch) {
 // a cleared field with a T of marker panels; from here single specialists go out
 const OPS = {
   fo: { name: 'Artillery Forward Observer', short: 'FO', cost: 140, hp: 160, call: 'STEEL', col: '#ffb070', desc: 'Walks out to an observation post overlooking the enemy road and calls in extra artillery: HE on their columns, and smoke to screen positions under tank fire. He plots the Soviet guns for counter-battery fire: our batteries hit them harder and keep them quiet for longer. From a level 2 base he has three Copperhead laser-guided shells for tanks; from level 3, MLRS rocket ripples.' },
-  fac: { name: 'Forward Air Controller', short: 'FAC', cost: 180, hp: 160, call: 'NAIL', col: '#9ad0ff', desc: 'A USAF forward air controller from the Tactical Air Control Party. From his post he talks A-10s onto armour, F-4 Phantoms with firebombs onto bunched infantry and trucks, and F-111s at night or in bad weather. From a level 2 base he can lase for the F-19 at night; from level 3 he can call a B-52 Arc Light on a big column (never over our own positions). While he is out, your own A-10 strikes hit 25% harder.' },
+  fac: { name: 'Forward Air Controller', short: 'FAC', cost: 180, hp: 160, call: 'NAIL', col: '#9ad0ff', desc: 'A USAF forward air controller from the Tactical Air Control Party. From his post he talks A-10s onto armour, F-4 Phantoms with firebombs onto bunched infantry and trucks, F-111s at night or in bad weather, and late in the campaign now and then West German F-104 Starfighters onto light vehicles. From a level 2 base he can lase for the F-19 at night; from level 3 he can call a B-52 Arc Light on a big column (never over our own positions). While he is out, your own A-10 strikes hit 25% harder.' },
   gb: { name: 'Green Beret', short: 'SF', cost: 150, hp: 200, call: 'GRIZZLY', col: '#a8d070', desc: 'A 10th Special Forces sergeant with M16 and M203, an M60 and two LAWs. He raises a partisan cell behind the lines, lays small mines, and springs ambushes on infantry and light vehicles, and his LAWs can catch a tank from behind. Sabotage slows the Soviet columns near him. Depending on the area the cell is the Wolverines, the Rhön Foresters, the Kinzig Railwaymen or the Cut-off Reservists, and it grows as volunteers turn up and pick up RPGs from the dead, and once a trip he blows a bridge in front of a column.' },
 };
 /* DZ rework (James, 1 Dec): dearer, tougher and stronger. Operators take half damage from blast and cannon fire (dug in), set up further off the road, and the base itself lends towers near it a spotting bonus while it has a man out */
@@ -229,7 +229,7 @@ function updDZSpot(dt) {
    air strikes should be just A-10s). A-10s always; the F-111 for night and bad weather once the F-111 strike is in the
    game (mission 6); F-4 firebombs from the mission after the DZ arrives (10); the F-19 once stealth is (11); Arc Light once the
    B-52s are (14). Endless mode has everything */
-const facCan = k => !UNL || G.endless || ({ a10: true, f111: has('abil', 'f111'), f4: LV >= firstLevelWith('towers', 'dz') + 1, f19: feat('stealth'), arc: feat('arclight') })[k];
+const facCan = k => !UNL || G.endless || ({ a10: true, f111: has('abil', 'f111'), f4: LV >= firstLevelWith('towers', 'dz') + 1, f19: feat('stealth'), arc: feat('arclight'), f104: feat('f104') })[k];
 // Nail's Arc Light: the same three BUFFs as the call-in, but he will not put the box over our own positions
 function facArcLight(o, tg) {
   const A = ABIL_LV.a10.st[2], S = Object.assign(stripAt(tg.x, tg.y, A.len), { k: 'b52', kills: 0, fac: true });
@@ -271,6 +271,8 @@ function updFAC(o, dt) {
   let soft = null, ss = 0;
   for (const e of near) { if (e.arm > 1) continue; let n = 0; for (const f of near) if (f.arm <= 1 && dist(f.x, f.y, e.x, e.y) < 55) n += f.arm ? 1.5 : 1; if (n > ss) { ss = n; soft = e; } }
   const heavy = near.some(e => e.arm >= 2);
+  /* now and then a West German Starfighter gets the job instead of the Phantoms or a Hog, on anything lighter than a tank (James, 22 Dec) */
+  if (facCan('f104') && wx().a10 && (soft && ss >= 4 && (!heavy || ss >= 6) ? Math.random() < F104.share : tg && tg.arm <= 2 && Math.random() < F104.shareHog)) { facF104(o, soft && ss >= 4 ? soft : tg); return; }
   if (facCan('f4') && soft && ss >= 4 && (!heavy || ss >= 6 || !wx().a10)) {
     o.cd = rand(FAC_CD[0], FAC_CD[1]);
     RADIO.say(o.call, pick([`Panther Two-One, Nail. Troops and trucks in the open ${placeName(soft.x, soft.y)}. Phantoms with nape, cleared hot.`, `Panther flight, Nail. Soft vehicles bunched on the road ${placeName(soft.x, soft.y)}. Burn them. Cleared hot.`]), { col: OPS.fac.col, pri: 2 });

@@ -17,7 +17,6 @@ const andList = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + 
 function wxGrounded(k, A) {
   const W = WX[k], r = [], t = [];
   if (!W.a10 && A.a10) { r.push('Hogs'); t.push('A-10s'); }
-  if (!W.a10 && has('abil', 'f104')) t.push('F-104s');
   if (!W.para && A.c130) { r.push('C-130s'); t.push('C-130s'); }
   if (!W.para && A.heli) { r.push('our helicopters'); t.push('helicopters'); }
   return [r, t];

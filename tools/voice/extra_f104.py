@@ -21,7 +21,7 @@ def accent(p):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=bp.CHROME); pg = b.new_page()
     pg.goto('file://' + bp.ROOT + '/out/voices/index.html'); pg.wait_for_timeout(800)
-    need = pg.evaluate("""([f, sam]) => { const out = []; for (const L of [...Object.values(F104.say), sam]) for (const line of L) { const n = VOX.need(line, f + ' 1'); VOX.sentences(line).forEach((s, i) => out.push([n.whole[i], s])); } return out; }""", [FAM, SAM])
+    need = pg.evaluate("""([f, sam]) => { const out = []; for (const L of [...Object.keys(F104.say).filter(k => k !== 'nail').map(k => F104.say[k]), sam]) for (const line of L) { const n = VOX.need(line, f + ' 1'); VOX.sentences(line).forEach((s, i) => out.push([n.whole[i], s])); } return out; }""", [FAM, SAM])
     b.close()
 bp.init(); K = bp.K; out = {}; sty = sum(K.get_voice_style(n) * w for n, w in MIX)
 for key, s in need:

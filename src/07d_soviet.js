@@ -164,7 +164,7 @@ function updEngineer(e, dt) {
   }
   // build the pontoon bridge
   { const B = G.bsite;   // the sappers who planned it died before they reached the bank: the next ones plan for their own road
-    if (B && !B.started && e.path !== B.path && !G.bnone.has(e.path) && !G.enemies.some(o => o.alive && o.type === 'eng' && o.path === B.path)) { G.bsite = null; G.bplan = true; } }
+    if (B && !B.done && e.path !== B.path && !G.bnone.has(e.path) && !G.enemies.some(o => o.alive && o.type === 'eng' && o.path === B.path) && !(B.started && G.spawns.some(s => s.type === 'eng' && s.path === B.path))) {   /* a half-built one is given up too, unless this wave has more sappers coming for it */ G.bsite = null; G.bplan = true; } }
   if (G.bplan && e.d > 150) planBridge(e);
   const S = G.bsite;
   if (S && !S.done && e.path === S.path && e.d >= S.s1 - 6) {

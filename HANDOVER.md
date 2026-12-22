@@ -7,6 +7,7 @@ Read this first. It replaces re-reading old conversations.
 - Milestone: a **stability and integration release**, no new features (James accepted the ChatGPT review of 21 Dec; plan: https://claude.ai/artifact/WpczXdmkXWESSnjf68UHJY, five passes). Pass 1 (baseline) in progress.
 - Latest measurements: 240-game soak on build 146 code (21 Dec): 200 wins, 2,660 lives; hardest missions 24 (3 of 8), 23, 25, 26, 29; mission 20 lost most lives. Full suite 20 Dec: 161 of 162, crush test fixed since (#43). Stability: 558 bot games in one page, no page errors. Report: https://claude.ai/artifact/ALdDwgH4fMxC8pkPnEiNPZ
 - `test/golden/balance.json` is build 151's (360 games, approved by James 21 Dec): 305 wins (skill 0.6 103, 0.8 103, 1.0 99), 4,171 lives; was 320 and 4,524 at build 130. Hardest at skill 1.0: missions 24 (1 of 4), 17, 20, 26, 29, 30 (2 of 4). Commander share kept at 15/25/35% (James). Mission 24 not changed yet: James to choose a fix.
+- 22 Dec: PR #59 merged (ten bugs from the overnight test, report: https://claude.ai/artifact/9Nddzp5Tb3Mp6xJT8zgTE3). About 950 bot games on build 157 code: no page errors, Regular 301 of 359 won. The build 151 golden balance is stale since the rivers rule (a third of games differ, totals level): refresh it. `bridges` can fail on Weser Bridges when the sappers die early, and `opvis` is unseeded.
 - Known blockers: none. Open questions for James: the adaptive commander's share (15/25/35%) once on/off soaks are in.
 
 ## Where things are

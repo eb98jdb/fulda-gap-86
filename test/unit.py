@@ -787,6 +787,13 @@ CHECKS['rivers: Spetsnaz on their way home get off the map'] = r"""() => { const
   newGame(); return F; }"""
 
 
+CHECKS['the radio says C-130 as "see one-thirty"'] = r"""() => { const F = [];
+  /* 22 Dec (James): the voices read "C-130s" as "see one hundred thirty z" */
+  for (const [t, want] of [['C-130s grounded.', 'C one-thirties grounded.'], ['the C-130 drops', 'the C one-thirty drops'], ['AC-130 Spectre', 'A-C one-thirty Spectre'], ['an MC-130 Combat Talon', 'an M-C one-thirty Combat Talon']]) {
+    const c = TTS.clean(t), n = typeof VOX !== 'undefined' ? VOX.norm(t, 'MET') : want; if (c !== want) F.push('spoken as "' + c + '"'); if (n !== want) F.push('recorded as "' + n + '"'); }
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

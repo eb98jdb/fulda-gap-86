@@ -45,7 +45,8 @@ const VOX = {
   // what the voice actually reads: a few respellings so the American voices get the words right
   norm(s, v) {
     for (const [re, to] of this.SAY[v] || []) s = s.replace(re, to);
-    return s.replace(/\bBRDMs\b/g, 'B-R-D-Ms').replace(/\bBRDM\b/g, 'B-R-D-M').replace(/\bT-(\d\d)s\b/g, (m, d) => 'T-' + this.num(d).replace(/y$/, 'ie') + 's')
+    return s.replace(/\b([AM]?)C-130(s?)\b/g, (m, a, p) => (a ? a + '-' : '') + 'C one-thirt' + (p ? 'ies' : 'y'))   /* "see one-thirty" (James, 22 Dec), not "one hundred thirty" */
+      .replace(/\bBRDMs\b/g, 'B-R-D-Ms').replace(/\bBRDM\b/g, 'B-R-D-M').replace(/\bT-(\d\d)s\b/g, (m, d) => 'T-' + this.num(d).replace(/y$/, 'ie') + 's')
       .replace(/\bTOWs\b/g, 'tows').replace(/Wenigentaft/g, 'Wennigen-taft').replace(/\b([A-Z])([A-Z]{4,})\b/g, (m, a, b) => a + b.toLowerCase()).replace(/\s+/g, ' ').trim();
   },
   sentences(txt) { return String(txt).replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).filter(Boolean); },

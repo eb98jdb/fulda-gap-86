@@ -84,6 +84,11 @@ function genCrossTracks(big) {
     FLANKS.push(mkCross(t.pi, t.pj, t.a, t.b, t.c)); n++;
   }
 }
+/* Every battle starts with the routes as the map drew them. RETRY fights on the same map, so without this the lanes the
+   Soviet engineers had cut were already open, and routes ditched last time stayed closed (found 21 Dec). */
+function resetFlanks() {
+  for (const f of FLANKS) { f.locked = f.openWave !== undefined; f.used = 0; for (const k of ['ditched', 'dx', 'dy', 'cutting', 'cutT', 'order', 'felled']) delete f[k]; }
+}
 function mkCross(pi, pj, a, b, c) {
   const A = PATHS[pi], B = PATHS[pj], pts = [];
   for (let i = 0; i < A.pts.length && A.cum[i] <= a.d; i++) pts.push(A.pts[i]);
@@ -187,11 +192,12 @@ function pickFlank(type, path, d) {
   }
   if (Math.random() >= p || !F.length) return null;
   const f = weak && Math.random() < .6 ? weak : pick(F); f.used++;
-  if (!G.flankSaid || G.time - G.flankSaid > 45) {
-    G.flankSaid = G.time;
-    const nm = EDEF[type].name.split(' ')[0], [mx, my] = qb(f.a, f.b, f.c, .5);
-    if (f.cross) { RADIO.say('scout', pick([`${nm}s leaving the road ${placeName(f.a.x, f.a.y)}, cutting across country to the other road!`, `Armour off the tarmac ${placeName(f.a.x, f.a.y)}. They are switching roads across the fields towards ${placeName(f.b.x, f.b.y)}!`]), { col: '#ff8a6a', pri: 1, at: [mx, my] }); if (!G.flankHint) { G.flankHint = true; HINTS.add && HINTS.add('flank'); } return f.P; }
-    RADIO.say('scout', pick([`Armour leaving the road ${placeName(f.a.x, f.a.y)}! ${nm}s going cross-country!`, `They are off the tarmac ${placeName(f.a.x, f.a.y)}, cutting across the fields.`, `Tracks in the fields ${placeName(mx, my)}. Armour flanking the road.`]), { col: '#ff8a6a', at: [mx, my], key: 'flank' });
+  const nm = EDEF[type].name.split(' ')[0], [mx, my] = qb(f.a, f.b, f.c, .5);
+  const line = f.cross ? pick([`${nm}s leaving the road ${placeName(f.a.x, f.a.y)}, cutting across country to the other road!`, `Armour off the tarmac ${placeName(f.a.x, f.a.y)}. They are switching roads across the fields towards ${placeName(f.b.x, f.b.y)}!`])
+    : pick([`Armour leaving the road ${placeName(f.a.x, f.a.y)}! ${nm}s going cross-country!`, `They are off the tarmac ${placeName(f.a.x, f.a.y)}, cutting across the fields.`, `Tracks in the fields ${placeName(mx, my)}. Armour flanking the road.`]);
+  if (G.flankSaid === undefined || G.t - G.flankSaid > 45) {   /* one call every 45 seconds at most (it read G.time, which does not exist, so it never held back). The line is picked either way, so the battle's random numbers are as they were */
+    G.flankSaid = G.t;
+    RADIO.say('scout', line, f.cross ? { col: '#ff8a6a', pri: 1, at: [mx, my] } : { col: '#ff8a6a', at: [mx, my], key: 'flank' });
     if (!G.flankHint) { G.flankHint = true; HINTS.add && HINTS.add('flank'); }
   }
   return f.P;

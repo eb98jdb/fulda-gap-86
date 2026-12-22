@@ -14,7 +14,7 @@ function newGame() {
     level: LV, hintQ: [], hintSeen: {}, sel: null, chinSel: null, killsBy: {}, strikes: [], bonus: 0, bestStrike: 0,
   };
   try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') { VOX.stop(); VOX.forMission(LV); } } catch (e) { } // last mission's radio voice must not carry over
-  FX.clear(); AMB.init(); CIV.reset(); BLD.reset(); TF.reset(); FOW.reset(); FOW.on = feat('fow'); TIMERS.length = 0; UID = 1;
+  FX.clear(); AMB.init(); CIV.reset(); BLD.reset(); TF.reset(); resetFlanks(); FOW.reset(); FOW.on = feat('fow'); TIMERS.length = 0; UID = 1;
   { const P = PATHS[0], q = pathAt(P, P.len * .5); camCentre(q.x, q.y); phoneZoom(); }   // a phone starts zoomed in a little (09f_phone.js)
   setupEngineers(); sartInit(); G.endless = ENDLESS; G.flares = []; G.jeeps = []; G.jeepSel = null; G.apReq = null; if (typeof UI !== 'undefined') { UI.aar = false; UI.armed = null; }
   SCREEN = 'play'; G.fromCode = !!(typeof UI !== 'undefined' && UI.fromCode);
@@ -285,7 +285,7 @@ function updTrench(t, dt) {
     else if (gb) { [gx, gy] = garSpot(t, so); }
     else { gx = t.rx + so.ox; gy = t.ry + so.oy; }
     const d = dist(so.x, so.y, gx, gy); so.inB = !!gb && !tg && d < 6;
-    if (d > 1.5 && !(so.dodgeT > 0)) { const sp = 78 * dt, k = Math.min(1, sp / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += sp; }
+    if (d > 1.5 && !(so.dodgeT > 0)) { so._goal = [gx, gy]; const sp = 78 * dt, k = Math.min(1, sp / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += sp; }
     so.cd -= dt * RANKS[t.rank || 0].rate;
     const engaged = tg && dist(so.x, so.y, tg.x, tg.y) <= tg.r + 14;
     if (engaged) {
@@ -1060,7 +1060,7 @@ function stingerFire(t, so) {
 const PARA_STINGERS = 3;   /* missiles carried by the reinforced platoon's Stinger gunner (the four-man stick has none: James, 20 Dec) */
 function stingerSoldier(t, so, dt) {
   so.stCd -= dt; const gx = t.rx + so.ox, gy = t.ry + so.oy, d = dist(so.x, so.y, gx, gy);
-  if (d > 1.5 && !(so.dodgeT > 0)) { const k = Math.min(1, 90 * dt / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += 90 * dt; return; }
+  if (d > 1.5 && !(so.dodgeT > 0)) { so._goal = [gx, gy]; const k = Math.min(1, 90 * dt / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += 90 * dt; return; }
   if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so);
 }
 

@@ -83,7 +83,7 @@ function updSF(q, dt) {
     else if (G.sadmDev && G.sadmDev.mode === 'wait') { G.sadmDev.mode = 'backup'; G.sadmDev.t = 20; RADIO.say('cmd', 'Green Light is down, but the device is armed. Backup timer: twenty seconds.', { col: '#ff8a6a', pri: 2 }); }
     G.sf = null; return;
   }
-  const run = (so, x, y, sp) => { const d = dist(so.x, so.y, x, y); if (d < 1.5) return true; const k = Math.min(1, sp * dt / d); so.x += (x - so.x) * k; so.y += (y - so.y) * k; so.ang = Math.atan2(y - so.y, x - so.x); so.walk = (so.walk || 0) + sp * dt; return false; };
+  const run = (so, x, y, sp) => { so._goal = [x, y]; const d = dist(so.x, so.y, x, y); if (d < 1.5) return true; const k = Math.min(1, sp * dt / d); so.x += (x - so.x) * k; so.y += (y - so.y) * k; so.ang = Math.atan2(y - so.y, x - so.x); so.walk = (so.walk || 0) + sp * dt; return false; };
   const group = (x, y, sp) => { let all = true; live.forEach((so, i) => { if (!run(so, x + (i % 2 ? 8 : -8), y + (i < 2 ? -6 : 6), sp)) all = false; }); return all; };
   // they shoot back at anything close
   for (const so of live) { so.cd = (so.cd || 0) - dt; if (so.cd > 0) continue; const e = firstOf(inRange(so.x, so.y, 105, e => !e.air)); if (!e) continue; so.cd = rand(.7, 1); LASTBY = { strike: { k: 'sadm', noBonus: true } }; hurt(e, q.st.dmg, 'SA', 'sol'); LASTBY = null; FX.tracer(so.x, so.y, e.x + rand(-3, 3), e.y + rand(-3, 3), trN()); AU.rifle(so.x); }
@@ -145,7 +145,7 @@ function detonateSADM(x, y) {
   let lost = 0;
   for (const t of G.towers.slice()) {
     const d = dist(t.x, t.y, x, y);
-    if (d < 70) { lost++; for (const so of t.soldiers) if (so.target && so.target.blocker === so) so.target.blocker = null; G.towers = G.towers.filter(o => o !== t); G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: SPR.bmp.wreck, t: 0, big: 1.4 }); if (G.menu && G.menu.tower === t) G.menu = null; }
+    if (d < 70) { lost++; blastTower(t, 'our own demolition charge', 1.4); }
     else if (d < A.r2) t.supT = Math.max(t.supT || 0, 10);
   }
   // the crater: the whole point of an atomic demolition is to cut the road

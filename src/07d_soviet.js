@@ -117,12 +117,13 @@ function bridgeAt(S, f) {
 }
 function setupEngineers() {
   PATHS.length = BASE_PATHS || PATHS.length; BASE_PATHS = PATHS.length;
-  G.bsite = null; G.bplan = feat('engineers') && !!RIVERP;   // planned when the first sapper nears the river
+  G.bsite = null; G.bplan = feat('engineers') && !!RIVERP; G.bnone = new Set();   // planned when the first sapper nears the river
 }
 // the first sapper on the move plans the crossing, against the positions as they stand
 function planBridge(e) {
   if (!G.bplan || G.bsite) return; G.bplan = false;
-  const S = findBridgeSite(e.path, e.d + 60) || findBridgeSite(null, 200);
+  let S = findBridgeSite(e.path, e.d + 60);
+  if (!S) { G.bnone.add(e.path); S = findBridgeSite(null, 200); }   /* no crossing for this road: remembered, or its sappers drop the other road's site and search again every frame (30 ms a time) */
   if (S) G.bsite = Object.assign(S, { prog: 0, done: false, idx: -1 });
 }
 function openBridge() {
@@ -163,7 +164,7 @@ function updEngineer(e, dt) {
   }
   // build the pontoon bridge
   { const B = G.bsite;   // the sappers who planned it died before they reached the bank: the next ones plan for their own road
-    if (B && !B.started && e.path !== B.path && !G.enemies.some(o => o.alive && o.type === 'eng' && o.path === B.path)) { G.bsite = null; G.bplan = true; } }
+    if (B && !B.started && e.path !== B.path && !G.bnone.has(e.path) && !G.enemies.some(o => o.alive && o.type === 'eng' && o.path === B.path)) { G.bsite = null; G.bplan = true; } }
   if (G.bplan && e.d > 150) planBridge(e);
   const S = G.bsite;
   if (S && !S.done && e.path === S.path && e.d >= S.s1 - 6) {

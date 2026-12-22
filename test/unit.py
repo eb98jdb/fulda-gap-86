@@ -681,6 +681,112 @@ CHECKS['interface and radio sounds use the 1980s kit'] = r"""() => { const F = [
   return F; }"""
 
 
+
+CHECKS['RETRY starts with the routes as the map drew them'] = r"""() => { const F = [], snap = () => FLANKS.map(f => [!!f.locked, !!f.ditched, !!f.cutting, f.felled || 0, f.used].join('/')).join(' ');
+  /* 21 Dec: lanes the Soviet engineers had cut were still open after RETRY, and ditched routes stayed closed */
+  loadLevel(19, 55); newGame(); const a = snap(); if (!FLANKS.some(f => f.locked)) F.push('no lane to cut on this map: pick another seed');
+  for (const f of FLANKS) { if (f.locked) { f.locked = false; f.cutting = true; f.cutT = 30; f.order = f.trees; f.felled = f.trees.length; } else { f.ditched = {}; f.dx = 1; f.dy = 1; } f.used = 3; }
+  restartMission(); if (snap() !== a) F.push('routes before: ' + a + ', after RETRY: ' + snap());
+  return F; }"""
+
+CHECKS['cross-country radio calls are spaced out'] = r"""() => { const F = [], r0 = Math.random, say = RADIO.say, X = JSON.stringify(1); let n = 0;
+  /* 21 Dec: the 45 second gap read a clock that does not exist, so every vehicle leaving the road made a call */
+  loadLevel(19, 55); newGame(); const f = FLANKS.find(q => !q.locked); if (!f) return ['no open route on this map: pick another seed'];
+  try { Math.random = () => 0; RADIO.say = () => n++; G.t = 100; for (let i = 0; i < 5; i++) if (!pickFlank('t72', f.base)) F.push('no route taken'); if (n !== 1) F.push(n + ' calls for five tanks at once');
+    G.t = 150; pickFlank('t72', f.base); if (n !== 2) F.push('no call 50 seconds later: ' + n);
+  } finally { Math.random = r0; RADIO.say = say; }
+  return F.slice(0, 3); }"""
+
+CHECKS['the after-action report lists lost positions'] = r"""() => { const F = [], T0 = T; let txt = [];
+  /* 21 Dec: destroyed positions were missing from the list, and a nuclear strike's own losses from the timeline too */
+  loadLevel(19, 55); newGame(); G.supply = 5000; G.wave = 1; build(0, 'trench'); build(1, 'trench'); build(2, 'trench'); const [a, b, c] = G.towers; if (!c) return ['could not build three positions'];
+  G.towers = [a, b, c]; b.x = a.x + 2000; destroyTower(a, false); detonateNuke(c.x, c.y);
+  const lost = (G.ev || []).filter(e => e.k === 'lost').map(e => e.call); for (const t of [a, c]) if (!lost.includes(towerCall(t))) F.push(towerCall(t) + ' is missing from the battle log');
+  if (!evWave(1).some(l => /our own nuclear strike/.test(l))) F.push('timeline does not name the nuclear strike: ' + evWave(1).join(' | '));
+  try { T = s => { txt.push(String(s)); return 0; }; drawAAR(); } finally { T = T0; }
+  for (const t of [a, c]) if (!txt.includes(towerCall(t) + ' (lost)')) F.push(towerCall(t) + ' not listed as lost');
+  newGame(); return F; }"""
+
+
+CHECKS['endless follows the difficulty and RETRY keeps its map'] = r"""() => { const F = [], d0 = PROGRESS.diff, S = {};
+  /* 21 Dec: every difficulty started endless with the same supply, and RETRY rolled a different map */
+  try { for (const d in DIFFS) { PROGRESS.diff = d; startEndless(77); S[d] = G.supply; }
+    if (S.regular !== 340) F.push('Regular starts with ' + S.regular + ', not 340'); if (!(S.recruit > S.regular && S.veteran < S.regular)) F.push('starting supply ' + JSON.stringify(S));
+    PROGRESS.diff = 'regular'; startEndless(); const m = MAPSEED; restartMission(); if (MAPSEED !== m) F.push('RETRY changed the map'); if (!G.endless || !ENDLESS) F.push('RETRY left endless');
+  } finally { PROGRESS.diff = d0; loadLevel(0, 1); newGame(); }
+  return F; }"""
+
+
+CHECKS['the civilians warning is drawn round the aim point'] = r"""() => { const F = [], T0 = T, near = CIV.near, mx = UI.mx, my = UI.my; let at = null;
+  /* 21 Dec: it used the pointer's screen position on the world layer, so on a scrolled map the ring was nowhere near the strike */
+  loadLevel(4, 1); newGame(); camCentre(WW - 300, WH - 300); UI.mx = 640; UI.my = 360; G.aim = 'a10';
+  try { CIV.near = () => true; T = (s, x, y) => { if (s === 'CIVILIANS') at = [x, y]; return 0; }; drawAim(); } finally { CIV.near = near; T = T0; G.aim = null; }
+  const x = wX(640), y = wY(360); if (!at) F.push('no warning drawn'); else if (Math.abs(at[0] - x) > 1 || Math.abs(at[1] - y) > 100) F.push('warning at ' + at.map(Math.round) + ', strike at ' + Math.round(x) + ',' + Math.round(y));
+  UI.mx = mx; UI.my = my; return F; }"""
+
+
+CHECKS['keys do not stick'] = r"""() => { const F = [], key = (t, k, o = {}) => window.dispatchEvent(new KeyboardEvent(t, Object.assign({ key: k }, o)));
+  /* 21 Dec: a scroll key held while switching window, or + released after Shift, stayed down for the rest of the battle */
+  loadLevel(0, 1); newGame();
+  key('keydown', 'w'); if (!KEYS.w) F.push('W does nothing'); window.dispatchEvent(new Event('blur')); if (KEYS.w) F.push('W still down after switching window');
+  G.paused = false; key('keydown', '+', { shiftKey: true }); if (!KEYS['+']) F.push('+ does nothing'); key('keyup', '='); if (KEYS['+']) F.push('+ still down after letting go of Shift first');
+  key('keydown', 's', { ctrlKey: true }); if (KEYS.s) F.push('Ctrl+S scrolls the map'); const v = G.speed; key('keydown', 'f', { ctrlKey: true }); if (G.speed !== v) F.push('Ctrl+F changes the speed');
+  for (const k in KEYS) KEYS[k] = false; return F; }"""
+
+
+CHECKS['no two buttons share a place on the menus'] = r"""() => { const F = [], s0 = SCREEN, st = PROGRESS.stars.slice(), cs = PROGRESS.cs, h0 = UI.hits;
+  /* 21 Dec: once the campaign was won, REPORT was drawn on top of FINALE on the title screen, so the finale could not be opened */
+  try { PROGRESS.stars = PROGRESS.stars.map(() => 3); campaignStats().played = 30;
+    for (const [n, f] of [['title', drawTitle], ['select', drawSelect], ['brief', drawBrief]]) { SCREEN = n; UI.hits = []; f(); const B = UI.hits.filter(h => h.fn && h.w && h.w < 400 && h.h < 100 && h.id);
+      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j], ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (ox > 4 && oy > 4) F.push(n + ': ' + a.id + ' and ' + b.id); } }
+  } finally { PROGRESS.stars = st; PROGRESS.cs = cs; SCREEN = s0; UI.hits = h0; }
+  return F; }"""
+
+
+CHECKS['paratroopers in a house use their own call sign'] = r"""() => { const F = [], say = RADIO.say, from = [];
+  /* 21 Dec: a para squad that took over a house came up on the radio as "undefined 1" */
+  loadLevel(8, 1); newGame(); const b = BLD.list().find(b => GAR.kinds[b.kind] && b.st !== 'rubble'); if (!b) return ['no house on this map: pick another seed'];
+  try { RADIO.say = f => { from.push(String(f)); }; garIn({ type: 'para', x: b.x, y: b.y, soldiers: [] }); garIn({ type: 'trench', num: 2, x: b.x, y: b.y, soldiers: [] }); } finally { RADIO.say = say; }
+  if (from.length !== 2) F.push('expected two calls, got ' + from); if (/undefined/.test(from[0])) F.push('paratroopers call as "' + from[0] + '"'); if (from[1] !== 'RIFLES 2') F.push('the trench calls as ' + from[1]);
+  return F; }"""
+
+
+CHECKS['rivers: anyone with a goal on the far bank gets there'] = r"""() => { const F = [];
+  /* 21 Dec: with only the nearest crossing in a straight line to go by, one walk in seven across a river ended at the water's
+     edge, and sniper teams, engineers and Green Berets stood there for the rest of the battle */
+  for (const li of [5, 11]) { loadLevel(li, 2); newGame(); const r = mulberry(li), pt = () => { for (;;) { const x = 80 + r() * (WW - 160), y = 80 + r() * (WH - 160); if (riverD(x, y) > 30) return [x, y]; } };
+    let n = 0, bad = 0, wet = 0, at = '';
+    while (n < 12) { const a = pt(), b = pt(); if (dist(a[0], a[1], b[0], b[1]) > 600) continue; let over = false; for (let k = 0; k <= 60; k++) if (riverD(lerp(a[0], b[0], k / 60), lerp(a[1], b[1], k / 60)) < 5) over = true; if (!over) continue;
+      n++; const o = { x: a[0], y: a[1], ang: 0, walk: 0 }; let there = false; G.t = 1000;
+      for (let k = 0; k < 15 * 120 && !there; k++) { G.t += 1 / 15; there = opMove(o, b[0], b[1], 44, 1 / 15); riverKeep(o); if (riverWet(o.x, o.y)) wet++; }
+      if (!there) { bad++; at = Math.round(o.x) + ',' + Math.round(o.y); } }
+    if (bad) F.push('m' + (li + 1) + ': ' + bad + ' of ' + n + ' never arrived, one stood at ' + at); if (wet) F.push('m' + (li + 1) + ': ' + wet + ' frames in the water'); }
+  newGame(); return F; }"""
+
+
+CHECKS['pontoon: a road with no crossing of its own does not search for one every frame'] = r"""() => { const F = [];
+  /* 21 Dec: mission 26 ran at half speed or worse with sappers about. Their own road had nowhere to bridge, so they took another road's site, dropped it
+     because it was not theirs, and ran the whole search again on every frame */
+  loadLevel(25, 4); newGame(); const real = findBridgeSite; let n = 0;
+  try {
+    findBridgeSite = (p, d) => { n++; return p === null ? { path: 1, pathB: 1, i: 40, j: 60, s1: PATHS[1].cum[40], gain: 1, dodge: 0, score: 1, a: PATHS[1].pts[40], b: PATHS[1].pts[60], via: [PATHS[1].pts[40], PATHS[1].pts[60]] } : null; };
+    G.bplan = true; spawnEnemy('eng', 0, 200); const e = G.enemies[G.enemies.length - 1]; if (e.type !== 'eng') F.push('no sapper to test with');
+    for (let k = 0; k < 60; k++) updEngineer(e, 1 / 60);
+  } finally { findBridgeSite = real; }
+  if (!n) F.push('never searched at all'); if (n > 4) F.push(n + ' searches in 60 frames'); newGame(); return F; }"""
+
+
+CHECKS['rivers: Spetsnaz on their way home get off the map'] = r"""() => { const F = [];
+  /* 21 Dec: in the long soak a Spetsnaz man stood at the bank on mission 29 for a minute with his team long gone */
+  for (const li of [3, 22]) { loadLevel(li, 2); newGame(); const r = mulberry(li + 40), late = [];
+    for (let n = 0; n < 14; n++) { let x, y; do { x = 80 + r() * (WW * .6); y = 80 + r() * (WH - 160); } while (riverD(x, y) < 30);
+      G.enemies = []; spawnEnemy('spz', 0, 200); const e = G.enemies[0]; e.x = x; e.y = y; e.free = { t: null, life: -1, done: 2 }; let t = 0; G.t = 100;
+      for (; t < 150 && !e.left; t += 1 / 15) { G.t += 1 / 15; updSpetsnaz(e, 1 / 15, false); if (!e.left) riverKeep(e); }
+      if (!e.left) late.push(Math.round(e.x) + ',' + Math.round(e.y)); }
+    if (late.length) F.push('m' + (li + 1) + ': ' + late.length + ' of 14 never left, at ' + late.slice(0, 3).join(' ')); }
+  newGame(); return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

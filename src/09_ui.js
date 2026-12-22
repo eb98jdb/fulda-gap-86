@@ -453,7 +453,7 @@ function aimFire() { const id = G.aim, a = G.aimAt; if (!id || !a) return; if (c
 function aimClear() { if (G) { G.aimAt = null; G.aimAng = null; G.aimH = null; } }
 function drawAim() {
   const ap = aimPoint(); if (!ap) { if (UI.touch) T('Tap the map to place the strike', LW / 2, 560, 20, '#ffd0a0', 'center', FU, 2); return; } const x = ap.x, y = ap.y; G.aimH = null;
-  if (CIV.near(x, y, 80)) { const p = .5 + .5 * Math.sin(performance.now() / 140); ctx.strokeStyle = `rgba(255,176,64,${.6 + p * .4})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.arc(UI.mx, UI.my, 80 * ZOOM, 0, TAU); ctx.stroke(); ctx.setLineDash([]); T('CIVILIANS', UI.mx, UI.my - 80 * ZOOM - 12, 15, '#ffb040', 'center', FH, 1); }   /* refugees in the strike area (build 120) */
+  if (CIV.near(x, y, 80)) { const p = .5 + .5 * Math.sin(performance.now() / 140); ctx.strokeStyle = `rgba(255,176,64,${.6 + p * .4})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.arc(x, y, 80, 0, TAU); ctx.stroke(); ctx.setLineDash([]); T('CIVILIANS', x, y - 92, 15, '#ffb040', 'center', FH, 1); }   /* refugees in the strike area (build 120) */
   if (G.aim === 'a10' && !abil('a10').arclight) {
     const hl = abil('a10').len / 2, { cx, cy, ux, uy } = strikeLine(x, y, 45); aimTurnHandle(cx + ux * hl, cy + uy * hl, cx, cy);
     const nx = -uy, ny = ux, x0 = cx - ux * hl, y0 = cy - uy * hl, x1 = cx + ux * hl, y1 = cy + uy * hl;
@@ -534,7 +534,7 @@ function drawTitle() {
   button(LW - 152, LH - 64, 136, 48, UI.volOpen ? 'CLOSE' : 'AUDIO', () => { UI.volOpen = !UI.volOpen; }, 't_vol', 22);
   button(LW - 296, LH - 64, 136, 48, 'ABOUT', () => startAbout(), 't_about', 22);   /* credits and licences (20 Dec) */
   if (PROGRESS.stars[LAST] > 0) { button(16, LH - 64, 136, 48, 'FINALE', () => startFinale(), 't_fin', 22); button(160, LH - 64, 136, 48, 'CREDITS', () => startCredits(), 't_cred', 22); }
-  if (PROGRESS.cs && PROGRESS.cs.played) button(16, LH - 64, 136, 48, 'REPORT', () => { FIN.fromFinale = false; SCREEN = 'report'; }, 't_rep', 22);
+  if (PROGRESS.cs && PROGRESS.cs.played) button(16, PROGRESS.stars[LAST] > 0 ? LH - 120 : LH - 64, 136, 48, 'REPORT', () => { FIN.fromFinale = false; SCREEN = 'report'; }, 't_rep', 22);
   if (UI.volOpen) drawVolume(LW - 316, LH - 298);
   drawInstButton();   // iPhone: how to play full screen (09f_phone.js)
 }
@@ -725,10 +725,10 @@ function drawAAR() {
   const x = 150, y = 190, w = 980, h = 490; panel(x, y, w, h, .98);
   T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${G.kills} kills  ·  ${Math.round(G.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + w - 20, y + 27, 18, '#a8a088', 'right');
   // positions
-  const pos = G.towers.concat(G.sold || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => (b.kills || 0) - (a.kills || 0)).slice(0, 11);
+  const pos = G.towers.concat(G.sold || [], G.lostPos || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => (b.kills || 0) - (a.kills || 0)).slice(0, 11);
   T('POSITION', x + 20, y + 62, 15, '#8a8a74', 'left', FH, 1); T('KILLS', x + 380, y + 62, 15, '#8a8a74', 'right', FH, 1); T('RANK', x + 400, y + 62, 15, '#8a8a74', 'left', FH, 1);
   const mx = Math.max(1, ...pos.map(t => t.kills || 0));
-  pos.forEach((t, i) => { const yy = y + 88 + i * 28; T(towerCall(t) + (G.towers.includes(t) ? '' : ' (sold)'), x + 20, yy, 18, '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), 150, 17, FU), '#a8a088'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 320, yy - 5, 30, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 320, yy - 5, 30 * (t.kills || 0) / mx, 10); T(String(t.kills || 0), x + 380, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
+  pos.forEach((t, i) => { const yy = y + 88 + i * 28; T(towerCall(t) + (G.towers.includes(t) ? '' : (G.lostPos || []).includes(t) ? ' (lost)' : ' (sold)'), x + 20, yy, 18, '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), 150, 17, FU), '#a8a088'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 320, yy - 5, 30, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 320, yy - 5, 30 * (t.kills || 0) / mx, 10); T(String(t.kills || 0), x + 380, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
   if (!pos.length) T('No positions built.', x + 20, y + 90, 18, '#a8a088');
   // waves
   const cx = x + 500, cw = w - 520, cy = y + 80, ch = 196, L = G.waveLog, n = L.length;
@@ -1031,7 +1031,7 @@ cvs.addEventListener('pointermove', e => {
   }
   refreshHover();
 });
-cvs.addEventListener('pointercancel', e => { TOUCH.pts.delete(e.pointerId); TOUCH.two = null; });
+cvs.addEventListener('pointercancel', e => { TOUCH.pts.delete(e.pointerId); TOUCH.two = null; if (TOUCH.hold) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; } DRAG.down = false; DRAG.slider = null; });
 cvs.addEventListener('pointerleave', () => { if (UI.touch) return; UI.mx = -1; UI.my = -1; UI.hover = null; UI.hoverSlot = -1; });
 for (const ev of ['touchend', 'click', 'keyup']) window.addEventListener(ev, () => AU.init(), { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => {
@@ -1071,7 +1071,9 @@ cvs.addEventListener('pointerup', e => {
   refreshHover();
 });
 const KEYS = {};
-window.addEventListener('keyup', e => { KEYS[e.key.toLowerCase()] = false; });
+/* + and = are one key, and so are - and _: letting go of Shift first sent the other name, and the zoom ran on for ever */
+const KEY_TWIN = { '+': '=', '=': '+', '-': '_', '_': '-' };
+window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); KEYS[k] = false; if (KEY_TWIN[k]) KEYS[KEY_TWIN[k]] = false; });
 function camUpdate(dt) {
   if (MENU_SCR(SCREEN)) return;
   let vx = 0, vy = 0;
@@ -1113,6 +1115,7 @@ cvs.addEventListener('contextmenu', e => e.preventDefault());
 cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preventDefault(); const p = toL(e); if (UI.radioLog && p.x < 482 && p.y > 150 && p.y < 604) { const n = (G.radioLog || []).length; UI.logOff = clamp((UI.logOff || 0) + (e.deltaY < 0 ? 1 : -1), 0, Math.max(0, n - 4)); return; } setZoom(ZOOM * Math.exp(-clamp(e.deltaY, -120, 120) * .0016), p.x, p.y); }, { passive: false });
 window.addEventListener('keydown', e => {
   if (!G) return; const k = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;   /* the browser's own shortcuts (Ctrl+S, Ctrl+F, Alt+D) are not orders */
   if (k === '`' || k === 'f2') { PERF.on = !PERF.on; e.preventDefault(); return; }   // frame-rate meter (frame-rate review, 1 Dec)
   if (SCREEN === 'finale' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.t > 2) { FIN.fromFinale = true; SCREEN = 'report'; } return; }
   if (SCREEN === 'report' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.fromFinale) startCredits(); else titleInit('title'); return; }
@@ -1138,7 +1141,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'escape') { if (!cancel()) G.paused = !G.paused; }
 });
 window.addEventListener('resize', resize);
-window.addEventListener('blur', () => { if (G && SCREEN === 'play') G.paused = true; });
+window.addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; /* the key-up goes to the other window: without this the map kept scrolling */ if (G && SCREEN === 'play') G.paused = true; });
 
 // ------------------------------ TITLE AMBIENCE ------------------------------
 function titleInit(scr = 'title') {

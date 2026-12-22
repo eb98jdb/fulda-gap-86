@@ -91,7 +91,7 @@ function updSniper(s, dt) {
   }
   if (s.st === 'move') {
     let arrived = true;
-    for (const [i, m] of live.entries()) { const tx = s.to.x + (i ? 7 : -7), ty = s.to.y, d = dist(m.x, m.y, tx, ty); if (d > 2) { arrived = false; const v = Math.min(d, 34 * dt); m.ang = Math.atan2(ty - m.y, tx - m.x); m.x += Math.cos(m.ang) * v; m.y += Math.sin(m.ang) * v; m.walk += v; } }
+    for (const [i, m] of live.entries()) { const tx = s.to.x + (i ? 7 : -7), ty = s.to.y, d = dist(m.x, m.y, tx, ty); if (d > 2) { arrived = false; m._goal = [tx, ty]; const v = Math.min(d, 34 * dt); m.ang = Math.atan2(ty - m.y, tx - m.x); m.x += Math.cos(m.ang) * v; m.y += Math.sin(m.ang) * v; m.walk += v; } }
     if (arrived) { s.st = 'hide'; s.cd = 2; if (!s.said) { s.said = true; RADIO.say(s.call, `In the hide ${placeName(s.hide.x, s.hide.y)}${s.hide.tall ? ', up the tower' : ''}. Eyes on the road.`, { col: '#c8d8a0', pri: 1 }); } }
     return;
   }

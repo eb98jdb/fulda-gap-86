@@ -60,10 +60,70 @@ function riverOut(x, y) { const e = 3, gx = riverD(x + e, y) - riverD(x - e, y),
 // does carrying on this way get across? (the far bank is dry within reach)
 function riverAcross(x, y, ux, uy) { let wet = false; for (let s = 4; s < 80 * RIVER_K + 60; s += 4) { const w = riverD(x + ux * s, y + uy * s) < RIVX.wet; if (w) wet = true; else if (wet) return true; } return false; }
 function dryLine(x0, y0, x1, y1) { const n = Math.max(1, Math.ceil(dist(x0, y0, x1, y1) / 4)); for (let k = 1; k <= n; k++) if (riverWet(lerp(x0, x1, k / n), lerp(y0, y1, k / n))) return false; return true; }
+/* the way round, for anyone whose goal is known (o._goal, set by the code that walks him): a shortest dry route over a
+   coarse grid, bridges and open pontoons included. The nearest crossing in a straight line is not always one a man can
+   walk to, or on his way: with only that, about one walk in seven across a river ended at the water's edge (21 Dec) */
+const RGRID = 12;
+function riverGrid() {
+  const X = riverCrossings(), H = G.rivX; if (H.grid) return H.grid;
+  const w = Math.ceil(WW / RGRID), h = Math.ceil(WH / RGRID), dry = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) * RGRID, y = (j + .5) * RGRID; dry[j * w + i] = riverWet(x, y) || riverWet(x - 5, y) || riverWet(x + 5, y) || riverWet(x, y - 5) || riverWet(x, y + 5) ? 0 : 1; }
+  return (H.grid = { w, h, dry });
+}
+/* a line with a little room on both sides, so a man walking it never clips the water */
+function clearLine(x0, y0, x1, y1) {
+  const l = dist(x0, y0, x1, y1) || 1, nx = -(y1 - y0) / l * 4, ny = (x1 - x0) / l * 4, n = Math.max(1, Math.ceil(l / 3));
+  for (let k = 1; k <= n; k++) { const x = lerp(x0, x1, k / n), y = lerp(y0, y1, k / n); if (rivNear(x, y) < RIVX.wet + 8 && (riverWet(x, y) || riverWet(x + nx, y + ny) || riverWet(x - nx, y - ny))) return false; }
+  return true;
+}
+function riverRoute(x0, y0, x1, y1) {
+  const { w, h, dry } = riverGrid();
+  const cell = (x, y) => {   /* the nearest dry cell he can step to without getting wet */
+    const ci = clamp(Math.floor(x / RGRID), 0, w - 1), cj = clamp(Math.floor(y / RGRID), 0, h - 1); let best = -1, bd = 1e9;
+    for (let j = Math.max(0, cj - 3); j <= Math.min(h - 1, cj + 3); j++) for (let i = Math.max(0, ci - 3); i <= Math.min(w - 1, ci + 3); i++) if (dry[j * w + i]) { const cx = (i + .5) * RGRID, cy = (j + .5) * RGRID, d = dist(cx, cy, x, y); if (d < bd && dryLine(x, y, cx, cy)) { bd = d; best = j * w + i; } }
+    return best;
+  };
+  const a = cell(x0, y0), b = cell(x1, y1); if (a < 0 || b < 0) return null;
+  const cost = new Float32Array(w * h).fill(1e9), from = new Int32Array(w * h).fill(-1), done = new Uint8Array(w * h), bi = b % w, bj = Math.floor(b / w);
+  const est = c => Math.hypot(c % w - bi, Math.floor(c / w) - bj), heap = [];   /* a binary heap of [estimate, cell] */
+  const push = (k, c) => { let n = heap.push([k, c]) - 1; while (n) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; const t = heap[p]; heap[p] = heap[n]; heap[n] = t; n = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let n = 0; for (;;) { let m = n; const l = 2 * n + 1; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (l + 1 < heap.length && heap[l + 1][0] < heap[m][0]) m = l + 1; if (m === n) break; const t = heap[m]; heap[m] = heap[n]; heap[n] = t; n = m; } } return top[1]; };
+  cost[a] = 0; push(est(a), a);
+  while (heap.length) {
+    const c = pop(); if (c === b) break; if (done[c]) continue; done[c] = 1; const ci = c % w, cj = Math.floor(c / w);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const i = ci + di, j = cj + dj; if ((!di && !dj) || i < 0 || j < 0 || i >= w || j >= h) continue; const n = j * w + i; if (!dry[n] || done[n]) continue;
+      if (di && dj && (!dry[cj * w + i] || !dry[j * w + ci])) continue;   /* no cutting a corner over the water */
+      if (riverWet((ci + di * .5 + .5) * RGRID, (cj + dj * .5 + .5) * RGRID)) continue;
+      const k = cost[c] + (di && dj ? 1.414 : 1); if (k < cost[n]) { cost[n] = k; from[n] = c; push(k + est(n), n); }
+    }
+  }
+  if (from[b] < 0) return null;
+  const pts = []; for (let c = b; c >= 0; c = from[c]) pts.push([(c % w + .5) * RGRID, (Math.floor(c / w) + .5) * RGRID]); pts.reverse();
+  const out = []; let at = [x0, y0], i = 0;   /* straighten it: walk to the furthest point in plain sight */
+  while (i < pts.length) { let j = i; for (let k = Math.min(pts.length - 1, i + 40); k > i; k--) if (clearLine(at[0], at[1], pts[k][0], pts[k][1])) { j = k; break; } out.push(pts[j]); at = pts[j]; i = j + 1; }
+  return out;
+}
+/* a step along the planned route in place of the step straight at the goal; true when it has been taken */
+function riverFollow(o, px, py, L) {
+  const W = o._rwWay; if (!W) return false;
+  const g = o._goal; if (!g || dist(g[0], g[1], W.gx, W.gy) > 30 || L > 60 || G.t > W.until) { o._rwWay = null; return false; }
+  while (W.pts.length) {
+    const d = dist(px, py, W.pts[0][0], W.pts[0][1]); if (d < W.best - .5) { W.best = d; W.t = G.t; }
+    if (d >= 3 && G.t - W.t < 1) break;   /* there, or no closer for a second (stepping to and fro at a tight corner): on to the next point */
+    W.pts.shift(); W.best = 1e9; W.t = G.t;
+  }
+  if (!W.pts.length) { o._rwWay = null; return false; }
+  const e = W.pts[0], d = Math.min(L, dist(px, py, e[0], e[1])), a = Math.atan2(e[1] - py, e[0] - px); let nx, ny, dry = false;
+  for (const da of [0, .5, -.5, 1, -1, 1.5, -1.5]) { nx = px + Math.cos(a + da) * d; ny = py + Math.sin(a + da) * d; if ((dry = !riverWet(nx, ny))) break; }   /* clipping a bend in the bank: step round it */
+  if (!dry) { o._rwWay = null; return false; }
+  o.x = nx; o.y = ny; if (o.ang !== undefined) o.ang = Math.atan2(e[1] - py, e[0] - px); o._rwx = nx; o._rwy = ny; return true;
+}
 // one object: o.x/o.y as its own code left them this frame; o._rwx/o._rwy its last dry spot; o._rwGo its way
 // round by a crossing (the crossing, which end it is walking to, and whether it is on the deck yet)
 function riverKeep(o, slideOnly, planned) {
   const x = o.x, y = o.y, px = o._rwx, py = o._rwy, R = o._rwGo;
+  if (o._rwWay && px !== undefined) { const L = dist(px, py, x, y); if (L < 1e-6) return; if (riverFollow(o, px, py, L)) return; }
   if (R && px !== undefined) {
     const sx = x - px, sy = y - py, L = Math.hypot(sx, sy);
     if (L > 60 || G.t > R.until) o._rwGo = null;   // moved by something else (a lift, a respawn), or given up
@@ -86,6 +146,11 @@ function riverKeep(o, slideOnly, planned) {
   const sx = x - px, sy = y - py, L = Math.hypot(sx, sy); o.x = px; o.y = py; if (L < 1e-6) return;
   const u = riverOut(px, py) || [-sx / L, -sy / L], into = -(sx * u[0] + sy * u[1]) / L;   // 1: straight at the water
   if (o.vx !== undefined && o.vy !== undefined) { const vn = o.vx * u[0] + o.vy * u[1]; if (vn < 0) { o.vx -= vn * u[0]; o.vy -= vn * u[1]; } }   // a runner's heading turns along the bank
+  if (!slideOnly && !planned && o._goal && !(G.t < o._rwNo)) {
+    const g = o._goal, pts = riverRoute(px, py, g[0], g[1]);
+    if (pts) { o._rwGo = null; o._rwWay = { pts, gx: g[0], gy: g[1], until: G.t + 180, best: 1e9, t: G.t }; if (riverFollow(o, px, py, L)) return; }
+    o._rwNo = G.t + 4;   /* no way round: look again in a while */
+  }
   if (!slideOnly && !planned && into > .4 && riverAcross(px, py, sx / L, sy / L)) {
     // wants the far bank: on or by a crossing, over it toward the end it is heading for; otherwise to the nearest crossing it can walk to
     let plan = null, bd = 1e9;

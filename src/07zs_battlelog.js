@@ -16,7 +16,7 @@ const CALL_NAME = { a10: 'A-10', f111: 'F-111', mines: 'mines', para: 'paratroop
 function evWave(w) {
   const E = (G.ev || []).filter(e => e.w === w), out = [];
   const ad = E.filter(e => e.k === 'adapt'); for (const a of ad) out.push(`Re-tasked: ${a.text}`);
-  const lost = E.filter(e => e.k === 'lost'); for (const l of lost) out.push(`${l.call} lost ${l.place}${l.by.length ? ' (' + l.by.map(t => evName(t, 2)).join(', ') + ')' : ''}`);
+  const lost = E.filter(e => e.k === 'lost'); for (const l of lost) out.push(`${l.call} lost ${l.place}${l.why ? ` (${l.why})` : l.by.length ? ' (' + l.by.map(t => evName(t, 2)).join(', ') + ')' : ''}`);
   const lk = {}; for (const e of E) if (e.k === 'leak') { const q = lk[e.type] || (lk[e.type] = { n: 0, l: 0 }); q.n++; q.l += e.lives; }
   for (const t of Object.keys(lk).sort((a, b) => lk[b].l - lk[a].l)) out.push(`${lk[t].n} ${evName(t, lk[t].n)} broke through: -${lk[t].l}`);
   const cl = {}; for (const e of E) if (e.k === 'call') cl[e.id] = (cl[e.id] || 0) + 1;

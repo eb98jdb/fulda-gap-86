@@ -238,12 +238,12 @@ function updSpetsnaz(e, dt, stopped) {
   let t = F.t;
   if (F.ride && (F.done >= 1 || F.life <= 0) && an2Return(e, F, dt)) return;   /* a Colt team runs back to its aircraft */
   if (F.done >= 2 || F.life <= 0) { // exfiltrate east
-    const sp = e.cs; e.ang = turnTo(e.ang, 0, 4 * dt); e.x += sp * dt; e.tang = e.ang; e.d += sp * dt * .2;
+    const sp = e.cs; e._goal = [WW - 10, F.outY ??= clamp(e.y, 20, WH - 20)]; e.ang = turnTo(e.ang, 0, 4 * dt); e.x += sp * dt; e.tang = e.ang; e.d += sp * dt * .2;
     if (e.x > WW + 20) { e.alive = false; e.left = true; } return;
   }
   if (!t || !G.towers.includes(t) || t.lifted || (t.blownT || 0) > G.t) { t = F.t = G.towers.filter(o => !o.lifted && !((o.blownT || 0) > G.t)).sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y))[0]; F.sab = 0; if (!t) { F.done = 9; return; } }
   const d = dist(e.x, e.y, t.x, t.y);
-  if (d > 20) { const a = Math.atan2(t.y - e.y, t.x - e.x); e.ang = turnTo(e.ang, a, 6 * dt); e.tang = e.ang; e.x += Math.cos(a) * e.cs * dt; e.y += Math.sin(a) * e.cs * dt; e.d += e.cs * dt * .2; return; }
+  if (d > 20) { e._goal = [t.x, t.y]; const a = Math.atan2(t.y - e.y, t.x - e.x); e.ang = turnTo(e.ang, a, 6 * dt); e.tang = e.ang; e.x += Math.cos(a) * e.cs * dt; e.y += Math.sin(a) * e.cs * dt; e.d += e.cs * dt * .2; return; }
   F.sab += dt * (1 + G.enemies.filter(o => o !== e && o.alive && o.free && o.free.t === t && o.free.sab > 0).length * .25); // more hands, faster charges
   if (F.sab > .1 && !F.said) { F.said = true; tsay(t, pick(['Spetsnaz in our position! They are setting charges!', 'Enemy special forces on the wire! Hand to hand!']), { k: 'spz', gap: 0, pri: 2 }); }
   if (F.sab >= 7) {

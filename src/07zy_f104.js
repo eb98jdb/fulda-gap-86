@@ -1,11 +1,12 @@
 // ---------------------------------------------------------------------------
-// F-104G STARFIGHTER (James, 22 Dec): a West German fast strike along a road. By late 1986 the Luftwaffe had one
+// F-104G STARFIGHTER (James, 22 Dec): one of the strikes the forward air controller calls at random, from mission 23
+// (it was a call-in button for one build). A West German fast strike along a road. By late 1986 the Luftwaffe had one
 // Starfighter wing left, Jagdbombergeschwader 34 "Allgäu" at Memmingen, which flew them until October 1987. One very
 // quick, low pass that lays a stick of bombs down the road: it arrives before a Hog would and is gone again.
 //   - Shilkas hardly get a shot at it (their cover takes F104.aura off the bombs' damage, against half for the A-10), and it
 //     outruns most SAMs. It carries no flares or chaff, so a missile from ahead can still hit.
 //   - One pass, unguided bombs: good on riflemen, trucks and BMPs bunched on a road, poor against tanks.
-//   - Aimed by eye: grounded whenever the Hogs are.
+//   - Aimed by eye: never called when the Hogs are grounded.
 // ---------------------------------------------------------------------------
 const F104 = {
   call: 'ALLGÄU 1', col: '#c8d8a8',
@@ -13,26 +14,22 @@ const F104 = {
   gap: 210,                // the second aircraft of a pair flies this far behind
   T: .55, lead: 270,       // seconds a bomb falls, and how far short of its mark it is let go
   scatter: 13,             // how far a bomb lands from its mark, each way
-  splash: 38, aura: .8,
+  splash: 38, aura: .8, bombs: 5, dmg: 165, len: 280,
+  share: .5, shareHog: .35, // how often Nail sends one instead of the Phantoms on a soft bunch, and instead of a Hog on anything up to a BMP
+  pair: .35,               // how often two come
   say: {
     cast: ['Allgäu One, Starfighter out of Memmingen. One pass, very fast. Keep your heads down.', 'Blackhorse, Allgäu One. Running in low along the road. Bombs in five seconds.', 'Allgäu One, target in sight. You will hear us when we are gone.'],
     pair: ['Allgäu flight, two Starfighters. One pass each, straight down the road.', 'Blackhorse, Allgäu One with a wingman. Two sticks of bombs, coming now.'],
     good: ['Good bombs, they are burning. Allgäu One is going home.', 'Direct hits on the road. Allgäu One, returning to Memmingen.'],
-    up: ['Memmingen has a second Starfighter for you. From now on we fly as a pair.'],
     none: ['Bombs away, no good hits. We only get one pass.'],
-    grounded: ['Negative, Blackhorse. We cannot see the road. The Starfighters stay at Memmingen.'],
+    nail: ['Allgäu One, Nail. Troops and light vehicles bunched on the road. One pass, cleared hot.', 'Starfighters, this is Nail. Soft targets on the road, I am marking with smoke. Cleared hot.'],
   },
 };
-ABIL.f104 = { name: 'F-104 Starfighter', key: '7', cd: 40, desc: 'A West German Starfighter makes one very fast pass and lays a stick of bombs along the road. It arrives sooner than an A-10 and Shilkas hardly touch it. Good on columns of infantry and light vehicles, poor against tanks. Grounded in fog, storms and at night.' };
-ABIL_LV.f104 = { cost: [200], names: ['F-104 Starfighter', 'F-104 Pair'],
-  up: ['A second Starfighter follows the first down the same line with its own stick of bombs'],
-  descs: [null, 'Two West German Starfighters, one behind the other, each laying a stick of bombs along the road in a single very fast pass. Good on columns of infantry and light vehicles, poor against tanks. Grounded in fog, storms and at night.'],
-  st: [{ n: 1, bombs: 5, dmg: 165, len: 280, cd: 40 }, { n: 2, bombs: 5, dmg: 165, len: 280, cd: 40 }] };
 AIR_ID.f104 = ['F-104G Starfighter', 'Jagdbombergeschwader 34 "Allgäu", Luftwaffe, Memmingen'];
 LOW_AIR.f104 = 1;
 CM.f104 = null;   /* no flares or chaff: its speed is its defence */
 STRIKE_N.f104 = 'F-104 Starfighter';
-HINT_TXT.f104 = ['F-104 Starfighter', 'The last West German Starfighters are being thrown in (key 7). One very fast pass drops a line of bombs along the road, sooner than an A-10 and with little to fear from Shilkas. Use it on infantry and light vehicles bunched on a road, and keep the A-10 for tanks.'];
+HINT_TXT.f104 = ['F-104 Starfighter', 'Your Forward Air Controller has called in West German Starfighters. One very fast pass drops a line of bombs along the road, with little to fear from Shilkas. He uses them now and then on infantry and light vehicles, and keeps the Hogs for tanks.'];
 
 function f104Sprite() {
   // seen from above, nose to the right: a long needle of a fuselage, stub wings with tip tanks set well back, a small tailplane
@@ -56,13 +53,20 @@ function f104Sprite() {
   return finish(pm, .2, .3);
 }
 
-function castF104(x, y) {
-  if (!wx().a10) { RADIO.say(F104.call, pick(F104.say.grounded), { col: F104.col, key: 'gnd_f104', gap: 6 }); return false; }
-  const A = abil('f104'), { cx, cy, ux, uy } = strikeLine(x, y, 45), S = { k: 'f104', kills: 0 };
-  for (let i = 0; i < A.n; i++) G.air.push({ k: 'f104', spr: 'f104', S, cx, cy, ux, uy, p: F104.from - i * F104.gap, spd: F104.spd, next: 0, bombs: A.bombs, dmg: A.dmg, len: A.len, last: i === A.n - 1 });
-  G.abil.f104 = A.cd; AU.jet(cx - ux * 900, cx + ux * 900, 1.9); AU.howl104(cx - ux * 900, cx + ux * 900);
-  RADIO.pick(F104.call, A.n > 1 ? F104.say.pair : F104.say.cast, { col: F104.col, key: 'f104' });
-  return true;
+// n Starfighters along the road through (x, y)
+function launchF104(x, y, n) {
+  const nr = nearestRoad(x, y), ux = Math.cos(nr.ang + Math.PI), uy = Math.sin(nr.ang + Math.PI), S = { k: 'f104', kills: 0 };
+  for (let i = 0; i < n; i++) G.air.push({ k: 'f104', spr: 'f104', S, cx: nr.x, cy: nr.y, ux, uy, p: F104.from - i * F104.gap, spd: F104.spd, next: 0, bombs: F104.bombs, dmg: F104.dmg, len: F104.len, last: i === n - 1, fac: true });
+  AU.jet(nr.x - ux * 900, nr.x + ux * 900, 1.9); AU.howl104(nr.x - ux * 900, nr.x + ux * 900);
+}
+// called by Nail (updFAC in 07t_special.js)
+function facF104(o, tg) {
+  const n = Math.random() < F104.pair ? 2 : 1; o.cd = rand(FAC_CD[0], FAC_CD[1]);
+  RADIO.pick(o.call, F104.say.nail, { col: OPS.fac.col, pri: 2 });
+  setTimeoutG(2.5, () => RADIO.pick(F104.call, n > 1 ? F104.say.pair : F104.say.cast, { col: F104.col, pri: 1, key: 'f104' }));
+  launchF104(tg.x, tg.y, n); HINTS.add('f104', 3);
+  FX.add({ k: 'c', x: o.x, y: o.y, z: 4, vx: (tg.x - o.x) * .8, vy: (tg.y - o.y) * .8, vz: 90, g: 300, life: 1, ramp: ['#e8e0d0', '#c8c0b0'], s: 1 });   // marking round
+  o.firedT = G.t - 2; o.actT = G.t; o.actAt = [tg.x, tg.y]; o.actK = 'air'; o.heat += 35;
 }
 function updF104(a, dt) {
   a.p += a.spd * dt; a.x = a.cx + a.ux * a.p; a.y = a.cy + a.uy * a.p; a.ang = Math.atan2(a.uy, a.ux);
@@ -76,14 +80,6 @@ function updF104(a, dt) {
   if (a.p < a.len / 2 + 1000) return true;
   if (a.last) RADIO.pick(F104.call, a.S.kills ? F104.say.good : F104.say.none, { col: F104.col, key: 'f104bda' });
   return false;
-}
-// the aiming strip: the line of bombs along the road, one ring to a bomb
-function drawAimF104(x, y) {
-  const A = abil('f104'), hl = A.len / 2, { cx, cy, ux, uy } = strikeLine(x, y, 45), nx = -uy, ny = ux, w = F104.splash; aimTurnHandle(cx + ux * hl, cy + uy * hl, cx, cy);
-  ctx.fillStyle = 'rgba(255,120,50,.14)'; ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(cx + ux * hl * a + nx * w * b, cy + uy * hl * a + ny * w * b); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,150,80,.85)'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
-  for (let i = 0; i < A.bombs; i++) { const s = -hl + i * A.len / (A.bombs - 1), px = cx + ux * s, py = cy + uy * s; ctx.beginPath(); ctx.arc(px, py, 7, 0, TAU); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(cx + ux * (hl + 26), cy + uy * (hl + 26)); ctx.lineTo(cx + ux * (hl + 10) + nx * 10, cy + uy * (hl + 10) + ny * 10); ctx.moveTo(cx + ux * (hl + 26), cy + uy * (hl + 26)); ctx.lineTo(cx + ux * (hl + 10) - nx * 10, cy + uy * (hl + 10) - ny * 10); ctx.stroke();
 }
 // the Starfighter's howl: a hollow moan over the ordinary jet noise, rising as it comes and sliding down as it goes
 AU.howl104 = function (x0, x1) {

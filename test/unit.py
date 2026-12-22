@@ -55,7 +55,7 @@ CHECKS['unlock schedule is gradual'] = r"""() => { const F = [], seen = {}, KIND
   return F; }"""
 
 # Nail, the forward air controller, may only call what the mission has reached. First mission (1-based) per aircraft:
-FAC_FIRST = {'a10': 1, 'f111': 6, 'f4': 10, 'f19': 11, 'arc': 14}
+FAC_FIRST = {'a10': 1, 'f111': 6, 'f4': 10, 'f19': 11, 'arc': 14, 'f104': 23}
 CHECKS['air support release schedule'] = r"""() => { const F = [], first = %s;
   /* each mission is loaded once and every aircraft checked there (20 Dec: per aircraft it took over two minutes) */
   const got = {}; for (let li = 0; li < LEVELS.length && Object.keys(got).length < Object.keys(first).length; li++) { loadLevel(li, 1); for (const k in first) if (!got[k] && facCan(k)) got[k] = li + 1; }
@@ -337,7 +337,7 @@ CHECKS['pilots eject and are rescued, both sides'] = r"""() => { const F = [];
   /* before mission 16 there are no Hips: he has to find infantry or walk */
   start(12); hurtPlane(jet('su25'), 99); p = G.pilots[0]; run(200, () => !G.pilots.length); if (G.seen.hip) F.push('a Hip flew before mission 16'); if (p.how !== 'walk') F.push('alone in mission 13 he should walk, ' + (p.how || p.st));
   /* NATO: a jet hit twice by SAMs goes down after its run, and hurts nobody */
-  for (const id of ['a10', 'f111', 'f104']) { start(22); G.abilLv[id] = 1; G.abil[id] = 0; const q = pathAt(PATHS[0], PATHS[0].len * .5); cast(id, q.x, q.y);
+  for (const id of ['a10', 'f111', 'f104']) { start(22); const q = pathAt(PATHS[0], PATHS[0].len * .5); if (id === 'f104') launchF104(q.x, q.y, 1); else { G.abilLv[id] = 1; G.abil[id] = 0; cast(id, q.x, q.y); }
     for (const a of G.air) a.samHit = 2; run(14, () => (G.pilots || []).length); p = (G.pilots || [])[0]; if (!p) { F.push(id + ': no ejection after two SAM hits'); continue; }
     if (p.side !== 'nato') F.push(id + ' pilot on the wrong side'); if (p.crew !== (id === 'f111' ? 2 : 1)) F.push(id + ' crew ' + p.crew);
     if (run(90, () => !G.pilots.length) === null) F.push(id + ' pilot never rescued: ' + p.st); else if (p.how !== 'helo') F.push(id + ' pilot should have left by helicopter, went by ' + p.how);
@@ -351,29 +351,30 @@ CHECKS['pilots eject and are rescued, both sides'] = r"""() => { const F = [];
 
 CHECKS['F-104: one fast pass, bombs down the road'] = r"""() => { const F = [];
   /* James, 22 Dec: a West German Starfighter strike: sooner than an A-10, good on soft columns, poor on tanks, little bothered by Shilkas */
-  if (typeof castF104 !== 'function') return ['no F-104'];
-  if (firstLevelWith('abil', 'f104') !== 22) F.push('unlocks in mission ' + (firstLevelWith('abil', 'f104') + 1) + ', expected 23');
-  if (Object.keys(ABIL).filter(k => !ABIL[k].auto && ABIL[k].key === ABIL.f104.key).length !== 1) F.push('hotkey ' + ABIL.f104.key + ' is shared with another call-in');
-  const fly = (id, lv, types, aura) => { loadLevel(22, 7); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.wx = 'clear'; G.countdown = 1e9; G.civ = []; G.abilLv[id] = lv; G.abil[id] = 0;
+  if (typeof facF104 !== 'function') return ['no F-104'];
+  if (ABIL.f104 || ABIL_ORDER.includes('f104')) F.push('the F-104 still has its own button: only the forward air controller calls it');
+  const fly = (id, lv, types, aura) => { loadLevel(22, 7); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.wx = 'clear'; G.countdown = 1e9; G.civ = []; G.abilLv.a10 = lv; G.abil.a10 = 0;
     const P = PATHS[0], E = types.map((k, i) => { const e = spawnEnemy(k, 0, P.len * .45 + (i - types.length / 2) * 34, 0, P); e.hp = e.max = 1e5; return e; }), q = pathAt(P, P.len * .45);
-    const ok = cast(id, q.x, q.y), n = G.air.filter(a => a.k === id).length; let first = null, far = 0;
+    if (id === 'f104') launchF104(q.x, q.y, lv); else cast(id, q.x, q.y); const n = G.air.filter(a => a.k === id).length; let first = null, far = 0;
     for (let k = 0; k < 30 * 9; k++) { for (const e of E) { e.spd = e.cs = 0; } if (aura) for (const e of E) e.aura = true; update(1 / 30); for (const p of G.proj) if (p.src === 'f104') far = Math.max(far, dist(p.x1, p.y1, q.x, q.y)); if (first === null && E.some(e => e.hp < e.max)) first = k / 30; }
-    return { ok, n, first, far, left: G.air.filter(a => a.k === id).length, cd: G.abil[id], dmg: E.map(e => e.max - e.hp) }; };
+    return { n, first, far, left: G.air.filter(a => a.k === id).length, dmg: E.map(e => e.max - e.hp) }; };
   const sum = r => r.dmg.reduce((a, b) => a + b, 0), avg = f => { let t = 0; for (let i = 0; i < 6; i++) t += sum(f()); return t / 6; }, soft = Array(8).fill('bmp'), tanks = Array(8).fill('t72');
   const A = fly('f104', 1, soft), H = fly('a10', 1, soft), B = fly('f104', 2, soft);
-  if (!A.ok) return ['F-104 cast refused in clear weather'];
-  if (A.n !== 1 || B.n !== 2) F.push('aircraft at level 1 and 2: ' + A.n + ', ' + B.n);
+  if (A.n !== 1 || B.n !== 2) F.push('aircraft sent for one and two: ' + A.n + ', ' + B.n);
   if (A.left || B.left) F.push('an F-104 never left');
-  if (!(A.cd > 0)) F.push('no cooldown');
   if (!(A.first < H.first)) F.push('first hit after ' + A.first + ' s, the A-10 takes ' + H.first);
-  if (A.far > abil('f104').len / 2 + 60) F.push('a bomb landed ' + Math.round(A.far) + ' from the mark');
+  if (A.far > F104.len / 2 + 60) F.push('a bomb landed ' + Math.round(A.far) + ' from the mark');
   if (!(sum(A) > 0)) F.push('no damage to a column on the road');
   const ft = avg(() => fly('f104', 1, tanks)), fs = avg(() => fly('f104', 1, soft)), at = sum(fly('a10', 1, tanks)), fa = avg(() => fly('f104', 1, soft, true));
   if (!(ft < at * .75)) F.push('against tanks ' + Math.round(ft) + ', the A-10 ' + Math.round(at) + ': the A-10 must stay the tank killer');
   if (!(ft < fs)) F.push('does no less to tanks (' + Math.round(ft) + ') than to BMPs (' + Math.round(fs) + ')');
   if (!(fa > fs * .6)) F.push('Shilka cover cut the damage from ' + Math.round(fs) + ' to ' + Math.round(fa));
-  loadLevel(22, 7); newGame(); SCREEN = 'play'; for (const w of ['fog', 'storm', 'blizzard', 'night']) { G.wx = w; G.abil.f104 = 0; if (cast('f104', 600, 400)) F.push('flew in ' + w); }
-  G.wx = 'clear'; G.supply = 9999; G.abilLv.f104 = 1; if (!upgradeAbil('f104') || abil('f104').n !== 2) F.push('the upgrade to a pair failed');
+  /* Nail picks it at random, for soft targets in good weather, from mission 23 */
+  const nail = (li, wxk, kind, tries) => { loadLevel(li, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.countdown = 1e9; const got = {}, P = PATHS[0], q = pathAt(P, P.len * .45);
+    for (let i = 0; i < 8; i++) { const e = spawnEnemy(kind, 0, P.len * .45 + i * 12, 0, P); e.vis = true; }
+    for (let i = 0; i < tries; i++) { G.air = []; G.wx = wxk; const o = { kind: 'fac', call: 'NAIL 1', x: q.x + 60, y: q.y + 60, cd: 0, heat: 0, home: { level: 1 }, alive: true }; updFAC(o, .1); for (const k of new Set(G.air.map(a => a.k))) got[k] = (got[k] || 0) + 1; } return got; };
+  const s23 = nail(22, 'clear', 'bmp', 60); if (!(s23.f104 >= 12)) F.push('60 calls on BMPs brought F-104s ' + (s23.f104 || 0) + ' times'); if (!((s23.f4 || 0) + (s23.a10 || 0) >= 12)) F.push('Nail hardly calls anything but F-104s: ' + JSON.stringify(s23));
+  for (const [n, r] of [['tanks', nail(22, 'clear', 't72', 40)], ['fog', nail(22, 'fog', 'bmp', 40)], ['night', nail(22, 'night', 'bmp', 40)], ['mission 22', nail(21, 'clear', 'bmp', 40)]]) if (r.f104) F.push('F-104 called for ' + n);
   return F; }"""
 
 CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];

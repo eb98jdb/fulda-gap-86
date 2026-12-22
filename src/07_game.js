@@ -8,9 +8,9 @@ function newGame() {
   G = {
     lives: 20, supply: DIFF.supply, wave: 0, waveClock: 0, spawns: [], countdown: null, spawning: false,
     enemies: [], towers: [], proj: [], mines: [], wrecks: [], air: [], floaters: [], cards: [], seen: {},
-    abil: { a10: 0, f111: 0, mines: 0, para: 0, sat: 0, therm: 0, apache: 0, chinook: 0, f104: 0 }, aim: null, rally: null, menu: null, speed: 1, paused: false,
+    abil: { a10: 0, f111: 0, mines: 0, para: 0, sat: 0, therm: 0, apache: 0, chinook: 0 }, aim: null, rally: null, menu: null, speed: 1, paused: false,
     t: 0, shake: 0, banner: null, endT: null, distT: 4, kills: 0, waveLog: [],
-    radio: [], radioNext: 0, squads: [], smokes: [], satT: 0, satScan: -1, thermT: 0, abilLv: { a10: 1, f111: 1, mines: 1, para: 1, sat: 1, therm: 1, apache: 1, chinook: 1, f104: 1 }, forecast: forecastFor(), wx: 'clear', lowWarned: false,
+    radio: [], radioNext: 0, squads: [], smokes: [], satT: 0, satScan: -1, thermT: 0, abilLv: { a10: 1, f111: 1, mines: 1, para: 1, sat: 1, therm: 1, apache: 1, chinook: 1 }, forecast: forecastFor(), wx: 'clear', lowWarned: false,
     level: LV, hintQ: [], hintSeen: {}, sel: null, chinSel: null, killsBy: {}, strikes: [], bonus: 0, bestStrike: 0,
   };
   try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') { VOX.stop(); VOX.forMission(LV); } } catch (e) { } // last mission's radio voice must not carry over
@@ -558,8 +558,8 @@ function upgradeAbil(id) {
   if (need && need[L - 1] && !feat(need[L - 1])) { floater(wX(200), wY(600), 'Not yet authorised', '#ff6a4a', 1, 18); return false; }
   if (G.supply < cost) { floater(wX(200), wY(600), 'Not enough supply', '#ff6a4a', 1, 18); return false; }
   G.supply -= cost; G.abilLv[id]++; G.abil[id] = 0; AU.build(); AU.coin();
-  const who = { a10: 'hog', f111: 'pig', mines: 'sapper', para: 'para', sat: 'KEYHOLE', therm: 'cmd', apache: 'SNAKE 6', chinook: 'HOOK 2', f104: F104.call }[id];
-  RADIO.say(who, { a10: ['Second Hog on the ramp. We fly as a pair now.', 'Strategic Air Command has given us an Arc Light cell. Three BUFFs on call.'], f111: ['We have been given access to a programme that does not exist. Ghost flight is yours.', 'Nuclear release approved. A B-1B with a B61 is on alert for you. Use it wisely.'], mines: ['More mines on the trucks.', 'Combat engineer platoon attached. We can lay faster.'], para: ['Reinforced platoon on standby, extra Dragons and LAWs.', 'Spectre gunship is in theatre and on call. Night or day.'], sat: ['Longer imaging windows approved.', 'You have priority tasking on the bird now.'], therm: ['Fresh batteries for every sight.', 'Gunners have been through the thermal range. Expect better shooting.'], apache: ['More time on station for Snake flight.', 'Third Cobra attached. We come as a three-ship.'], chinook: ['Second Hook on standby. Faster turnaround.', 'Hooks will bring a pallet of ammunition with every lift.'], f104: F104.say.up }[id][G.abilLv[id] - 2], { pri: 1 });
+  const who = { a10: 'hog', f111: 'pig', mines: 'sapper', para: 'para', sat: 'KEYHOLE', therm: 'cmd', apache: 'SNAKE 6', chinook: 'HOOK 2' }[id];
+  RADIO.say(who, { a10: ['Second Hog on the ramp. We fly as a pair now.', 'Strategic Air Command has given us an Arc Light cell. Three BUFFs on call.'], f111: ['We have been given access to a programme that does not exist. Ghost flight is yours.', 'Nuclear release approved. A B-1B with a B61 is on alert for you. Use it wisely.'], mines: ['More mines on the trucks.', 'Combat engineer platoon attached. We can lay faster.'], para: ['Reinforced platoon on standby, extra Dragons and LAWs.', 'Spectre gunship is in theatre and on call. Night or day.'], sat: ['Longer imaging windows approved.', 'You have priority tasking on the bird now.'], therm: ['Fresh batteries for every sight.', 'Gunners have been through the thermal range. Expect better shooting.'], apache: ['More time on station for Snake flight.', 'Third Cobra attached. We come as a three-ship.'], chinook: ['Second Hook on standby. Faster turnaround.', 'Hooks will bring a pallet of ammunition with every lift.'] }[id][G.abilLv[id] - 2], { pri: 1 });
   return true;
 }
 function sovietDrop(n, path, warned, kind = 'vdv') {
@@ -736,7 +736,6 @@ function cast0(id, x, y) {
   if (id === 'f111' && abil('f111').nuke) return castNuke(x, y);
   if (id === 'para' && abLv('para') === 3) return castSpectre(x, y);
   if (id === 'chinook') return castChinook(x, y);
-  if (id === 'f104') return castF104(x, y);
   if (id === 'mines' && abil('mines').sadm) return castSADM(x, y);
   if (id === 'mines') {
     const nr = nearestRoad(x, y);

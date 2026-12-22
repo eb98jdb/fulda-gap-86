@@ -95,7 +95,7 @@ const THEMES = {
 const TERRAIN = { canvas: null, water: [], roadD: null, riverD: null, chimneys: [], puddles: [], pastures: [], perches: [], windmill: null };
 const railY = px => Math.round(PH - 14 + 3 * Math.sin(px / 37));
 function buildTerrain() {
-  const rng = mulberry(1985 + MAPSEED); HD.hard = null;
+  const rng = mulberry(1985 + MAPSEED); HD.begin();
   const TH = THEMES[MAP.theme] || THEMES.autumn, SN = TH.snow, ICE = SN || TH.ice, PATCH = TH.patch || 0, snowP1 = hexc('#e6eaec'), snowP2 = hexc('#d2d9de'), slush = hexc('#a8aca0');
   Object.assign(TERRAIN, { water: [], chimneys: [], puddles: [], pastures: [], perches: [], windmill: null, lighthouse: null, theme: MAP.theme });
   const roadD = new Float32Array(PW * PH).fill(1e9), roadS = new Float32Array(PW * PH);
@@ -220,7 +220,9 @@ function buildTerrain() {
       for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) { const k = (py + y + 1) * PW + px + x + 1; pm.d[k] = cdark(pm.d[k], .3); }
       pm.rect(px, py, 8, 5, conc); pm.rect(px, py, 8, 1, clight(conc, .12)); pm.rect(px + 2, py + 4, 4, 1, concD); if (SN) pm.rect(px + 1, py, 5, 1, hexc('#eef2f4'));
     }
+    HD.keep(pm);
     for (let i = 0; i < WW * 1.2; i++) { const lx = rng() * WW, d = 18 + rng() * 12, px = Math.floor(lx / 2), py = Math.floor((coastY(lx) + d) / 2), k = py * PW + px; if (roadD[k] * 2 > 24 && rv[k] > 9) pm.d[k] = rng() < .5 ? hexc(SN ? '#8e8e74' : '#9a9a5a') : hexc(SN ? '#6e705c' : '#6e7440'); }   // dune grass
+    HD.snap(pm);
     if (clearAt(harbourX, 60)) {   // harbour: a timber pier running out into the bay, boats alongside
       const [px, py] = at(harbourX);
       for (let d = -30; d <= 3; d++) { pm.rect(px - 2, py + d, 5, 1, d % 4 === 0 ? timberL : hexc('#7a6a52')); pm.set(px - 3, py + d, timber); pm.set(px + 3, py + d, timber); if (SN && hash2(px, py + d, 3) > .5) pm.set(px, py + d, hexc('#e8ecee')); }
@@ -363,10 +365,12 @@ function buildTerrain() {
   for (let i = 0; i < 2000 && TH.cows && TERRAIN.pastures.length < 5; i++) { const lx = rng() * (WW - 120) + 40, ly = rng() * (WH - 80) + 40, f = fid[Math.floor(ly / 2) * PW + Math.floor(lx / 2)]; if (f < 0 || fields[f].ploughed || !okSpot(lx, ly, 70, 50, 70) || TERRAIN.pastures.some(p => dist(p[0], p[1], lx, ly) < 300)) continue; TERRAIN.pastures.push([lx, ly]); }
   for (let i = 0; i < 2000 && TERRAIN.perches.length < 7; i++) { const lx = rng() * (WW - 120) + 40, ly = rng() * (WH - 80) + 40; if (!okSpot(lx, ly, 60, 40, 60) || TERRAIN.perches.some(p => dist(p[0], p[1], lx, ly) < 220)) continue; TERRAIN.perches.push([lx, ly]); }
   TERRAIN.houses = houses.map(h => [h.x, h.y]);   /* the old small footprints, for placing the things below; replaced after the trees */
+  HD.keep(pm); HD.snap(pm);
   // telegraph poles + wires along the north road
   { const P = PATHS[0], poles = [];
     for (let d = 160; d < P.len - 80; d += 46) { const q = pathAt(P, d), lx = q.x + q.nx * 32, ly = q.y + q.ny * 32; if (okSpot(lx, ly, 24, 22, 42) && !houses.some(h => dist(h.x, h.y, lx, ly) < 16)) poles.push([Math.round(lx / 2), Math.round(ly / 2)]); else poles.push(null); }
     const wire = hexc('#2a2a26');
+    HD.poles = poles.filter(q => q); for (let i = 0; i < poles.length - 1; i++) if (poles[i] && poles[i + 1]) HD.wires.push([poles[i], poles[i + 1]]);
     for (let i = 0; i < poles.length - 1; i++) { const a = poles[i], b = poles[i + 1]; if (!a || !b) continue; const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= n; k++) { const x = Math.round(lerp(a[0], b[0], k / n)), y = Math.round(lerp(a[1], b[1], k / n)) - 3 + Math.round(Math.sin(k / n * Math.PI) * 1.2); const kk = y * PW + x; if (kk > 0 && kk < pm.d.length) pm.d[kk] = cmix(pm.d[kk], wire, .55); } }
     for (const q of poles) if (q) { const [x, y] = q; for (let k = 1; k <= 4; k++) { const kk = (y + k) * PW + x + k; if (kk < pm.d.length) pm.d[kk] = cdark(pm.d[kk], .35); } pm.set(x, y, hexc('#4a3420')); pm.set(x, y - 1, hexc('#5a4028')); pm.set(x, y - 2, hexc('#5a4028')); pm.set(x - 1, y - 3, hexc('#3a2a18')); pm.set(x, y - 3, hexc('#3a2a18')); pm.set(x + 1, y - 3, hexc('#3a2a18')); }
   }
@@ -374,8 +378,9 @@ function buildTerrain() {
   for (let i = 0, n = 0; TH.hay && i < 700 && n < 56; i++) {
     const lx = rng() * (WW - 60), ly = rng() * WH, px = Math.floor(lx / 2), py = Math.floor(ly / 2), f = fid[py * PW + px];
     if (f < 0 || !fields[f].stub || !okSpot(lx, ly, 34, 24, 44)) continue; n++;
-    for (let k = 0; k < 3; k++) { const x = px + k * 4 + (k % 2), y = py + (k % 2) * 3; pm.ell(x + 2.5, y + 2.5, 2, 1.6, (xx, yy) => cdark(pm.get(xx, yy), .35)); pm.ell(x + 1.5, y + 1.5, 1.8, 1.8, hexc('#c8a85a')); pm.set(x + 1, y + 1, hexc('#e6cc84')); pm.set(x + 2, y + 2, hexc('#8a7038')); }
+    for (let k = 0; k < 3; k++) { const x = px + k * 4 + (k % 2), y = py + (k % 2) * 3; HD.bales.push([x + 1.5, y + 1.5]); pm.ell(x + 2.5, y + 2.5, 2, 1.6, (xx, yy) => cdark(pm.get(xx, yy), .35)); pm.ell(x + 1.5, y + 1.5, 1.8, 1.8, hexc('#c8a85a')); pm.set(x + 1, y + 1, hexc('#e6cc84')); pm.set(x + 2, y + 2, hexc('#8a7038')); }
   }
+  HD.veil(pm);
   // abandoned civilian cars on the verges: live objects now (CIV.P in src/07j_civ.js) so a shell, a bomb or a tank can
   // wreck them (James, 20 Dec). Same placement and the same random numbers drawn as when they were painted on, so every
   // map's layout is unchanged; full size, the same car the refugees drive.
@@ -385,7 +390,6 @@ function buildTerrain() {
       const pal = Math.floor(rng() * nCol), x = Math.round(lx / 2) - 8, y = Math.round(ly / 2) - 5, flip = ((x * 7 + y * 13) & 1) === 1;
       TERRAIN.parked.push({ x: lx, y: ly, ang: flip ? Math.PI : 0, pal }); }
   }
-  HD.keep(pm);
   // trees
   const treePalG = SN ? [['#1a2a1c', '#2a3e2c', '#e4eaee', '#ffffff'], ['#1c2c22', '#2e4232', '#d8e2e8', '#f6f8f8']] : [['#24391a', '#34502a', '#4a6a34', '#64853f'], ['#203418', '#2e4822', '#3e5e2c', '#577a38'], ['#2a3a1c', '#3e5226', '#587034', '#7a9244']];
   const treePalBare = SN ? [['#3a3430', '#5a5048', '#cdd4d8', '#f2f4f4']] : [['#2e2824', '#4a4038', '#62574a', '#7a6e5e'], ['#2a2622', '#423a32', '#5a5044', '#706656']];
@@ -405,7 +409,7 @@ function buildTerrain() {
   trees.sort((a, b) => a.y - b.y);
   TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0, pal: t.pal, conifer: t.conifer, bare: t.bare }));   /* the look, for a tree the partisans fell */
   TERRAIN.treeGrid = new Map(); for (const t of TERRAIN.trees) { const k = Math.floor(t.x / 64) + ',' + Math.floor(t.y / 64); if (!TERRAIN.treeGrid.has(k)) TERRAIN.treeGrid.set(k, []); TERRAIN.treeGrid.get(k).push(t); }
-  polishGround(pm, roadD, rv, fid, TH); HD.terrain(pm, TERRAIN.trees, SN); paintTrees(pm, trees, SN);   /* 06i_gfx.js */
+  polishGround(pm, roadD, rv, fid, TH); HD.terrain(pm, TERRAIN.trees, TH, { fid, fields, roadS }); paintTrees(pm, trees, SN);   /* 06i_gfx.js */
   layoutBuildings(bldRaw, villages, trees, roadD, rv);   /* its own function: inside this one it pushed buildTerrain past what the JIT will optimise, and maps took twice as long to make */
   // "TO FRANKFURT" sign post at left exit
   const sg = new PM(32, 11); TERRAIN.signText = MAP.exitLabel; sg.rect(1, 0, 30, 8, hexc('#e8e4d8')); sg.rect(2, 1, 28, 6, hexc('#2a5a9a')); sg.rect(10, 8, 2, 3, hexc('#5a5a50')); sg.rect(20, 8, 2, 3, hexc('#5a5a50')); finish(sg, .15, .25);
@@ -417,6 +421,7 @@ function buildTerrain() {
     const sx = clamp(Math.round(q.x / 2 + q.nx * side * 12) - 16, 4, PW - 34), sy = clamp(Math.round(q.y / 2 + q.ny * side * 12), Math.round(PH * .2), Math.round(PH * .8));
     pm.blit(sg, sx, sy); HD.over.push({ pm: sg, x: sx, y: sy }); TERRAIN.signs.push({ text: e.label, x: (sx + 16) * 2, y: (sy + 4) * 2 });
   }
+  TERRAIN.water = TERRAIN.water.filter(k => { const x = k % PW, y = (k / PW) | 0; return roadD[k] >= 10.5 && !(COAST && y * 2 + 1 > coastY(x * 2 + 1) && !(RIVERP && riverD(x * 2 + 1, y * 2 + 1) < 15)); });   // no glints on a bridge or on the sand
   const cv = pm.canvas();
   TERRAIN.canvas = cv; TERRAIN.pm = pm;
   if (typeof FX !== 'undefined' && FX.dctx) { FX.dctx.clearRect(0, 0, FX.decal.width, FX.decal.height); FX.ground(); }   // a new map: fresh ground, no old craters   // the pixels are kept, so a lost canvas comes back in milliseconds instead of a full rebuild

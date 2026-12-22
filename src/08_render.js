@@ -110,7 +110,7 @@ function paintWorld() {
   const t = G ? G.t : performance.now() / 1000;
   // water glints
   const W = TERRAIN.water; c.fillStyle = '#a8d0e0';
-  for (let i = 0; i < W.length; i += 3) { const k = W[i], y = (k / PW) | 0, x = k % PW; if (Math.sin(y * .45 - t * 3.2 + hash2(x, 0, 1) * 6) > .94) { c.fillRect(x, y, 1, 1); if ((i & 7) === 0) c.fillRect(x, y + 1, 1, 1); } }
+  for (let i = 0; i < W.length; i += 3) { const k = W[i], y = (k / PW) | 0, x = k % PW; if (Math.sin(y * .45 - t * 3.2 + hash2(x, 0, 1) * 6) > .94) { if (c === HD.c) c.fillRect(x, y + .25, 1, .5); else { c.fillRect(x, y, 1, 1); if ((i & 7) === 0) c.fillRect(x, y + 1, 1, 1); } } }
   if (!G) { wxDrawPixel(c); return; }
   // build slots
   SLOTS.forEach((s, i) => {

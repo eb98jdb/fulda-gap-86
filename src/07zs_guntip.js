@@ -5,8 +5,8 @@
    each barrel (two for the Gepard, more for the Shilka's cluster), nearest the centre line first. */
 const TIPS = new Map();
 function artTip(set) {
-  if (!set || !set.src) return null;
-  let r = TIPS.get(set); if (r) return r;
+  if (!set || !(set.src || set.vox)) return null;
+  let r = TIPS.get(set); if (r) return r; if (set.vox) { TIPS.set(set, r = blockTip(set)); return r; }
   const d = set.src[0], w = set.w, h = set.h, right = new Int16Array(h).fill(-1);
   for (let y = 0; y < h; y++) for (let x = w - 1; x >= 0; x--) if (cA(d[y * w + x]) > 8) { right[y] = x; break; }
   let best = -1; for (let y = 0; y < h; y++) best = Math.max(best, right[y]);
@@ -15,6 +15,12 @@ function artTip(set) {
   for (let y = 0; y <= h; y++) { const on = y < h && right[y] >= best - 3; if (on && y0 < 0) y0 = y; if (!on && y0 >= 0) { rows.push((y0 + y) / 2 - h / 2); y0 = -1; } }
   rows.sort((a, b) => Math.abs(a) - Math.abs(b));
   r = { L: best + .5 - w / 2, rows: rows.length ? rows : [0] }; TIPS.set(set, r); return r;
+}
+/* the same from a block model: rows of blocks that reach to within half a metre of the furthest one */
+function blockTip(set) {
+  const B = vxBaked(set, 0), right = [], rows = []; for (let j = 0; j < B.ny; j++) { let i = B.nx - 1; while (i >= 0 && B.Hm[j * B.nx + i] < 0) i--; right.push(i); }
+  const best = Math.max(...right); let j0 = -1; for (let j = 0; j <= B.ny; j++) { const on = j < B.ny && right[j] >= best - 5; if (on && j0 < 0) j0 = j; if (!on && j0 >= 0) { rows.push((B.y0 + (j0 + j) / 2 * VX_RES) * VX_PPM); j0 = -1; } }
+  return { L: (B.x0 + (best + 1) * VX_RES) * VX_PPM, rows: rows.sort((a, b) => Math.abs(a) - Math.abs(b)) };
 }
 /* world point on a turret's gun: pivot (x, y), hull heading ha with the turret offset tox (canvas px), turret heading
    ta, barrel i (cycled), scaled by 2 from canvas to world */

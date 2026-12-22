@@ -1,0 +1,65 @@
+// ---------------------------------------------------------------------------
+// BLOCK MODELS, soldiers and the crews of dug-in weapons (22 Dec 2026). See 02v_voxel.js for the tools.
+// ---------------------------------------------------------------------------
+// ---- soldiers, 1986. A man is drawn over three times life size, as he always has been, so these models are in units of
+// 0.3 m: shoulders 1.8 units across. ph 0 and .5 are the two halves of a stride ----
+function vxMan(o, ph = 0) {
+  const V = new Vox(-1.4, (o.len || 1.8) + .1, -1.2, 1.2, 3.2), st = ph < .25 ? 1 : -1;
+  vxBody(V, 0, 0, o, st);
+  const L = o.len || 1.8, y = .2, wood = o.wood || VXC.black;
+  if (L) { V.box(.1, .7, y - .1, y + .2, 1.5, 2.1, wood); V.box(.6, L - .5, y - .1, y + .2, 1.6, 2.14, MAN.gun); V.box(L - .8, L - .5, y - .1, y + .2, 1.6, 2.16, wood); V.box(L - .5, L, y, y + .2, 1.7, 2.12, MAN.gun); }   // stock, receiver, handguard, barrel
+  if (o.mag) V.box(.8, 1.0, y + .2, y + .4, 1.4, 2.0, MAN.gun);   // the AK's curved magazine, on his right
+  if (o.scope) V.box(.5, 1.0, y - .2, y + .1, 2.1, 2.4, MAN.scope);
+  if (o.tool) { V.box(-1.0, .3, .7, .9, 1.0, 1.5, MAN.shovel); V.box(-1.2, -.8, .6, 1.0, 1.0, 1.6, MAN.steel); }   // the sapper's shovel at his hip
+  return V;
+}
+const MAN = { gun: rgba(36, 37, 38), scope: rgba(70, 74, 72), wood: rgba(116, 76, 48), shovel: rgba(128, 98, 62), steel: rgba(120, 122, 116), hand: rgba(186, 146, 112), boot: rgba(28, 28, 28) };
+/* a man standing at (cx, cy), facing along x: boots a stride apart, body, pack, arms brought together on his weapon, headgear */
+function vxBody(V, cx, cy, o, st = 1, arms = true) {
+  const cam = typeof o.b === 'number' ? o.b : vxCamo(o.b, 1.1, o.seed || 5, o.w), dk = typeof o.b === 'number' ? cdark(o.b, .3) : cdark(o.b[0], .3);
+  const limb = (x0, y0, x1, y1, r, z0, z1, col) => V.fill(Math.min(x0, x1) - r, Math.max(x0, x1) + r, Math.min(y0, y1) - r, Math.max(y0, y1) + r, z0, z1, (x, y) => { const dx = x1 - x0, dy = y1 - y0, t = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - x0 - dx * t, y - y0 - dy * t) <= r; }, col);
+  for (const s of [-1, 1]) { const f = s * st * .45; limb(cx - .1, cy + s * .36, cx + f, cy + s * .4, .24, 0, .9, dk); V.box(cx + f - .1, cx + f + .3, cy + s * .4 - .2, cy + s * .4 + .2, 0, .7, MAN.boot); }
+  V.dome(cx - .05, cy, .52, .55, .92, .4, 1.9, 2.3, cam);
+  if (o.pack) { const [w, d, col] = o.pack; V.box(cx - .5 - d, cx - .4, cy - w, cy + w, .8, 1.9, col); V.box(cx - .4 - d, cx - .4, cy - w + .2, cy + w - .2, 1.9, 2.0, clight(col, .12)); V.box(cx - .5 - d, cx - .4, cy - .1, cy + .1, 1.9, 2.1, cdark(col, .35)); }
+  if (o.web) for (const s of [-1, 1]) V.box(cx - .4, cx + .4, cy + s * .5 - .1, cy + s * .5 + .1, 1.5, 1.95, o.web);   // straps over the shoulders
+  if (arms) { limb(cx, cy + .75, cx + .65, cy + .35, .2, 1.2, 1.9, cam); limb(cx, cy - .75, cx + 1.05, cy + .05, .2, 1.2, 1.9, cam); V.box(cx + .6, cx + .8, cy + .2, cy + .5, 1.4, 2.0, MAN.hand); V.box(cx + 1.0, cx + 1.2, cy - .1, cy + .2, 1.4, 2.0, MAN.hand); }
+  if (o.collar) V.box(cx + .35, cx + .6, cy - .2, cy + .2, 1.6, 2.0, o.collar);
+  const hx = cx + .08, h = o.h;   // headgear seen from above
+  if (o.rim) V.cyl('z', hx, cy, 0, o.rim, 1.9, 2.2, cdark(h, .25));
+  if (o.hat === 'cap') { V.cyl('z', hx, cy, 0, .42, 1.9, 2.5, h); V.box(hx + .3, hx + .6, cy - .3, cy + .3, 2.0, 2.3, cdark(h, .3)); }
+  else if (o.hat === 'beret') { V.cyl('z', hx, cy, 0, .42, 1.8, 2.3, MAN.hand); V.dome(hx - .04, cy + .06, .44, .48, .5, 2.0, 2.7, 2, h); V.box(hx + .3, hx + .5, cy - .2, cy, 2.2, 2.6, o.badge || VXC.metal); }
+  else V.dome(hx, cy, .48, .5, .46, 1.9, 2.95, 2.2, o.cover ? vxCamo(o.cover, 1.6, 9, o.w) : h);
+}
+/* who wears what. Soviets are khaki with a round steel helmet; Americans woodland green with a wide, flared one */
+const MEN = {
+  inf: { b: rgba(160, 146, 98), h: rgba(116, 122, 80), rim: .56, pack: [.42, .28, rgba(128, 116, 80)], web: rgba(92, 66, 44), wood: MAN.wood, mag: true, len: 1.8 },
+  svd: { b: rgba(144, 138, 94), h: rgba(128, 124, 82), hat: 'cap', pack: [.36, .2, rgba(96, 92, 62)], web: rgba(92, 66, 44), wood: MAN.wood, scope: true, len: 2.6 },
+  eng: { b: rgba(160, 146, 98), h: rgba(116, 122, 80), rim: .56, pack: [.55, .45, rgba(94, 92, 64)], web: rgba(92, 66, 44), wood: MAN.wood, tool: true, len: 1.7 },
+  vdv: { b: rgba(136, 132, 92), h: rgba(62, 104, 186), hat: 'beret', badge: rgba(208, 60, 48), collar: rgba(168, 188, 218), pack: [.6, .3, rgba(84, 82, 56)], wood: MAN.wood, mag: true, len: 1.6 },
+  spz: { b: [rgba(176, 166, 122), rgba(104, 112, 74), rgba(68, 62, 46)], w: [.4, .42, .18], h: rgba(66, 74, 50), hat: 'cap', pack: [.4, .25, rgba(62, 62, 44)], mag: true, len: 1.6, seed: 11 },
+  sol: { b: [rgba(92, 124, 76), rgba(122, 126, 80), rgba(106, 84, 58), rgba(54, 56, 46)], w: [.42, .3, .17, .11], h: rgba(74, 86, 56), cover: [rgba(96, 120, 76), rgba(110, 104, 70), rgba(68, 74, 50)], rim: .64, pack: [.5, .38, rgba(74, 80, 54)], len: 1.9 },
+  gb: { b: [rgba(144, 134, 86), rgba(112, 88, 58), rgba(74, 86, 52), rgba(52, 48, 38)], w: [.38, .3, .2, .12], h: rgba(80, 74, 50), rim: .54, pack: [.55, .4, rgba(92, 84, 56)], len: 1.9, seed: 21 },
+};
+// ---- the crews who stay in a position with their weapon. The origin is the middle of the weapon's mount ----
+function vxM60Tur() {   // M60 on its tripod: the gunner behind, his assistant on the left, where the belt goes in
+  const V = new Vox(-1.8, 2.7, -2.1, 1.3, 3.2);
+  vxBody(V, -.7, .2, { ...MEN.sol, pack: null }, 1); vxBody(V, -.4, -1.3, { ...MEN.sol, pack: null, seed: 8 }, -1, false);
+  for (const [x, y] of [[1.7, -.6], [1.7, .8], [-.1, .1]]) V.fill(Math.min(x, .8) - .1, Math.max(x, .8) + .1, -.8, 1, 0, 1.6, (px, py, z) => { const t = clamp((px - .8) / (x - .8), 0, 1); return Math.abs(py - (.1 + (y - .1) * t)) < .12 && Math.abs(z - (1.5 - t * 1.2)) < .2; }, VXC.metal);
+  V.box(-.1, .5, 0, .3, 1.6, 2.1, MAN.gun); V.box(.4, 1.3, -.1, .4, 1.6, 2.2, MAN.gun); V.box(1.2, 2.6, 0, .3, 1.7, 2.1, MAN.gun); V.box(1.2, 2.0, 0, .3, 2.0, 2.2, VXC.metal);
+  V.box(.5, .8, -.8, -.1, 1.6, 2.0, (x, y) => (Math.floor(y * 10 + 20.01) & 1) ? rgba(196, 156, 70) : rgba(120, 92, 44)); V.box(.4, 1.0, -1.2, -.8, .8, 1.7, VXC.olive);   // the belt and its box
+  return V;
+}
+function vxDragonTur() {   // M47 Dragon: the front of the tube on its bipod, the gunner sitting behind the tracker on its left
+  const V = new Vox(-2.0, 2.5, -1.5, 1.4, 3.2);
+  vxBody(V, -.7, -.35, { ...MEN.sol, pack: null, rim: .56 }, 1);
+  V.cyl('x', 0, .4, 2.3, .28, -1.7, 2.0, rgba(112, 120, 78)); V.cyl('x', 0, .4, 2.3, .36, -1.9, -1.4, rgba(92, 98, 64)); V.cyl('x', 0, .4, 2.3, .34, 1.9, 2.3, MAN.gun);
+  V.box(-.1, .5, -.2, .2, 1.8, 2.5, MAN.gun); V.box(.4, .6, -.1, .1, 2.0, 2.5, rgba(70, 104, 120));   // SU-36/P day tracker
+  for (const s of [-1, 1]) V.fill(1.3, 1.8, s < 0 ? -.6 : .4, s < 0 ? .4 : 1.4, 0, 2.0, (x, y, z) => Math.abs(Math.abs(y - .4) - (2.0 - z) * .45) < .14, VXC.metal);
+  return V;
+}
+function vxStingerTur() {   // FIM-92: one man on his feet, the long tube on his right shoulder
+  const V = new Vox(-1.5, 2.6, -1.2, 1.3, 3.4);
+  vxBody(V, -.1, 0, { ...MEN.sol, pack: null }, 1);
+  V.cyl('x', 0, .5, 2.75, .2, -1.3, 2.3, rgba(104, 116, 72)); V.cyl('x', 0, .5, 2.75, .26, 2.0, 2.4, MAN.gun); V.cyl('x', 0, .5, 2.75, .26, -1.4, -1.1, MAN.gun); V.box(.4, 1.2, .1, .4, 2.3, 2.9, MAN.gun); V.box(1.0, 1.2, .3, .7, 2.9, 3.2, VXC.metal);   // grip and gripstock, the folded aerial
+  return V;
+}

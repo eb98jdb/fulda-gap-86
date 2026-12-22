@@ -39,7 +39,11 @@ class Vox {
 }
 function inPoly(x, y, P) { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; }
 // camouflage painted in plan: noise picks one of the colours, so the pattern lies across hull and turret alike
-function vxCamo(cols, sc, seed, wts) { return (x, y) => { const n = vnoise(x * sc + 40, y * sc + 40, seed) * .75 + vnoise(x * sc * 3 + 9, y * sc * 3, seed + 1) * .25; let a = 0; for (let i = 0; i < cols.length; i++) { a += wts[i]; if (n < a) return cols[i]; } return cols[cols.length - 1]; }; }
+function vxCamo(cols, sc, seed, wts) {
+  const paint = (x, y) => { const n = vnoise(x * sc + 40, y * sc + 40, seed) * .75 + vnoise(x * sc * 3 + 9, y * sc * 3, seed + 1) * .25; let a = 0; for (let i = 0; i < cols.length; i++) { a += wts[i]; if (n < a) return cols[i]; } return cols[cols.length - 1]; };
+  if (!WINTER || cols.length !== 2) return paint;   /* two tones is a Soviet vehicle: on a snow map it wears worn whitewash */
+  return (x, y) => vnoise(x * .9 + 3, y * .9, seed + 9) > .42 ? hash2(Math.floor(x * 10), Math.floor(y * 10), seed) < .15 ? VXC.wash2 : VXC.wash : paint(x, y);
+}
 /* A model seen from above. vxSet makes a set that drawRot can draw: nothing is built until a heading is first wanted, then
    that heading alone is rendered, at the size the level of detail asks for (rotFrame in 01_core.js, hdRot in 08b_detail.js).
    make(phase) gives the model, phase 0 to 1 being how far the track links have moved along */
@@ -87,6 +91,7 @@ function vxFrame(B, a, S, ppm, shc) {
 
 // ---- colours ----
 const VXC = {
+  wash: rgba(208, 212, 208), wash2: rgba(178, 184, 180),   // winter whitewash
   sovG: rgba(104, 116, 66), sovG2: rgba(88, 100, 56), sovD: rgba(62, 68, 42), rub: rgba(34, 34, 30), trk: rgba(58, 56, 50), trkL: rgba(92, 88, 78), metal: rgba(70, 72, 68), steel: rgba(108, 110, 104),
   wood: rgba(112, 86, 54), drum: rgba(70, 78, 52), glass: rgba(70, 104, 120), glassL: rgba(150, 196, 210), lamp: rgba(196, 200, 170), white: rgba(220, 220, 210), black: rgba(26, 26, 24),
   natoG: rgba(96, 108, 66), natoB: rgba(114, 90, 60), natoK: rgba(44, 44, 38), canvas: rgba(118, 110, 80), olive: rgba(84, 86, 56),
@@ -255,10 +260,24 @@ function vxJoin(A, B, dx) {
 }
 /* the hand-drawn sprites these replace stay as they were in 02_sprites.js: their icons and variants still use them */
 function vxInstall() {
-  const T = (hull, tur, o = {}) => ({ hull: vxSet(hull, 3), tur: vxSet(tur), wreck: vxSet(hull, 1, { char: true }), wreckTur: vxSet(tur, 1, { char: true }), ...o });
-  Object.assign(SPR.t72, T(vxT72Hull, vxT72Tur, { tox: 0 }));
-  const bmp = T(vxBMP2Hull, vxBMP2Tur, { tox: BMP_TOX * VX_PPM }); delete bmp.wreckTur; bmp.wreck = vxSet(() => vxJoin(vxBMP2Hull(), vxBMP2Tur(), BMP_TOX), 1, { char: true }); const old = SPR.bmp.hull; Object.assign(SPR.bmp, bmp);
-  for (const k in SPR) if (SPR[k] && SPR[k].hull === old) Object.assign(SPR[k], { hull: bmp.hull, tur: bmp.tur, tox: bmp.tox, wreck: bmp.wreck }); SPR.bossCmd.wreck = bmp.wreck;
+  /* hull and turret, the turret dx metres forward of the hull's middle. A unit whose wreck never throws its turret (the battle's
+     dice depend on it) has the two joined in its wreck */
+  const T = (hull, tur, dx = 0, n = 3, toss = true) => ({ hull: vxSet(hull, n), tur: vxSet(tur), tox: dx * VX_PPM, wreck: vxSet(toss ? hull : () => vxJoin(hull(), tur(), dx), 1, { char: true }), ...(toss ? { wreckTur: vxSet(tur, 1, { char: true }) } : {}) });
+  const one = (hull, tur, dx, n) => { const M = ph => vxJoin(hull(ph), tur(), dx); return { hull: vxSet(M, n), wreck: vxSet(M, 1, { char: true }) }; };   // a turret the game does not turn
+  Object.assign(SPR.t72, T(vxT72Hull, vxT72Tur));
+  const bmp = T(vxBMP2Hull, vxBMP2Tur, BMP_TOX, 3, false), old = SPR.bmp.hull; Object.assign(SPR.bmp, bmp);
+  for (const k in SPR) if (SPR[k] && SPR[k].hull === old) Object.assign(SPR[k], bmp); SPR.bossCmd.wreck = bmp.wreck;
+  Object.assign(SPR.brdm, one(vxBRDM2Hull, vxBRDM2Tur, BRDM2_TOX, 2)); Object.assign(SPR.at5, one(vxAT5Hull, vxAT5Tur, AT5_TOX, 2));
+  Object.assign(SPR.btr70, T(vxBTR70Hull, vxBTR70Tur, BTR70_TOX, 2, false)); Object.assign(SPR.pt76, T(vxPT76Hull, vxPT76Tur, PT76_TOX));
+  Object.assign(SPR.t64, T(vxT64Hull, vxT64Tur, T64_TOX)); Object.assign(SPR.t80, T(vxT80Hull, vxT80Tur, T80_TOX)); Object.assign(SPR.shilka, T(vxSHILKAHull, vxSHILKATur, SHILKA_TOX, 3, false));
   Object.assign(SPR.hind, { hull: vxSet(vxHind), wreck: vxSet(vxHind, 1, { char: true }) });
-  Object.assign(SPR.veh.abrams, { hull: vxSet(vxM1Hull, 3), tur: vxSet(vxM1Tur), tox: -1 });
+  /* soldiers: two halves of a stride */
+  const men = o => vxSet(ph => vxMan(o, ph), 2, { shadowA: 80 }); for (const k of ['inf', 'svd', 'eng', 'vdv', 'spz']) SPR[k] = { hull: men(MEN[k]), r: 5 };
+  SPR.sol = men(MEN.sol); SPR.solGB = men(MEN.gb);
+  const V = SPR.veh; Object.assign(V.abrams, { hull: vxSet(vxM1Hull, 3), tur: vxSet(vxM1Tur), tox: -1 });
+  /* shells and missiles are still launched from where the old picture had the turret (from, art pixels, and barrel, world units: muzzle() in
+     07_game.js), so battles run exactly as they did; flashes and tracers leave the barrel that is drawn (07zs_guntip.js) */
+  const N = (k, hull, tur, dx) => Object.assign(V[k], { hull: vxSet(hull), tur: vxSet(tur), from: V[k].tox, tox: dx * VX_PPM });
+  N('itv', vxM901Hull, vxM901Tur, M901_TOX); N('m163', vxM163Hull, vxM163Tur, M163_TOX); N('m109', vxM109Hull, vxM109Tur, M109_TOX);
+  V.m60.tur = vxSet(vxM60Tur); V.milan.tur = vxSet(vxDragonTur); V.stinger.tur = vxSet(vxStingerTur);
 }

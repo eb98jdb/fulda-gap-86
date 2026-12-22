@@ -49,13 +49,15 @@ Object.assign(HD, {
   flush() { for (let i = 0; i < 4; i++) { renderWorld(); this.work(1e9); } renderWorld(); },   // everything in view finished (tests and pictures)
   forget() {   // the graphics driver has thrown every canvas away: make it all again
     for (const e of [...this.store]) this.drop(e); for (const Q of this.jobs) { for (const e of Q) e.map.delete(e.key); Q.length = 0; }
-    this.bytes = 0; this.v = [null, null]; this.cur = this.old = null; this.marks.clear(); this.puffs.clear(); this.crowns.clear(); NK.clear();
+    this.bytes = 0; this.v = [null, null]; this.cur = this.old = null; this.marks.clear(); this.puffs.clear(); this.crowns.clear(); NK.clear(); CROWNS.clear();
   },
   // ---- the ground ----
-  terrain(pm, trees, SN) { this.bare = pm.d.slice(); this.trees = trees; this.SN = SN; this.over = []; this.dropGround(); this.crowns.clear(); },
+  begin() { this.hard = null; this.skip = new Uint8Array(PW * PH); this.hedge = new Uint8Array(PW * PH); this.bales = []; this.poles = []; this.wires = []; },
+  terrain(pm, trees, TH, map) { Object.assign(this, map); this.bare = pm.d.slice(); this.trees = trees; this.TH = TH; this.SN = TH.snow; this.poppies = TH === THEMES.summer; this.border = TH.border.map(h => hexc(h)); this.over = []; this.dropGround(); this.crowns.clear(); },
   dropGround() { for (const D of [2, 4]) for (const e of [...this.tiles[D].values()]) this.drop(e); },
   snap(pm) { this.before = pm.d.slice(); if (!this.hard || this.hard.length !== pm.d.length) this.hard = new Uint8Array(pm.d.length); },
   keep(pm) { const a = this.before, H = this.hard; for (let k = 0; k < a.length; k++) if (a[k] !== pm.d[k]) H[k] = 1; this.before = null; },   // built things (rails, fences, slabs, poles) keep their lines: no scatter over them
+  veil(pm) { const a = this.before; for (let k = 0; k < a.length; k++) if (a[k] !== pm.d[k]) this.skip[k] = 1; this.before = null; },   // small things drawn afresh close up: their pixels are left out of the ground's colour
   clean() { this.marks.clear(); this.md = QUAL.lv >= 1 ? 2 : 4; for (const D of [2, 4]) for (const e of [...this.tiles[D].values()]) if (e.touched) this.drop(e); },
   touch(x, y, r) {   // a tree has burnt or come down: repaint the ground round it (art pixels)
     for (const D of [2, 4]) { const T = TILE[D]; for (const e of [...this.tiles[D].values()]) { const [tx, ty] = e.at; if ((tx + 1) * T < x - r || tx * T > x + r || (ty + 1) * T < y - r || ty * T > y + r) continue;
@@ -200,47 +202,6 @@ function hdPuff(c, col, r, v, x, y) {
   const D = HD.d, R = puffStep(Math.max(1, Math.round(r * D))), key = col + R + v, e = HD.puffs.get(key), img = e && e.v ? (e.used = HD.frame, e.v) : HD.get(HD.puffs, key, () => puffGen(col, R, v), 0, true);
   if (img) { const s = (R * 2 + 2) / D; c.drawImage(img, hdSnap(x - s / 2), hdSnap(y - s / 2), s, s); }
   else { const B = BLOB[col], q = clamp(Math.round(r), 1, GFX.RMAX), S = q * 2 + 2; c.drawImage(B.cv, v * B.M, B.oy[q], S, S, hdSnap(x - q - 1), hdSnap(y - q - 1), S, S); }
-}
-// ------------------------------ ground tiles ------------------------------
-/* the painted ground, smoothed up from the ordinary map, with what only shows close to: furrows broken into clods, blades of grass,
-   ripples, worn tarmac with cracks. Roads and banks follow the true distances, so their edges stay smooth */
-function* tileGen(tx, ty, D) {
-  const TS = TILE[D], M = 2, n = TS + M * 2, src = new Uint32Array(n * n), hard = new Uint8Array(n * n), x0 = tx * TS - M, y0 = ty * TS - M, B = HD.bare, SN = HD.SN, HH = HD.hard, rd = TERRAIN.roadD, rv = TERRAIN.riverD, T = TS * D, pm = new PM(T, T);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = clamp(y0 + y, 0, PH - 1) * PW + clamp(x0 + x, 0, PW - 1); src[y * n + x] = B[k]; hard[y * n + x] = HH ? HH[k] : 0; }
-  let d = src, W = n; for (let s = 1; s < D; s *= 2) { d = scale2x(d, W, W); W *= 2; } yield;
-  const at = (A, X, Y) => { const fx = clamp(X - .5, 0, PW - 1.01), fy = clamp(Y - .5, 0, PH - 1.01), i = fx | 0, j = fy | 0, u = fx - i, w = fy - j, k = j * PW + i; return (A[k] * (1 - u) + A[k + 1] * u) * (1 - w) + (A[k + PW] * (1 - u) + A[k + PW + 1] * u) * w; };
-  const cl = (i, j) => d[clamp(j, 0, W - 1) * W + clamp(i, 0, W - 1)], EDGE = [hexc('#4a4a42'), hexc('#3a3a36')], DASH = [hexc('#a8a282'), hexc('#d8d0a0')], ASPH = hexc('#5c5a55'), DIRT = hexc('#7a7050'), FLOW = [hexc('#e8d060'), hexc('#e8e4d8')];
-  for (let y = 0; y < T; y++) {
-    if ((y & 15) === 15) yield;
-    for (let x = 0; x < T; x++) {
-      const px = x + M * D, py = y + M * D, raw = cl(px, py); if (hard[(y / D + M | 0) * n + (x / D + M | 0)]) { pm.d[y * T + x] = raw; continue; }
-      const gx = tx * T + x, gy = ty * T + y, X = (gx + .5) / D, Y = (gy + .5) / D, dr = at(rd, X, Y), dw = at(rv, X, Y), h = hash2(gx, gy, 501); let c = raw;
-      if (dw < 7.5 && dr > 10.5) { const w = Math.sin(gy * 1.9 / D + Math.sin(gx * .9 / D) * 1.6 + vnoise(gx * .5 / D, gy * .5 / D, 7) * 4); if (w > .9) c = clight(c, .12); else if (w < -.8) c = cdark(c, .07); }
-      else if (dr < 10 && dw > 11) {
-        const lb = lum(raw);
-        if (dr > 8.4) c = EDGE[h > .75 ? 0 : 1]; else if (dr < .8 && lb > .62) c = DASH[h < .12 ? 0 : 1];
-        else {
-          c = SN && lb > .5 ? cl(px + Math.round((h - .5) * D * 2), py + Math.round((hash2(gx, gy, 504) - .5) * D * 2)) : cmix(ASPH, lb > .6 ? ASPH : raw, .3); if (h < .12) c = cdark(c, .12); else if (h > .93) c = clight(c, .12);
-          const q = Math.abs(dr - 4.5); if (q < .7) c = cdark(c, .12 * (1 - q / .7) + .03); if (vnoise(X * .12, Y * .12, 9) > .66) c = cdark(c, .1);
-          if (D > 2 && Math.abs(vnoise(gx * .05, gy * .05, 8) - .5) < .018 && vnoise(gx * .012, gy * .012, 10) > .5) c = cdark(c, .3); if (dr > 7 && h > .8 && !SN) c = cmix(c, DIRT, .35);
-        }
-      } else {   /* grass, crops, earth: borrow a neighbour's colour so the blocks break up, then blades and clods */
-        const j = hash2(gx >> 1, gy >> 1, 502); c = cl(px + Math.round((h - .5) * D * .75), py + Math.round((j - .5) * D * .75));
-        const b = hash2(gx, (gy + (hash2(gx, 0, 3) * 3 | 0)) / 3 | 0, 503); if (b > .86) c = clight(c, .11); else if (b < .13) c = cdark(c, SN ? .05 : .13); if (!SN && h > .9988) c = FLOW[j > .5 ? 0 : 1];
-      }
-      pm.d[y * T + x] = c;
-    }
-  }
-  yield; const ax = tx * TS, ay = ty * TS;
-  for (const o of HD.over) { if (o.x + o.pm.w < ax || o.x > ax + TS || o.y + o.pm.h < ay || o.y > ay + TS) continue; let q = o.pm.d, w = o.pm.w, h = o.pm.h; for (let s = 1; s < D; s *= 2) { q = scale2x(q, w, h); w *= 2; h *= 2; }   // the road signs
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = q[y * w + x], X = (o.x - ax) * D + x, Y = (o.y - ay) * D + y; if (cA(c) && X >= 0 && Y >= 0 && X < T && Y < T) pm.d[Y * T + X] = calpha(cmix(pm.d[Y * T + X], calpha(c, 255), cA(c) / 255), 255); } }
-  const reach = sunReach(), near = HD.trees.filter(t => !t.stump && t.x / 2 + t.r * 2 > ax - 6 && t.x / 2 - t.r < ax + TS + 6 && t.y / 2 + t.r * 2 > ay - 6 && t.y / 2 - t.r < ay + TS + 6), sm = new Uint8Array(T * T), shc = hexc(SN ? '#56688e' : '#12161e');
-  for (const t of near) { const r = t.r / 2, R = (r + .3) * D, L = (r * reach * (t.conifer ? 1.5 : 1.1) + 1.5) * D, cx = (t.x / 2 - ax) * D, cy = (t.y / 2 - ay) * D;
-    for (let y = Math.max(0, cy - R | 0); y < Math.min(T, cy + R + L); y++) for (let x = Math.max(0, cx - R | 0); x < Math.min(T, cx + R + L); x++) { if (sm[y * T + x]) continue; const dx = x - cx, dy = y - cy, s = clamp((dx + dy * .8) / 1.64, 0, L), w = R * (t.conifer ? 1 - s / L * .75 : 1 - s / L * .2) * (1 + (vnoise((x + ax * D) * .35, (y + ay * D) * .35, 5) - .5) * .3); if ((dx - s) ** 2 + (dy - s * .8) ** 2 < w * w) sm[y * T + x] = t.bare ? 1 : 2; } }
-  for (let k = 0; k < sm.length; k++) if (sm[k]) pm.d[k] = cmix(pm.d[k], shc, sm[k] === 1 ? .2 : .4);
-  for (const t of near) { yield; const { tp, S } = hdTree(t, D, SN), ox = Math.round((t.x / 2 - ax) * D - S / 2), oy = Math.round((t.y / 2 - ay) * D - S / 2);
-    for (let y = Math.max(0, -oy); y < Math.min(S, T - oy); y++) for (let x = Math.max(0, -ox); x < Math.min(S, T - ox); x++) { const c = tp.d[y * S + x]; if (cA(c)) pm.d[(oy + y) * T + ox + x] = calpha(c, 255); } }
-  return { v: pm.canvas(), n: T * T * 4 };
 }
 const CHAR = ['#14100c', '#241d18', '#382f28', '#54483c'];
 /* a tree's crown: the big clumps of paintTree with leaf clusters over them, or a fir's ragged branches */

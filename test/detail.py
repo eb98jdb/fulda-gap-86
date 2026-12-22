@@ -21,7 +21,7 @@ SCEN['drawing leaves the dice alone'] = r"""() => { const F = []; S.setup(4); QU
   const e = G.enemies[G.enemies.length - 1]; FX.explode(e.x, e.y, 1); FX.update(1 / 30); const r0 = Math.random;
   for (const z of [1.6, 3]) { setZoom(z); camCentre(e.x, e.y); const n = {}; for (const on of [false, true]) { HD.on = on; renderWorld(); let k = 0; Math.random = () => { k++; return .5; }; try { renderWorld(); HD.work(1e9); renderWorld(); } finally { Math.random = r0; } n[on] = k; }
     if (n[true] !== n[false]) F.push(`zoom ${z}: ${n[true]} random numbers with detail, ${n[false]} without`); }
-  HD.on = true; const src = [tileGen, spriteGen, puffGen, blockGen, vxFrame, vxBaked, vxBurn, hdTree, hdCrater, hdScorch, hdTrack, hdRot, hdPuff, hdLine, hdUp].map(String).join('');
+  HD.on = true; const src = [tileGen, fieldLook, fieldKind, meadow, railLook, igbLook, hedgeRow, groundThings, nkPaint, nkCloud, nkPuff, nkVapour, vxMan, vxBody, spriteGen, puffGen, blockGen, vxFrame, vxBaked, vxBurn, hdTree, hdCrater, hdScorch, hdTrack, hdRot, hdPuff, hdLine, hdUp].map(String).join('');
   if (/Math\.random|fxRand|\brand\(|\brandi\(|\bpick\(/.test(src)) F.push('a detail helper uses the game random numbers'); return F; }"""
 
 SCEN['nuclear cloud'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; FOW.on = false; const n = { x: 1000, y: 560, t: 0, shock: 0, R2: 200, swept: new Set() }, r0 = Math.random; G.nukes = [n];
@@ -34,6 +34,14 @@ SCEN['nuclear cloud'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; FOW.o
   n.t = 5.2; for (let i = 0; i < 40; i++) renderWorld(); if (NK.pics.get(n).now.t !== 5.2) F.push('the next picture never arrived');
   G.nukes = null; G.flash = 1.4; for (let i = 0; i < 15; i++) updNukes(1 / 30); if (G.flash > .001) F.push('still white after half a second'); return F; }"""
 
+SCEN['the ground close up matches the map'] = r"""() => { const F = []; QUAL.lv = 0; const full = g => { let r = g.next(); while (!r.done) r = g.next(); return r.value.v; };
+  for (const l of [0, 1, 4, 6, 12, 20, 24]) { loadLevel(l, 11); const cv = TERRAIN.canvas.getContext('2d');
+    for (const [D, tx, ty] of [[2, 3, 2], [2, 9, 4], [4, 11, 1], [4, 14, 9], [4, Math.floor(PW / 32) - 1, 5]]) { const T = TILE[D], t = full(tileGen(tx, ty, D)), a = t.getContext('2d').getImageData(0, 0, T * D, T * D).data, w = Math.min(T, PW - tx * T), b = cv.getImageData(tx * T, ty * T, w, T).data;
+      const mean = (d, W, H, S) => { const m = [0, 0, 0]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) m[c] += d[(y * S + x) * 4 + c]; return m.map(v => v / W / H); };
+      const p = mean(a, w * D, T * D, T * D), q = mean(b, w, T, w), off = Math.max(...p.map((v, i) => Math.abs(v - q[i]))); if (off > 22) F.push(`map ${l + 1}, level ${D}, tile ${tx},${ty}: colour ${off.toFixed(0)} away from the map's`);
+      let hole = 0; for (let y = 0; y < T * D; y++) for (let x = 0; x < w * D; x++) if (a[(y * T * D + x) * 4 + 3] < 255) hole++; if (hole) F.push(`map ${l + 1}, level ${D}, tile ${tx},${ty}: ${hole} pixels left out`); } }
+  loadLevel(2, 11); if (TERRAIN.water.some(k => TERRAIN.roadD[k] < 10.5)) F.push('water glints on a bridge'); if (!HD.bales.length || !HD.poles.length || !HD.wires.length) F.push('no bales, poles or wires to draw'); return F.slice(0, 8); }"""
+
 SCEN['marks and burnt trees show at every level'] = "() => { const F = []; S.setup(3); QUAL.lv = 0; G.towers = []; FOW.on = false; WXV.cloud = 0; " + VIEW + r"""
   let q = null; for (const t of TERRAIN.trees) if (t.r > 8 && t.x > 500 && t.x < WW - 500 && t.y > 300 && t.y < WH - 300 && !t.conifer) { q = t; break; }
   let g = null; for (let i = 0; i < 4000 && !g; i++) { const x = 400 + (i * 37) % (WW - 800), y = 250 + (i * 91) % (WH - 500), k = (y >> 1) * PW + (x >> 1); if (TERRAIN.roadD[k] > 40 && TERRAIN.riverD[k] > 40 && !TF.near(x, y, 40).length && !BLD.list().some(b => Math.hypot(b.x - x, b.y - y) < 90) && !SLOTS.some(s => Math.hypot(s[0] - x, s[1] - y) < 90)) g = { x, y }; }
@@ -43,6 +51,15 @@ SCEN['marks and burnt trees show at every level'] = "() => { const F = []; S.set
   TF.reset(); FX.clear(); at(3, g.x, g.y); if (Math.abs(mean(g.x, g.y, 6) - b0[2][0]) > 2) F.push('the crater outlives the mission'); at(3, q.x, q.y); if (Math.abs(mean(q.x, q.y, 6) - b0[2][1]) > 2) F.push('the burnt tree outlives the mission');
   return F; }"""
 
+SCEN['a felled tree is drawn at every level, finer close up'] = "() => { const F = []; S.setup(3); QUAL.lv = 0; G.towers = []; FOW.on = false; WXV.cloud = 0; " + VIEW + r"""
+  let f = null; for (const P of PATHS) for (let d = 150; d < P.len - 150 && !f; d += 30) { const q = pathAt(P, d); f = fellTarget(q.x, q.y); } if (!f) return ['no tree to fell'];
+  const L = 40, x = 2 * Math.round(f.t.x / 2), y0 = 2 * Math.round(f.t.y / 2), o = { x, y: y0, fell: { x, y: y0, ex: x + L, ey: y0, ang: 0, R: f.t.r, pal: f.t.pal, bare: false } };
+  for (const z of [1, 1.6, 3]) { at(z, x, y0); const D = HD.D, v = mkCanvas(80 * D, 40 * D), g = v.getContext('2d'); g.setTransform(D, 0, 0, D, (20 - x / 2) * D, (20 - y0 / 2) * D);
+    const c0 = HD.c, d0 = HD.d; HD.c = D > 1 ? g : null; HD.d = D; try { drawFelled(g, o); } finally { HD.c = c0; HD.d = d0; }
+    const d = g.getImageData(0, 0, 80 * D, 40 * D).data, cols = new Set(); let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; cols.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); }
+    if (n / D / D < 60) F.push(`only ${n / D / D | 0} pixels of tree at level ${D}`); if (D > 1) { let same = 0, all = 0; for (let y = 0; y < 40; y++) for (let i = 0; i < 80; i++) { const p = (y * D * 80 * D + i * D) * 4, q = p + 4; if (d[p + 3] > 200 && d[q + 3] > 200) { all++; same += d[p] === d[q] && d[p + 1] === d[q + 1]; } } if (same > all * .95) F.push('no finer than the map at level ' + D); } }
+  return F; }"""
+
 SCEN['the store is capped, and comes back after a reset'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; S.tick(1); const cap = HD.cap; HD.cap = () => 9e6;
   for (let x = 200; x < WW; x += 260) for (const y of [200, WH - 250]) { setZoom(4); camCentre(x, y); HD.flush(); } if (HD.bytes > 9e6 * 1.05) F.push('store holds ' + (HD.bytes / 1e6).toFixed(1) + ' MB, cap 9');
   let n = 0; for (const e of HD.store) n += e.n; if (n !== HD.bytes) F.push('the count is out: ' + n + ' against ' + HD.bytes); HD.cap = cap;
@@ -50,8 +67,9 @@ SCEN['the store is capped, and comes back after a reset'] = r"""() => { const F 
   const D = HD.D; HD.flush(); pressPhoto(); if (HD.D !== 1 || HD.on !== true) F.push('the press photo is not from the full-size picture'); renderWorld(); if (HD.D !== D) F.push('the level is lost after the press photo');
   return F; }"""
 
-SCEN['block models draw at every heading'] = r"""() => { const F = [], sets = { t72: SPR.t72.hull, t72tur: SPR.t72.tur, bmp: SPR.bmp.hull, bmptur: SPR.bmp.tur, hind: SPR.hind.hull, m1: SPR.veh.abrams.hull, m1tur: SPR.veh.abrams.tur, t72wreck: SPR.t72.wreck, bmpwreck: SPR.bmp.wreck };
-  for (const k in sets) { const s = sets[k]; if (!s.vox) { F.push(k + ' is not a block model'); continue; } let lo = 1e9, hi = 0; for (let h = 0; h < s.n; h += 2) { const f = vxFrame(vxBaked(s, 0), h / s.n * TAU, s.S * 2, VX_PPM * 2, s.shc)[0]; let n = 0, edge = 0; for (let i = 0; i < f.d.length; i++) if (f.d[i]) { n++; const x = i % f.w, y = i / f.w | 0; if (!x || !y || x === f.w - 1 || y === f.h - 1) edge++; } lo = Math.min(lo, n); hi = Math.max(hi, n); if (edge) F.push(k + ' runs off its frame'); }
+SCEN['block models draw at every heading'] = r"""() => { const F = [], sets = {}, V = SPR.veh; for (const k of ['t72', 'bmp', 'hind', 'brdm', 'at5', 'btr70', 'pt76', 't64', 't80', 'shilka', 'inf', 'svd', 'eng', 'vdv', 'spz']) for (const q of ['hull', 'tur', 'wreck', 'wreckTur']) if (SPR[k][q]) sets[k + ' ' + q] = SPR[k][q];
+  for (const k of ['abrams', 'itv', 'm109', 'm163', 'm60', 'milan', 'stinger']) for (const q of ['hull', 'tur']) if (V[k][q]) sets[k + ' ' + q] = V[k][q]; sets.sol = SPR.sol; sets.solGB = SPR.solGB;
+  for (const k in sets) { const s = sets[k]; if (!s.vox) { F.push(k + ' is not a block model'); continue; } if (/tur$/.test(k) && !(artTip(s) && artTip(s).L > 1.5)) F.push(k + ': no gun tip found'); let lo = 1e9, hi = 0; for (let h = 0; h < s.n; h += 4) { const f = vxFrame(vxBaked(s, 0), h / s.n * TAU, s.S * 2, VX_PPM * 2, s.shc)[0]; let n = 0, edge = 0; for (let i = 0; i < f.d.length; i++) if (f.d[i]) { n++; const x = i % f.w, y = i / f.w | 0; if (!x || !y || x === f.w - 1 || y === f.h - 1) edge++; } lo = Math.min(lo, n); hi = Math.max(hi, n); if (edge) F.push(k + ' runs off its frame'); }
     if (lo < 100 || lo < hi * .8) F.push(`${k}: ${lo} to ${hi} pixels round the headings`); }
   return F.slice(0, 6); }"""
 

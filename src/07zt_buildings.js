@@ -254,7 +254,7 @@ const GAR = { reach: 110, range: 1.35, cover: .5, crush: 70, kinds: { house: 1, 
 function garHouse(t) { let best = null, bd = GAR.reach; for (const b of BLD.list()) { if (b.st === 'rubble' || !GAR.kinds[b.kind]) continue; const d = Math.min(BLD.gap(b, t.x, t.y), BLD.gap(b, t.rx ?? t.x, t.ry ?? t.y)); if (d < bd) { bd = d; best = b; } } return best; }   /* by the trench or by its rally point */
 /* the squad's house, looked for again every two seconds (a new one when the old one falls) */
 function garIn(t) {
-  if ((t.garT = (t.garT || 0) - 1 / 30) <= 0 || (t.gar && t.gar.st === 'rubble')) { t.garT = 2; const b = garHouse(t); if (b && b !== t.gar && !t.garSaid) { t.garSaid = true; tsay(t, pick(['Taking the house by the trench. We have the windows.', 'Into the building, boys. Loopholes on the road side.']), { k: 'garin', gap: 30, pri: 0 }); } t.gar = b; }
+  if ((t.garT = (t.garT || 0) - 1 / 30) <= 0 || (t.gar && t.gar.st === 'rubble')) { t.garT = 2; const b = garHouse(t); if (b && b !== t.gar && !t.garSaid) { t.garSaid = true; (t.type === 'para' ? paraSay : tsay)(t, pick(['Taking the house by the trench. We have the windows.', 'Into the building, boys. Loopholes on the road side.']), { k: 'garin', gap: 30, pri: 0 }); } t.gar = b; }
   return t.gar && t.gar.st !== 'rubble' ? t.gar : null;
 }
 /* where man i waits: along the inside of the front wall, at a window */

@@ -28,8 +28,19 @@ function damageTower(t, dmg, why) {
   if (f < .5 && !t.halfSaid) { t.halfSaid = true; tsay(t, pick(['Position is badly damaged! We need engineers!', 'We are falling apart up here, get the engineers over!', 'Half our gear is wrecked. Requesting engineers!']), { k: 'dmg', gap: 20, pri: 1 }); }
   if (f > .75) t.halfSaid = false;
 }
+function noteLost(t, why) {   /* for the after-action report: the timeline entry, and the position itself for the list of positions */
+  evLog({ k: 'lost', call: towerCall(t), name: towerName(t), place: placeName(t.x, t.y), by: why ? [] : evNear(t.x, t.y), why, roads: towerRoads(t) });
+  (G.lostPos || (G.lostPos = [])).push(t);
+}
+/* a position caught by one of our own nuclear weapons: gone with no radio call of its own (the detonation report counts them) */
+function blastTower(t, why, big) {
+  noteLost(t, why);
+  for (const so of t.soldiers) if (so.target && so.target.blocker === so) so.target.blocker = null;
+  G.towers = G.towers.filter(o => o !== t); G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: SPR.bmp.wreck, t: 0, big });
+  if (G.menu && G.menu.tower === t) G.menu = null; if (G.sel && G.sel.ref === t) G.sel = null; if (G.repPri === t) G.repPri = null;
+}
 function destroyTower(t, why) {
-  evLog({ k: 'lost', call: towerCall(t), name: towerName(t), place: placeName(t.x, t.y), by: evNear(t.x, t.y), roads: towerRoads(t) });   /* battle log for the after-action timeline */
+  noteLost(t);
   for (const s of t.soldiers) { if (s.target && s.target.blocker === s) s.target.blocker = null; }
   G.towers = G.towers.filter(x => x !== t);
   G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: SPR.bmp.wreck, t: 0, big: 1.3 });
@@ -104,7 +115,7 @@ function updRepairs(dt) {
     let gx, gy;
     if (t) { gx = t.x + en.ox; gy = t.y + en.oy; } else if (en.home) { gx = en.home.x + en.ox * .8; gy = en.home.y + Math.abs(en.oy); } else { gx = en.x; gy = en.y; }
     const d = dist(en.x, en.y, gx, gy);
-    if (d > 3) { const sp = 44, k = Math.min(1, sp * dt / d); en.x += (gx - en.x) * k; en.y += (gy - en.y) * k; en.ang = Math.atan2(gy - en.y, gx - en.x); en.walk += sp * dt; en.st = t ? 'go' : 'idle'; }
+    if (d > 3) { en._goal = [gx, gy]; const sp = 44, k = Math.min(1, sp * dt / d); en.x += (gx - en.x) * k; en.y += (gy - en.y) * k; en.ang = Math.atan2(gy - en.y, gx - en.x); en.walk += sp * dt; en.st = t ? 'go' : 'idle'; }
     else if (t) { en.st = 'work'; en.ang = Math.atan2(t.y - en.y, t.x - en.x); working.set(t, (working.get(t) || 0) + 1); if (Math.random() < dt * 5) FX.add({ k: 'sp', x: en.x + Math.cos(en.ang) * 5, y: en.y + Math.sin(en.ang) * 5, vx: rand(-40, 40), vy: rand(-40, 40), vz: rand(10, 40), drag: 4, life: .2, ramp: RAMP.spark }); }
     else en.st = 'idle';
     en.x = clamp(en.x, 10, WW - 10); en.y = clamp(en.y, 10, WH - 10);

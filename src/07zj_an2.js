@@ -92,7 +92,7 @@ function updAn2(e, dt) {   // returns true while the Colt is off its road
 function an2Return(e, F, dt) {
   const P = F.ride; if (!P || !P.alive || !P.an2 || (P.an2.st !== 'wait' && P.an2.st !== 'drop')) { F.ride = null; return false; }
   const d = dist(e.x, e.y, P.x, P.y); if (d < 9) { e.alive = false; e.left = true; e.boarded = true; return true; }
-  const a = Math.atan2(P.y - e.y, P.x - e.x); e.ang = turnTo(e.ang, a, 6 * dt); e.tang = e.ang; e.x += Math.cos(a) * e.cs * 1.1 * dt; e.y += Math.sin(a) * e.cs * 1.1 * dt; e.d += e.cs * dt * .2;
+  e._goal = [P.x, P.y]; const a = Math.atan2(P.y - e.y, P.x - e.x); e.ang = turnTo(e.ang, a, 6 * dt); e.tang = e.ang; e.x += Math.cos(a) * e.cs * 1.1 * dt; e.y += Math.sin(a) * e.cs * 1.1 * dt; e.d += e.cs * dt * .2;
   return true;
 }
 // airborne Colts: shadow on the ground, the plane, and its propeller disc

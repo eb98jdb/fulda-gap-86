@@ -729,6 +729,42 @@ CHECKS['paratroopers in a house use their own call sign'] = r"""() => { const F 
   return F; }"""
 
 
+CHECKS['rivers: anyone with a goal on the far bank gets there'] = r"""() => { const F = [];
+  /* 21 Dec: with only the nearest crossing in a straight line to go by, one walk in seven across a river ended at the water's
+     edge, and sniper teams, engineers and Green Berets stood there for the rest of the battle */
+  for (const li of [5, 11]) { loadLevel(li, 2); newGame(); const r = mulberry(li), pt = () => { for (;;) { const x = 80 + r() * (WW - 160), y = 80 + r() * (WH - 160); if (riverD(x, y) > 30) return [x, y]; } };
+    let n = 0, bad = 0, wet = 0, at = '';
+    while (n < 12) { const a = pt(), b = pt(); if (dist(a[0], a[1], b[0], b[1]) > 600) continue; let over = false; for (let k = 0; k <= 60; k++) if (riverD(lerp(a[0], b[0], k / 60), lerp(a[1], b[1], k / 60)) < 5) over = true; if (!over) continue;
+      n++; const o = { x: a[0], y: a[1], ang: 0, walk: 0 }; let there = false; G.t = 1000;
+      for (let k = 0; k < 15 * 120 && !there; k++) { G.t += 1 / 15; there = opMove(o, b[0], b[1], 44, 1 / 15); riverKeep(o); if (riverWet(o.x, o.y)) wet++; }
+      if (!there) { bad++; at = Math.round(o.x) + ',' + Math.round(o.y); } }
+    if (bad) F.push('m' + (li + 1) + ': ' + bad + ' of ' + n + ' never arrived, one stood at ' + at); if (wet) F.push('m' + (li + 1) + ': ' + wet + ' frames in the water'); }
+  newGame(); return F; }"""
+
+
+CHECKS['pontoon: a road with no crossing of its own does not search for one every frame'] = r"""() => { const F = [];
+  /* 21 Dec: mission 26 ran at half speed or worse with sappers about. Their own road had nowhere to bridge, so they took another road's site, dropped it
+     because it was not theirs, and ran the whole search again on every frame */
+  loadLevel(25, 4); newGame(); const real = findBridgeSite; let n = 0;
+  try {
+    findBridgeSite = (p, d) => { n++; return p === null ? { path: 1, pathB: 1, i: 40, j: 60, s1: PATHS[1].cum[40], gain: 1, dodge: 0, score: 1, a: PATHS[1].pts[40], b: PATHS[1].pts[60], via: [PATHS[1].pts[40], PATHS[1].pts[60]] } : null; };
+    G.bplan = true; spawnEnemy('eng', 0, 200); const e = G.enemies[G.enemies.length - 1]; if (e.type !== 'eng') F.push('no sapper to test with');
+    for (let k = 0; k < 60; k++) updEngineer(e, 1 / 60);
+  } finally { findBridgeSite = real; }
+  if (!n) F.push('never searched at all'); if (n > 4) F.push(n + ' searches in 60 frames'); newGame(); return F; }"""
+
+
+CHECKS['rivers: Spetsnaz on their way home get off the map'] = r"""() => { const F = [];
+  /* 21 Dec: in the long soak a Spetsnaz man stood at the bank on mission 29 for a minute with his team long gone */
+  for (const li of [3, 22]) { loadLevel(li, 2); newGame(); const r = mulberry(li + 40), late = [];
+    for (let n = 0; n < 14; n++) { let x, y; do { x = 80 + r() * (WW * .6); y = 80 + r() * (WH - 160); } while (riverD(x, y) < 30);
+      G.enemies = []; spawnEnemy('spz', 0, 200); const e = G.enemies[0]; e.x = x; e.y = y; e.free = { t: null, life: -1, done: 2 }; let t = 0; G.t = 100;
+      for (; t < 150 && !e.left; t += 1 / 15) { G.t += 1 / 15; updSpetsnaz(e, 1 / 15, false); if (!e.left) riverKeep(e); }
+      if (!e.left) late.push(Math.round(e.x) + ',' + Math.round(e.y)); }
+    if (late.length) F.push('m' + (li + 1) + ': ' + late.length + ' of 14 never left, at ' + late.slice(0, 3).join(' ')); }
+  newGame(); return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

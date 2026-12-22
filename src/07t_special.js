@@ -139,7 +139,7 @@ function opLost(o) {
   for (const p of o.partisans) if (p.alive) { p.alive = false; FX.puffDust(p.x, p.y, 3, .5); }
   RADIO.say('cmd', `We have lost contact with ${o.call}, ${OPS[o.kind].name.toLowerCase()}. Presumed killed.`, { pri: 2 });
 }
-const opMove = (o, x, y, sp, dt) => { const d = dist(o.x, o.y, x, y); if (d < 2) return true; const k = Math.min(1, sp * dt / d); o.x += (x - o.x) * k; o.y += (y - o.y) * k; o.ang = Math.atan2(y - o.y, x - o.x); o.walk += sp * dt; return false; };
+const opMove = (o, x, y, sp, dt) => { o._goal = [x, y]; const d = dist(o.x, o.y, x, y); if (d < 2) return true; const k = Math.min(1, sp * dt / d); o.x += (x - o.x) * k; o.y += (y - o.y) * k; o.ang = Math.atan2(y - o.y, x - o.x); o.walk += sp * dt; return false; };
 function updOps(dt) {
   updDZSpot(dt);
   if (!G.ops) return;
@@ -477,7 +477,7 @@ function updHunter(e, F, dt, stopped) {
     if (G.t > F.callAir && feat('sovAir') && wx().para) { F.callAir = G.t + rand(40, 50); launchSovJet('su25', o); }
   }
   if (stopped) return;
-  if (d > 95) { const a = Math.atan2(o.y - e.y, o.x - e.x); e.ang = turnTo(e.ang, a, 6 * dt); e.tang = e.ang; e.x += Math.cos(a) * e.cs * 1.15 * dt; e.y += Math.sin(a) * e.cs * 1.15 * dt; return; }
+  if (d > 95) { e._goal = [o.x, o.y]; const a = Math.atan2(o.y - e.y, o.x - e.x); e.ang = turnTo(e.ang, a, 6 * dt); e.tang = e.ang; e.x += Math.cos(a) * e.cs * 1.15 * dt; e.y += Math.sin(a) * e.cs * 1.15 * dt; return; }
   // small arms
   e.tang = Math.atan2(o.y - e.y, o.x - e.x); F.shot = (F.shot || rand(.3, .8)) - dt; if (F.shot > 0) return; F.shot = rand(.6, .9);
   const group = [o].concat(o.partisans.filter(p => p.alive)), v = group.sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y))[0];

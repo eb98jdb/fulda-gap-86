@@ -115,7 +115,7 @@ function updRepairs(dt) {
     let gx, gy;
     if (t) { gx = t.x + en.ox; gy = t.y + en.oy; } else if (en.home) { gx = en.home.x + en.ox * .8; gy = en.home.y + Math.abs(en.oy); } else { gx = en.x; gy = en.y; }
     const d = dist(en.x, en.y, gx, gy);
-    if (d > 3) { const sp = 44, k = Math.min(1, sp * dt / d); en.x += (gx - en.x) * k; en.y += (gy - en.y) * k; en.ang = Math.atan2(gy - en.y, gx - en.x); en.walk += sp * dt; en.st = t ? 'go' : 'idle'; }
+    if (d > 3) { en._goal = [gx, gy]; const sp = 44, k = Math.min(1, sp * dt / d); en.x += (gx - en.x) * k; en.y += (gy - en.y) * k; en.ang = Math.atan2(gy - en.y, gx - en.x); en.walk += sp * dt; en.st = t ? 'go' : 'idle'; }
     else if (t) { en.st = 'work'; en.ang = Math.atan2(t.y - en.y, t.x - en.x); working.set(t, (working.get(t) || 0) + 1); if (Math.random() < dt * 5) FX.add({ k: 'sp', x: en.x + Math.cos(en.ang) * 5, y: en.y + Math.sin(en.ang) * 5, vx: rand(-40, 40), vy: rand(-40, 40), vz: rand(10, 40), drag: 4, life: .2, ramp: RAMP.spark }); }
     else en.st = 'idle';
     en.x = clamp(en.x, 10, WW - 10); en.y = clamp(en.y, 10, WH - 10);

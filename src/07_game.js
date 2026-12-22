@@ -285,7 +285,7 @@ function updTrench(t, dt) {
     else if (gb) { [gx, gy] = garSpot(t, so); }
     else { gx = t.rx + so.ox; gy = t.ry + so.oy; }
     const d = dist(so.x, so.y, gx, gy); so.inB = !!gb && !tg && d < 6;
-    if (d > 1.5 && !(so.dodgeT > 0)) { const sp = 78 * dt, k = Math.min(1, sp / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += sp; }
+    if (d > 1.5 && !(so.dodgeT > 0)) { so._goal = [gx, gy]; const sp = 78 * dt, k = Math.min(1, sp / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += sp; }
     so.cd -= dt * RANKS[t.rank || 0].rate;
     const engaged = tg && dist(so.x, so.y, tg.x, tg.y) <= tg.r + 14;
     if (engaged) {
@@ -1060,7 +1060,7 @@ function stingerFire(t, so) {
 const PARA_STINGERS = 3;   /* missiles carried by the reinforced platoon's Stinger gunner (the four-man stick has none: James, 20 Dec) */
 function stingerSoldier(t, so, dt) {
   so.stCd -= dt; const gx = t.rx + so.ox, gy = t.ry + so.oy, d = dist(so.x, so.y, gx, gy);
-  if (d > 1.5 && !(so.dodgeT > 0)) { const k = Math.min(1, 90 * dt / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += 90 * dt; return; }
+  if (d > 1.5 && !(so.dodgeT > 0)) { so._goal = [gx, gy]; const k = Math.min(1, 90 * dt / d); so.x += (gx - so.x) * k; so.y += (gy - so.y) * k; so.ang = Math.atan2(gy - so.y, gx - so.x); so.walk += 90 * dt; return; }
   if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so);
 }
 

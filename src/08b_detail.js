@@ -49,7 +49,7 @@ Object.assign(HD, {
   flush() { for (let i = 0; i < 4; i++) { renderWorld(); this.work(1e9); } renderWorld(); },   // everything in view finished (tests and pictures)
   forget() {   // the graphics driver has thrown every canvas away: make it all again
     for (const e of [...this.store]) this.drop(e); for (const Q of this.jobs) { for (const e of Q) e.map.delete(e.key); Q.length = 0; }
-    this.bytes = 0; this.v = [null, null]; this.cur = this.old = null; this.marks.clear(); this.puffs.clear(); this.crowns.clear();
+    this.bytes = 0; this.v = [null, null]; this.cur = this.old = null; this.marks.clear(); this.puffs.clear(); this.crowns.clear(); NK.clear();
   },
   // ---- the ground ----
   terrain(pm, trees, SN) { this.bare = pm.d.slice(); this.trees = trees; this.SN = SN; this.over = []; this.dropGround(); this.crowns.clear(); },

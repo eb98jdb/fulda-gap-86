@@ -24,6 +24,16 @@ SCEN['drawing leaves the dice alone'] = r"""() => { const F = []; S.setup(4); QU
   HD.on = true; const src = [tileGen, spriteGen, puffGen, blockGen, vxFrame, vxBaked, vxBurn, hdTree, hdCrater, hdScorch, hdTrack, hdRot, hdPuff, hdLine, hdUp].map(String).join('');
   if (/Math\.random|fxRand|\brand\(|\brandi\(|\bpick\(/.test(src)) F.push('a detail helper uses the game random numbers'); return F; }"""
 
+SCEN['nuclear cloud'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; FOW.on = false; const n = { x: 1000, y: 560, t: 0, shock: 0, R2: 200, swept: new Set() }, r0 = Math.random; G.nukes = [n];
+  const show = (t, z) => { n.t = t; setZoom(z); camCentre(1000, 480); NK.pics = new WeakMap(); let k = 0; Math.random = () => { k++; return .5; }; const c = mkCanvas(PW, PH).getContext('2d'); try { drawNukes(c); } finally { Math.random = r0; } if (k) F.push(`the cloud used ${k} random numbers at ${t} s`); return c; };
+  const solid = c => { const d = c.getImageData(0, 0, PW, PH).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] === 255) k++; return k; };
+  for (const [t, lo, hi] of [[1, 1800, 9000], [4, 4000, 16000], [9, 4000, 16000], [27.9, 0, 200]]) { const k = solid(show(t, 1)); if (k < lo || k > hi) F.push(`at ${t} s the cloud covers ${k} pixels, not ${lo} to ${hi}`); }
+  n.t = 29; if (solid(show(29, 1))) F.push('the cloud is still there after 28 s');
+  n.s = .45; const a = solid(show(3, 1)); n.s = 1.5; const b = solid(show(3, 1)); if (!(a > 300 && b > a * 5)) F.push(`demolition charge ${a} pixels, Tsar Bomba ${b}`); delete n.s;
+  n.t = 5; setZoom(3); camCentre(1000, 480); NK.pics = new WeakMap(); renderWorld(); const p = NK.pics.get(n).now; if (!p || p.D !== 4) F.push('no fine picture close up'); n.t = 5.02; renderWorld(); if (NK.pics.get(n).now !== p || NK.pics.get(n).job) F.push('painted again before a twelfth of a second was up');
+  n.t = 5.2; for (let i = 0; i < 40; i++) renderWorld(); if (NK.pics.get(n).now.t !== 5.2) F.push('the next picture never arrived');
+  G.nukes = null; G.flash = 1.4; for (let i = 0; i < 15; i++) updNukes(1 / 30); if (G.flash > .001) F.push('still white after half a second'); return F; }"""
+
 SCEN['marks and burnt trees show at every level'] = "() => { const F = []; S.setup(3); QUAL.lv = 0; G.towers = []; FOW.on = false; WXV.cloud = 0; " + VIEW + r"""
   let q = null; for (const t of TERRAIN.trees) if (t.r > 8 && t.x > 500 && t.x < WW - 500 && t.y > 300 && t.y < WH - 300 && !t.conifer) { q = t; break; }
   let g = null; for (let i = 0; i < 4000 && !g; i++) { const x = 400 + (i * 37) % (WW - 800), y = 250 + (i * 91) % (WH - 500), k = (y >> 1) * PW + (x >> 1); if (TERRAIN.roadD[k] > 40 && TERRAIN.riverD[k] > 40 && !TF.near(x, y, 40).length && !BLD.list().some(b => Math.hypot(b.x - x, b.y - y) < 90) && !SLOTS.some(s => Math.hypot(s[0] - x, s[1] - y) < 90)) g = { x, y }; }

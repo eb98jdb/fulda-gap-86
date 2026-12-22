@@ -95,7 +95,7 @@ function detonateNuke(x, y) {
   if (hit) setTimeoutG(4, () => RADIO.say('scout', 'We are blind and deaf out here. Give us a minute to get the guns back up.', { pri: 1 }));
 }
 function updNukes(dt) {
-  if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * .9);
+  if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 2.8);   // white for a moment, clear within half a second
   if (!G.nukes) return;
   for (const n of G.nukes) {
     n.t += dt; const S = n.s || 1; // 1 for the B61; the Green Light SADM is far smaller
@@ -182,59 +182,103 @@ HINT_TXT.arclight = ['B-52 Arc Light', 'The A-10 call-in can now be upgraded (th
 HINT_TXT.spectre = ['AC-130 Spectre', 'The paratrooper call-in can now be upgraded to an AC-130 gunship that circles a point for 20 seconds, firing 105mm, 40mm and 20mm into the ring.'];
 HINT_TXT.nuke = ['Nuclear release', 'Release authority for tactical nuclear weapons has come down. The F-19 Ghostrider call-in can be upgraded to a B-1B with a B61. It destroys everything within the inner ring, including your own positions close to ground zero.'];
 
-// mushroom cloud drawn straight into the pixel buffer. In order: a fireball that swells and boils, the
-// shockwave ring racing outwards, a column climbing out of the fireball with a cap that rolls in on itself
-// like a doughnut, a condensation ring round the stem, and colours cooling from white-hot to grey-brown.
-function nukeCol(heat, shade) {
-  // heat 1 = white hot ... 0 = cold smoke; shade 0 = lit top ... 1 = underside
-  const ramp = [[255, 252, 230], [255, 220, 120], [255, 150, 50], [210, 80, 40], [120, 70, 50], [150, 136, 118]];
-  const f = (1 - clamp(heat, 0, 1)) * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(f)), k = f - i;
-  let r = lerp(ramp[i][0], ramp[i + 1][0], k), g = lerp(ramp[i][1], ramp[i + 1][1], k), b = lerp(ramp[i][2], ramp[i + 1][2], k);
-  const d = shade * (heat > .4 ? .25 : .45); r *= 1 - d; g *= 1 - d; b *= 1 - d * .8;
-  return `rgb(${r | 0},${g | 0},${b | 0})`;
+// ---- the mushroom cloud: shaded billows on one rolling ring. It is worked out from n.t alone, so it never touches the
+// game's dice. The cloud is painted on its own canvas about 12 times a second (faster while the fireball grows), a slice
+// a frame when zoomed in, and copied from there; the light on the ground and the shock front are drawn live. ----
+const NKC = [
+  ['#ffc860', '#ffe08a', '#fff0b8', '#fffae0', '#ffffff'], ['#e8781e', '#ffa030', '#ffc650', '#ffe28a', '#fff6d0'],
+  ['#a8381a', '#d85c22', '#f88a30', '#ffb44c', '#ffd880'], ['#5c241a', '#8a3820', '#b8562a', '#dc7c3c', '#f0a45c'],
+  ['#3e2622', '#5c382e', '#7e4e3a', '#a06c4e', '#c0906c'], ['#3c342e', '#564a40', '#746556', '#968470', '#b8a68c'],
+  ['#46403a', '#625850', '#82766a', '#a49686', '#c8baa6'], ['#5a4232', '#7a5c44', '#9c7a5a', '#be9a74', '#dcbc94']].map(r => r.map(h => hexc(h)));   // white-hot to grey-brown; the last is lifted earth
+const NK = { puffs: new Map(), shapes: new Map(), bytes: 0, pics: new WeakMap(), clear() { this.puffs.clear(); this.shapes.clear(); this.bytes = 0; this.pics = new WeakMap(); } };
+const nkSize = R => R <= 6 ? Math.max(1, Math.round(R)) : Math.round(6 * Math.pow(1.13, Math.round(Math.log(R / 6) / Math.log(1.13))));   // billows come in steps of an eighth, so few have to be made
+const nkS = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+/* one billow, lit from the upper left, in five flat tones with a dithered step between them. h is the colour row, dark 0 to 1.5 */
+function nkPuff(h, R, v, dark) {
+  const key = ((R * 8 + h) * 4 + v) * 4 + dark * 2; let cv = NK.puffs.get(key); if (cv) return cv;
+  const S = R * 2 + 3, o = R + 1, sk = R * 4 + v; let L = NK.shapes.get(sk);
+  if (!L) {
+    L = new Float32Array(S * S).fill(NaN);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const dx = (x - o) / R, dy = (y - o) / R, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy) / (.9 + .07 * Math.sin(a * 5 + v * 2.1) + .05 * Math.sin(a * 9 + v * 4.7)); if (d > 1) continue;
+      L[y * S + x] = (-dx * .5 - dy * .62 + Math.sqrt(1 - d * d) * .6 + (R > 5 ? .16 * Math.sin(dx * 6 + v * 3) * Math.sin(dy * 6.5 + v * 5) : 0)) * 2.3 + 1.75 + ((x + y) & 1 ? .22 : -.22);
+    }
+    NK.shapes.set(sk, L); NK.bytes += S * S * 4;
+  }
+  const pm = new PM(S, S), C = NKC[h]; for (let k = 0; k < L.length; k++) if (L[k] === L[k]) pm.d[k] = C[clamp(Math.floor(L[k] - dark * 1.15), 0, 4)];
+  cv = pm.canvas(); NK.puffs.set(key, cv); NK.bytes += S * S * 4; return cv;
+}
+/* a pale ring of vapour, dithered: half -1 is the back of it, 1 the front, 0 all the way round */
+function nkVapour(c, D, cx, cy, rx, ry, a, half) {
+  const x0 = Math.floor((cx - rx) * D), y0 = Math.floor((cy - ry) * D), W = Math.ceil(rx * 2 * D) + 2, H = Math.ceil(ry * 2 * D) + 2, pm = new PM(W, H), col = hexc('#f2f6fc');
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (x + x0 + .5) / D - cx, dy = (y + y0 + .5) / D - cy; if (half * dy > ry * .15) continue; const w = (1 - Math.hypot(dx / rx, dy / ry)) * rx; if (w < 0 || w > 5) continue;
+    if ((((x + x0) * 7 + (y + y0) * 13) % 16 + 16) % 16 / 16 < a * .4 * (1 - w / 5)) pm.d[y * W + x] = col;
+  }
+  c.drawImage(pm.canvas(), x0 / D, y0 / D, W / D, H / D);
+}
+const nkRise = t => 14.85 * (1 - Math.exp(-t * 4.2)) + 92 * (1 - Math.exp(-Math.max(0, t - .7) / 2.7));   // height of the middle of the cap, art pixels
+const nkOpen = (S, t) => Math.max(1 / 30, (t < 1.6 ? .04 : 1 / 12) * Math.sqrt(S));   // how long one picture of the cloud is shown
+/* every billow of the cloud at time t: { x, y, r, h, k, d }, d being the order they are drawn in. Art pixels, from the burst */
+function nkCloud(n, S, t) {
+  const seed = (n.x * 7 + n.y) | 0, H = (i, k) => hash2(i, k, seed), L = [], gone = nkS(9, 27, t), blow = Math.pow(Math.max(0, t - 5), 1.25) * .012, old = t > 11 ? 6 : 5;
+  const put = (x, y, z, r, h, k, d) => { if (r * S > .8) L.push({ x: x * S, y: (y - z) * S, r: r * S, h, k, d }); };
+  /* base surge: the dirty skirt that rolls out along the ground */
+  if (t > .7 && t < 15) {
+    const k = nkS(.7, 8, t), th = 1 - nkS(7, 15, t);
+    for (let i = 0; i < 64; i++) { const q = i / 64 * TAU + H(i, 6) * .3, lay = i % 3, rr = 16 + (38 + 14 * H(i, 7)) * Math.sqrt(k) - lay * 6, y = Math.sin(q) * rr * .55; put(Math.cos(q) * rr, y, 2 + lay * 3 + 2 * Math.sin(t * 2 + i), (4 + 5 * H(i, 8)) * nkS(.7, 2, t) * th, t < 2.2 ? 4 : 7, Math.sin(q) < 0 ? 1 : Math.round(1 - Math.cos(q)) / 2, y); }
+  }
+  /* one ring of billows: at first it has no hole, so it is the fireball; then it opens, lifts and rolls */
+  const open = nkS(1, 4.2, t), fr = 27 * (1 - Math.exp(-t * 4.2)), sp = 1 + .22 * nkS(4, 20, t), maj = open * 30 * sp, min = lerp(fr, 16.5 * sp, open), cz = nkRise(t), cool = t < .8 ? 0 : (t - .8) / 1.55, roll = 2.72 * Math.log(1 + t), NA = 22, NB = 9;
+  for (let i = 0; i < NA; i++) for (let j = 0; j < NB; j++) {
+    const id = i * NB + j, q = (i + (j % 2) * .5) / NA * TAU + H(id, 1) * .2, p = j / NB * TAU - roll + H(id, 2) * .5, cp = Math.cos(p), sn = Math.sin(p), rad = maj * (1 + .2 * Math.sin(q * 3 + seed) * open + .12 * (H(id, 9) - .5)) + cp * min, zz = cz + sn * min * lerp(1, .82, open), y = Math.sin(q) * rad * .42;
+    const heat = cool - (1 - cp) * .75 * open - (1 - sn) * .35 * open + (H(id, 10) - .5) * 1.1, die = clamp(1.25 - gone * (1.25 + .9 * H(id, 11)), 0, 1);
+    put(Math.cos(q) * rad + blow * zz, y, zz, min * (.42 + .16 * H(id, 12)) * die, clamp(Math.round(heat), 0, old), Math.round(clamp(.55 * (1 - sn) + .55 * Math.cos(q) * rad / (maj + min) - .35 + .3 * open, 0, 1.5) * nkS(.6, 3, t) * 2) / 2, y + sn * min * .5 + 6);
+  }
+  /* the crown, so the ring reads as a dome from above */
+  if (t > 1.6) for (let i = 0; i < 20; i++) { const q = i * 2.4, rr = Math.sqrt(i / 20) * maj * .95, z = cz + min * (.62 - .25 * i / 20) + Math.sin(t + i), die = clamp(1.25 - gone * (1.3 + .8 * H(i, 13)), 0, 1); put(Math.cos(q) * rr + blow * z, Math.sin(q) * rr * .42, z, 11 * nkS(1.6, 3.6, t) * sp * (.8 + .4 * H(i, 14)) * die, clamp(Math.round(cool - .4 + H(i, 15)), 0, old), 0, 14 + Math.sin(q) * 8); }
+  /* the stem: earth and fire sucked up into the cap */
+  if (t > .9) {
+    const top = cz - min * .4, gr = nkS(.9, 2.4, t), th = 1 - nkS(8, 20, t);
+    for (let i = 0; i < 58; i++) { const k = (i / 58 + .825 * Math.log(1 + t)) % 1, z = k * top * gr, w = (6.5 + 11 * Math.pow(1 - k, 3) + 6 * Math.pow(k, 4)) * (.55 + .45 * nkS(1, 5, t)), q = i * 2.4 + t * .7; put(Math.cos(q) * w * .62 + blow * z, Math.sin(q) * w * .25, z, w * (.52 + .22 * H(i, 16)) * th, clamp(Math.round(cool * .95 + (1 - k) * .9 - .5 + (H(i, 17) - .5) * 1.4), 0, k < .35 && t > 5 ? 7 : 5), Math.cos(q) > .3 || Math.sin(q) < 0 ? 1 : 0, Math.sin(q) * 2 + (k > .85 ? -6 : 0)); }
+  }
+  return { L: L.sort((a, b) => a.d - b.d), cz: cz * S, top: (cz + min * .55) * S, rx: (min + maj + 6) * S, ry: (min * .9 + 5) * S };
+}
+/* paints one picture of the cloud, pausing often enough to be spread over several frames */
+function* nkPaint(n, S, t, P, view) {
+  const D = P.D, c = P.cx, C = nkCloud(n, S, t), X = n.x / 2, Y = n.y / 2; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, P.cv.width, P.cv.height); c.setTransform(D, 0, 0, D, -P.x * D, -P.y * D); c.imageSmoothingEnabled = false;
+  const vc = nkS(1.1, 1.6, t) * (1 - nkS(2.4, 4, t)), vs = nkS(2.4, 3.2, t) * (1 - nkS(5, 8, t)), collar = half => nkVapour(c, D, X, Y - C.cz * .52, (16 + (t - 2.4) * 5) * S, (5 + (t - 2.4) * 1.5) * S, vs, half);
+  if (vs > .02) collar(1); yield;
+  let i = 0; for (const p of C.L) {
+    const R = nkSize(p.r * D), r = R / D, x = X + p.x, y = Y + p.y; if (view && (x + r < view[0] || x - r > view[2] || y + r < view[1] || y - r > view[3])) continue;
+    const q = nkPuff(p.h, R, (p.r * 97 | 0) % 3, p.k), W = R * 2 + 3; c.drawImage(q, Math.round(x * D - R - 1) / D, Math.round(y * D - R - 1) / D, W / D, W / D); if ((++i & 15) === 0) yield;
+  }
+  if (vs > .02) collar(-1); if (vc > .02) nkVapour(c, D, X, Y - C.top, C.rx, C.ry, vc, 1);
 }
 function drawNukes(c) {
   if (!G.nukes) return;
+  const fine = c === HD.c, D = fine ? HD.d : 1; c.globalAlpha = 1;
   for (const n of G.nukes) {
-    const t = n.t; if (t > 40) continue; c.save(); if (n.s) { c.translate(n.x / 2, n.y / 2); c.scale(n.s, n.s); c.translate(-n.x / 2, -n.y / 2); }
-    const fade = t < 18 ? 1 : clamp(1 - (t - 18) / 22, 0, 1), x = n.x / 2, gy = n.y / 2, seed = (n.x * 7 + n.y) | 0;
-    // shockwave ring on the ground
-    if (n.shock && t < 1.7) { const a = clamp(1 - t / 1.7, 0, 1); c.globalAlpha = a * .8; c.strokeStyle = '#fff8e0'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, gy, n.shock / 2, n.shock / 2 * .85, 0, 0, TAU); c.stroke(); c.globalAlpha = a * .35; c.strokeStyle = '#c8b090'; c.lineWidth = 5; c.beginPath(); c.ellipse(x, gy, n.shock / 2 - 5, (n.shock / 2 - 5) * .85, 0, 0, TAU); c.stroke(); }
-    // scorched ground glow
-    c.globalAlpha = clamp(1 - t / 12, 0, 1) * .55; c.fillStyle = '#ff8a30'; c.beginPath(); c.ellipse(x, gy, 34, 15, 0, 0, TAU); c.fill();
-    const heat = clamp(1 - t / 7, 0, 1);
-    // the fireball: swelling and boiling, then lifting off to become the cap
-    if (t < 3) {
-      const fr = Math.min(34, 6 + t * 60) * (t < 2 ? 1 : 1 - (t - 2) * .4), lift = Math.max(0, t - .8) * 22;
-      for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + t * 3, rr = fr * (.55 + .3 * Math.sin(i * 1.7 + t * 9)), r = fr * (.35 + .15 * Math.sin(i * 2.3 + t * 7)); c.globalAlpha = fade; c.fillStyle = nukeCol(1 - t / 3.5 + .15 * Math.sin(i + t * 10), Math.sin(a) > 0 ? .6 : 0); c.beginPath(); c.arc(x + Math.cos(a) * rr * .6, gy - lift - fr * .5 + Math.sin(a) * rr * .45, r, 0, TAU); c.fill(); }
-      c.globalAlpha = fade * clamp(1 - t / 2.2, 0, 1); c.fillStyle = '#fffbe8'; c.beginPath(); c.arc(x, gy - lift - fr * .5, fr * .45, 0, TAU); c.fill();
+    const S = n.s || 1, t = n.t / Math.sqrt(S), X = n.x / 2, Y = n.y / 2; if (t > 28) continue;
+    /* the light it throws on the ground, in flat steps */
+    const glow = Math.exp(-t / 3.2) * nkS(0, .15, t);
+    if (glow > .03) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 5; i > 0; i--) { const r = i * S * (.7 + .3 * glow); c.globalAlpha = glow * .16; c.fillStyle = i > 3 ? '#a03c10' : i > 1 ? '#e07020' : '#ffd080'; c.beginPath(); c.ellipse(X, Y, 34 * r, 25 * r, 0, 0, TAU); c.fill(); } c.restore(); }
+    /* the shock front: a bright edge with a rolling wall of dust behind it */
+    if (n.shock && n.t < 1.6) {
+      const a = 1 - n.t / 1.6, R = n.shock / 2, N = Math.min(90, Math.round(R * 1.1)), seed = (n.x * 7 + n.y) | 0;
+      c.globalAlpha = a * .9; c.strokeStyle = '#fffdf0'; c.lineWidth = 1 + a; c.beginPath(); c.ellipse(X, Y, R, R * .85, 0, 0, TAU); c.stroke(); c.globalAlpha = a * .3; c.fillStyle = '#fff4d8'; c.beginPath(); c.ellipse(X, Y, R, R * .85, 0, 0, TAU); c.ellipse(X, Y, R * .86, R * .73, 0, 0, TAU); c.fill('evenodd'); c.globalAlpha = 1;
+      for (let i = 0; i < N; i++) { const q = (i + hash2(i, 3, seed) * .8) / N * TAU, rr = R - 5 - hash2(i, 4, seed) * 9, r = nkSize((2 + hash2(i, 5, seed) * 4) * (.4 + a * .7) * Math.sqrt(S) * D), p = nkPuff(7, r, i % 3, 1), w = (r * 2 + 3) / D; p.fine = true; c.drawImage(p, hdSnap(X + Math.cos(q) * rr - w / 2), hdSnap(Y + Math.sin(q) * rr * .85 - 2 - w / 2), w, w); }
     }
-    if (t < .6) { c.globalAlpha = 1; c.restore(); continue; }
-    // the column and cap
-    const tt = t - .6, capH = Math.min(100, 20 + tt * 15), capR = Math.min(48, 12 + tt * 6), stemW = Math.min(12, 5 + tt * 1.5), cy = gy - capH;
-    c.globalAlpha = .92 * fade;
-    for (let y = Math.round(cy + capR * .35); y < gy; y++) {
-      const k = (y - cy) / (gy - cy), w = stemW * (1 + .7 * k * k) * (1 + .15 * Math.sin(y * .7 + t * 2)), up = ((y * 3 + t * 40) % 9) < 2;
-      c.fillStyle = nukeCol(heat * (1.2 - k) * 1.1, up ? .35 : .55); c.fillRect(Math.round(x - w / 2), y, Math.round(w), 1);
-      if (heat > .1 && hash2(y, Math.floor(t * 12), seed) < heat * .4) { c.fillStyle = '#ffd070'; c.fillRect(Math.round(x - w / 4), y, Math.max(1, Math.round(w / 2)), 1); }
+    /* the cloud: b.now is the picture on show, b.next the one being painted */
+    let b = NK.pics.get(n); if (!b) NK.pics.set(n, b = { now: null, next: null, job: null });
+    if (b.job && b.next.D !== D) b.job = null;
+    if (!b.job && (!b.now || b.now.D !== D || t < b.now.t || t - b.now.t >= nkOpen(S, t))) {
+      const P = b.next && b.next.D === D ? b.next : (() => { const x = Math.floor(X - 78 * S), y = Math.floor(Y - 150 * S), cv = mkCanvas(Math.ceil(200 * S) * D, Math.ceil(196 * S) * D); cv.fine = true; return { cv, cx: cv.getContext('2d'), x, y, D }; })();
+      if (NK.bytes > 16e6) { NK.puffs.clear(); NK.shapes.clear(); NK.bytes = 0; }
+      P.t = t; b.next = P; const V = fine && HD.cur; b.job = nkPaint(n, S, t, P, V ? [V.x0 - 20, V.y0 - 20, V.x0 + V.w + 20, V.y0 + V.h + 20] : null);
     }
-    // condensation ring round the stem (the 'Wilson cloud'), a pale ring that billows out then evaporates
-    if (t > 1.2 && t < 7) { const k = (t - 1.2) / 5.8, rr = 8 + k * 26; c.globalAlpha = (k < .2 ? k / .2 : 1 - (k - .2) / .8) * .55 * fade; c.strokeStyle = '#f4f8ff'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, gy - capH * .45, rr, rr * .3, 0, 0, TAU); c.stroke(); }
-    // toroidal cap: a ring of billows, each rolling up the outside, inward over the top and down the middle
-    c.globalAlpha = .95 * fade;
-    const N = 30, roll = t * 1.3, lumps = [];
-    for (let i = 0; i < N; i++) {
-      const a = i / N * TAU + seed * .01, ph = roll + i * .9 + hash2(i, 1, seed) * 3, tr = capR * .32;
-      const ring = capR * .62 + Math.cos(ph) * tr, h = Math.sin(ph) * tr;
-      const lx = x + Math.cos(a) * ring, ly = cy + Math.sin(a) * ring * .36 - h * .7, r = capR * (.24 + .08 * hash2(i, 5, seed));
-      lumps.push({ lx, ly, r, front: Math.sin(a), top: Math.sin(ph) });
-    }
-    lumps.sort((p, q) => p.front - q.front);   // back of the ring first
-    for (const L of lumps) { c.fillStyle = nukeCol(heat * (.8 + .4 * L.top), L.top > 0 ? 0 : .7); c.beginPath(); c.arc(L.lx, L.ly, L.r, 0, TAU); c.fill(); }
-    // the cap's crown, and the fireball still glowing in its belly
-    c.fillStyle = nukeCol(heat * .9, .1); c.beginPath(); c.ellipse(x, cy - capR * .16, capR * .5, capR * .26, 0, 0, TAU); c.fill();
-    const glow = clamp(1 - t / 11, 0, 1); if (glow > 0) { c.globalAlpha = glow * .85 * fade; c.fillStyle = nukeCol(.75 * glow + .1, 0); c.beginPath(); c.ellipse(x, cy + capR * .12, capR * .32, capR * .14, 0, 0, TAU); c.fill(); }
-    c.globalAlpha = 1; c.restore();
+    if (b.job) { const end = b.now && fine ? performance.now() + 4 : Infinity; let r; do r = b.job.next(); while (!r.done && performance.now() < end); if (r.done) { const o = b.now; b.now = b.next; b.next = o; b.job = null; } }
+    if (b.now) { const P = b.now; c.drawImage(P.cv, P.x, P.y, P.cv.width / P.D, P.cv.height / P.D); }
   }
 }
 

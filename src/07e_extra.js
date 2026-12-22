@@ -63,6 +63,8 @@ function drawNight() {
   const N2 = NIGHT2 && !th, wf = w => w.t < 9 ? 1 : N2 ? clamp(1 - (w.t - 9) / 9, 0, 1) : w.t < 12 ? 1 : 0;   /* night: a burning wreck keeps lighting its patch for half a minute, fading */
   for (const L of LL) hole(L.x, L.y - (L.z || 0), Math.min(N2 ? 320 : 260, L.r * (N2 && L.kind === 'hot' ? 1.9 : 1.3)), N2 ? Math.min(.95, lam(L) * 1.25) : lam(L));
   for (const t of TF.burning) hole(t.x, t.y, N2 ? 95 : 70, N2 ? .8 : .7);
+  const nukes = (G.nukes || []).map(n => { const S = n.s || 1, t = n.t / Math.sqrt(S); return { x: n.x, y: n.y, S, a: 1 - nkS(4, 13, t), z: 2 * S * nkRise(t) }; }).filter(q => q.a > .01);
+  for (const q of nukes) { hole(q.x, q.y - q.z, 260 * q.S, q.a); hole(q.x, q.y - q.z * .4, 300 * q.S, .8 * q.a); }   /* a nuclear cloud lights itself and the country round it until its fire dies */
   for (const t of G.towers) hole(t.x, t.y, 34, .35);
   if (G.igb) for (const T of G.igb.towers) if (T.alive) { const a = Math.PI + Math.sin(G.t * .45 + T.lit) * .7; for (let j = 1; j <= 5; j++) hole(T.x + Math.cos(a) * 28 * j, T.y + Math.sin(a) * 17 * j, 10 + 7 * j, .3 + .08 * j); }   /* East German searchlights sweeping the strip */
   for (const w of G.wrecks) if (!(w.fall > 0)) { const f = wf(w); if (f > 0) hole(w.x, w.y, N2 ? 80 : 60, (N2 ? .65 : .5) * f); }
@@ -77,6 +79,7 @@ function drawNight() {
     if (G.igb) for (const T of G.igb.towers) if (T.alive) { const a = Math.PI + Math.sin(G.t * .45 + T.lit) * .7; glow(T.x + Math.cos(a) * 140, T.y + Math.sin(a) * 85, 46, '230,240,255', .3); }
     for (const L of (few ? LL.slice(0, 16) : FX.L)) if (L.kind === 'warm') glow(L.x, L.y - (L.z || 0), Math.min(N2 ? 240 : 200, L.r * (N2 ? 1.2 : 1)), '255,150,60', clamp(L.a * (1 - L.t / L.life), 0, 1) * (N2 ? .36 : .22));
       else if (N2 && L.kind === 'hot') glow(L.x, L.y - (L.z || 0), Math.min(240, L.r * 1.6), '255,214,140', clamp(L.a * (1 - L.t / L.life), 0, 1) * .4);   /* gun flashes and blasts throw a brief yellow-white pool over the men and vehicles beside them */
+    for (const q of nukes) glow(q.x, q.y - q.z * .5, 330 * q.S, '255,130,50', .3 * q.a);
     for (const f of G.flares || []) glow(f.x + (f.sw || 0), f.y - f.z * .3, 190, '230,235,255', .1 * (f.br ?? 1));
     // tracer glows in the dark: each live tracer is redrawn as a soft streak over the night
     ctx.lineCap = 'round'; for (const p of FX.P) if (p.k === 'ln') { const f = 1 - p.t / p.life; if (f <= 0) continue; const x0 = (p.x - cx) * ZOOM, y0 = (p.y - cy) * ZOOM, x1 = (p.x2 - cx) * ZOOM, y1 = (p.y2 - cy) * ZOOM;

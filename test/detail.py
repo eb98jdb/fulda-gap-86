@@ -1,0 +1,48 @@
+"""Detail when zoomed in (08b_detail.js): the three levels come and go at the right zooms and step down on a slow device,
+drawing never touches the battle's random numbers, marks on the ground and burnt trees show at every level, the store
+of pictures stays under its cap and is made again after a graphics reset, and every block model draws at every heading.
+
+    python3 test/detail.py            (build first: ./build.sh)
+"""
+from scenlib import run
+
+SCEN = {}
+VIEW = "const at = (z, x, y) => { setZoom(z); camCentre(x, y); HD.flush(); }, px = (x, y) => { const V = HD.cur; return V ? [...V.cx.getImageData((x / 2 - V.x0) * V.D, (y / 2 - V.y0) * V.D, 1, 1).data] : [...pc.getImageData(x / 2, y / 2, 1, 1).data]; }, mean = (x, y, r) => { let s = 0, n = 0; for (let j = -r; j <= r; j += 2) for (let i = -r; i <= r; i += 2) { const p = px(x + i, y + j); s += p[0] + p[1] + p[2]; n++; } return s / n / 3; };"
+
+SCEN['levels follow the zoom'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; const seen = z => { setZoom(z); renderWorld(); return HD.D; };
+  for (const [z, D] of [[1, 1], [1.2, 1], [1.3, 2], [1.2, 2], [1.1, 1], [2, 2], [2.5, 4], [2.3, 4], [2.1, 2], [4, 4], [1, 1]]) { const d = seen(z); if (d !== D) F.push(`zoom ${z}: level ${d}, not ${D}`); }
+  setZoom(99); if (ZOOM !== 4) F.push('closest zoom is ' + ZOOM + ', not 4'); setZoom(0); if (ZOOM !== zMin()) F.push('widest zoom is wrong');
+  for (const [lv, z, D] of [[1, 4, 2], [2, 4, 2], [3, 1.6, 1], [3, 4, 2]]) { QUAL.lv = lv; seen(1); const d = seen(z); if (d !== D) F.push(`quality ${lv} at zoom ${z}: level ${d}, not ${D}`); }
+  QUAL.lv = 0; HD.on = false; if (seen(4) !== 1) F.push('off is not off'); HD.on = true; seen(4);
+  CAM.x = 300.6; if (camX() !== 300.5) F.push('camera steps at level 4: ' + camX()); seen(1); if (camX() % 2) F.push('camera steps at level 1: ' + camX());
+  return F; }"""
+
+SCEN['drawing leaves the dice alone'] = r"""() => { const F = []; S.setup(4); QUAL.lv = 0; WXV.cloud = 1; S.tick(5); spawnEnemy('t72', 0, 300); spawnEnemy('hind', 0, 340);
+  const e = G.enemies[G.enemies.length - 1]; FX.explode(e.x, e.y, 1); FX.update(1 / 30); const r0 = Math.random;
+  for (const z of [1.6, 3]) { setZoom(z); camCentre(e.x, e.y); const n = {}; for (const on of [false, true]) { HD.on = on; renderWorld(); let k = 0; Math.random = () => { k++; return .5; }; try { renderWorld(); HD.work(1e9); renderWorld(); } finally { Math.random = r0; } n[on] = k; }
+    if (n[true] !== n[false]) F.push(`zoom ${z}: ${n[true]} random numbers with detail, ${n[false]} without`); }
+  HD.on = true; const src = [tileGen, spriteGen, puffGen, blockGen, vxFrame, vxBaked, vxBurn, hdTree, hdCrater, hdScorch, hdTrack, hdRot, hdPuff, hdLine, hdUp].map(String).join('');
+  if (/Math\.random|fxRand|\brand\(|\brandi\(|\bpick\(/.test(src)) F.push('a detail helper uses the game random numbers'); return F; }"""
+
+SCEN['marks and burnt trees show at every level'] = "() => { const F = []; S.setup(3); QUAL.lv = 0; G.towers = []; FOW.on = false; WXV.cloud = 0; " + VIEW + r"""
+  let q = null; for (const t of TERRAIN.trees) if (t.r > 8 && t.x > 500 && t.x < WW - 500 && t.y > 300 && t.y < WH - 300 && !t.conifer) { q = t; break; }
+  let g = null; for (let i = 0; i < 4000 && !g; i++) { const x = 400 + (i * 37) % (WW - 800), y = 250 + (i * 91) % (WH - 500), k = (y >> 1) * PW + (x >> 1); if (TERRAIN.roadD[k] > 40 && TERRAIN.riverD[k] > 40 && !TF.near(x, y, 40).length && !BLD.list().some(b => Math.hypot(b.x - x, b.y - y) < 90) && !SLOTS.some(s => Math.hypot(s[0] - x, s[1] - y) < 90)) g = { x, y }; }
+  if (!q || !g) return ['no place to test']; const zs = [1, 1.6, 3], b0 = zs.map(z => { at(z, g.x, g.y); const a = mean(g.x, g.y, 6); at(z, q.x, q.y); return [a, mean(q.x, q.y, 6)]; });
+  FX.crater(g.x, g.y, 9); q.burnt = true; TF.char(q);
+  zs.forEach((z, i) => { at(z, g.x, g.y); const a = mean(g.x, g.y, 6); if (a > b0[i][0] * .7) F.push(`crater does not show at zoom ${z}: ${b0[i][0] | 0} to ${a | 0}`); at(z, q.x, q.y); const t = mean(q.x, q.y, 6); if (t > b0[i][1] * .8) F.push(`burnt tree does not show at zoom ${z}: ${b0[i][1] | 0} to ${t | 0}`); });
+  TF.reset(); FX.clear(); at(3, g.x, g.y); if (Math.abs(mean(g.x, g.y, 6) - b0[2][0]) > 2) F.push('the crater outlives the mission'); at(3, q.x, q.y); if (Math.abs(mean(q.x, q.y, 6) - b0[2][1]) > 2) F.push('the burnt tree outlives the mission');
+  return F; }"""
+
+SCEN['the store is capped, and comes back after a reset'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; S.tick(1); const cap = HD.cap; HD.cap = () => 9e6;
+  for (let x = 200; x < WW; x += 260) for (const y of [200, WH - 250]) { setZoom(4); camCentre(x, y); HD.flush(); } if (HD.bytes > 9e6 * 1.05) F.push('store holds ' + (HD.bytes / 1e6).toFixed(1) + ' MB, cap 9');
+  let n = 0; for (const e of HD.store) n += e.n; if (n !== HD.bytes) F.push('the count is out: ' + n + ' against ' + HD.bytes); HD.cap = cap;
+  CANVAS_GUARD.last = -1e9; CANVAS_GUARD.rebuild('test'); if (HD.bytes || HD.store.size || HD.cur) F.push('a graphics reset leaves old pictures'); HD.flush(); const V = HD.cur, d = V.cx.getImageData(0, 0, V.w * V.D, V.h * V.D).data; let blank = 0; for (let i = 0; i < d.length; i += 4000) if (d[i] + d[i + 1] + d[i + 2] < 6) blank++; if (blank > d.length / 4000 * .2) F.push('blank after a reset');
+  const D = HD.D; HD.flush(); pressPhoto(); if (HD.D !== 1 || HD.on !== true) F.push('the press photo is not from the full-size picture'); renderWorld(); if (HD.D !== D) F.push('the level is lost after the press photo');
+  return F; }"""
+
+SCEN['block models draw at every heading'] = r"""() => { const F = [], sets = { t72: SPR.t72.hull, t72tur: SPR.t72.tur, bmp: SPR.bmp.hull, bmptur: SPR.bmp.tur, hind: SPR.hind.hull, m1: SPR.veh.abrams.hull, m1tur: SPR.veh.abrams.tur, t72wreck: SPR.t72.wreck, bmpwreck: SPR.bmp.wreck };
+  for (const k in sets) { const s = sets[k]; if (!s.vox) { F.push(k + ' is not a block model'); continue; } let lo = 1e9, hi = 0; for (let h = 0; h < s.n; h += 2) { const f = vxFrame(vxBaked(s, 0), h / s.n * TAU, s.S * 2, VX_PPM * 2, s.shc)[0]; let n = 0, edge = 0; for (let i = 0; i < f.d.length; i++) if (f.d[i]) { n++; const x = i % f.w, y = i / f.w | 0; if (!x || !y || x === f.w - 1 || y === f.h - 1) edge++; } lo = Math.min(lo, n); hi = Math.max(hi, n); if (edge) F.push(k + ' runs off its frame'); }
+    if (lo < 100 || lo < hi * .8) F.push(`${k}: ${lo} to ${hi} pixels round the headings`); }
+  return F.slice(0, 6); }"""
+
+if __name__ == '__main__': run('detail', SCEN)

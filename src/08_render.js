@@ -103,7 +103,8 @@ function hpBar(c, x, y, w, f) {
   c.fillStyle = f > .6 ? '#7ad04a' : f > .3 ? '#e8c040' : '#e8402a'; c.fillRect(x, y, Math.max(1, Math.round(w * f)), 2);
   c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x, y, Math.max(1, Math.round(w * f)), 1);
 }
-function renderWorld() {
+/* the whole battlefield, onto pc: the full-size picture, or a close-up view of part of it (renderWorld in 08b_detail.js) */
+function paintWorld() {
   const c = pc; c.imageSmoothingEnabled = false;
   if (FX.hasGround) c.drawImage(FX.decal, 0, 0); else { c.drawImage(TERRAIN.canvas, 0, 0); c.drawImage(FX.decal, 0, 0); }
   const t = G ? G.t : performance.now() / 1000;
@@ -280,7 +281,7 @@ function thermInit() {
   THERM.lut = L;
   const S = 32, h = mkCanvas(S, S), x = h.getContext('2d'), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, S, S); THERM.heat = h;
+  x.fillStyle = g; x.fillRect(0, 0, S, S); h.soft = true; THERM.heat = h;
 }
 // KH-11 at level 3: a false-colour thermal mosaic from the satellite's infrared channel. Cold ground goes deep blue,
 // warm things climb through purple, red and orange to yellow, and the hottest engines and fires burn white.
@@ -290,7 +291,7 @@ function falseColourPass(c, k) {
   if (!THERM.fc) {
     const S = 48, h = mkCanvas(S, S), x = h.getContext('2d'), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
     for (const [o, col] of [[0, 'rgba(255,255,255,1)'], [.12, 'rgba(255,250,170,1)'], [.28, 'rgba(255,190,40,.95)'], [.46, 'rgba(240,70,30,.85)'], [.66, 'rgba(170,30,150,.6)'], [.84, 'rgba(60,40,170,.3)'], [1, 'rgba(20,20,120,0)']]) g.addColorStop(o, col);
-    x.fillStyle = g; x.fillRect(0, 0, S, S); THERM.fc = h;
+    x.fillStyle = g; x.fillRect(0, 0, S, S); h.soft = true; THERM.fc = h;
   }
   c.save(); c.globalAlpha = k;
   c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, PW, PH);
@@ -323,11 +324,11 @@ function thermalLUT(c, k) {
     for (let i = 0; i < 256; i++) THERM.lut32[i] = le ? (255 << 24 | L[i * 3 + 2] << 16 | L[i * 3 + 1] << 8 | L[i * 3]) >>> 0 : (L[i * 3] << 24 | L[i * 3 + 1] << 16 | L[i * 3 + 2] << 8 | 255) >>> 0;
     THERM.noise = new Int8Array(8192); for (let i = 0; i < 8192; i++) THERM.noise[i] = (Math.random() * 10 - 5) | 0;
   }
-  const img = c.getImageData(0, 0, PW, PH), d = img.data, u = new Uint32Array(d.buffer), L32 = THERM.lut32, N = THERM.noise, n = u.length;
+  const W = c === HD.c ? HD.cur.w * HD.d : PW, H = c === HD.c ? HD.cur.h * HD.d : PH, img = c.getImageData(0, 0, W, H), d = img.data, u = new Uint32Array(d.buffer), L32 = THERM.lut32, N = THERM.noise, n = u.length;
   if (k >= 1) {
     for (let i = 0, o = 0; i < n; i++, o += 4) u[i] = L32[(d[o] * 77 + d[o + 1] * 150 + d[o + 2] * 29) >> 8];
     const off = (Math.random() * 8192) | 0;
-    for (let y = 0; y < PH; y += 2) { const r = y * PW * 4; for (let x = 0; x < PW; x++) { const o = r + x * 4, nz = N[(off + y * 7 + x) & 8191]; d[o] += nz; d[o + 1] += nz; d[o + 2] += nz; } }
+    for (let y = 0; y < H; y += 2) { const r = y * W * 4; for (let x = 0; x < W; x++) { const o = r + x * 4, nz = N[(off + y * 7 + x) & 8191]; d[o] += nz; d[o + 1] += nz; d[o + 2] += nz; } }
   } else {
     const L = THERM.lut, ki = 1 - k;
     for (let o = 0; o < d.length; o += 4) { const l3 = ((d[o] * 77 + d[o + 1] * 150 + d[o + 2] * 29) >> 8) * 3; d[o] = d[o] * ki + L[l3] * k; d[o + 1] = d[o + 1] * ki + L[l3 + 1] * k; d[o + 2] = d[o + 2] * ki + L[l3 + 2] * k; }

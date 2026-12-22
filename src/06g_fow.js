@@ -13,7 +13,7 @@ const TF = {
     t.burn = rand(14, 26); t.bt = 0; this.burning.push(t);
     if (Math.random() < .5) RADIO.say('scout', pick([`Treeline is burning ${placeName(t.x, t.y)}.`, `Woods on fire ${placeName(t.x, t.y)}, smoke drifting across the road.`]), { key: 'treefire', gap: 40, pri: 0 });
   },
-  reset() { this.burning = []; if (TERRAIN.trees) for (const t of TERRAIN.trees) { t.burn = 0; t.bt = 0; t.burnt = false; t.felled = false; } },
+  reset() { this.burning = []; if (TERRAIN.trees) for (const t of TERRAIN.trees) { t.burn = 0; t.bt = 0; t.burnt = false; t.felled = false; t.stump = false; } },
   update(dt) {
     const wet = clamp(WXV.rain, 0, 1);
     for (const t of this.burning) {
@@ -39,6 +39,7 @@ const TF = {
       c.fillRect(Math.floor(cx + i), Math.floor(cy + j), 1, 1);
     }
     c.fillStyle = 'rgba(14,12,10,.9)'; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .4; pline(c, cx, cy, cx + Math.cos(a) * R * .8, cy + Math.sin(a) * R * .8, 'rgba(14,12,10,.9)'); }
+    HD.touch(cx, cy, R + 2);   /* close up, the tree itself is painted again, charred */
   },
 };
 // ---------------------------------------------------------------------------

@@ -1006,9 +1006,11 @@ function update(dt) {
   // burnt-out hulks stay on the battlefield: once the fire is out they are baked into the ground and smoulder on
   const H = G.hulks || (G.hulks = []);
   for (const w of G.wrecks) if (w.t >= 18 && !(w.fall > 0) && !w.baked) {
-    w.baked = true; const c = FX.dctx; if (!c) continue; c.globalAlpha = .92;
-    drawRot(c, w.set, w.x / 2, w.y / 2, w.ang); if (w.tur && !(w.tur.z > 0)) drawRot(c, w.tur.set, (w.x + w.tur.ox) / 2, (w.y + w.tur.oy) / 2, w.tur.ang);
-    c.globalAlpha = 1; if (H.length < 60) H.push({ x: w.x, y: w.y, t: 0, big: w.big || 1 });
+    w.baked = true; if (!FX.dctx) continue; const T = w.tur && !(w.tur.z > 0) ? w.tur : null;
+    HD.mark(w.x / 2, w.y / 2, w.set.S / 2 + (T ? T.set.S / 2 + Math.hypot(T.ox, T.oy) / 2 : 0), c => { c.globalAlpha = .92;
+      drawRot(c, w.set, w.x / 2, w.y / 2, w.ang); if (T) drawRot(c, T.set, (w.x + T.ox) / 2, (w.y + T.oy) / 2, T.ang);
+      c.globalAlpha = 1; });
+    if (H.length < 60) H.push({ x: w.x, y: w.y, t: 0, big: w.big || 1 });
   }
   G.wrecks = G.wrecks.filter(w => !w.baked);
   // hulks smoulder for minutes, the smoke leaning with the wind; now and then a round inside cooks off

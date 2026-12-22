@@ -38,7 +38,7 @@ function puffSheet(base, hotter, glow) {
   }
   return { cv: pm.canvas(), M, oy };
 }
-function drawPuff(c, col, r, v, x, y) { const B = BLOB[col], S = r * 2 + 2; c.drawImage(B.cv, v * B.M, B.oy[r], S, S, Math.round(x - r - 1), Math.round(y - r - 1), S, S); }
+function drawPuff(c, col, r, v, x, y) { if (c === HD.c) { hdPuff(c, col, r, v, x, y); return; } const B = BLOB[col], S = r * 2 + 2; c.drawImage(B.cv, v * B.M, B.oy[r], S, S, Math.round(x - r - 1), Math.round(y - r - 1), S, S); }
 // ------------------------------ the ground ------------------------------
 /* how far shadows reach on this map: long early and late in the day, short at noon */
 function sunReach() { const t = ENDLESS ? [10, 14] : LVLTOD[LV] || [10, 14], h = clamp((t[0] + t[1]) / 2, 6, 19); return .75 + clamp(Math.abs(h - 12.5) / 5.5, 0, 1) * .75; }

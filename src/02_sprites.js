@@ -1002,4 +1002,5 @@ function buildSprites() {
   SPR.starS = fromArt(['.k.', 'kyk', '.k.'], ICON_PAL).canvas();
   // shell / bomblet / rocket
   const sh = new PM(4, 4); sh.rect(1, 1, 2, 2, hexc('#3a3a30')); sh.set(1, 1, hexc('#8a8a70')); SPR.shell = sh.canvas();
+  vxInstall();   /* the units that are block models (02v_voxel.js) */
 }

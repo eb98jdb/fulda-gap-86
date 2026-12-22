@@ -833,6 +833,7 @@ function upsGL(x0, y0, w, h) {
   } catch (e) { console.warn('GPU smoother unavailable, using the CPU one', e); UPS.noGL = true; UPS.gl = null; return false; }
 }
 function drawWorldBuf(VX, VY, sx, sy) {
+  if (HD.cur) { hdBlit(VX, VY, sx, sy); return; }
   const srcX = (VX - sx) / 2, srcY = (VY - sy) / 2, sw = vw() / 2, sh = vh() / 2;
   if (ZOOM < 1.2 || UPS.off || QUAL.lv >= 1) { ctx.drawImage(pbuf, srcX, srcY, sw, sh, 0, 0, LW, LH); return; }
   const x0 = clamp(Math.floor(srcX) - 1, 0, PW - 2), y0 = clamp(Math.floor(srcY) - 1, 0, PH - 2), w = Math.min(PW - x0, Math.ceil(sw) + 3), h = Math.min(PH - y0, Math.ceil(sh) + 3);
@@ -883,7 +884,7 @@ function draw() {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();
   const sk = G ? (CALM ? Math.min(G.shake, 3) : G.shake) : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
   const VX = camX(), VY = camY();
-  drawWorldBuf(VX, VY, sx, sy);
+  drawWorldBuf(VX, VY, sx, sy); hdFade(VX, VY, sx, sy);
   if (!(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) safeDraw('weather', wxDrawMain);
   ctx.drawImage(UI.vign, 0, 0);
   ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.translate(-VX, -VY);

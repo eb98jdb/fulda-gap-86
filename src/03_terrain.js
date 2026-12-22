@@ -95,7 +95,7 @@ const THEMES = {
 const TERRAIN = { canvas: null, water: [], roadD: null, riverD: null, chimneys: [], puddles: [], pastures: [], perches: [], windmill: null };
 const railY = px => Math.round(PH - 14 + 3 * Math.sin(px / 37));
 function buildTerrain() {
-  const rng = mulberry(1985 + MAPSEED);
+  const rng = mulberry(1985 + MAPSEED); HD.hard = null;
   const TH = THEMES[MAP.theme] || THEMES.autumn, SN = TH.snow, ICE = SN || TH.ice, PATCH = TH.patch || 0, snowP1 = hexc('#e6eaec'), snowP2 = hexc('#d2d9de'), slush = hexc('#a8aca0');
   Object.assign(TERRAIN, { water: [], chimneys: [], puddles: [], pastures: [], perches: [], windmill: null, lighthouse: null, theme: MAP.theme });
   const roadD = new Float32Array(PW * PH).fill(1e9), roadS = new Float32Array(PW * PH);
@@ -203,6 +203,7 @@ function buildTerrain() {
         pm.d[k] = c;
       }
     }
+    HD.snap(pm);
     // coastal furniture: timber groynes into the surf, old bunkers in the dunes, dune grass, a harbour pier with
     // boats and a lighthouse. Kept clear of roads and of any river mouth.
     const clearAt = (lx, r) => { const px = Math.floor(lx / 2), py = Math.floor((coastY(lx) + 14) / 2); for (let dy = -6; dy <= 10; dy++) { const k = (py + dy) * PW + px; if (k >= 0 && k < roadD.length && roadD[k] * 2 < r) return false; } return !RIVERP || riverD(lx, coastY(lx)) > r + 30; };
@@ -239,6 +240,7 @@ function buildTerrain() {
       pm.set(px, py, hexc('#fff0b0')); pm.set(px - 2, py - 3, hexc('#ffffff'));
       TERRAIN.lighthouse = [px * 2, py * 2];
     }
+    HD.keep(pm);
   }
   // ----- relief: hills and ridges, with the roads and the river running along the valley floors --------
   { const RL = MAP.relief ?? .6, H = new Float32Array(PW * PH);
@@ -265,7 +267,7 @@ function buildTerrain() {
   // bridge shadow on water
   for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const k = y * PW + x; if (rv[k] < 7.5 && roadD[k] >= 10.5 && roadD[k] < 13.5) { const k2 = (y - 2) * PW + x; if (y > 2 && roadD[k2] < 10.5) pm.d[k] = cdark(pm.d[k], .35); } }
   // border strip along the right edge
-  const BX = PW - 23;
+  const BX = PW - 23; HD.snap(pm);
   if (MAP.border) {
   for (let y = 0; y < PH; y++) for (let x = BX; x < PW; x++) {
     const k = y * PW + x; if (roadD[k] < 10) continue; const h = hash2(x, y, 13);
@@ -383,6 +385,7 @@ function buildTerrain() {
       const pal = Math.floor(rng() * nCol), x = Math.round(lx / 2) - 8, y = Math.round(ly / 2) - 5, flip = ((x * 7 + y * 13) & 1) === 1;
       TERRAIN.parked.push({ x: lx, y: ly, ang: flip ? Math.PI : 0, pal }); }
   }
+  HD.keep(pm);
   // trees
   const treePalG = SN ? [['#1a2a1c', '#2a3e2c', '#e4eaee', '#ffffff'], ['#1c2c22', '#2e4232', '#d8e2e8', '#f6f8f8']] : [['#24391a', '#34502a', '#4a6a34', '#64853f'], ['#203418', '#2e4822', '#3e5e2c', '#577a38'], ['#2a3a1c', '#3e5226', '#587034', '#7a9244']];
   const treePalBare = SN ? [['#3a3430', '#5a5048', '#cdd4d8', '#f2f4f4']] : [['#2e2824', '#4a4038', '#62574a', '#7a6e5e'], ['#2a2622', '#423a32', '#5a5044', '#706656']];
@@ -402,7 +405,7 @@ function buildTerrain() {
   trees.sort((a, b) => a.y - b.y);
   TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0, pal: t.pal, conifer: t.conifer, bare: t.bare }));   /* the look, for a tree the partisans fell */
   TERRAIN.treeGrid = new Map(); for (const t of TERRAIN.trees) { const k = Math.floor(t.x / 64) + ',' + Math.floor(t.y / 64); if (!TERRAIN.treeGrid.has(k)) TERRAIN.treeGrid.set(k, []); TERRAIN.treeGrid.get(k).push(t); }
-  polishGround(pm, roadD, rv, fid, TH); paintTrees(pm, trees, SN);   /* 06i_gfx.js */
+  polishGround(pm, roadD, rv, fid, TH); HD.terrain(pm, TERRAIN.trees, SN); paintTrees(pm, trees, SN);   /* 06i_gfx.js */
   layoutBuildings(bldRaw, villages, trees, roadD, rv);   /* its own function: inside this one it pushed buildTerrain past what the JIT will optimise, and maps took twice as long to make */
   // "TO FRANKFURT" sign post at left exit
   const sg = new PM(32, 11); TERRAIN.signText = MAP.exitLabel; sg.rect(1, 0, 30, 8, hexc('#e8e4d8')); sg.rect(2, 1, 28, 6, hexc('#2a5a9a')); sg.rect(10, 8, 2, 3, hexc('#5a5a50')); sg.rect(20, 8, 2, 3, hexc('#5a5a50')); finish(sg, .15, .25);
@@ -412,7 +415,7 @@ function buildTerrain() {
     // beside the road a little before it leaves, kept clear of the HUD corners (top-left panels, bottom-left call-ins)
     const P = PATHS[e.path], q = pathAt(P, P.len - (e.end[0] < 60 ? 120 : 300)), side = q.ny > 0 ? 1 : -1;
     const sx = clamp(Math.round(q.x / 2 + q.nx * side * 12) - 16, 4, PW - 34), sy = clamp(Math.round(q.y / 2 + q.ny * side * 12), Math.round(PH * .2), Math.round(PH * .8));
-    pm.blit(sg, sx, sy); TERRAIN.signs.push({ text: e.label, x: (sx + 16) * 2, y: (sy + 4) * 2 });
+    pm.blit(sg, sx, sy); HD.over.push({ pm: sg, x: sx, y: sy }); TERRAIN.signs.push({ text: e.label, x: (sx + 16) * 2, y: (sy + 4) * 2 });
   }
   const cv = pm.canvas();
   TERRAIN.canvas = cv; TERRAIN.pm = pm;

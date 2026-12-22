@@ -56,8 +56,11 @@ function fellStump(t) {
   for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, x = Math.round(cx + Math.cos(a) * (R + 3)), y = Math.round(cy + Math.sin(a) * (R + 3)); const v = pm.get(x, y); if (v) ring.push(v); }
   const col = v => `rgb(${v & 255},${(v >>> 8) & 255},${(v >>> 16) & 255})`;
   for (let j = -Math.ceil(R); j <= R; j++) for (let i = -Math.ceil(R); i <= R; i++) { if (Math.hypot(i, j) > R) continue; const v = ring[Math.floor(hash2(Math.floor(cx + i), Math.floor(cy + j), 17) * ring.length)]; if (v === undefined) continue; c.fillStyle = col(v); c.fillRect(Math.floor(cx + i), Math.floor(cy + j), 1, 1); }
+  t.stump = true; HD.touch(cx, cy, R + 2);   /* close up, that patch is painted again without the tree */
+  HD.mark(cx, cy, 6, c => {
   c.fillStyle = '#c8a870'; c.fillRect(Math.round(cx) - 1, Math.round(cy) - 1, 2, 2); c.fillStyle = '#6a4a2a'; c.fillRect(Math.round(cx) - 1, Math.round(cy) + 1, 2, 1);   // the stump, cut face up
   for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#d8c090' : '#8a6a40'; c.fillRect(Math.round(cx + (hash2(k, 3, cx | 0) - .5) * 8), Math.round(cy + (hash2(k, 4, cy | 0) - .5) * 6), 1, 1); }   // wood chips
+  });
 }
 /* a crown: the tree's own palette, lit from the top left */
 function drawCrown(c, x, y, R, pal, bare, sq) {
@@ -90,8 +93,10 @@ function drawFelling(c) {
 function clearFelled(o) {
   G.obst = G.obst.filter(x => x !== o); const F = o.fell; FX.puffDust(o.x, o.y, 8, 1);
   if (!F || !FX.dctx) return;
-  const c = FX.dctx, nr = nearestRoad(F.x, F.y), sd = (F.x - nr.x) * Math.cos(nr.ang + Math.PI / 2) + (F.y - nr.y) * Math.sin(nr.ang + Math.PI / 2) < 0 ? -1 : 1, vx = Math.cos(nr.ang + Math.PI / 2) * sd, vy = Math.sin(nr.ang + Math.PI / 2) * sd;
+  const nr = nearestRoad(F.x, F.y), sd = (F.x - nr.x) * Math.cos(nr.ang + Math.PI / 2) + (F.y - nr.y) * Math.sin(nr.ang + Math.PI / 2) < 0 ? -1 : 1, vx = Math.cos(nr.ang + Math.PI / 2) * sd, vy = Math.sin(nr.ang + Math.PI / 2) * sd;
   const bx = (o.x + vx * 24) / 2, by = (o.y + vy * 24) / 2, ux = Math.cos(nr.ang), uy = Math.sin(nr.ang);
+  HD.mark(o.x / 2, o.y / 2, 26, c => {
   for (let k = -3; k <= 3; k++) { if (k === 0) continue; const x = bx + ux * k * 3, y = by + uy * k * 3; c.fillStyle = '#5a3e24'; c.fillRect(Math.round(x), Math.round(y), 2, 2); c.fillStyle = '#c8a870'; c.fillRect(Math.round(x + ux), Math.round(y + uy), 1, 1); }   // sawn logs on the verge
   for (let k = 0; k < 10; k++) { c.fillStyle = k % 2 ? '#d8c090' : '#8a6a40'; c.fillRect(Math.round(o.x / 2 + (hash2(k, 5, bx | 0) - .5) * 14), Math.round(o.y / 2 + (hash2(k, 6, by | 0) - .5) * 8), 1, 1); }   // sawdust on the road
+  });
 }

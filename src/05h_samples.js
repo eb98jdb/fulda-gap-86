@@ -81,6 +81,8 @@ const SFX = {
         const tr = SFX.loop('track', g, 1.9), di = SFX.loop('diesel', g, 1.5); if (!tr || !di) return null;
         return { o: { frequency: param((v, t, tc) => di.playbackRate.setTargetAtTime(clamp(v / 38, .85, 1.15), t, tc)) }, srcs: [tr, di] };
       });
+      // wheeled vehicles: a heavy diesel truck (picked 21 Dec) in place of the engine whine and tyre roar
+      if (SFX.has('truck')) L.wheel = bed(L.wheel, g => { const s = SFX.loop('truck', g, 3.9); return s ? { srcs: [s] } : null; });
       // rotors: one recorded Huey for NATO helicopters, another played lower for the Soviet ones; the blade rate sets the speed
       for (const [k, clip, base0, lo, hi] of [['rotN', 'rotN', 10.8, .8, 1.45], ['rotS', 'rotS', 24, .72, 1.12]]) if (SFX.has(clip)) L[k] = bed(L[k], g => {
         const s = SFX.loop(clip, g, k === 'rotN' ? 2.8 : 2.7); if (!s) return null;
@@ -97,7 +99,8 @@ const SFX = {
     bushmaster: layered('bushmaster', 'bush', { clip: 'cannon25', play(x) { SFX.play('cannon25', this.out(x, .35, .45 * this._trim), { off: 0, rate: rand(.97, 1.03), fadeOut: .3 }); } }),
     mg: layered('mg', 'mg', { clip: 'm60', play(x) { const k = SFX.has('hmg') && Math.random() < .3 ? 'hmg' : 'm60'; shot(k, this.out(x, .25, .23 * this._trim), { len: .16, fadeOut: .05 }); } }),
     rifle: layered('rifle', (x, sov) => sov ? 'ak' : 'rifle', { clip: 'rifle', play(x, sov) {
-      shot('rifle', this.out(x, .3, (sov ? .27 : .36) * this._trim), { len: .22, fadeOut: .05, rate: sov ? rand(.84, .9) : rand(.97, 1.05) });
+      if (sov && SFX.has('ak')) shot('ak', this.out(x, .3, .5 * this._trim), { len: .22, fadeOut: .05, rate: rand(.96, 1.04) });   /* a real Kalashnikov (picked 21 Dec) */
+      else shot('rifle', this.out(x, .3, (sov ? .27 : .36) * this._trim), { len: .22, fadeOut: .05, rate: sov ? rand(.84, .9) : rand(.97, 1.05) });
       if (SFX.has('brass') && Math.random() < .12) shot('brass', this.out(x, .05, .1 * this._trim), { delay: rand(.15, .3), len: .3 }); } }),
     ricochet: layered('ricochet', 'ric', { clip: 'impact', play(x) { shot('impact', this.out(x, .3, .14 * this._trim), { len: .25 }); } }),
     // jets and transports: the recorded pass lined up with the moment the aircraft is overhead, over a quieter synthesised one

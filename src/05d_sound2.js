@@ -120,7 +120,7 @@ Object.assign(AU, {
     const c = this.ctx, t0 = c.currentTime + .05, st = mood.stress || 0, faint = !!mood.faint;
     const dur = clamp(len / (30 + st * 8), .7, 2.6) * (faint ? .8 : 1), pitch = (95 + (voice % 7) * 12) * (1 + .12 * st) * (mood.calm ? .92 : 1);
     const G0 = faint ? .035 : .13;
-    if (!faint) { this.tone({ wave: 'square', f: 2200, dec: .012, gain: .04, rev: 0, pri: true }); this.noiseHit({ delay: .01, f: 1600, q: .7, hp: 500, dec: .06, gain: .07, rev: 0, pri: true }); } // key click, squelch open
+    this.ptt(faint); // the handset switch and the squelch opening (05j)
     if (mood.clickOnly) return; // the line is being spoken aloud: just the click and squelch
     const os = c.createOscillator(); os.type = 'sawtooth'; os.frequency.setValueAtTime(pitch, t0);
     const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5.5 + st; vg.gain.value = pitch * (.03 + .015 * st); vib.connect(vg); vg.connect(os.frequency);
@@ -145,8 +145,7 @@ Object.assign(AU, {
     // gunfire bleeding through an open mic on a unit under fire
     if (mood.gun) for (let i = 0, n = 2 + st * 2; i < n; i++) this.noiseHit({ delay: rand(.1, dur), f: 1400, q: 1.2, hp: 600, dec: .05, drive: this.hard, gain: .05 + .02 * st, rev: 0, pri: true });
     if (Math.random() < .12) this.noiseHit({ delay: dur * rand(.3, .7), f: 1800, q: .7, hp: 600, dec: .05, gain: .05, rev: 0, pri: true }); // a "break" in transmission
-    this.noiseHit({ delay: dur + .07, f: 2000, q: .7, hp: 700, dec: .1, gain: .06, rev: 0, pri: true });
-    this.tone({ delay: dur + .05, wave: 'sine', f: 1250, dec: .06, gain: .03, rev: 0, pri: true });
+    this.sqTail(dur + .05);
     // duck the battle under the voice so it always cuts through
     const fx = this.gFx.gain; fx.cancelScheduledValues(t0); fx.setTargetAtTime(this.vol.fx * this.TRIM.fx * .62, t0, .06); fx.setTargetAtTime(this.vol.fx * this.TRIM.fx, t0 + dur + .1, .3);
   },
@@ -257,6 +256,6 @@ Object.assign(AU, {
     const t = this.ctx.currentTime; C.g.gain.setTargetAtTime(0, t, .03); C.s.stop(t + .2); C.wob.stop(t + .2);
     this.gFx.gain.setTargetAtTime(this.vol.fx * this.TRIM.fx, t + .1, .3);
     if (quiet) return; this._dest = this.gRadio;
-    try { this.noiseHit({ delay: .02, f: 2000, q: .7, hp: 700, dec: .1, gain: .07, rev: 0, pri: true }); this.tone({ wave: 'sine', f: 1250, dec: .06, gain: .03, rev: 0, pri: true }); } finally { this._dest = null; }
+    try { this.sqTail(.02); } finally { this._dest = null; }
   },
 });

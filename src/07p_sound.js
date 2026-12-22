@@ -48,7 +48,7 @@ const TTS = {
       S.speak(u); return true;
     } catch (e) { return false; }
   },
-  clean(t) { let s = String(t).replace(/["“”]/g, '').replace(/\s+/g, ' ').trim(); if (s.length > 150) { const m = s.match(/^.{20,150}?[.!?](\s|$)/); s = m ? m[0] : s.slice(0, 150); } return s.replace(/\bmil\b/g, 'millimetre').replace(/\bATGM\b/g, 'A T G M').replace(SPOKEN_RE, w => SPOKEN[w]); },
+  clean(t) { let s = String(t).replace(/["“”]/g, '').replace(/\s+/g, ' ').trim(); if (s.length > 150) { const m = s.match(/^.{20,150}?[.!?](\s|$)/); s = m ? m[0] : s.slice(0, 150); } return s.replace(/\b([AM]?)C-130(s?)\b/g, (m, a, p) => (a ? a + '-' : '') + 'C one-thirt' + (p ? 'ies' : 'y')).replace(/\bmil\b/g, 'millimetre').replace(/\bATGM\b/g, 'A T G M').replace(SPOKEN_RE, w => SPOKEN[w]); },
   // callsigns read the way they are said on the net: SABRE 3 -> Sabre Three, ALL AMERICAN 2-6 -> All American Two-Six
   say(cs) { const D = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Niner']; return String(cs).toLowerCase().replace(/\d/g, d => ' ' + D[+d] + ' ').replace(/\s*-\s*/g, '-').replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\s+/g, ' ').trim(); },
   // net discipline: the full call-up opens an exchange; once the net is busy stations shorten it to

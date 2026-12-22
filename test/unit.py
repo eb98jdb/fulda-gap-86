@@ -660,6 +660,28 @@ CHECKS['a tap on a hover-only zone does nothing'] = r"""() => { const F = [], s0
   return F; }"""
 
 
+CHECKS['interface and radio sounds use the 1980s kit'] = r"""() => { const F = [], A = AU, keep = { ctx: A.ctx, on: A.on, tone: A.tone, noiseHit: A.noiseHit, last: A.last };
+  /* 22 Dec: the menu, supply and radio sounds were square-wave beeps and a roger beep; now switches, latches and a squelch tail */
+  const sb = SFX.buf; SFX.buf = {};   /* the synthesised voices: the recorded squelch tail is checked by test/sfx.py */
+  try {
+    let v = []; A.ctx = { currentTime: 100 }; A.on = true; A.tone = o => v.push(['t', o]); A.noiseHit = o => v.push(['n', o]);
+    for (const k of ['click', 'coin', 'build', 'upgrade', 'sell', 'ptt', 'sqTail']) {
+      v = []; A.last = {}; if (k === 'ptt') A.ptt(); else A[k](wX(LW / 2));
+      if (v.length < 2) F.push(k + ' made ' + v.length + ' voices');
+      if (v.some(([, o]) => o.wave === 'square')) F.push(k + ' still uses a square-wave beep');
+      if (k === 'sqTail' && v.some(([w, o]) => w === 't')) F.push('the squelch tail has a roger beep');
+      if (['build', 'upgrade', 'sell'].includes(k) && !v.some(([w, o]) => w === 'n' && o.q === 5)) F.push(k + ' has no latch');
+      if (k !== 'ptt' && k !== 'sqTail') { const n = v.length; A[k](wX(LW / 2)); if (v.length !== n) F.push(k + ' is not rate-limited'); }
+    }
+    v = []; A.ptt(true); if (v.length) F.push('a faint call still clicks');
+    const src = A._radio.toString() + A.chanClose.toString();
+    if (!/this\.ptt\(/.test(src) || !/this\.sqTail\(/.test(src)) F.push('the radio does not use the handset click and squelch tail');
+    if (/1250/.test(src)) F.push('the radio still has its roger beep');
+  } finally { Object.assign(A, keep); SFX.buf = sb; }
+  return F; }"""
+
+
+
 CHECKS['RETRY starts with the routes as the map drew them'] = r"""() => { const F = [], snap = () => FLANKS.map(f => [!!f.locked, !!f.ditched, !!f.cutting, f.felled || 0, f.used].join('/')).join(' ');
   /* 21 Dec: lanes the Soviet engineers had cut were still open after RETRY, and ditched routes stayed closed */
   loadLevel(19, 55); newGame(); const a = snap(); if (!FLANKS.some(f => f.locked)) F.push('no lane to cut on this map: pick another seed');
@@ -764,6 +786,12 @@ CHECKS['rivers: Spetsnaz on their way home get off the map'] = r"""() => { const
     if (late.length) F.push('m' + (li + 1) + ': ' + late.length + ' of 14 never left, at ' + late.slice(0, 3).join(' ')); }
   newGame(); return F; }"""
 
+
+CHECKS['the radio says C-130 as "see one-thirty"'] = r"""() => { const F = [];
+  /* 22 Dec (James): the voices read "C-130s" as "see one hundred thirty z" */
+  for (const [t, want] of [['C-130s grounded.', 'C one-thirties grounded.'], ['the C-130 drops', 'the C one-thirty drops'], ['AC-130 Spectre', 'A-C one-thirty Spectre'], ['an MC-130 Combat Talon', 'an M-C one-thirty Combat Talon']]) {
+    const c = TTS.clean(t), n = typeof VOX !== 'undefined' ? VOX.norm(t, 'MET') : want; if (c !== want) F.push('spoken as "' + c + '"'); if (n !== want) F.push('recorded as "' + n + '"'); }
+  return F; }"""
 
 CHECKS['pontoon: a half-built one whose sappers are dead is given up'] = r"""() => { const F = [];
   /* 22 Dec: it stayed half-built for the rest of the battle, and sappers on the other roads could never plan another */

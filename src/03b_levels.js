@@ -180,7 +180,8 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 20 */ { feat: ['frog', 'asat'] },           // and the Tu-95 Bear
   /* 21 */ { enemies: ['bmd'] },
   /* 22 */ { feat: ['spectre'] },
-  /* 23 */ {}, /* 24 */ {},
+  /* 23 */ { abil: ['f104'] },                // Nuremberg: the last Luftwaffe Starfighters, from Memmingen just down the road
+  /* 24 */ {},
   /* 25 */ { feat: ['navy'] },                   // the northern flank (and Scuds replace the FROGs)
   /* 26 */ {},
   /* 27 */ { feat: ['marines', 'hover'] },
@@ -189,7 +190,7 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 30 */ {},
 ];
 const LAST = 29;   // the final mission
-const ABIL_ORDER = ['a10', 'f111', 'mines', 'para', 'sat', 'therm', 'apache', 'chinook'];
+const ABIL_ORDER = ['a10', 'f111', 'mines', 'para', 'sat', 'therm', 'apache', 'chinook', 'f104'];
 function unlockedAt(li) {
   const U = { towers: new Set(), branches: new Set(), abil: new Set(), feat: new Set(), enemies: new Set(), wx: new Set(), maxLv: 1 };
   for (let i = 0; i <= li; i++) { const u = UNLOCKS[i] || {}; for (const k of ['towers', 'branches', 'abil', 'feat', 'enemies', 'wx']) (u[k] || []).forEach(v => U[k].add(v)); if (u.maxLv) U.maxLv = u.maxLv; }

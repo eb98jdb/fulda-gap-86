@@ -138,7 +138,7 @@ function renderWorld() {
   for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away && !so.inB) items.push({ y: so.y, sol: so }); }   /* men inside their house are out of sight (James, 21 Dec) */
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z <= 0) items.push({ y: so.y, sol: so });
   for (const en of G.engs || []) items.push({ y: en.y, sol: en });
-  opItems(items, c); sniperItems(items, c);
+  opItems(items, c); pilotItems(items, c); sniperItems(items, c);
   if (G.opa) items.push({ y: G.opa.y, f: () => drawOpaTower(c) });
   if (G.igb) for (const T of G.igb.towers) items.push({ y: T.y, f: () => drawGuardTower(c, T) });
   if (G.igb) drawBreaches(c);
@@ -203,7 +203,7 @@ function renderWorld() {
   const acS = a => a.spr ? SPR[a.spr] : a.k === 'su22' ? SPR.su22 : a.k === 'a10' ? SPR.a10 : a.k === 'c130' ? SPR.c130 : a.k === 'an12' ? SPR.an12 : a.k === 'b52' ? SPR.b52 : a.k === 'f19' ? SPR.f19 : a.k === 'f15' ? SPR.f15 : a.k === 'su25' ? SPR.su25 : a.k === 'mig23' ? SPR.mig23 : a.k === 'b1' ? SPR.b1 : a.k === 'ac130' ? SPR.ac130 : SPR.f111;
   const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1 }, heS = a => a.k === 'gazelle' ? SPR.gazelle : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : SPR.huey;
   const snowy = !!(MAP && MAP.theme === 'winter');
-  drawAsat(c); drawSkyhook(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
+  drawAsat(c); drawSkyhook(c); drawPilotChutes(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
   for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow
   /* helicopters first, then fixed-wing over them (James, 20 Dec: planes fly above helicopters), the low An-2 with the planes */
   const airL = G.air.filter(a => HELI[a.k]).concat(G.air.filter(a => !HELI[a.k])); let an2 = false;
@@ -238,7 +238,7 @@ function renderWorld() {
   for (const p of G.proj) if (p.k === 'lgb') { const x = Math.round(p.x / 2), y = Math.round((p.y - p.z) / 2); c.fillStyle = '#4a4e44'; c.fillRect(x, y, 1, 3); c.fillStyle = '#9aa090'; c.fillRect(x, y, 1, 1); drawLaser(c, p); }
   // Spectre's shells: 105mm rounds glow white-hot in flight, 40mm are small orange sparks
   for (const p of G.proj) if (p.k === 'bomb' && p.src === 'ac130') { const x = Math.round(p.x / 2), y = Math.round((p.y - (p.z || 0)) / 2); if (p.big) { c.fillStyle = 'rgba(255,240,190,.45)'; c.fillRect(x - 1, y - 1, 3, 3); c.fillStyle = '#fffbe0'; c.fillRect(x, y, 1, 1); } else { c.fillStyle = '#ffb040'; c.fillRect(x, y, 1, 1); } }
-  for (const p of G.proj) if (p.k === 'bomb' && (p.src === 'f111' || p.src === 'b52')) { c.fillStyle = '#3a3a2e'; c.fillRect(Math.round(p.x / 2), Math.round((p.y - p.z) / 2), 1, 2); }
+  for (const p of G.proj) if (p.k === 'bomb' && (p.src === 'f111' || p.src === 'b52' || p.src === 'f104')) { c.fillStyle = '#3a3a2e'; c.fillRect(Math.round(p.x / 2), Math.round((p.y - p.z) / 2), 1, 2); }
   // health bars
   for (const e of G.enemies) if (e.hp < e.max && e.vis !== false) { const w = e.def.boss ? 0 : Math.max(8, Math.round(e.r * .9)); if (w) hpBar(c, e.x / 2, (e.y - (e.air ? e.z : 0)) / 2 - e.r / 2 - 6, w, e.hp / e.max); }
   for (const a of G.air) if ((a.k === 'an12' || a.k === 'tu95') && !a.down && a.hp < a.max) hpBar(c, a.x / 2, a.y / 2 - (a.k === 'tu95' ? 34 : 24), a.k === 'tu95' ? 34 : 24, a.hp / a.max);
@@ -350,7 +350,7 @@ const SILH = {};
 function silhouette(art) { const k = art; if (SILH[k.width + 'x' + k.height + (art.__id || (art.__id = Math.random()))]) return SILH[k.width + 'x' + k.height + art.__id]; const cv = mkCanvas(art.width, art.height), x = cv.getContext('2d'); x.drawImage(art, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(8,10,6,.38)'; x.fillRect(0, 0, art.width, art.height); return SILH[k.width + 'x' + k.height + art.__id] = cv; }
 // a crashing plane: rolls (squashed across its span) and spins, its shadow closing in as it loses height
 function drawDowned(c, a, shadow) {
-  const art = SPR.art[a.k]; if (!art) return; const img = shadow ? silhouette(art) : art, W = art.width, H = art.height;
+  const art = SPR.art[a.spr] || SPR.art[a.k]; if (!art) return; const img = shadow ? silhouette(art) : art, W = art.width, H = art.height;
   const D = a.dur || 2.2, h = Math.max(0, 1 - a.fall / D), ox = shadow ? 26 * h : 0, oy = shadow ? 34 * h : 0, roll = Math.cos(a.roll || 0), rs = Math.sign(roll) * Math.max(.12, Math.abs(roll));
   // plummeting straight in: it drops away from the camera and shrinks; otherwise it swells a little as it comes down
   const sc = a.mode === 'wings' ? 1 - (1 - h) * .3 : 1 + (1 - h) * .12, pc = a.mode === 'tail' ? Math.cos(a.pitch || 0) : 1, ps = Math.sign(pc) * Math.max(.15, Math.abs(pc));

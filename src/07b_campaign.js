@@ -269,7 +269,7 @@ function hurtPlane(a, amt) {
   if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
   a.hp -= amt; a.hitT = .06;
   if (a.hp > 0) return;
-  planeBreakUp(a);
+  planeBreakUp(a); pilotEject(a);
   const bty = a.k === 'an12' ? 60 : a.k === 'tu95' ? BEAR.bounty : SOVJET[a.k] ? SOVJET[a.k].bounty : 50; G.supply += bty; G.kills++; G.killsBy[a.k] = (G.killsBy[a.k] || 0) + 1;
   if (LASTBY) { const o = LASTBY.strike || LASTBY; o.kills = (o.kills || 0) + 1; }
   floater(a.x, a.y - 30, `+${bty}  ${PLANE_NAME[a.k].toUpperCase()} DOWN`, '#ffd84a', 2, 24);
@@ -289,7 +289,7 @@ function planeBreakUp(a) {
   //  wings  both wings gone: the fuselage drops like a dart, plummeting almost straight in
   //  tail   tail shot away: the nose drops and it flips end over end
   //  tumble an uncontrolled tumble
-  const art = SPR.art[a.k], W = WINGCUT[a.k], sg = () => Math.random() < .5 ? -1 : 1; let r = Math.random();
+  const art = SPR.art[a.spr] || SPR.art[a.k], W = WINGCUT[a.k], sg = () => Math.random() < .5 ? -1 : 1; let r = Math.random();
   a.pieces = []; a.dur = 2.2; a.pitch = 0; a.pitchV = 0;
   if (a.k === 'e3' && art && r < .28) {   /* the Sentry's own ending: the rotodome tears off its struts and tumbles away, and the airframe goes out of control */
     const Wd = art.width, c = Math.cos(a.ang), sn = Math.sin(a.ang), rc = { x0: 13, x1: 31, y0: -9, y1: 9 }, cx = (22 - Wd / 2) * 2;
@@ -317,14 +317,14 @@ function crashImpact(x, y, w = 1) {
   for (const e of G.enemies) { if (!e.alive || e.air) continue; const d = dist(e.x, e.y, x, y); if (d < r + e.r * .5) hurt(e, 160 * w * (1 - .5 * Math.min(1, d / r)), 'HE', 'crash'); }
   LASTBY = prev;
 }
-function updPlaneCrash(a, dt) {
+function updPlaneCrash(a, dt) {   // a.lost: one of ours, steered clear of the positions by its pilot, so it hurts nobody
   a.fall += dt; a.spin *= 1 + dt * .5; a.ang += a.spin * dt; a.roll = (a.roll || 0) + (a.rollV || 0) * dt; if (a.rollV) a.rollV *= 1 + dt * .4; a.pitch = (a.pitch || 0) + (a.pitchV || 0) * dt;
   const sp = a.mode === 'wings' ? a.spd * Math.max(0, 1 - a.fall * 1.3) : a.mode === 'tail' ? a.spd * Math.max(.1, 1 - a.fall * .6) : a.spd * (1 - a.fall * .25);
   const c = Math.cos(a.ang), sn = Math.sin(a.ang);
   for (const P of a.pieces || []) {
     P.t += dt; P.x += P.vx * dt; P.y += P.vy * dt; P.vx *= 1 - dt * .9; P.vy *= 1 - dt * .9; P.ang += P.spin * dt;
     if (Math.random() < dt * 14) FX.blob(P.x, P.y, RAMP.smokeL, 1.5, rand(3, 5), rand(1, 1.6), { a: .6 });
-    if (P.t > 1.9 && !P.done) { P.done = true; crashImpact(P.x, P.y, .35); FX.explode(P.x, P.y, .9, { metal: true }); FX.debris(P.x, P.y, 8, { pow: .9 }); FX.scorch(P.x, P.y, 12); }
+    if (P.t > 1.9 && !P.done) { P.done = true; if (!a.lost) crashImpact(P.x, P.y, .35); FX.explode(P.x, P.y, .9, { metal: true }); FX.debris(P.x, P.y, 8, { pow: .9 }); FX.scorch(P.x, P.y, 12); }
     // fire streaming from where it tore away
     const fx = P.root[0] * (a.mode === 'tail' ? Math.cos(a.pitch) : 1), fl = P.root[1] * .5 * Math.cos(a.roll), rx = a.x + c * fx - sn * fl, ry = a.y + sn * fx + c * fl;
     if (Math.random() < dt * 45) FX.blob(rx + rand(-3, 3), ry + rand(-3, 3), RAMP.fire, rand(1.5, 3), 1, rand(.2, .35));
@@ -335,7 +335,7 @@ function updPlaneCrash(a, dt) {
   if (Math.random() < dt * 30) FX.blob(a.x + rand(-8, 8), a.y + rand(-5, 5), RAMP.fire, rand(1.5, 3), 1, rand(.2, .4));
   if (Math.random() < dt * 25) FX.light(a.x, a.y, 50, .1, 'warm', .7);
   if (a.fall < (a.dur || 2.2)) return true;
-  crashImpact(a.x, a.y, a.k === 'tu95' ? 2.4 : a.k === 'e3' ? 2 : a.k === 'an12' ? 1.6 : 1);
+  if (!a.lost) crashImpact(a.x, a.y, a.k === 'tu95' ? 2.4 : a.k === 'e3' ? 2 : a.k === 'an12' ? 1.6 : 1);
   FX.explode(a.x, a.y, 2.6, { metal: true }); FX.scorch(a.x, a.y, 30); FX.debris(a.x, a.y, 26, { pow: 1.6, burnP: .7 });
   setTimeoutG(.25, () => FX.explode(a.x + rand(-30, 30), a.y + rand(-20, 20), 1.6));
   TF.ignite(a.x, a.y, 1.6); G.shake = Math.min(24, G.shake + 16);

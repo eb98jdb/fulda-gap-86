@@ -22,38 +22,23 @@ const BLOB = {};
 const LIGHTSPR = {};
 const cdarkStr = h => h === '#ffe080' || h === '#ff9030' ? '#8a3a10' : '#14120e';
 function buildLights() {
+  GFX.cone = null;   /* made again when next needed, so a graphics reset cannot leave the headlights blank */
   for (const [name, col] of [['warm', [255, 150, 60]], ['hot', [255, 226, 150]], ['cold', [170, 190, 255]]]) {
     LIGHTSPR[name] = [];
     for (let r = 2; r <= 56; r += 2) {
       const S = r * 2, pm = new PM(S, S);
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
         const d = Math.hypot(x + .5 - r, (y + .5 - r) * 1.12) / r; if (d >= 1) continue;
-        const a = d < .3 ? .9 : d < .55 ? .55 : d < .8 ? .28 : .12;
-        pm.d[y * S + x] = rgba(col[0], col[1], col[2], Math.round(a * 255));
+        const a = (1 - d * d) ** 2.2 * .84;   /* falls away smoothly; a fine dither between steps keeps it pixel art */
+        pm.d[y * S + x] = rgba(col[0], col[1], col[2], Math.min(255, Math.floor(a * 20 + bayer(x, y)) / 20 * 255));
       }
       LIGHTSPR[name].push(pm.canvas());
     }
   }
 }
-function buildBlobs() {
-  const all = new Set(); for (const k in RAMP) RAMP[k].forEach(c => all.add(c)); all.add('#ffffff');
-  for (const h of all) {
-    const base = hexc(h), arr = [];
-    for (let r = 1; r <= 16; r++) {
-      const S = r * 2 + 2, pm = new PM(S, S), c = S / 2;
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const dx = x + .5 - c, dy = y + .5 - c, d = Math.hypot(dx, dy) / r;
-        const wob = r > 3 ? (vnoise(x * .6, y * .6, r) - .5) * .35 : 0;
-        if (d > 1 + wob) continue;
-        const l = (-dx - dy) / (r * 1.41);
-        let col = base;
-        if (r > 1) { if (l > .45) col = clight(base, .22); else if (l < -.35 && d > .55) col = cdark(base, .28); }
-        pm.d[y * S + x] = col;
-      }
-      arr.push(pm.canvas());
-    }
-    BLOB[h] = arr;
-  }
+function buildBlobs() {   /* the puffs themselves are shaped and coloured in 06i_gfx.js */
+  const F = RAMP.fire, all = new Set(); for (const k in RAMP) RAMP[k].forEach(c => all.add(c)); all.add('#ffffff');
+  for (const h of all) { const i = F.indexOf(h); BLOB[h] = puffSheet(hexc(h), i > 0 ? hexc(F[i - 1]) : null, i >= 0 || h === '#ffffff'); }
 }
 const fxParticle = () => ({ k: '', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, delay: 0, layer: 1, drag: 0, g: 0, ramp: null, r0: 0, r1: 0, ri: 0, rs: 0, a: null, fadeIn: false,
   s: 0, rot: 0, spin: 0, len: 0, col: null, col2: null, wheel: false, big: false, burn: 0, bt: 0, hot: 0, stamped: false, trail: 0, tt: 0, trailRamp: null, ember: false, x2: 0, y2: 0 });
@@ -130,10 +115,9 @@ const FX = {
       if (p.k === 'b') {
         const ri = clamp(Math.round(lerp(p.r0, p.r1, Math.sqrt(f))), 1, 16);
         const ci = Math.min(p.ramp.length - 1, Math.floor(f * p.ramp.length * (p.rs || 1)) + (p.ri || 0));
-        const img = BLOB[p.ramp[Math.min(ci, p.ramp.length - 1)]][ri - 1];
         let a = (p.a ?? 1) * (f > .55 ? 1 - (f - .55) / .45 : 1); if (p.fadeIn && f < .1) a *= f / .1;
         if (a <= .02) continue;
-        if (a !== c.globalAlpha) c.globalAlpha = a; c.drawImage(img, Math.round(x - ri - 1), Math.round(y - ri - 1));
+        if (a !== c.globalAlpha) c.globalAlpha = a; drawPuff(c, p.ramp[Math.min(ci, p.ramp.length - 1)], ri, Math.floor(p.life * 997) % GFX.VAR, x, y);
       } else if (p.k === 'c') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const ramp = p.ramp, col = ramp[Math.min(ramp.length - 1, Math.floor(f * ramp.length))];
@@ -150,13 +134,17 @@ const FX = {
         const col = p.ramp[Math.min(p.ramp.length - 1, Math.floor(f * p.ramp.length))];
         pline(c, x, y, x - p.vx * .018, y - (p.vy - p.vz) * .018, col);
       } else if (p.k === 'ln') {
+        const st = Math.abs(p.x2 - p.x) < Math.abs(p.y2 - p.y) ? [1, 0] : [0, 1]; c.globalAlpha = (1 - f) * .28;   /* a soft glow either side of the streak */
+        for (const s of [-1, 1]) pline(c, p.x / 2 + st[0] * s, p.y / 2 + st[1] * s, p.x2 / 2 + st[0] * s, p.y2 / 2 + st[1] * s, p.col);
         c.globalAlpha = 1 - f; pline(c, p.x / 2, p.y / 2, p.x2 / 2, p.y2 / 2, p.col); c.fillStyle = '#fffbe0'; c.fillRect(Math.round(p.x2 / 2), Math.round(p.y2 / 2), 1, 1); c.globalAlpha = 1;
       } else if (p.k === 'rg') {
         const r = lerp(p.r0, p.r1, Math.sqrt(f)) / 2, n = Math.max(12, Math.floor(r * 4)); c.fillStyle = p.col; c.globalAlpha = (1 - f) * (p.a || .7);
         for (let i = 0; i < n; i++) { const a = i / n * TAU; if ((i + Math.floor(p.t * 30)) % 3 === 0) continue; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .8), 1, 1); }
         c.globalAlpha = 1;
       } else if (p.k === 'fl') { // flash
-        const r = clamp(Math.round(p.r0 / 2), 1, 16), img = BLOB['#ffffff'][r - 1]; c.globalAlpha = (1 - f) * .75; c.drawImage(img, Math.round(x - r - 1), Math.round(y - r - 1)); c.globalAlpha = 1;
+        const r = clamp(Math.round(p.r0 / 2), 1, 16), R = Math.min(56, r * 2), img = LIGHTSPR.hot[R / 2 - 1];
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - f) * .8; c.drawImage(img, Math.round(x - R), Math.round(y - R)); c.globalCompositeOperation = 'source-over';
+        drawPuff(c, '#ffffff', Math.max(1, Math.round(r * .6)), 0, x, y); c.globalAlpha = 1;
       }
     }
     c.globalAlpha = 1;
@@ -268,8 +256,10 @@ const FX = {
     for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
       const d = Math.hypot(i, j * 1.15) / r, px = Math.floor(cx + i), py = Math.floor(cy + j), h = hash2(px, py, (x | 0) + (y | 0));
       let col = null;
-      if (d < .5) col = h < .5 ? K[0] : K[1];
-      else if (d < .75) col = h < .5 ? K[2] : K[3];
+      const sl = (i + j) / (Math.hypot(i, j) || 1);   /* toward the south-east: that wall of the hole faces the sun, the other is in shade */
+      if (d < .34) col = h < .6 ? K[0] : K[1];
+      else if (d < .6) col = sl + (h - .5) * .8 > .35 ? K[3] : K[0];
+      else if (d < .82) col = sl + (h - .5) * .8 < -.2 ? K[2] : h < .55 ? K[1] : K[3];   /* thrown-up rim, lit on its north-west side */
       else if (d < 1.8) { const ang = Math.atan2(j, i), ray = Math.sin(ang * 7 + x) * .5 + .5; if (h < (1.8 - d) * .5 * (ray + .3)) col = K[4]; }
       if (col) put(px, py, col);
     }

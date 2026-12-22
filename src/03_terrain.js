@@ -402,24 +402,7 @@ function buildTerrain() {
   trees.sort((a, b) => a.y - b.y);
   TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0, pal: t.pal, conifer: t.conifer, bare: t.bare }));   /* the look, for a tree the partisans fell */
   TERRAIN.treeGrid = new Map(); for (const t of TERRAIN.trees) { const k = Math.floor(t.x / 64) + ',' + Math.floor(t.y / 64); if (!TERRAIN.treeGrid.has(k)) TERRAIN.treeGrid.set(k, []); TERRAIN.treeGrid.get(k).push(t); }
-  for (const t of trees) { // shadows
-    const R = t.r + .5; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) { const X = Math.floor(t.x + x + 2.5), Y = Math.floor(t.y + y + 2.5); if (X >= 0 && Y >= 0 && X < PW && Y < PH) { const k = Y * PW + X; pm.d[k] = cdark(pm.d[k], .3); } }
-  }
-  const lx = -.6, ly = -.7;
-  for (const t of trees) {
-    const R = t.r, tp = new PM(Math.ceil(R * 2 + 4), Math.ceil(R * 2 + 4)), c0 = R + 2;
-    for (let y = 0; y < tp.h; y++) for (let x = 0; x < tp.w; x++) {
-      const dx = (x + .5 - c0) / R, dy = (y + .5 - c0) / R, d2 = dx * dx + dy * dy;
-      const bump = t.conifer ? (Math.sin(Math.atan2(dy, dx) * 7) * .12) : (vnoise(x * .9 + t.x, y * .9, 4) - .5) * .35;
-      if (d2 > 1 + bump) continue;
-      if (t.bare && hash2(x + (t.x | 0), y + (t.y | 0), 12) > .42 && d2 > .12) continue; // bare winter branches
-      const nz = Math.sqrt(Math.max(0, 1 - d2)), l = dx * lx + dy * ly + nz * .4 + (hash2(x + t.x * 3 | 0, y, 6) - .5) * .5;
-      const i = l > .75 ? 3 : l > .3 ? 2 : l > -.15 ? 1 : 0;
-      tp.set(x, y, t.pal[i]);
-    }
-    tp.outline(rgba(16, 24, 10, 200));
-    pm.blit(tp, Math.round(t.x - c0), Math.round(t.y - c0));
-  }
+  polishGround(pm, roadD, rv, fid, TH); paintTrees(pm, trees, SN);   /* 06i_gfx.js */
   layoutBuildings(bldRaw, villages, trees, roadD, rv);   /* its own function: inside this one it pushed buildTerrain past what the JIT will optimise, and maps took twice as long to make */
   // "TO FRANKFURT" sign post at left exit
   const sg = new PM(32, 11); TERRAIN.signText = MAP.exitLabel; sg.rect(1, 0, 30, 8, hexc('#e8e4d8')); sg.rect(2, 1, 28, 6, hexc('#2a5a9a')); sg.rect(10, 8, 2, 3, hexc('#5a5a50')); sg.rect(20, 8, 2, 3, hexc('#5a5a50')); finish(sg, .15, .25);

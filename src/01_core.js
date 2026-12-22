@@ -160,13 +160,19 @@ function rotFrame(set, ph, k) {
   const { S, w, h, n, shc } = set, W = w * 4, H = h * 4;
   let d = set.up[ph]; if (!d) { d = scale2x(set.src[ph], w, h); d = set.up[ph] = scale2x(d, w * 2, h * 2); }
   const atlas = new PM(S, S), sat = new PM(S, S), a = k / n * TAU, ca = Math.cos(a), sa = Math.sin(a);
+  /* each pixel looks at 16 points of the enlarged art, not one: the paintwork is averaged, so guns, hatches and hull edges
+     keep their shape at every heading instead of breaking into steps (graphics pass, 22 Dec) */
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const dx = x + .5 - S / 2, dy = y + .5 - S / 2;
-    const sx = (dx * ca + dy * sa) * 4 + W / 2, sy = (-dx * sa + dy * ca) * 4 + H / 2;
-    const ix = Math.floor(sx), iy = Math.floor(sy);
-    if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
-    const c = d[iy * W + ix];
-    if (cA(c) > 8) { atlas.d[y * S + x] = c; sat.d[y * S + x] = shc; }
+    let r = 0, g = 0, b = 0, body = 0, line = 0, mid = 0;
+    for (let q = 0; q < 16; q++) {
+      const dx = x + ((q & 3) + .5) / 4 - S / 2, dy = y + ((q >> 2) + .5) / 4 - S / 2, ix = Math.floor((dx * ca + dy * sa) * 4 + W / 2), iy = Math.floor((-dx * sa + dy * ca) * 4 + H / 2);
+      if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+      const c = d[iy * W + ix]; if (cA(c) <= 8) continue; if (c === OUTLINE_C) { line++; continue; }
+      r += cR(c); g += cG(c); b += cB(c); body++; if (q === 5 || q === 10) mid = c;
+    }
+    if (body + line < 7) continue;
+    if (body >= 4 || body > line) { const m = rgba(r / body, g / body, b / body), v = mid && cA(mid) > 250 ? cmix(m, mid, .45) : m; atlas.d[y * S + x] = ((v & 0xf8f8f8) + 0xff040404) >>> 0; }   /* few enough shades that the pixel smoother still finds matching neighbours */ else atlas.d[y * S + x] = OUTLINE_C;
+    sat.d[y * S + x] = shc;
   }
   const rl = RIM_LIGHT; RIM_LIGHT = set.rim; rotClean(atlas, sat, S, 1, shc); RIM_LIGHT = rl;
   set.fr[ph][k] = atlas.canvas(); set.sh[ph][k] = sat.canvas();
@@ -179,7 +185,7 @@ const OUTLINE_C = rgba(14, 12, 10, 235);
 let RIM_LIGHT = true;   /* the post-rotation lighting pass in rotClean */
 function rotClean(atlas, sat, S, n, shc) {
   // works on a padded opacity mask per frame so the neighbour tests need no bounds checks
-  const W = S * n, d = atlas.d, sd = sat.d, P = S + 2, M = new Uint8Array(P * P), OUT = OUTLINE_C;
+  const W = S * n, d = atlas.d, src = d.slice(), sd = sat.d, P = S + 2, M = new Uint8Array(P * P), OUT = OUTLINE_C;
   const N8 = [-P - 1, -P, -P + 1, -1, 1, P - 1, P, P + 1];
   for (let k = 0; k < n; k++) {
     const x0 = k * S;
@@ -203,12 +209,19 @@ function rotClean(atlas, sat, S, n, shc) {
         sd[r + x] = shc;
         if (v === 1 && RIM_LIGHT) {   /* world-space light from the top left, applied after rotation so it stays put whatever the heading */
           const B = q => q === 1 || q === 2, ul = !B(M[m - P]) || !B(M[m - 1]) || !B(M[m - P - 1]), dr = !B(M[m + P]) || !B(M[m + 1]) || !B(M[m + P + 1]);
-          if (ul && !dr) d[r + x] = clight(d[r + x], .16); else if (dr && !ul) d[r + x] = cdark(d[r + x], .2);
+          if (ul && !dr) d[r + x] = clight(d[r + x], .2); else if (dr && !ul) d[r + x] = cdark(d[r + x], .24);
+          else if (!ul && !dr && y > 1 && x > 1 && y < S - 2 && x < S - 2) {   /* one step further in, fainter, so the sides look rounded */
+            if (!B(M[m - P * 2]) || !B(M[m - 2])) d[r + x] = clight(d[r + x], .07); else if (!B(M[m + P * 2]) || !B(M[m + 2])) d[r + x] = cdark(d[r + x], .1);
+          }
         }
         continue;
       }
       const a = M[m - 1], b = M[m + 1], c = M[m - P], e = M[m + P];
-      if ((a === 1 || a === 2) || (b === 1 || b === 2) || (c === 1 || c === 2) || (e === 1 || e === 2)) { d[r + x] = OUT; sd[r + x] = shc; } else { d[r + x] = 0; sd[r + x] = 0; }
+      if ((a === 1 || a === 2) || (b === 1 || b === 2) || (c === 1 || c === 2) || (e === 1 || e === 2)) {
+        /* the outline is a deep shade of the paint beside it, darkest on the side away from the sun, not flat black */
+        const lit = !(a === 1 || a === 2) && !(c === 1 || c === 2), nb = b === 1 || b === 2 ? src[r + x + 1] : e === 1 || e === 2 ? src[r + x + W] : a === 1 || a === 2 ? src[r + x - 1] : src[r + x - W];
+        d[r + x] = nb && nb !== OUT ? calpha(cdark(nb, lit ? .7 : .84), 240) : OUT; sd[r + x] = shc;
+      } else { d[r + x] = 0; sd[r + x] = 0; }
     } }
   }
 }

@@ -793,6 +793,25 @@ CHECKS['the radio says C-130 as "see one-thirty"'] = r"""() => { const F = [];
     const c = TTS.clean(t), n = typeof VOX !== 'undefined' ? VOX.norm(t, 'MET') : want; if (c !== want) F.push('spoken as "' + c + '"'); if (n !== want) F.push('recorded as "' + n + '"'); }
   return F; }"""
 
+CHECKS['pontoon: a half-built one whose sappers are dead is given up'] = r"""() => { const F = [];
+  /* 22 Dec: it stayed half-built for the rest of the battle, and sappers on the other roads could never plan another */
+  const site = () => ({ path: 1, pathB: 1, i: 40, j: 60, s1: PATHS[1].cum[40], a: PATHS[1].pts[40], b: PATHS[1].pts[60], via: [PATHS[1].pts[40], PATHS[1].pts[60]], started: true, prog: .5, done: false, idx: -1 });
+  const real = findBridgeSite; let n = 0;
+  const go = prep => { loadLevel(25, 4); newGame(); n = 0; G.enemies = []; G.spawns = []; G.bplan = false; const B = G.bsite = site(); spawnEnemy('eng', 0, 200); prep(B); updEngineer(G.enemies[0], 1 / 60); return G.bsite === B; };
+  try {
+    findBridgeSite = () => { n++; return Object.assign(site(), { path: 0, pathB: 0 }); };
+    if (go(() => { })) F.push('kept with nobody left to finish it'); if (!n) F.push('no new site was looked for');
+    if (!go(() => spawnEnemy('eng', 1, 200))) F.push('dropped with a sapper still on its road');
+    if (!go(() => G.spawns.push({ t: 9, type: 'eng', path: 1 }))) F.push('dropped with more sappers on the way to it');
+    if (!go(B => { B.done = true; })) F.push('dropped a finished bridge');
+  } finally { findBridgeSite = real; }
+  newGame(); return F; }"""
+
+CHECKS['routes: an upgraded position makes its road look stronger'] = r"""() => { const F = [];
+  /* 22 Dec: the sum read t.lv, which nothing sets, so a level 5 position counted the same as a level 1 */
+  loadLevel(25, 4); newGame(); const q = pathAt(PATHS[0], PATHS[0].len / 2, {}), t = { x: q.x, y: q.y, st: { range: 200 }, level: 1 }; G.towers = [t];
+  const a = pathStrength(0); t.level = 4; const b = pathStrength(0); if (!(a > 0)) F.push('no strength at level 1'); if (Math.abs(b - 4 * a) > 1e-6) F.push('level 1 gives ' + a.toFixed(2) + ', level 4 ' + b.toFixed(2)); newGame(); return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

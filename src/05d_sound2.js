@@ -201,7 +201,7 @@ Object.assign(AU, {
         if (WHEELED[e.type]) add('wheel', w * .8, e.x); else add('track', w * (e.arm >= 3 ? 1 : .65), e.x);
       }
       for (const j of G.jeeps || []) if (j.alive) add('wheel', .3 * this.listen(j.x, j.y).near ** 2, j.x);
-      for (const a of G.air) if (a.x !== undefined && (a.k === 'huey' || a.k === 'uh60' || a.k === 'apache' || a.k === 'chinook' || a.k === 'mh6' || a.k === 'ch53' || a.k === 'gazelle') && a.st !== 'away') add('rotN', this.listen(a.x, a.y).near ** 2, a.x, { huey: 10.8, uh60: 17, apache: 19, chinook: 12, mh6: 34 }[a.k]);
+      for (const a of G.air) if (a.x !== undefined && (a.k === 'huey' || a.k === 'uh60' || a.k === 'apache' || (a.k === 'chinook' && !(typeof SFX !== 'undefined' && SFX.has('chin'))) || a.k === 'mh6' || a.k === 'ch53' || a.k === 'gazelle') && a.st !== 'away') add('rotN', this.listen(a.x, a.y).near ** 2, a.x, { huey: 10.8, uh60: 17, apache: 19, chinook: 12, mh6: 34 }[a.k]);
     }
     const tr = acc.track, wh = acc.wheel;
     this.setLoop(L.track, Math.min(.5, .2 * Math.sqrt(tr[0])), tr[0] ? tr[1] / tr[0] : 0, t); L.track.o.frequency.setTargetAtTime(34 + 8 * Math.min(1, tr[0] / 4), t, .5);

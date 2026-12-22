@@ -21,7 +21,11 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
-  // the page itself: try the server first (picks up new builds), fall back to the cached copy offline
+  // the page itself: try the server first (picks up new builds), fall back to the cached copy offline. Only the game's
+  // own page: the other pages beside it (/joeyapples78/, /soundcheck.html) go straight to the server, so they are never
+  // saved as the offline game, and an 11 MB page is not cut off by the 3 s wait (22 Dec)
+  const sc = new URL(self.registration.scope).pathname, pth = new URL(r.url).pathname;
+  if (r.mode === 'navigate' && pth !== sc && pth !== sc + 'index.html') return;
   if (r.mode === 'navigate') {
     e.respondWith(Promise.race([fetch(r), new Promise((_, no) => setTimeout(no, 3000))])
       .then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); return res; })

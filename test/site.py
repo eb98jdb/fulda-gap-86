@@ -1,5 +1,6 @@
 """Pages beside the game on fuldagap.cc (site/<name>/ copied into out/voices/, which the Unraid server serves):
-Jo's birthday page at /joeyapples78/ (James, 20 Dec) is built, self-contained and links back to the game."""
+Jo's birthday page at /joeyapples78/ (James, 20 Dec) is built, self-contained and links back to the game; the sound-check page
+(/soundcheck.html, James, 22 Dec) is built, plays from inside itself, credits every clip and is in the server's zip."""
 import os, re, sys
 from fgpaths import ROOT
 F = []
@@ -12,9 +13,20 @@ else:
     if 'href="../"' not in s: F.append('no link back to the game')
     ext = [u for u in re.findall(r'(?:src|href)="(https?://[^"]+)"', s)]
     if ext: F.append('loads from other sites: ' + ', '.join(ext[:3]))
+q = f'{ROOT}/out/voices/soundcheck.html'
+if not os.path.exists(q): F.append('out/voices/soundcheck.html missing')
+else:
+    s = open(q, encoding='utf-8').read()
+    n = s.count('<audio '); cr = s.count('<small>')
+    if n < 100: F.append(f'sound-check page has only {n} clips')
+    if 'src="http' in s: F.append('sound-check page loads audio or scripts from other sites')
+    if cr != n: F.append(f'{n} clips but {cr} credit lines')
+    if 'href="./"' not in s: F.append('sound-check page has no link back to the game')
 import zipfile
 try:
-    if 'joeyapples78/index.html' not in zipfile.ZipFile(f'{ROOT}/out/fulda-gap-86-voices.zip').namelist(): F.append('page missing from fulda-gap-86-voices.zip (what the server installs)')
+    Z = zipfile.ZipFile(f'{ROOT}/out/fulda-gap-86-voices.zip').namelist()
+    if 'joeyapples78/index.html' not in Z: F.append('page missing from fulda-gap-86-voices.zip (what the server installs)')
+    if 'soundcheck.html' not in Z: F.append('soundcheck.html missing from fulda-gap-86-voices.zip')
 except FileNotFoundError: F.append('no voices zip: build first')
 wf = open(f'{ROOT}/.github/workflows/release.yml', encoding='utf-8').read()
 if "'site/**'" not in wf: F.append('a change to site/ does not trigger a release, so it never reaches fuldagap.cc')

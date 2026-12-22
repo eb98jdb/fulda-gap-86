@@ -11,7 +11,7 @@ function evNear(x, y, r = 230) {
   return Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 2);
 }
 const evName = (type, n = 1) => { const d = EDEF[type]; const s = d ? d.name : type; return n === 1 ? s : /man$/.test(s) ? s.slice(0, -3) + 'men' : /s$|ry$/.test(s) ? s : s + 's'; };
-const CALL_NAME = { a10: 'A-10', f111: 'F-111', mines: 'mines', para: 'paratroopers', sat: 'satellite', therm: 'thermal', apache: 'Apache', chinook: 'Chinook' };
+const CALL_NAME = { a10: 'A-10', f111: 'F-111', mines: 'mines', para: 'paratroopers', sat: 'satellite', therm: 'thermal', apache: 'Apache', chinook: 'Chinook', f104: 'F-104' };
 /* one wave's story in short lines, for the hover card on the timeline */
 function evWave(w) {
   const E = (G.ev || []).filter(e => e.w === w), out = [];

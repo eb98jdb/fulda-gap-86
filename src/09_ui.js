@@ -28,7 +28,7 @@ function buildUI() {
   UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI);
   // strike-aircraft badges for the call-in buttons, drawn from the unrotated art, nose up
   const badge = (art, fit = 46) => { const c = mkCanvas(48, 48), x = c.getContext('2d'), k = fit / Math.max(art.width, art.height); x.imageSmoothingEnabled = false; x.translate(24, 24); x.rotate(-Math.PI / 2); x.drawImage(art, -art.width * k / 2, -art.height * k / 2, art.width * k, art.height * k); return c; };
-  for (const k of ['f111', 'f19', 'b52', 'b1', 'ac130', 'a10', 'sr71']) UI.icon['badge_' + k] = badge(SPR.art[k], k === 'f111' ? 44 : 48); UI.icon.chinook = aicon(SPR.chinook, -Math.PI / 2);
+  for (const k of ['f111', 'f19', 'b52', 'b1', 'ac130', 'a10', 'sr71', 'f104']) UI.icon['badge_' + k] = badge(SPR.art[k], k === 'f111' ? 44 : 48); UI.icon.chinook = aicon(SPR.chinook, -Math.PI / 2);
   UI.icon.enemy = {};
   for (const k in EDEF) { const S = SPR[k], sz = k === 'boss' ? 48 : 36, c = mkCanvas(sz, sz), x = c.getContext('2d'); drawRotSh(x, S.hull, sz / 2 + 1, sz / 2 + 1, Math.PI); drawRot(x, S.hull, sz / 2, sz / 2, Math.PI); if (S.tur) drawRot(x, S.tur, sz / 2 - (S.tox || 0), sz / 2, Math.PI); UI.icon.enemy[k] = c; }
   // vignette
@@ -140,16 +140,16 @@ function drawHUD() {
     hitR(x, y, BW, 48, fn, id === 'restart' ? { title: restartArmed() ? 'Click again to restart' : 'Restart mission', sub: `${missionLabel()}  ·  hotkey R`, lines: [restartArmed() ? 'All progress in this attempt will be lost' : 'Click twice to start this mission again from wave 1'] } : null, { id });
   });
   // abilities
-  const abList = ABIL_ORDER.filter(id => has('abil', id) && !ABIL[id].auto); UI.abR = abList.length ? 50 + (Math.min(3, abList.length) - 1) * 76 + 40 : 0;
+  const abList = ABIL_ORDER.filter(id => has('abil', id) && !ABIL[id].auto); UI.abR = abList.length ? 50 + (abList.length > 6 ? 3 : Math.min(3, abList.length) - 1) * 76 + 40 : 0;
   /* call-ins in two rows of three, 1-3 on top and 4-6 below (James, 2 Dec); with three or fewer they stay a single row. The radio
-     messages sit higher when there are two rows (UI.hudLift) */
+     messages sit higher when there are two rows (UI.hudLift). A seventh (the F-104) starts a fourth column on the lower row */
   const two = abList.length > 3; UI.hudLift = two ? 76 : 0;
   abList.forEach((id, i) => {
-    const x = 50 + (i % 3) * 76, y = two && i < 3 ? 590 : 666, A = ABIL[id], AS = abil(id), lv = G.abilLv[id], cd = G.abil[id], hv = isHover('ab_' + id), act = G.aim === id;
-    const grounded = (id === 'a10' && !AS.arclight && !wx().a10) || ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) || (id === 'f111' && lv === 1 && false);
+    const x = 50 + (i < 6 ? i % 3 : 3) * 76, y = two && i < 3 ? 590 : 666, A = ABIL[id], AS = abil(id), lv = G.abilLv[id], cd = G.abil[id], hv = isHover('ab_' + id), act = G.aim === id;
+    const grounded = (id === 'a10' && !AS.arclight && !wx().a10) || (id === 'f104' && !wx().a10) || ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) || (id === 'f111' && lv === 1 && false);
     icon(act ? UI.btn.r15a : hv ? UI.btn.r15h : UI.btn.r15, x, y, 2);
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, 25, 0, TAU); ctx.clip();
-    if (id === 'mines') icon(AS.sadm ? SPR.sadmIcon : SPR.mineIcon, x, y + 1, 2); else if (id === 'para') { if (lv === 3) icon(UI.icon.badge_ac130, x, y, 1); else icon(ICONS.para, x, y, 4); } else if (id === 'f111') icon(UI.icon['badge_' + ['f111', 'f19', 'b1'][lv - 1]], x, y, 1); else if (id === 'a10') icon(UI.icon[lv === 3 ? 'badge_b52' : 'badge_a10'], x, y, 1); else if (id === 'sat' && lv === 1) icon(UI.icon.badge_sr71, x, y, 1); else if (id === 'sat' || id === 'therm') icon(ICONS[id], x, y, 4); else icon(UI.icon[id], x, y, 1);
+    if (id === 'mines') icon(AS.sadm ? SPR.sadmIcon : SPR.mineIcon, x, y + 1, 2); else if (id === 'para') { if (lv === 3) icon(UI.icon.badge_ac130, x, y, 1); else icon(ICONS.para, x, y, 4); } else if (id === 'f111') icon(UI.icon['badge_' + ['f111', 'f19', 'b1'][lv - 1]], x, y, 1); else if (id === 'a10') icon(UI.icon[lv === 3 ? 'badge_b52' : 'badge_a10'], x, y, 1); else if (id === 'f104') icon(UI.icon.badge_f104, x, y, 1); else if (id === 'sat' && lv === 1) icon(UI.icon.badge_sr71, x, y, 1); else if (id === 'sat' || id === 'therm') icon(ICONS[id], x, y, 4); else icon(UI.icon[id], x, y, 1);
     if (id === 'apache' && G.apReq && cd <= 0) { ctx.fillStyle = Math.floor(performance.now() / 250) % 2 ? 'rgba(255,60,30,.45)' : 'rgba(255,200,60,.25)'; ctx.fillRect(x - 30, y - 30, 60, 60); }
     if (id === 'f111' && AS.nuke && G.nukeUsed) { ctx.fillStyle = 'rgba(10,10,6,.78)'; ctx.fillRect(x - 30, y - 30, 60, 60); }
     const live = id === 'sat' ? G.satT : id === 'therm' ? G.thermT : 0; if (live > 0) { ctx.strokeStyle = '#90ffb0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * live / abil(id).dur); ctx.stroke(); }
@@ -171,7 +171,7 @@ function drawHUD() {
       if (lockd) icon(ICONS.lock, x - 27, y - 23, 1.4); else T('+', x - 27, y - 23, 22, can ? '#a8e070' : '#6a6a58', 'center', FH, 0);
       hitR(x - 38, y - 34, 22, 22, () => upgradeAbil(id), { title: nxt && nxt !== abName(id) ? `Upgrade to ${nxt}` : `Upgrade ${abName(id)} to level ${lv + 1}`, sub: `Call-in upgrade  ·  level ${lv} → ${lv + 1}` + (lockd ? '  ·  LOCKED' : ''), lines: ['WHAT CHANGES:'].concat(abilGains(id, lv)).concat([ABIL_LV[id].up[lv - 1]]).concat(lockd ? [`Unlocks in mission ${firstLevelWith('feat', nd) + 1}: ${LEVELS[firstLevelWith('feat', nd)].name}`] : []), desc: lv + 1 < mx ? 'More upgrades follow this one.' : 'Final upgrade.', cost: uc }, { id: 'up_' + id, abil: true });
     }
-    hitC(x, y, 30, () => toggleAim(id), { title: abName(id) + (ABIL_LV[id].names ? '' : ' ' + ['I', 'II', 'III'][lv - 1]), sub: A.auto ? `Infantry call-in  ·  automatic  ·  cooldown ${AS.cd}s` : `Call-in  ·  hotkey ${A.key}  ·  cooldown ${AS.cd}s`, desc: abDesc(id), lines: [AS.sadm ? `W54 atomic demolition · kills everything within radius ${AS.r} · craters the road · fired when enough enemy are on it · costs 2 lives` : AS.stealth ? `${AS.bombs} × GBU-10 laser-guided bombs (${AS.dmg} AT) on the heaviest targets within radius ${AS.r} · ignores Shilka cover` : AS.arclight ? `3 B-52s · ${AS.planes * AS.bombs} × Mk 82 (${AS.dmg} HE) · ${AS.len}-long strip · hits friendlies too` : AS.nuke ? `Total destruction within radius ${AS.r} · heavy damage to radius ${AS.r2} · positions very close by are lost · once per mission · costs 5 lives` : AS.spectre ? `${AS.dur}s orbit · 105mm, 40mm and 20mm into a circle of radius ${AS.r}` : { a10: `${AS.dmg} damage per target · ${AS.len}-long strafe${AS.n > 1 ? ' · 2 aircraft' : ''}`, f111: `${AS.n} bomblets × ${AS.dmg} HE · radius ${AS.r}`, mines: `${AS.n} mines × ${AS.dmg} AT`, sat: `Reveals the whole map for ${AS.dur}s`, therm: `${AS.dur}s · vision +50% · no weather range penalty${AS.dmg > 1 ? ' · +15% damage' : ''}`, para: `${AS.n} troopers · ${AS.hp} HP · ${plu(AS.law, 'LAW')} each · stay all mission`, apache: `${AS.n} Cobras · ${AS.dur}s on station · TOW 280 AT · 20mm cannon`, chinook: `Moves one position, upgrades and all${AS.drop ? ` · +${AS.drop} supply` : ''}` }[id], grounded ? `GROUNDED: ${wx().name}` : cd > 0 ? `Ready in ${Math.ceil(cd)}s` : A.auto ? 'Ready: your infantry will call it when they need it' : 'Ready — click, then aim on the map'] }, { id: 'ab_' + id, abil: true });
+    hitC(x, y, 30, () => toggleAim(id), { title: abName(id) + (ABIL_LV[id].names ? '' : ' ' + ['I', 'II', 'III'][lv - 1]), sub: A.auto ? `Infantry call-in  ·  automatic  ·  cooldown ${AS.cd}s` : `Call-in  ·  hotkey ${A.key}  ·  cooldown ${AS.cd}s`, desc: abDesc(id), lines: [AS.sadm ? `W54 atomic demolition · kills everything within radius ${AS.r} · craters the road · fired when enough enemy are on it · costs 2 lives` : AS.stealth ? `${AS.bombs} × GBU-10 laser-guided bombs (${AS.dmg} AT) on the heaviest targets within radius ${AS.r} · ignores Shilka cover` : AS.arclight ? `3 B-52s · ${AS.planes * AS.bombs} × Mk 82 (${AS.dmg} HE) · ${AS.len}-long strip · hits friendlies too` : AS.nuke ? `Total destruction within radius ${AS.r} · heavy damage to radius ${AS.r2} · positions very close by are lost · once per mission · costs 5 lives` : AS.spectre ? `${AS.dur}s orbit · 105mm, 40mm and 20mm into a circle of radius ${AS.r}` : { a10: `${AS.dmg} damage per target · ${AS.len}-long strafe${AS.n > 1 ? ' · 2 aircraft' : ''}`, f111: `${AS.n} bomblets × ${AS.dmg} HE · radius ${AS.r}`, mines: `${AS.n} mines × ${AS.dmg} AT`, f104: `${AS.n * AS.bombs} bombs × ${AS.dmg} HE · ${AS.len}-long line${AS.n > 1 ? ' · 2 aircraft' : ''}`, sat: `Reveals the whole map for ${AS.dur}s`, therm: `${AS.dur}s · vision +50% · no weather range penalty${AS.dmg > 1 ? ' · +15% damage' : ''}`, para: `${AS.n} troopers · ${AS.hp} HP · ${plu(AS.law, 'LAW')} each · stay all mission`, apache: `${AS.n} Cobras · ${AS.dur}s on station · TOW 280 AT · 20mm cannon`, chinook: `Moves one position, upgrades and all${AS.drop ? ` · +${AS.drop} supply` : ''}` }[id], grounded ? `GROUNDED: ${wx().name}` : cd > 0 ? `Ready in ${Math.ceil(cd)}s` : A.auto ? 'Ready: your infantry will call it when they need it' : 'Ready — click, then aim on the map'] }, { id: 'ab_' + id, abil: true });
   });
   // next-wave button
   if (waveReady()) {
@@ -276,10 +276,10 @@ function menuItems() {
 }
 function headGain(t, nl, nb) { const A = towerMetrics(t.type, t.level, t.branch), B = towerMetrics(t.type, nl, nb); const p = Math.round((B.dps / A.dps - 1) * 100); return p > 0 ? `+${p}%` : null; }
 const ABL = { dmg: 'Damage', len: 'Strafe length', r: 'Radius', cd: 'Cooldown', dur: 'Duration', hp: 'Health', law: 'LAWs each', life: 'Time on the ground', bombs: 'Bombs', jeeps: 'Jeeps per drop', drop: 'Supply per lift', planes: 'Bombers' };
-const ABN = { a10: 'A-10s', f111: 'Bomblets', mines: 'Mines', para: 'Troopers', apache: 'Cobras' };
+const ABN = { a10: 'A-10s', f111: 'Bomblets', mines: 'Mines', para: 'Troopers', apache: 'Cobras', f104: 'F-104s' };
 const ABU = { cd: 's', dur: 's', life: 's', len: '', r: '' };
 function abilPayload(id, S) {
-  if (id === 'a10') return S.arclight ? S.planes * S.bombs * S.dmg : S.dmg * S.n; if (id === 'mines') return S.n * S.dmg;
+  if (id === 'a10') return S.arclight ? S.planes * S.bombs * S.dmg : S.dmg * S.n; if (id === 'mines') return S.n * S.dmg; if (id === 'f104') return S.n * S.bombs * S.dmg;
   if (id === 'f111') return S.nuke ? null : S.arclight ? S.planes * S.bombs * S.dmg : S.stealth ? S.bombs * S.dmg : S.n * S.dmg;
   if (id === 'para') return S.spectre ? Math.round(S.dur * (230 / 2.4 + 55 / .45 + 9 / .07)) : S.n * S.hp;
   if (id === 'apache') return S.n * Math.round(S.dur / 2.1) * 280;
@@ -436,7 +436,7 @@ function drawBoss() {
    there to be dragged, the line strikes get a handle to turn them, and a second tap on the marker fires it (James, 21 Dec:
    no separate CALL IN button). A tap elsewhere moves the marker. A mouse still clicks to fire;
    Q and E turn a line strike */
-const lineAim = () => G.aim === 'a10';
+const lineAim = () => G.aim === 'a10' || G.aim === 'f104';
 const AIM_TAP = 34;   // logical pixels round the placed marker that count as tapping it again
 function aimPoint() { return UI.touch && G.aimAt ? G.aimAt : UI.mx < 0 ? null : { x: wX(UI.mx), y: wY(UI.my) }; }
 function aimTurnHandle(hx, hy, cx, cy) {
@@ -460,7 +460,8 @@ function drawAim() {
     ctx.fillStyle = 'rgba(255,90,40,.18)'; ctx.beginPath(); ctx.moveTo(x0 + nx * 22, y0 + ny * 22); ctx.lineTo(x1 + nx * 22, y1 + ny * 22); ctx.lineTo(x1 - nx * 22, y1 - ny * 22); ctx.lineTo(x0 - nx * 22, y0 - ny * 22); ctx.fill();
     ctx.strokeStyle = 'rgba(255,140,80,.85)'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
     for (let k = 0; k < 3; k++) { const px = cx + ux * (-60 + k * 60), py = cy + uy * (-60 + k * 60); ctx.beginPath(); ctx.moveTo(px + ux * 14, py + uy * 14); ctx.lineTo(px - ux * 4 + nx * 10, py - uy * 4 + ny * 10); ctx.moveTo(px + ux * 14, py + uy * 14); ctx.lineTo(px - ux * 4 - nx * 10, py - uy * 4 - ny * 10); ctx.stroke(); }
-  } else if (G.aim === 'f111' && !abil('f111').stealth && !abil('f111').nuke) {
+  } else if (G.aim === 'f104') drawAimF104(x, y);
+  else if (G.aim === 'f111' && !abil('f111').stealth && !abil('f111').nuke) {
     rangeCircle(x, y, abil('f111').r * wx().f111Scatter, '255,110,70'); ctx.strokeStyle = 'rgba(255,140,90,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14); ctx.stroke();
   } else if (G.aim === 'f111' && abil('f111').stealth) {
     const A = abil('f111'), tg = f19Targets(A.bombs);
@@ -957,6 +958,7 @@ function toggleAim(id) {
   if (id === 'mines' && abil('mines').sadm && (G.sf || G.sadmDev)) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'Green Light team is already in the field', '#ffb070', 1.4, 18); return; }
   if (id === 'f111' && abil('f111').stealth) { if (cast('f111', 0, 0)) AU.click(); else floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'No targets for Ghost One yet', '#ffb070', 1.2, 18); return; }
   if (id === 'a10' && !abil('a10').arclight && !wx().a10) { cast('a10', 0, 0); return; }
+  if (id === 'f104' && !wx().a10) { cast('f104', 0, 0); return; }
   if ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) { if (id === 'para' && abLv('para') === 3) castSpectre(0, 0); else cast(id, 0, 0); return; }
   G.aim = G.aim === id ? null : id; G.menu = null; G.rally = null; G.ceSel = null; aimClear(); AU.click();
 }
@@ -1127,7 +1129,7 @@ window.addEventListener('keydown', e => {
   if (SCREEN !== 'play') return;
   KEYS[k] = true;
   if (k.length === 1) { CHEAT = (CHEAT + k).slice(-5); if (CHEAT === 'idkfa') { CHEAT = ''; idkfa(); return; } if (k === 'f' && CHEAT.endsWith('idkf')) return; }
-  const abk = Object.keys(ABIL).find(a => ABIL[a].key === k);
+  const abk = Object.keys(ABIL).find(a => ABIL[a].key === k && !ABIL[a].auto) || Object.keys(ABIL).find(a => ABIL[a].key === k);   /* 7 is the F-104: the Cobras have it too, but the infantry call those */
   if (abk) toggleAim(abk);
   else if (k === 't' && G.menu && G.menu.kind === 'tower' && hasTargeting(G.menu.tower)) { const t = G.menu.tower, m = tmode(t); t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); AU.click(); }
   else if (k === ' ') { G.paused = !G.paused; e.preventDefault(); }

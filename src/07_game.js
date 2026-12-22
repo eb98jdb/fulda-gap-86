@@ -8,9 +8,9 @@ function newGame() {
   G = {
     lives: 20, supply: DIFF.supply, wave: 0, waveClock: 0, spawns: [], countdown: null, spawning: false,
     enemies: [], towers: [], proj: [], mines: [], wrecks: [], air: [], floaters: [], cards: [], seen: {},
-    abil: { a10: 0, f111: 0, mines: 0, para: 0, sat: 0, therm: 0, apache: 0, chinook: 0 }, aim: null, rally: null, menu: null, speed: 1, paused: false,
+    abil: { a10: 0, f111: 0, mines: 0, para: 0, sat: 0, therm: 0, apache: 0, chinook: 0, f104: 0 }, aim: null, rally: null, menu: null, speed: 1, paused: false,
     t: 0, shake: 0, banner: null, endT: null, distT: 4, kills: 0, waveLog: [],
-    radio: [], radioNext: 0, squads: [], smokes: [], satT: 0, satScan: -1, thermT: 0, abilLv: { a10: 1, f111: 1, mines: 1, para: 1, sat: 1, therm: 1, apache: 1, chinook: 1 }, forecast: forecastFor(), wx: 'clear', lowWarned: false,
+    radio: [], radioNext: 0, squads: [], smokes: [], satT: 0, satScan: -1, thermT: 0, abilLv: { a10: 1, f111: 1, mines: 1, para: 1, sat: 1, therm: 1, apache: 1, chinook: 1, f104: 1 }, forecast: forecastFor(), wx: 'clear', lowWarned: false,
     level: LV, hintQ: [], hintSeen: {}, sel: null, chinSel: null, killsBy: {}, strikes: [], bonus: 0, bestStrike: 0,
   };
   try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') { VOX.stop(); VOX.forMission(LV); } } catch (e) { } // last mission's radio voice must not carry over
@@ -372,6 +372,7 @@ function hurt(e, amt, type, src) {
   if (LASTBY && LASTBY.dzB) m *= DZ_SPOT.dmg;   // a Special Forces base nearby is feeding this position targets
   if (src === 'a10' && G.facOut && LASTBY && LASTBY.strike && !LASTBY.strike.fac) m *= 1.25;   // Nail is lasing for your own Hogs
   if ((src === 'a10' || src === 'f111') && e.aura) m *= .5;
+  if (src === 'f104' && e.aura) m *= F104.aura;   // too fast for the Shilkas to spoil much
   if (e.rally) m *= e.rally === 2 ? .85 : .7;
   e.hp -= amt * m; e.hitT = .06; e.lastDmg = amt * m;
   if (e.hp <= 0) killEnemy(e);
@@ -557,8 +558,8 @@ function upgradeAbil(id) {
   if (need && need[L - 1] && !feat(need[L - 1])) { floater(wX(200), wY(600), 'Not yet authorised', '#ff6a4a', 1, 18); return false; }
   if (G.supply < cost) { floater(wX(200), wY(600), 'Not enough supply', '#ff6a4a', 1, 18); return false; }
   G.supply -= cost; G.abilLv[id]++; G.abil[id] = 0; AU.build(); AU.coin();
-  const who = { a10: 'hog', f111: 'pig', mines: 'sapper', para: 'para', sat: 'KEYHOLE', therm: 'cmd', apache: 'SNAKE 6', chinook: 'HOOK 2' }[id];
-  RADIO.say(who, { a10: ['Second Hog on the ramp. We fly as a pair now.', 'Strategic Air Command has given us an Arc Light cell. Three BUFFs on call.'], f111: ['We have been given access to a programme that does not exist. Ghost flight is yours.', 'Nuclear release approved. A B-1B with a B61 is on alert for you. Use it wisely.'], mines: ['More mines on the trucks.', 'Combat engineer platoon attached. We can lay faster.'], para: ['Reinforced platoon on standby, extra Dragons and LAWs.', 'Spectre gunship is in theatre and on call. Night or day.'], sat: ['Longer imaging windows approved.', 'You have priority tasking on the bird now.'], therm: ['Fresh batteries for every sight.', 'Gunners have been through the thermal range. Expect better shooting.'], apache: ['More time on station for Snake flight.', 'Third Cobra attached. We come as a three-ship.'], chinook: ['Second Hook on standby. Faster turnaround.', 'Hooks will bring a pallet of ammunition with every lift.'] }[id][G.abilLv[id] - 2], { pri: 1 });
+  const who = { a10: 'hog', f111: 'pig', mines: 'sapper', para: 'para', sat: 'KEYHOLE', therm: 'cmd', apache: 'SNAKE 6', chinook: 'HOOK 2', f104: F104.call }[id];
+  RADIO.say(who, { a10: ['Second Hog on the ramp. We fly as a pair now.', 'Strategic Air Command has given us an Arc Light cell. Three BUFFs on call.'], f111: ['We have been given access to a programme that does not exist. Ghost flight is yours.', 'Nuclear release approved. A B-1B with a B61 is on alert for you. Use it wisely.'], mines: ['More mines on the trucks.', 'Combat engineer platoon attached. We can lay faster.'], para: ['Reinforced platoon on standby, extra Dragons and LAWs.', 'Spectre gunship is in theatre and on call. Night or day.'], sat: ['Longer imaging windows approved.', 'You have priority tasking on the bird now.'], therm: ['Fresh batteries for every sight.', 'Gunners have been through the thermal range. Expect better shooting.'], apache: ['More time on station for Snake flight.', 'Third Cobra attached. We come as a three-ship.'], chinook: ['Second Hook on standby. Faster turnaround.', 'Hooks will bring a pallet of ammunition with every lift.'], f104: F104.say.up }[id][G.abilLv[id] - 2], { pri: 1 });
   return true;
 }
 function sovietDrop(n, path, warned, kind = 'vdv') {
@@ -735,6 +736,7 @@ function cast0(id, x, y) {
   if (id === 'f111' && abil('f111').nuke) return castNuke(x, y);
   if (id === 'para' && abLv('para') === 3) return castSpectre(x, y);
   if (id === 'chinook') return castChinook(x, y);
+  if (id === 'f104') return castF104(x, y);
   if (id === 'mines' && abil('mines').sadm) return castSADM(x, y);
   if (id === 'mines') {
     const nr = nearestRoad(x, y);
@@ -803,6 +805,8 @@ function a10Line(a) { return { x0: a.cx - a.ux * a.len / 2, y0: a.cy - a.uy * a.
 function updAir(dt) {
   const keep = [];
   for (const a of G.air) {
+    if (pilotLoss(a)) { if (updPlaneCrash(a, dt)) keep.push(a); continue; }   // a NATO jet brought down by a SAM (07zz_eject.js)
+    if (a.csar) { if (updJolly(a, dt)) keep.push(a); continue; }
     if (a.howLift) { if (updHowLift(a, dt)) keep.push(a); continue; }
     if (a.evac) { if (updEvacHeli(a, dt)) keep.push(a); continue; }
     if (a.snip) { if (updSnipDrop(a, dt)) keep.push(a); continue; }   // sniper team insertion (07zw_snipers.js)   // civilian evacuation (07zv_civevac.js)
@@ -817,6 +821,7 @@ function updAir(dt) {
     if (a.k === 'chinook') { if (updChinook(a, dt)) keep.push(a); continue; }
     if (a.k === 'b52') { if (updB52(a, dt)) keep.push(a); continue; }
     if (a.k === 'f19') { if (updF19(a, dt)) keep.push(a); continue; }
+    if (a.k === 'f104') { if (updF104(a, dt)) keep.push(a); continue; }
     if (a.k === 'f4') { if (updF4(a, dt)) keep.push(a); continue; }
     if (SOVJET[a.k]) { if (updSovJet(a, dt)) keep.push(a); continue; }
     if (a.k === 'f15') { if (updF15(a, dt)) keep.push(a); continue; }
@@ -978,7 +983,7 @@ function update(dt) {
   updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updBossExtras(dt); updNight(dt); updTutorial(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
   CHAT.update();
   if (G.countdown !== null && !G.spawning && !G.enemies.length && G.clearedWave !== G.wave && G.wave > 0) { G.clearedWave = G.wave; CHAT.waveClear(); if (G.wave < WAVES.length) AU.sting('clear'); }
-  updProj(dt); updMines(dt); updFelling(dt); updObstLife(dt); updEvac(dt); updSnipers(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);
+  updProj(dt); updMines(dt); updFelling(dt); updObstLife(dt); updEvac(dt); updSnipers(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updPilots(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);
   G.satT = Math.max(0, G.satT - dt); G.thermT = Math.max(0, G.thermT - dt); if (G.satScan >= 0) { G.satScan += dt / 1.6; if (G.satScan > 1) G.satScan = -1; }
   for (const t of G.towers) t.smokeCd = Math.max(0, (t.smokeCd || 0) - dt);
   RADIO.update(dt); wxUpdate(dt);
@@ -1078,7 +1083,7 @@ function strikeCall(src) {
   if (src.type && src.type !== 'para') return ['t', src];
   if (src.type === 'para') return ['para'];
   if (src.mine) return ['sapper'];
-  return [src.ah64 ? AH64.call : { a10: 'hog', f111: 'pig', apache: 'SNAKE 6' }[src.k] || 'cmd'];
+  return [src.ah64 ? AH64.call : { a10: 'hog', f111: 'pig', apache: 'SNAKE 6', f104: F104.call }[src.k] || 'cmd'];
 }
 function updStrikes() {
   const keep = [];

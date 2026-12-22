@@ -141,7 +141,9 @@ function riverKeep(o, slideOnly, planned) {
   }
   if (!riverWet(o.x, o.y)) { o._rwx = o.x; o._rwy = o.y; return; }
   if (px === undefined || dist(px, py, x, y) > 60) {   // put down in the water (a drop, a landing): wade to the nearer bank
-    const u = riverOut(x, y); if (u) { o.x += u[0] * 2; o.y += u[1] * 2; } return;
+    /* from where he had waded to, not from where he then walked: a man in a hurry for the far bank (2.5 px a frame) beat the 2 px back and waded across (22 Dec) */
+    const w = o._rwWade, k = w && dist(w[0], w[1], x, y) < 10, bx = k ? w[0] : x, by = k ? w[1] : y, u = riverOut(bx, by);
+    if (u) { o.x = bx + u[0] * 2; o.y = by + u[1] * 2; o._rwWade = [o.x, o.y]; } return;
   }
   const sx = x - px, sy = y - py, L = Math.hypot(sx, sy); o.x = px; o.y = py; if (L < 1e-6) return;
   const u = riverOut(px, py) || [-sx / L, -sy / L], into = -(sx * u[0] + sy * u[1]) / L;   // 1: straight at the water
@@ -172,6 +174,7 @@ function riverGuard() {
   for (const en of G.engs || []) if (!en.gone) riverKeep(en);
   for (const j of G.jeeps || []) if (j.alive) riverKeep(j);
   for (const o of G.ops || []) { if (o.alive && !(o.z > 0)) riverKeep(o); for (const p of o.partisans || []) if (p.alive) riverKeep(p); }
+  for (const p of G.pilots || []) if (!(p.z > 0)) riverKeep(p);
   for (const s of G.snipers || []) if (s.st !== 'in') for (const m of s.men) if (m.alive) riverKeep(m);
   for (const p of CIV.V) riverKeep(p, true);
   for (const p of CIV.R) riverKeep(p, true);

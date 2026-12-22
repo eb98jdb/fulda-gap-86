@@ -305,6 +305,77 @@ CHECKS['commander reads effective defence; battle log names only relevant losses
   if (/FAR/.test(tx)) F.push('a position on another road was named as if it mattered: ' + tx);
   return F; }"""
 
+CHECKS['a man put down in the river wades back to his own bank'] = r"""() => { const F = []; let n = 0;
+  /* 22 Dec: walking on at 2.5 px a frame he beat the 2 px a frame that takes him back, and waded to the far bank */
+  for (const li of [8, 19, 28]) { loadLevel(li, 1); newGame(); if (!RIVERP) continue;
+    for (let d = 60; d < RIVERP.len - 60; d += 40) { const q = pathAt(RIVERP, d), sd = d % 80 ? 1 : -1, o = { x: q.x + q.nx * sd * 11.5 * RIVER_K, y: q.y + q.ny * sd * 11.5 * RIVER_K };
+      if (!riverWet(o.x, o.y) || nearestRoad(o.x, o.y).d < 70 || o.x < 60 || o.y < 60 || o.x > WW - 60 || o.y > WH - 60) continue; n++;
+      const side = () => { const r = nearestOnPath(RIVERP, o.x, o.y); return Math.sign(Math.cos(r.ang) * (o.y - r.y) - Math.sin(r.ang) * (o.x - r.x)); }, s0 = side();
+      for (let k = 0; k < 20; k++) { o.x -= q.nx * sd * 2.5; o.y -= q.ny * sd * 2.5; riverKeep(o, true); }
+      if (side() !== s0) F.push('mission ' + (li + 1) + ' at ' + d + ': crossed'); } }
+  if (n < 10) F.push('only ' + n + ' places tried'); return F.slice(0, 5); }"""
+
+CHECKS['pilots eject and are rescued, both sides'] = r"""() => { const F = [];
+  /* James, 22 Dec: crews eject where the aircraft has seats, then a helicopter or friends on the ground bring them in; both sides */
+  if (typeof pilotEject !== 'function') return ['no ejections'];
+  const start = li => { loadLevel(li, 7); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.wx = 'clear'; G.countdown = 1e9; G.civ = []; G.towers = []; G.enemies = []; G.air = []; };
+  const jet = k => { const a = { k, enemy: true, isPlane: true, x: WW * .6, y: WH * .5, sx: WW + 200, sy: WH * .5, ux: -1, uy: 0, ang: Math.PI, p: 0, spd: 300, hp: 10, max: 300, alive: true, air: true, r: 20, z: 0, arm: 1, n: 0, dropped: 0 }; G.air.push(a); return a; };
+  const run = (s, f) => { for (let k = 0; k < s * 30; k++) { update(1 / 30); if (f && f(k / 30)) return k / 30; } return null; };
+  const spz = p => { const e = spawnEnemy('spz', 0, 40); e.x = p.lx + 90; e.y = p.ly; e.spd = e.cs = 0; e.free = { t: null, sab: 0, done: 0, life: 200 }; e.hp = 1e6; return e; };
+  for (const k of ['an12', 'tu95']) { start(21); pilotEject(jet(k)); if ((G.pilots || []).length) F.push(k + ' has no ejection seats but a pilot came out'); }
+  /* Soviet, no friends about, Hips in the campaign: a Hip comes, and it can be shot down */
+  start(21); hurtPlane(jet('su25'), 99); let p = (G.pilots || [])[0];
+  if (!p || p.side !== 'sov') return ['a shot-down Su-25 gave no Soviet pilot'];
+  const kills0 = G.kills, sup0 = G.supply;
+  const t0 = run(90, () => !G.pilots.length); if (t0 === null) F.push('Soviet pilot never rescued, state ' + p.st);
+  if (G.enemies.some(e => e.type === 'hip' && e.alive)) run(20); if (G.enemies.some(e => e.type === 'hip' && e.alive)) F.push('rescue Hip never left');
+  if (p.how !== 'helo') F.push('Soviet pilot should have left by Hip, went by ' + p.how);
+  if (G.kills !== kills0 || G.supply > sup0 + 1e-6 + 60) F.push('a rescue changed kills or supply');
+  start(21); hurtPlane(jet('mig23'), 99); p = G.pilots[0]; run(40, () => p.helo); const h = p.helo; if (!h || h.type !== 'hip') F.push('no Hip came for the MiG-23 pilot'); else { hurt(h, 1e6, 'HE'); if (h.alive) F.push('the rescue Hip cannot be shot down'); run(1); if (p.st !== 'down') F.push('pilot not back to waiting after his Hip was lost: ' + p.st); }
+  /* Soviet, Spetsnaz nearby */
+  start(21); hurtPlane(jet('su22'), 99); p = G.pilots[0]; spz(p); run(60, () => !G.pilots.length); if (p.how !== 'link') F.push('Soviet pilot did not join the Spetsnaz: ' + (p.how || p.st));
+  /* before mission 16 there are no Hips: he has to find infantry or walk */
+  start(12); hurtPlane(jet('su25'), 99); p = G.pilots[0]; run(200, () => !G.pilots.length); if (G.seen.hip) F.push('a Hip flew before mission 16'); if (p.how !== 'walk') F.push('alone in mission 13 he should walk, ' + (p.how || p.st));
+  /* NATO: a jet hit twice by SAMs goes down after its run, and hurts nobody */
+  for (const id of ['a10', 'f111', 'f104']) { start(22); G.abilLv[id] = 1; G.abil[id] = 0; const q = pathAt(PATHS[0], PATHS[0].len * .5); cast(id, q.x, q.y);
+    for (const a of G.air) a.samHit = 2; run(14, () => (G.pilots || []).length); p = (G.pilots || [])[0]; if (!p) { F.push(id + ': no ejection after two SAM hits'); continue; }
+    if (p.side !== 'nato') F.push(id + ' pilot on the wrong side'); if (p.crew !== (id === 'f111' ? 2 : 1)) F.push(id + ' crew ' + p.crew);
+    if (run(90, () => !G.pilots.length) === null) F.push(id + ' pilot never rescued: ' + p.st); else if (p.how !== 'helo') F.push(id + ' pilot should have left by helicopter, went by ' + p.how);
+    run(15); if (G.air.some(a => a.csar)) F.push('rescue helicopter never left'); if (G.air.some(a => a.lost)) F.push('wreck of the ' + id + ' never came down'); }
+  start(22); G.abilLv.a10 = 1; G.abil.a10 = 0; { const q = pathAt(PATHS[0], PATHS[0].len * .5); cast('a10', q.x, q.y); run(14); if ((G.pilots || []).length || G.jetsLost) F.push('an A-10 with no SAM hit was lost'); }
+  /* NATO, Green Berets nearby */
+  start(22); { const a = jet('a10'); a.enemy = false; pilotEject(a); p = G.pilots[0]; G.ops = [{ kind: 'gb', home: { x: 60, y: 60 }, x: p.lx + 120, y: p.ly, ang: 0, walk: 0, hp: 1e6, max: 1e6, st: 'train', trainT: 1e6, alive: true, cd: 1e6, num: 1, heat: 0, name: 'X', law: 0, m203: 0, partisans: [], call: 'DAGGER 1', site: { x: p.lx + 120, y: p.ly, path: 0, d: 0 } }]; G.air = []; run(60, () => !G.pilots.length); if (p.how !== 'link') F.push('NATO pilot did not join the Green Berets: ' + (p.how || p.st)); }
+  /* no flying weather: he waits and then walks out */
+  start(22); G.wx = 'storm'; { const a = jet('f104'); a.enemy = false; pilotEject(a); G.air = []; p = G.pilots[0]; run(25); if (p.helo) F.push('a rescue helicopter flew in a storm'); }
+  return F; }"""
+
+CHECKS['F-104: one fast pass, bombs down the road'] = r"""() => { const F = [];
+  /* James, 22 Dec: a West German Starfighter strike: sooner than an A-10, good on soft columns, poor on tanks, little bothered by Shilkas */
+  if (typeof castF104 !== 'function') return ['no F-104'];
+  if (firstLevelWith('abil', 'f104') !== 22) F.push('unlocks in mission ' + (firstLevelWith('abil', 'f104') + 1) + ', expected 23');
+  if (Object.keys(ABIL).filter(k => !ABIL[k].auto && ABIL[k].key === ABIL.f104.key).length !== 1) F.push('hotkey ' + ABIL.f104.key + ' is shared with another call-in');
+  const fly = (id, lv, types, aura) => { loadLevel(22, 7); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.wx = 'clear'; G.countdown = 1e9; G.civ = []; G.abilLv[id] = lv; G.abil[id] = 0;
+    const P = PATHS[0], E = types.map((k, i) => { const e = spawnEnemy(k, 0, P.len * .45 + (i - types.length / 2) * 34, 0, P); e.hp = e.max = 1e5; return e; }), q = pathAt(P, P.len * .45);
+    const ok = cast(id, q.x, q.y), n = G.air.filter(a => a.k === id).length; let first = null, far = 0;
+    for (let k = 0; k < 30 * 9; k++) { for (const e of E) { e.spd = e.cs = 0; } if (aura) for (const e of E) e.aura = true; update(1 / 30); for (const p of G.proj) if (p.src === 'f104') far = Math.max(far, dist(p.x1, p.y1, q.x, q.y)); if (first === null && E.some(e => e.hp < e.max)) first = k / 30; }
+    return { ok, n, first, far, left: G.air.filter(a => a.k === id).length, cd: G.abil[id], dmg: E.map(e => e.max - e.hp) }; };
+  const sum = r => r.dmg.reduce((a, b) => a + b, 0), avg = f => { let t = 0; for (let i = 0; i < 6; i++) t += sum(f()); return t / 6; }, soft = Array(8).fill('bmp'), tanks = Array(8).fill('t72');
+  const A = fly('f104', 1, soft), H = fly('a10', 1, soft), B = fly('f104', 2, soft);
+  if (!A.ok) return ['F-104 cast refused in clear weather'];
+  if (A.n !== 1 || B.n !== 2) F.push('aircraft at level 1 and 2: ' + A.n + ', ' + B.n);
+  if (A.left || B.left) F.push('an F-104 never left');
+  if (!(A.cd > 0)) F.push('no cooldown');
+  if (!(A.first < H.first)) F.push('first hit after ' + A.first + ' s, the A-10 takes ' + H.first);
+  if (A.far > abil('f104').len / 2 + 60) F.push('a bomb landed ' + Math.round(A.far) + ' from the mark');
+  if (!(sum(A) > 0)) F.push('no damage to a column on the road');
+  const ft = avg(() => fly('f104', 1, tanks)), fs = avg(() => fly('f104', 1, soft)), at = sum(fly('a10', 1, tanks)), fa = avg(() => fly('f104', 1, soft, true));
+  if (!(ft < at * .75)) F.push('against tanks ' + Math.round(ft) + ', the A-10 ' + Math.round(at) + ': the A-10 must stay the tank killer');
+  if (!(ft < fs)) F.push('does no less to tanks (' + Math.round(ft) + ') than to BMPs (' + Math.round(fs) + ')');
+  if (!(fa > fs * .6)) F.push('Shilka cover cut the damage from ' + Math.round(fs) + ' to ' + Math.round(fa));
+  loadLevel(22, 7); newGame(); SCREEN = 'play'; for (const w of ['fog', 'storm', 'blizzard', 'night']) { G.wx = w; G.abil.f104 = 0; if (cast('f104', 600, 400)) F.push('flew in ' + w); }
+  G.wx = 'clear'; G.supply = 9999; G.abilLv.f104 = 1; if (!upgradeAbil('f104') || abil('f104').n !== 2) F.push('the upgrade to a pair failed');
+  return F; }"""
+
 CHECKS['level-2 Hogs: one gun run, one Maverick run'] = r"""() => { const F = [];
   /* James, 20 Dec: at level 2 the wingman carries AGM-65 Mavericks for the most dangerous armour near the run */
   if (typeof mavStep !== 'function') return ['no Maverick run'];

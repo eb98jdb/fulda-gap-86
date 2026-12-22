@@ -207,7 +207,7 @@ function pickFlank(type, path, d) {
 function pathStrength(pi) {
   const P = PATHS[pi], S = []; for (let d = 0; d < P.len; d += 40) S.push(pathAt(P, d, {}));
   let s = 0;
-  for (const t of G.towers) { const r = (t.st && (t.st.range || (t.st.milan && t.st.milan.range))) || 200; let c = 0; for (const q of S) if (dist(q.x, q.y, t.x, t.y) <= r) c++; s += (t.lv || 1) * c / S.length * 10; }
+  for (const t of G.towers) { const r = (t.st && (t.st.range || (t.st.milan && t.st.milan.range))) || 200; let c = 0; for (const q of S) if (dist(q.x, q.y, t.x, t.y) <= r) c++; s += (t.level || 1) * c / S.length * 10; }
   return s;
 }
 // once a few columns have been mauled, the Soviets send later groups down whichever road is held weakest

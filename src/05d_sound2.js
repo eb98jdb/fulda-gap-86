@@ -210,7 +210,7 @@ Object.assign(AU, {
     const th = MAP && MAP.theme, menu = !live && SCREEN !== 'play', gust = menu ? .06 : th === 'winter' ? .07 : th === 'heath' || th === 'thaw' ? .05 : .03;
     L.wind.g.gain.setTargetAtTime(gust * (G && (G.wx === 'snow' || G.wx === 'blizzard') && live ? (G.wx === 'blizzard' ? 2.2 : 1.5) : 1), t, 1);
     this._trackW = tr[0]; this._trackPan = tr[0] ? tr[1] / tr[0] : 0; if (this.extraTick) this.extraTick(dt, live, t);
-    if (live) this.sceneTick(dt); else if (menu) this.menuTick(dt);
+    if (live) this.sceneTick(dt); else if (menu && !XMAS.scr(SCREEN)) this.menuTick(dt);   /* the guns are quiet on Christmas Day */
   },
   // ----- the menus: wind, the war rumbling somewhere over the horizon, the odd jet going over -----
   menuTick(dt) {

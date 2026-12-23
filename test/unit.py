@@ -1125,6 +1125,28 @@ CHECKS['the Colt does not land where a position can be built'] = r"""() => { con
   for (let i = 0; i < 6; i++) build(i, 'th'); for (const T of G.towers) for (let k = 0; k < 40; k++) { const f = an2Field(T, { x: WW, y: rand(0, WH) }); if (!f) continue; n++; if (SLOTS.some(q => dist(q[0], q[1], f.x, f.y) < 36)) on++; } }
   if (!n) F.push('no fields found'); if (on > n * .01) F.push(on + ' of ' + n + ' landings are on a building site'); newGame(); return F; }"""
 
+CHECKS['a fighter that is shot down can be seen falling'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const spr of ['f15', 'phantom', 'f14']) for (const sh of [false, true]) {
+  const cv = mkCanvas(200, 200), c = cv.getContext('2d'); drawDowned(c, { k: 'f15', spr, x: 200, y: 200, ang: 0, fall: 0, pieces: [], mode: 'tumble' }, sh);
+  const d = c.getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; if (n < 200) F.push(spr + (sh ? ' shadow' : '') + ' draws ' + n + ' pixels'); } newGame(); return F; }"""
+
+CHECKS['propellers on every Hercules and Cub, none on the Starlifter'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); SCREEN = 'play'; const real = drawProps; let n = 0; drawProps = () => { n++; };
+  try { for (const [k, spr, want] of [['c130', 'c130', 1], ['c130', undefined, 1], ['ac130', 'ac130', 1], ['an12', 'an12', 1], ['mc130', 'mc130', 1], ['flareship', 'c130', 1], ['flareship', 'an12', 1], ['c130', 'c141', 0], ['f15', 'f14', 0]]) {
+    G.air = [{ k, spr, x: 700, y: 500, ang: 0, spd: 1, p: 0, z: 0, hp: 1, max: 1, alive: true, msl: [] }]; camCentre(700, 500); n = 0; draw(); if (!!n !== !!want) F.push(k + ' as ' + spr + (want ? ' has none' : ' has propellers')); } } finally { drawProps = real; } newGame(); return F; }"""
+
+CHECKS['a broken AWACS keeps its rotodome whole'] = r"""() => { const F = [], M = Math.random; let n = 0; loadLevel(23, 11); newGame(); for (let i = 0; i < 40; i++) { const a = { k: 'e3', spr: 'e3', x: 500, y: 500, ang: 0, spd: 100 }; let first = true;
+  Math.random = () => { if (first) { first = false; return .28 + i / 40 * .72; } return M(); }; try { planeBreakUp(a); } finally { Math.random = M; }
+  for (const p of a.pieces) { n++; const r = p.rc, dx = Math.max(r.x0 - 22, 0, 22 - r.x1), dy = Math.max(r.y0, 0, -r.y1); if (Math.hypot(dx, dy) < 8.8) F.push(a.mode + ' cuts the dome'); } }
+  if (!n) F.push('no pieces'); newGame(); return F; }"""
+
+CHECKS['round buildings leave round ruins'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const kind of ['mill', 'silo', 'house']) { const b = { kind, x: 400, y: 400, W: 28, D: 28, holes: [], st: 'rubble', art: {}, c: null }, cv = BLD.draw0(b, 'rubble'), hd = cv.hd && cv.hd();
+  for (const [nm, im] of [['plain', cv], ['fine', hd && (hd.canvas ? hd.canvas() : hd)]]) { if (!im) { F.push('no ' + nm + ' picture'); continue; } const s = im.width / 28, d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let n = 0;
+    for (const x of [0, 1, 2, 25, 26, 27]) for (const y of [0, 1, 2, 28, 29, 30]) { if (Math.hypot((x + .5 - 14) / 14, (y + .5 - 15.5) / 15.5) < 1.15) continue; if (d[(Math.floor((y + .5) * s) * im.width + Math.floor((x + .5) * s)) * 4 + 3] > 200) n++; }
+    if (kind === 'house' ? !n : n) F.push(kind + ' ' + nm + ': ' + n + ' corner pixels'); } } newGame(); return F; }"""
+
+CHECKS['the H on a ship is the right way up'] = r"""() => { const F = []; for (const [k, cx, w, t, m] of [['dd', -26, 1.1, 1.6, SHC.yel], ['bb', -61.6, 1.7, 2.4, SHC.white]]) { const D = 4, S = SPR[k].S * D, f = vxFrame(vxBaked(SPR[k], 0), 0, S, VX_PPM * D, SPR[k].shc)[0];
+  const lum = (x, y) => { const q = f.get(Math.round(S / 2 + x * D), Math.round(S / 2 + y * D)); return ((q & 255) + (q >> 8 & 255) + (q >> 16 & 255)) / 3; };
+  const leg = lum(cx + w - .3, t * -.6), leg2 = lum(cx - w + .3, t * -.6), gap = lum(cx, t * -.75), bar = lum(cx, 0); if (Math.min(leg, leg2, bar) < gap + 25) F.push(k + ': legs ' + leg.toFixed() + ' and ' + leg2.toFixed() + ', bar ' + bar.toFixed() + ', gap ' + gap.toFixed()); } return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

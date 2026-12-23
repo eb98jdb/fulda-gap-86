@@ -236,7 +236,7 @@ function paintWorld() {
     // pale airframes (grey AWACS, F-15, Bear...) all but vanish over snow: give them a dark rim on winter maps
     if (snowy && PALE_AIR[a.k]) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { drawRotSh(c, acS(a), a.x / 2 + ox, a.y / 2 + oy, a.ang); drawRotSh(c, acS(a), a.x / 2 + ox, a.y / 2 + oy, a.ang); }
     const set = acS(a); drawReheat(c, a, set, a.spr || a.k); drawRot(c, set, a.x / 2, a.y / 2, a.ang, animBank(a, a.x, a.y, a.ang, set));
-    if (a.k === 'c130' || a.k === 'ac130' || a.k === 'an12') drawProps(c, a);
+    if (hasProps(a)) drawProps(c, a);
   }
   if (!an2) drawAn2Air(c);
   AMB.drawAir(c);
@@ -362,11 +362,19 @@ function drawProps(c, a) {
     if (c === HD.c) { for (const q of [-1, 1]) pline(c, px + sa * 4.2 * q, py - ca * 4.2 * q, px + sa * 4.6 * q, py - ca * 4.6 * q, 'rgba(214,176,60,.55)'); c.fillStyle = '#6c6e66'; hdDot(c, px, py, 1); } else { c.fillStyle = '#1e1e1a'; c.fillRect(Math.round(px), Math.round(py), 1, 1); }
   }
 }
+/* the propellers belong to the picture, not to the job: a C-141 jet does a C-130's drop, and a Hercules or an An-12 also drops flares and picks men up */
+const PROPS4 = { c130: 1, ac130: 1, mc130: 1, an12: 1 }, hasProps = a => !!PROPS4[a.spr || a.k];
+/* the level picture an aircraft falls in. The visiting fighters have none of their own among the badges: theirs is made when one is first shot down */
+function fallArt(a) {
+  const own = SPR.art[a.spr]; if (own) return own; const S = SPR[a.spr] || SPR[a.k];
+  if (S && S.vox && (a.spr || !SPR.art[a.k])) return SPR.art[a.spr || a.k] = airArt(S, S.S, S.S);
+  return SPR.art[a.k];
+}
 const SILH = {};
 function silhouette(art) { const k = art; if (SILH[k.width + 'x' + k.height + (art.__id || (art.__id = Math.random()))]) return SILH[k.width + 'x' + k.height + art.__id]; const cv = mkCanvas(art.width, art.height), x = cv.getContext('2d'); x.drawImage(art, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(8,10,6,.38)'; x.fillRect(0, 0, art.width, art.height); if (art.hd) cv.hd = () => { const p = art.hd(), k = rgba(8, 10, 6, 97); for (let i = 0; i < p.d.length; i++) if (p.d[i]) p.d[i] = k; return p; }; return SILH[k.width + 'x' + k.height + art.__id] = cv; }
 // a crashing plane: rolls (squashed across its span) and spins, its shadow closing in as it loses height
 function drawDowned(c, a, shadow) {
-  const art = SPR.art[a.spr] || SPR.art[a.k]; if (!art) return; const img = shadow ? silhouette(art) : art, W = art.width, H = art.height;
+  const art = fallArt(a); if (!art) return; const img = shadow ? silhouette(art) : art, W = art.width, H = art.height;
   const D = a.dur || 2.2, h = Math.max(0, 1 - a.fall / D), ox = shadow ? 26 * h : 0, oy = shadow ? 34 * h : 0, roll = Math.cos(a.roll || 0), rs = Math.sign(roll) * Math.max(.12, Math.abs(roll));
   // plummeting straight in: it drops away from the camera and shrinks; otherwise it swells a little as it comes down
   const sc = a.mode === 'wings' ? 1 - (1 - h) * .3 : 1 + (1 - h) * .12, pc = a.mode === 'tail' ? Math.cos(a.pitch || 0) : 1, ps = Math.sign(pc) * Math.max(.15, Math.abs(pc));

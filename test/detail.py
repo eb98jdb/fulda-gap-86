@@ -1,6 +1,7 @@
 """Detail when zoomed in (08b_detail.js): the three levels come and go at the right zooms and step down on a slow device,
 drawing never touches the battle's random numbers, marks on the ground and burnt trees show at every level, the store
-of pictures stays under its cap and is made again after a graphics reset, and every block model draws at every heading.
+of pictures stays under its cap and is made again after a graphics reset, every block model draws at every heading, and the finer positions, buildings and field
+works (08d_places.js) cover the same ground in the same colours as the ordinary pictures.
 
     python3 test/detail.py            (build first: ./build.sh)
 """
@@ -21,7 +22,7 @@ SCEN['drawing leaves the dice alone'] = r"""() => { const F = []; S.setup(4); QU
   const e = G.enemies[G.enemies.length - 1]; FX.explode(e.x, e.y, 1); FX.update(1 / 30); const r0 = Math.random;
   for (const z of [1.6, 3]) { setZoom(z); camCentre(e.x, e.y); const n = {}; for (const on of [false, true]) { HD.on = on; renderWorld(); let k = 0; Math.random = () => { k++; return .5; }; try { renderWorld(); HD.work(1e9); renderWorld(); } finally { Math.random = r0; } n[on] = k; }
     if (n[true] !== n[false]) F.push(`zoom ${z}: ${n[true]} random numbers with detail, ${n[false]} without`); }
-  HD.on = true; const src = [tileGen, fieldLook, fieldKind, meadow, railLook, igbLook, hedgeRow, groundThings, nkPaint, nkCloud, nkPuff, nkVapour, vxMan, vxBody, spriteGen, puffGen, blockGen, vxFrame, vxBaked, vxBurn, hdTree, hdCrater, hdScorch, hdTrack, hdRot, hdPuff, hdLine, hdUp].map(String).join('');
+  HD.on = true; const src = [tileGen, fieldLook, fieldKind, meadow, railLook, igbLook, hedgeRow, groundThings, nkPaint, nkCloud, nkPuff, nkVapour, vxMan, vxBody, spriteGen, puffGen, blockGen, vxFrame, vxBaked, vxBurn, hdTree, hdCrater, hdScorch, hdTrack, hdRot, hdPuff, hdLine, hdUp, Rel, placePic, hdPic, emplFine, trenchFine, pitFine, slotFine, mineFine, coil, bldFine, roofFine, flatFine, roundFine, frontFine, rubbleFine, teethFine, holeFine, logFine, wireFine, apmFine, dzFine, hideFine, breachFine, bridgeFine, opaFine, guardFine, guardDownFine, shellsFine, spillFine, flagFine, overFine, harbourFine, lightFine, vxBig, vxAist, vxCar, vxCivilian, vxGunner].map(String).join('');
   if (/Math\.random|fxRand|\brand\(|\brandi\(|\bpick\(/.test(src)) F.push('a detail helper uses the game random numbers'); return F; }"""
 
 SCEN['nuclear cloud'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; FOW.on = false; const n = { x: 1000, y: 560, t: 0, shock: 0, R2: 200, swept: new Set() }, r0 = Math.random; G.nukes = [n];
@@ -67,10 +68,24 @@ SCEN['the store is capped, and comes back after a reset'] = r"""() => { const F 
   const D = HD.D; HD.flush(); pressPhoto(); if (HD.D !== 1 || HD.on !== true) F.push('the press photo is not from the full-size picture'); renderWorld(); if (HD.D !== D) F.push('the level is lost after the press photo');
   return F; }"""
 
-SCEN['block models draw at every heading'] = r"""() => { const F = [], sets = {}, V = SPR.veh; for (const k of ['t72', 'bmp', 'hind', 'brdm', 'at5', 'btr70', 'pt76', 't64', 't80', 'shilka', 'inf', 'svd', 'eng', 'vdv', 'spz']) for (const q of ['hull', 'tur', 'wreck', 'wreckTur']) if (SPR[k][q]) sets[k + ' ' + q] = SPR[k][q];
+SCEN['block models draw at every heading'] = r"""() => { const F = [], sets = {}, V = SPR.veh; for (const k of ['t72', 'bmp', 'hind', 'brdm', 'at5', 'btr70', 'pt76', 't64', 't80', 'shilka', 'inf', 'svd', 'eng', 'vdv', 'spz', 'bmd', 'sa13', 'sa8', 'grad', 'r145', 'boss', 'bossCmd', 'bossSpot', 'aist', 'jeep']) for (const q of ['hull', 'tur', 'wreck', 'wreckTur']) if (SPR[k][q]) sets[k + ' ' + q] = SPR[k][q];
   for (const k of ['abrams', 'itv', 'm109', 'm163', 'm60', 'milan', 'stinger']) for (const q of ['hull', 'tur']) if (V[k][q]) sets[k + ' ' + q] = V[k][q]; sets.sol = SPR.sol; sets.solGB = SPR.solGB;
+  for (const k of ['bradley', 'gepard', 'm110', 'mlrs']) for (const q of ['hull', 'tur']) sets[k + ' ' + q] = V[k][q]; const C = CIV.sprites(); Object.assign(sets, { ace: V.ace.hull, 'm198 car': SPR.m198C, 'm198 top': SPR.m198T, 'm198 towed': SPR.m198, 'm198 tube': SPR.m198B[0], 'm198 tube high': SPR.m198B[13], radar: SPR.gepRadar, loco: SPR.train.loco, boxcar: SPR.train.box, flatcar: SPR.train.flat, car: C.car[0], tractor: C.tr[0], refugee: C.p[0], partisan: pgSprites('wolv'), gunner: SPR.gunner[0], loader: SPR.gunner[1] });
   for (const k in sets) { const s = sets[k]; if (!s.vox) { F.push(k + ' is not a block model'); continue; } if (/tur$/.test(k) && !(artTip(s) && artTip(s).L > 1.5)) F.push(k + ': no gun tip found'); let lo = 1e9, hi = 0; for (let h = 0; h < s.n; h += 4) { const f = vxFrame(vxBaked(s, 0), h / s.n * TAU, s.S * 2, VX_PPM * 2, s.shc)[0]; let n = 0, edge = 0; for (let i = 0; i < f.d.length; i++) if (f.d[i]) { n++; const x = i % f.w, y = i / f.w | 0; if (!x || !y || x === f.w - 1 || y === f.h - 1) edge++; } lo = Math.min(lo, n); hi = Math.max(hi, n); if (edge) F.push(k + ' runs off its frame'); }
-    if (lo < 100 || lo < hi * .8) F.push(`${k}: ${lo} to ${hi} pixels round the headings`); }
+    if (lo < (k === 'radar' ? 40 : 100) || lo < hi * .8) F.push(`${k}: ${lo} to ${hi} pixels round the headings`); }
   return F.slice(0, 6); }"""
+
+SCEN['positions, buildings and field works match their ordinary pictures'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0;
+  const stat = (d, k) => { let n = 0, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; for (let q = 0; q < 3; q++) m[q] += d[i + q]; } return { n: n / k, m: m.map(v => v / (n || 1)) }; }, data = cv => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  const check = (name, a, b, lo, hi, off) => { const q = b.n / a.n, o = Math.max(...a.m.map((v, i) => Math.abs(v - b.m[i]))); if (!(q > lo && q < hi)) F.push(`${name}: covers ${q.toFixed(2)} of the ordinary picture`); if (o > off) F.push(`${name}: colour ${o.toFixed(0)} away`); };
+  const both = (name, cv, lo, hi, off) => { if (!cv.hd) { F.push(name + ' has no finer picture'); return; } const p = cv.hd(); if (p.w !== cv.width * 4 || p.h !== cv.height * 4) F.push(name + ' is the wrong size'); for (const D of [2, 4]) check(name + ' at ' + D, stat(data(cv), 1), stat(data(placePic(p, D).v), D * D), lo, hi, off); };
+  both('gun pit', SPR.empl, .8, 1.15, 26); SPR.pit.forEach((p, i) => both('missile pit ' + i, p, .8, 1.15, 26)); for (const k in SPR.trench) both('trench ' + k, SPR.trench[k], .8, 1.15, 26); both('mine', SPR.mine, .5, 1.3, 40);
+  const snow = TERRAIN.bldSnow; let i = 0; for (const s of [false, true]) { TERRAIN.bldSnow = s; for (const k in BLD.HP) for (const st of ['ok', 'dmg', 'rubble']) { const b = { kind: k, W: 30, D: 24, x: 500 + 37 * i, y: 400, rot: ++i % 3 === 1, roofK: i % 2 ? 'hip' : 'gable', fach: i % 2 === 0, holes: [], c: k === 'house' ? hexc('#9a3a2a') : undefined }; both(`${k} ${st}${s ? ' in snow' : ''}`, BLD.draw0(b, st), st === 'rubble' ? .8 : .85, st === 'rubble' ? 1.9 : 1.1, st === 'rubble' ? 45 : 34); } } TERRAIN.bldSnow = snow;
+  const o = (x, p) => Object.assign({ x, y: 200, ang: .5, hp: 100, max: 100 }, p), W = { obst: G.obst, wire: G.wire, apm: G.apm, opa: G.opa, igb: G.igb, how: G.how };
+  const T = { teeth: [drawObstacles, { obst: [o(200)] }], crater: [drawObstacles, { obst: [o(200, { crater: 1 })] }], 'big crater': [drawObstacles, { obst: [o(200, { crater: 1, big: 1 })] }], log: [drawObstacles, { obst: [o(200, { tree: 1 })] }], wire: [drawWireMines, { wire: [o(200)] }], minefield: [drawWireMines, { apm: [o(200, { n: 6, seed: 33 })] }], 'drop zone': [c => drawDZ(c, o(200, { st: { ops: 2 }, ops: [] })), {}], hide: [c => drawHide(c, { num: 2, kind: 'fo', site: o(200) }), {}], 'Point Alpha': [drawOpaTower, { opa: o(200) }], 'guard tower': [c => drawGuardTower(c, o(200, { alive: true, lit: 1, fireT: -9 })), {}], 'fallen tower': [c => drawGuardTower(c, o(200, { alive: false, downT: -99, fallDir: 1 })), {}], howitzer: [drawHowitzer, { how: o(200, { base: .4, shells: 24, recoil: 0, flash: 0, st: 'ready', cd: 1, elev: .3 }) }] };
+  FLANKS.length = 0; for (const k in T) { const [f, g] = T[k], st = {}; Object.assign(G, { obst: [], wire: [], apm: [], opa: null, igb: { cross: [] }, how: null }, g);
+    for (const D of [1, 4]) { const v = mkCanvas(200 * D, 200 * D), c = v.getContext('2d'); c.setTransform(D, 0, 0, D, 0, 0); const c0 = HD.c, d0 = HD.d; HD.c = D > 1 ? c : null; HD.d = D; HD.left = 1e9; const n0 = HD.pics.size; try { f(c); } finally { HD.c = c0; HD.d = d0; } if (D > 1 && k !== 'howitzer' && HD.pics.size === n0) F.push(k + ' has no finer picture'); st[D] = stat(v.getContext('2d').getImageData(0, 0, 200 * D, 200 * D).data, D * D); }
+    check(k, st[1], st[4], .5, 2.1, 48); }
+  Object.assign(G, W); return F.slice(0, 12); }"""
 
 if __name__ == '__main__': run('detail', SCEN)

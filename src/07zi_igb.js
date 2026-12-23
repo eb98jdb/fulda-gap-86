@@ -114,6 +114,7 @@ function drawGuardTower(c, T) {
   const fr = (x0, y0, w, h, col) => { c.fillStyle = col; c.fillRect(x0, y0, w, h); };
   if (!T.alive) {   /* it topples away from the shells, then lies broken across the strip */
     const dir = T.fallDir || (T.fallDir = (T.y % 2 ? 1 : -1)), ft = clamp((G.t - T.downT) / .9, 0, 1), ang = dir * (Math.PI / 2) * ft * ft;
+    if (ft < 1 || !guardDownFine(c, x, y, dir)) {
     fr(x - 4, y - 1, 9, 2, '#6a665c');   /* plinth */
     c.save(); c.translate(x, y - 4); c.rotate(ang);
     fr(-3, -H + 4, 6, H - 4, '#a8a498'); fr(-3, -H + 4, 1, H - 4, '#cac6ba'); fr(2, -H + 4, 1, H - 4, '#7e7a70');
@@ -124,10 +125,13 @@ function drawGuardTower(c, T) {
     fr(x - 3, y - 7, 7, 6, '#9a968c'); fr(x - 3, y - 7, 1, 6, '#c2beb2'); fr(x - 2, y - 8, 2, 1, '#9a968c'); fr(x + 1, y - 9, 2, 2, '#9a968c');   /* jagged stump */
     pline(c, x - 1, y - 8, x - 3, y - 11, '#5a3a2a'); pline(c, x + 2, y - 9, x + 3, y - 12, '#5a3a2a');   /* rebar */
     if (ft >= 1) for (const [dx, dy, w, col] of [[-9, 0, 4, '#8a867c'], [6, 1, 5, '#7a766c'], [-6, 3, 3, '#a09c90'], [9, -2, 3, '#8a867c'], [-12, -2, 2, '#6a665c'], [3, 3, 2, '#b0aca0']]) { fr(x + dx, y + dy, w, 2, col); fr(x + dx, y + dy + 1, w, 1, '#4a4840'); }
+    }
     if (G.t - T.downT < 30 && Math.random() < .25) FX.blob(T.x + rand(-6, 6), T.y - 8, RAMP.smoke, 1, rand(4, 7), rand(1.4, 2.2), { a: .55 });
     if (G.t - T.downT < 1.2 && Math.random() < .6) FX.blob(T.x + dir * rand(10, 60), T.y + rand(-4, 4), RAMP.dust || RAMP.smoke, 1, rand(5, 9), rand(1.5, 2.5), { a: .5 });
     return;
   }
+  const fine = guardFine(c, x, y, night), cy = y - H - 10;
+  if (!fine) {
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.moveTo(x - 3, y + 1); c.lineTo(x + 4, y + 1); c.lineTo(x + 4 + H * .55, y + 1 + H * .28); c.lineTo(x - 3 + H * .55, y + 1 + H * .28); c.fill();   /* long shadow */
   c.beginPath(); c.moveTo(x - 9 + H * .55, y + H * .28 - 3); c.lineTo(x + 10 + H * .55, y + H * .28 - 3); c.lineTo(x + 14 + H * .55, y + H * .28 + 3); c.lineTo(x - 5 + H * .55, y + H * .28 + 3); c.fill();   /* the cab's shadow */
   fr(x - 4, y - 1, 9, 2, '#6a665c'); fr(x - 4, y - 1, 9, 1, '#8a867c');   /* plinth */
@@ -136,21 +140,23 @@ function drawGuardTower(c, T) {
   c.globalAlpha = .45; fr(x + 1, y - H, 1, 9, '#7a5a3e'); fr(x - 1, y - H, 1, 5, '#7a5a3e'); fr(x - 3, y - 4, 7, 3, '#5a5040'); c.globalAlpha = 1;   /* rust from the cab and mud at the foot */
   fr(x - 2, y - 5, 3, 4, '#4e4a42'); fr(x - 2, y - 5, 3, 1, '#2a2824'); fr(x, y - 3, 1, 1, '#c8b070');   /* steel door */
   fr(x, y - 20, 2, 2, '#22262a');   /* stair slit */
-  const cy = y - H - 10;
   fr(x - 6, cy + 10, 13, 1, '#8a867c'); fr(x - 5, cy + 11, 11, 1, '#9a968c');   /* corbel under the cab */
   fr(x - 9, cy, 19, 10, '#8e8a80'); fr(x - 9, cy, 1, 10, '#b8b4a8'); fr(x + 9, cy, 1, 10, '#6a665c');   /* cab walls */
   fr(x - 8, cy + 2, 17, 5, night ? '#3a3420' : '#1a242e');   /* glazing band, lit from inside at night */
-  if (night) { c.globalAlpha = .55 + .1 * Math.sin(G.t * 3 + T.lit); fr(x - 7, cy + 3, 15, 3, '#d8c070'); c.globalAlpha = 1; }
+  }
+  if (night) { c.globalAlpha = (fine ? .3 : .55) + .1 * Math.sin(G.t * 3 + T.lit); fr(x - 7, cy + 3, 15, 3, '#d8c070'); c.globalAlpha = 1; }
   if (Math.sin(G.t * .7 + T.lit) > -.3) { const gx = x - 3 + Math.round(Math.sin(G.t * .4 + T.lit) * 4); fr(gx, cy + 3, 2, 2, '#0a0c0e'); fr(gx - 1, cy + 5, 4, 2, '#0a0c0e'); fr(gx, cy + 2, 2, 1, '#3a4a2a'); }   /* a guard in his steel helmet */
+  if (!fine) {
   for (let k = -8; k <= 9; k += 4) fr(x + k, cy + 2, 1, 5, '#5e5a52');   /* window frames */
   if (!night) for (let k = -7; k < 8; k += 4) { fr(x + k, cy + 2, 2, 1, '#8ab0c8'); fr(x + k, cy + 3, 1, 1, '#5a7890'); }   /* sky in the glass */
   fr(x - 9, cy + 7, 19, 1, '#a8a498'); fr(x - 9, cy + 8, 19, 2, '#7a766c');
   fr(x - 10, cy - 2, 21, 2, '#4a4840'); fr(x - 10, cy - 2, 21, 1, '#6e6a60');   /* flat roof slab */
   for (let k = -10; k <= 10; k += 4) fr(x + k, cy - 4, 1, 2, '#3a3a34'); fr(x - 10, cy - 5, 21, 1, '#4a4a42');   /* walkway railing */
+  }
   const sa = Math.PI + Math.sin(G.t * .45 + T.lit) * .7, sx = Math.round(x + 1 + Math.cos(sa) * 2);
   fr(x - 1, cy - 6, 4, 4, '#2a2a24'); fr(x - 1, cy - 6, 4, 1, '#4a4a42'); fr(sx, cy - 5, 2, 2, night ? '#fffbe0' : '#c8c0a0');   /* searchlight */
-  pline(c, x + 7, cy - 2, x + 7, cy - 11, '#5a5850'); if (night && Math.floor(G.t * 1.5 + T.lit) % 2) fr(x + 7, cy - 11, 1, 1, '#ff3a2a');   /* aerial, red lamp at night */
-  fr(x - 9, cy + 4, 2, 2, '#c8c040'); fr(x - 9, cy + 4, 2, 1, '#2a2a2a');   /* the DDR emblem plate */
+  if (!fine) pline(c, x + 7, cy - 2, x + 7, cy - 11, '#5a5850'); if (night && Math.floor(G.t * 1.5 + T.lit) % 2) fr(x + 7, cy - 11, 1, 1, '#ff3a2a');   /* aerial, red lamp at night */
+  if (!fine) fr(x - 9, cy + 4, 2, 2, '#c8c040'), fr(x - 9, cy + 4, 2, 1, '#2a2a2a');   /* the DDR emblem plate */
   const ff = G.t - T.fireT; if (ff < .45 && Math.floor(G.t * 20) % 2) { const a = T.aim, mx = x + Math.cos(a) * 9, my = cy + 4 + Math.sin(a) * 2; fr(Math.round(mx) - 1, Math.round(my), 3, 2, '#ffe890'); fr(Math.round(mx), Math.round(my), 1, 1, '#fff8d0'); }   /* muzzle flash at the window */
   if (T.hp < T.max * .75) { fr(x - 6, cy + 7, 3, 2, '#3a3630'); pline(c, x - 1, y - 14, x + 1, y - 19, '#5a564e'); }   /* chipped */
   if (T.hp < T.max * .5) { fr(x + 2, cy + 1, 4, 5, '#2a2622'); fr(x + 3, cy + 2, 1, 1, '#ff9a40'); fr(x - 3, y - 26, 2, 2, '#6a665c'); if (Math.random() < .2) FX.blob(T.x + 6, T.y - (H + 8) * 2, RAMP.smoke, 1, rand(3, 5), rand(1, 1.6), { a: .5 }); }
@@ -159,7 +165,7 @@ function drawGuardTower(c, T) {
 // the hole in the fence once it is blown
 function drawBreaches(c) {
   for (const C of G.igb.cross) {
-    if (!C.breached) continue; const x = Math.round((WW - IGB.line) / 2), y = Math.round(C.y / 2);
+    if (!C.breached) continue; const x = Math.round((WW - IGB.line) / 2), y = Math.round(C.y / 2); if (breachFine(c, x, y)) continue;
     c.fillStyle = '#3a3226'; c.fillRect(x - 3, y - 12, 6, 24);
     for (const [dx, dy] of [[-4, -12], [2, -13], [-5, 11], [3, 12], [-2, -9], [1, 9]]) { c.fillStyle = '#9a9ea2'; c.fillRect(x + dx, y + dy, 2, 1); c.fillStyle = '#5a5e62'; c.fillRect(x + dx + 1, y + dy + 1, 1, 1); }   // torn mesh and bent posts
   }

@@ -488,6 +488,7 @@ function drawClaymores(c) {
     for (const m of t.clay) {
       if (!m.armed) continue; const x = Math.round(m.x / 2), y = Math.round(m.y / 2);
       c.globalAlpha = .5; pline(c, x, y, t.x / 2, t.y / 2, '#1e1c16'); c.globalAlpha = 1; // firing wire back to the trench
+      if (claymoreFine(c, x + 1, y + .5)) continue;
       c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 1, y + 2, 5, 1);
       c.fillStyle = '#16150f'; c.fillRect(x - 2, y - 2, 6, 4); c.fillStyle = '#5e6838'; c.fillRect(x - 1, y - 1, 4, 2); c.fillStyle = '#9aa060'; c.fillRect(x - 1, y - 1, 4, 1);
       c.fillStyle = '#16150f'; c.fillRect(x - 1, y + 2, 1, 1); c.fillRect(x + 2, y + 2, 1, 1); // scissor legs

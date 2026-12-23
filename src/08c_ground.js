@@ -122,7 +122,7 @@ function* tileGen(tx, ty, D) {
   }
   yield; hedgeRow(pm, D, x0, y0, n, hg, T, M, SN, TH); groundThings(pm, tx * TS, ty * TS, TS, D, SN);
   yield; const ax = tx * TS, ay = ty * TS;
-  for (const o of HD.over) { if (o.x + o.pm.w < ax || o.x > ax + TS || o.y + o.pm.h < ay || o.y > ay + TS) continue; let q = o.pm.d, w = o.pm.w, h = o.pm.h; for (let s = 1; s < D; s *= 2) { q = scale2x(q, w, h); w *= 2; h *= 2; }   // the road signs
+  for (const o of HD.over) { if (o.x + o.pm.w < ax || o.x > ax + TS || o.y + o.pm.h < ay || o.y > ay + TS) continue; let q = o.pm.d, w = o.pm.w, h = o.pm.h; if (o.hd) { q = overFine(o, D).d; w *= D; h *= D; } else for (let s = 1; s < D; s *= 2) { q = scale2x(q, w, h); w *= 2; h *= 2; }   // the road signs
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = q[y * w + x], X = (o.x - ax) * D + x, Y = (o.y - ay) * D + y; if (cA(c) && X >= 0 && Y >= 0 && X < T && Y < T) pm.d[Y * T + X] = calpha(cmix(pm.d[Y * T + X], calpha(c, 255), cA(c) / 255), 255); } }
   const reach = sunReach(), near = HD.trees.filter(t => !t.stump && t.x / 2 + t.r * 2 > ax - 6 && t.x / 2 - t.r < ax + TS + 6 && t.y / 2 + t.r * 2 > ay - 6 && t.y / 2 - t.r < ay + TS + 6), sm = new Uint8Array(T * T), shc = hexc(SN ? '#56688e' : '#12161e');
   for (const t of near) { const r = t.r / 2, R = (r + .3) * D, L = (r * reach * (t.conifer ? 1.5 : 1.1) + 1.5) * D, cx = (t.x / 2 - ax) * D, cy = (t.y / 2 - ay) * D;

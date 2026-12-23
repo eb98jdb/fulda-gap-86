@@ -172,6 +172,7 @@ function drawFrog(c) {
       if (f.t < 1.1) {   // the missile coming down out of the sky
         const z = f.t / 1.1 * 160, mx = f.x / 2 + z * .35, my = f.y / 2 - z;
         c.fillStyle = 'rgba(230,230,220,.5)'; for (let i = 1; i < 10; i++) c.fillRect(Math.round(mx + i * 1.4), Math.round(my - i * 4), 2, 3);
+        if (frogFine(c, mx, my)) continue;
         c.fillStyle = '#d8dcd4'; c.fillRect(Math.round(mx) - 1, Math.round(my) - 4, 2, 6); c.fillStyle = '#ffd070'; c.fillRect(Math.round(mx) - 1, Math.round(my) - 6, 2, 2);
       }
     }

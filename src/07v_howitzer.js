@@ -176,17 +176,14 @@ function drawHowitzer(c) {
   const atB = (x, y) => [px + cb * x - sb * y, py + sb * x + cb * y];
   // ammunition stack behind the right trail: rounds and their charge canisters, getting smaller as it is used
   const [ax, ay] = atB(M198AMMO[0], M198AMMO[1]), n = Math.min(12, Math.ceil(H.shells / 3));
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(Math.round(ax) - 4, Math.round(ay) - 2, 10, 6);
-  for (let i = 0; i < n; i++) { const x = Math.round(ax - 4 + (i % 4) * 2), y = Math.round(ay - 2 + Math.floor(i / 4) * 2); c.fillStyle = i % 3 === 2 ? '#5a6a3a' : '#8a7a46'; c.fillRect(x, y, 2, 1); c.fillStyle = '#b8a060'; c.fillRect(x + 1, y, 1, 1); }
+  if (!n || !shellsFine(c, ax + 1, ay + 1, n)) c.fillStyle = 'rgba(0,0,0,.3)', c.fillRect(Math.round(ax) - 4, Math.round(ay) - 2, 10, 6);
+  if (c !== HD.c) for (let i = 0; i < n; i++) { const x = Math.round(ax - 4 + (i % 4) * 2), y = Math.round(ay - 2 + Math.floor(i / 4) * 2); c.fillStyle = i % 3 === 2 ? '#5a6a3a' : '#8a7a46'; c.fillRect(x, y, 2, 1); c.fillStyle = '#b8a060'; c.fillRect(x + 1, y, 1, 1); }
   drawRotSh(c, SPR.m198C, px + 2, py + 2, B); drawRot(c, SPR.m198C, px, py, B);
   // the tube: elevates (so it looks shorter from above), recoils through the cradle, and flashes at the muzzle brake
   const sp = H.st === "setup" ? Math.max(0, H.t / 7) : 0, el = H.st === "setup" ? .05 + (1 - sp) * .15 : (H.elev || .2);
   const Lv = M198T.L * Math.cos(el * .9), r0 = 2 - (H.recoil > .7 ? (1 - (H.recoil - .7) / .3) * 5 : H.recoil / .7 * 5);
+  const tube = SPR.m198B[clamp(Math.round((1 - Lv / M198T.L) / .04), 0, SPR.m198B.length - 1)]; drawRotSh(c, tube, px + 1.5 + ca * r0, py + 2 + sa * r0, H.ang); drawRot(c, tube, px + ca * r0, py + sa * r0, H.ang);   // foreshortened as it climbs
   c.save(); c.translate(px, py); c.rotate(H.ang);
-  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(r0 + 2, 2, Lv * (1 + el * .6), 3);                    // tube shadow, longer as the barrel climbs
-  c.fillStyle = '#1a1c12'; c.fillRect(r0, -2, Lv, 4); c.fillStyle = '#4a5232'; c.fillRect(r0, -1.3, Lv, 2.6); c.fillStyle = '#7c865a'; c.fillRect(r0, -1.3, Lv, .9);
-  c.fillStyle = '#2e3420'; c.fillRect(r0 + 2, -2.2, 6, 4.4); c.fillStyle = '#5a6440'; c.fillRect(r0 + 2, -2.2, 6, 1);                                            // the thicker chase near the cradle
-  c.fillStyle = '#14160e'; c.fillRect(r0 + Lv - 1.5, -2.8, 4.5, 5.6); c.fillStyle = '#4e5236'; c.fillRect(r0 + Lv - .5, -2.3, 1, 4.6); c.fillRect(r0 + Lv + 1.5, -2.3, 1, 4.6); c.fillStyle = '#060604'; c.fillRect(r0 + Lv + 2.5, -.6, .9, 1.2);
   if (H.flash > 0) { const f = H.flash, mx = r0 + Lv + 3; c.fillStyle = `rgba(255,170,60,${(f * .75).toFixed(2)})`; c.beginPath(); c.arc(mx + 3 * f, 0, 5 * f + 2, 0, TAU); c.fill();
     c.fillStyle = `rgba(255,246,200,${f.toFixed(2)})`; c.beginPath(); c.arc(mx + 1, 0, 2.5 * f + 1, 0, TAU); c.fill(); for (const sd of [-1, 1]) { c.fillStyle = `rgba(255,200,110,${(f * .7).toFixed(2)})`; c.fillRect(mx - 1, sd > 0 ? 1.5 : -1.5 - 5 * f, 2, 5 * f); } }
   c.restore();
@@ -201,20 +198,15 @@ function drawHowitzer(c) {
     else { x = m.x; y = m.y; }
     if (H.st === 'setup') { x += Math.sin(G.t * 2 + i * 1.7) * 3; y += Math.cos(G.t * 1.6 + i) * 2; }
     const [wx, wy] = m.top ? [px + ca * x - sa * y, py + sa * x + ca * y] : atB(x, y), X = Math.round(wx), Y = Math.round(wy);
-    // (body, helmet with a lit edge, a face when standing; crouched with hands over ears when the gun fires)
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(X, Y + 3, 5, 2);
-    const hy = Y + (duck ? 1 : 0);
-    if (!duck) { c.fillStyle = '#2a3420'; c.fillRect(X - 1, Y + 3, 5, 1); c.fillStyle = '#62764a'; c.fillRect(X - 1, Y + 1, 5, 2); }   // shoulders
-    c.fillStyle = '#1c2414'; c.fillRect(X, hy - 1, 3, 1); c.fillStyle = '#2e3a1c'; c.fillRect(X, hy, 3, 3); c.fillStyle = '#4a5c2e'; c.fillRect(X, hy, 2, 2); c.fillStyle = '#8a9c5e'; c.fillRect(X, hy, 1, 1);   // helmet
-    if (duck) { c.fillStyle = '#b08a64'; c.fillRect(X - 1, hy + 1, 1, 1); c.fillRect(X + 3, hy + 1, 1, 1); }                             // hands over ears
-    if (carry) { c.fillStyle = '#1c1a10'; c.fillRect(X + 3, Y + 1, 5, 3); c.fillStyle = '#c8b070'; c.fillRect(X + 3, Y + 2, 4, 1); c.fillStyle = '#e8d8a0'; c.fillRect(X + 7, Y + 2, 1, 1); }
+    const look = m.r === 'load' && carry ? Math.atan2(-y, -x) + B : m.r === 'load' ? B + Math.PI / 2 : H.ang;
+    drawRotSh(c, SPR.gunner[duck ? 2 : carry ? 1 : 0], X + 1, Y + 1, look, 0); drawRot(c, SPR.gunner[duck ? 2 : carry ? 1 : 0], X, Y, look, 0);   /* on his feet, with a round in his arms, or crouched with his hands over his ears */
   });
 }
 // a sling load under a Chinook (the gun, or a pallet of shells)
 function drawSlingLoad(c, a, hx, hy) {
   const cx = a.x / 2, cy = (a.y + 18) / 2;
   if (a.cargo === 'how') { drawRotSh(c, SPR.m198, cx + 6, cy + 8, a.ang); drawRot(c, SPR.m198, cx, cy, a.ang); }
-  else { c.fillStyle = '#2a2418'; c.fillRect(Math.round(cx) - 6, Math.round(cy) - 4, 12, 9); c.fillStyle = '#7a6a3a'; c.fillRect(Math.round(cx) - 5, Math.round(cy) - 3, 10, 7); c.fillStyle = '#5a4c26'; for (let i = -4; i < 5; i += 3) c.fillRect(Math.round(cx) + i, Math.round(cy) - 3, 1, 7); }
+  else if (!palletFine(c, cx, cy + .5)) { c.fillStyle = '#2a2418'; c.fillRect(Math.round(cx) - 6, Math.round(cy) - 4, 12, 9); c.fillStyle = '#7a6a3a'; c.fillRect(Math.round(cx) - 5, Math.round(cy) - 3, 10, 7); c.fillStyle = '#5a4c26'; for (let i = -4; i < 5; i += 3) c.fillRect(Math.round(cx) + i, Math.round(cy) - 3, 1, 7); }
   for (const sx of [-3, 3]) pline(c, hx, hy + 2, cx + sx, cy - 3, 'rgba(30,28,22,.9)');
 }
 function howCard(H) {

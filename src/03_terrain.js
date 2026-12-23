@@ -212,19 +212,19 @@ function buildTerrain() {
     const harbourX = clamp(MAP.places.length ? MAP.places[0][1] : WW * .25, 160, WW - 160), lightX = WW * (harbourX < WW / 2 ? .8 : .22);
     for (let lx = 90 + rng() * 60; lx < WW - 60; lx += 130 + rng() * 60) {   // groynes
       if (Math.abs(lx - harbourX) < 120 || Math.abs(lx - lightX) < 60 || !clearAt(lx, 40)) continue;
-      const [px, py] = at(lx); for (let d = -12; d <= 4; d++) { const k = (py + d) * PW + px; if (k < 0) continue; pm.d[k] = d % 3 === 0 ? timberL : timber; if (d < -2 && hash2(px, py + d, 7) > .5) pm.d[k + 1] = hexc('#e8eef0'); }
+      const [px, py] = at(lx); coastPut(px - 2, py - 12, 6, 17, groyneFine); for (let d = -12; d <= 4; d++) { const k = (py + d) * PW + px; if (k < 0) continue; pm.d[k] = d % 3 === 0 ? timberL : timber; if (d < -2 && hash2(px, py + d, 7) > .5) pm.d[k + 1] = hexc('#e8eef0'); }
     }
     for (let i = 0, n = 0; i < 30 && n < 3; i++) {   // bunkers left over from 1945, half sunk in the dunes
       const lx = 120 + rng() * (WW - 240); if (Math.abs(lx - harbourX) < 140 || !clearAt(lx, 50)) continue; n++;
       const px = Math.floor(lx / 2), py = Math.floor((coastY(lx) + 30) / 2);
       for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) { const k = (py + y + 1) * PW + px + x + 1; pm.d[k] = cdark(pm.d[k], .3); }
-      pm.rect(px, py, 8, 5, conc); pm.rect(px, py, 8, 1, clight(conc, .12)); pm.rect(px + 2, py + 4, 4, 1, concD); if (SN) pm.rect(px + 1, py, 5, 1, hexc('#eef2f4'));
+      pm.rect(px, py, 8, 5, conc); pm.rect(px, py, 8, 1, clight(conc, .12)); pm.rect(px + 2, py + 4, 4, 1, concD); if (SN) pm.rect(px + 1, py, 5, 1, hexc('#eef2f4')); coastPut(px, py, 10, 8, R => bunkerFine(R, SN));
     }
     HD.keep(pm);
     for (let i = 0; i < WW * 1.2; i++) { const lx = rng() * WW, d = 18 + rng() * 12, px = Math.floor(lx / 2), py = Math.floor((coastY(lx) + d) / 2), k = py * PW + px; if (roadD[k] * 2 > 24 && rv[k] > 9) pm.d[k] = rng() < .5 ? hexc(SN ? '#8e8e74' : '#9a9a5a') : hexc(SN ? '#6e705c' : '#6e7440'); }   // dune grass
     HD.snap(pm);
     if (clearAt(harbourX, 60)) {   // harbour: a timber pier running out into the bay, boats alongside
-      const [px, py] = at(harbourX);
+      const [px, py] = at(harbourX); coastPut(px - 14, py - 34, 30, 42, R => harbourFine(R, SN));
       for (let d = -30; d <= 3; d++) { pm.rect(px - 2, py + d, 5, 1, d % 4 === 0 ? timberL : hexc('#7a6a52')); pm.set(px - 3, py + d, timber); pm.set(px + 3, py + d, timber); if (SN && hash2(px, py + d, 3) > .5) pm.set(px, py + d, hexc('#e8ecee')); }
       pm.rect(px - 7, py - 32, 15, 3, hexc('#7a6a52')); pm.rect(px - 7, py - 32, 15, 1, timberL);
       const boats = [[-9, -12, '#e8e4d8'], [5, -18, '#c8382a'], [-9, -24, '#3a6ab0'], [5, -8, '#e8e4d8'], [5, -27, '#2a6a4a']];
@@ -240,7 +240,7 @@ function buildTerrain() {
       pm.ell(px, py, 7, 7, hexc('#b8b4a8')); pm.ell(px, py, 5.5, 5.5, hexc('#f0ece4'));                                                                        // white base and tower
       for (const r of [4.5, 2.5]) pm.ell(px, py, r, r, hexc('#c8382a')); pm.ell(px, py, 3.5, 3.5, hexc('#f0ece4')); pm.ell(px, py, 1.6, 1.6, hexc('#1e1e1e'));       // red bands, black gallery
       pm.set(px, py, hexc('#fff0b0')); pm.set(px - 2, py - 3, hexc('#ffffff'));
-      TERRAIN.lighthouse = [px * 2, py * 2];
+      TERRAIN.lighthouse = [px * 2, py * 2]; coastPut(px - 8, py - 8, 34, 22, R => lightFine(R, SN));
     }
     HD.keep(pm);
   }

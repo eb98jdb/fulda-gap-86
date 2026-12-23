@@ -177,12 +177,8 @@ const AMB = {
       const T = this.train, L = T.load;
       for (let i = 0; i <= L.length; i++) {
         const lx = T.x + i * 46, px = Math.floor(lx / 2); if (px < -20 || px > PW + 20) continue; const y = railY(clamp(px, 0, PW - 1));
-        c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(px - 10, y - 1, 22, 5);
-        if (i === 0) { c.fillStyle = '#2e3a2a'; c.fillRect(px - 11, y - 3, 22, 6); c.fillStyle = '#b02a1a'; c.fillRect(px - 11, y - 3, 2, 6); c.fillStyle = '#ffd040'; c.fillRect(px - 11, y - 1, 1, 2); c.fillStyle = '#1a2018'; c.fillRect(px - 5, y - 2, 8, 4); c.fillStyle = '#3e4a38'; c.fillRect(px + 4, y - 2, 6, 4); c.fillStyle = '#d02a1a'; c.fillRect(px + 6, y - 1, 2, 2); continue; }
-        const k = L[i - 1];
-        if (k === 'troops') { c.fillStyle = '#5a4a36'; c.fillRect(px - 11, y - 3, 22, 6); c.fillStyle = '#3e3326'; for (let j = -10; j < 11; j += 3) c.fillRect(px + j, y - 3, 1, 6); c.fillStyle = '#6a5a44'; c.fillRect(px - 11, y - 3, 22, 1); continue; }
-        c.fillStyle = '#3a3226'; c.fillRect(px - 11, y - 2, 22, 4); c.fillStyle = '#2a241c'; c.fillRect(px - 11, y + 1, 22, 1);
-        const S = SPR[k]; if (!S) continue; drawRot(c, S.hull, px, y, Math.PI); if (S.tur) drawRot(c, S.tur, px + (S.tox ? -S.tox : 0), y, Math.PI);
+        const k = i && L[i - 1], car = SPR.train[!i ? 'loco' : k === 'troops' ? 'box' : 'flat'], cy = y + .5; drawRotSh(c, car, px + 1, cy + 1, Math.PI); drawRot(c, car, px, cy, Math.PI); if (!i || k === 'troops') continue;
+        const S = SPR[k]; if (!S) continue; drawRotSh(c, S.hull, px + 1, y + 1, Math.PI); drawRot(c, S.hull, px, y, Math.PI); if (S.tur) drawRot(c, S.tur, px + (S.tox ? -S.tox : 0), y, Math.PI);
       }
     }
   },
@@ -249,6 +245,7 @@ function drawAnimal(c, a) {
 function cmixHex(a, b, t) { const p = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
 // waving pixel flag: pole top at (px, py) in pixel-buffer coordinates
 function drawFlag(c, px, py, kind, t) {
+  if (c === HD.c) { flagFine(c, px, py, kind, t); return; }
   const W = 6, H = 4;
   for (let x = 0; x < W; x++) {
     const off = Math.round(Math.sin(t * 7 - x * .9) * .8 * (x / W));

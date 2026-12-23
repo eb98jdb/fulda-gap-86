@@ -349,10 +349,12 @@ function updGB(o, dt) {
 // the drop zone itself: a field with a T of orange marker panels, a windsock and a tent
 function drawDZ(c, t) {
   const x = Math.round(t.x / 2), y = Math.round(t.y / 2);
-  c.fillStyle = 'rgba(90,110,60,.55)'; c.beginPath(); c.ellipse(x, y, 17, 12, 0, 0, TAU); c.fill();
+  const fine = dzFine(c, x, y);
+  if (!fine) { c.fillStyle = 'rgba(90,110,60,.55)'; c.beginPath(); c.ellipse(x, y, 17, 12, 0, 0, TAU); c.fill();
   c.fillStyle = '#e8702a'; c.fillRect(x - 6, y - 5, 13, 2); c.fillRect(x, y - 5, 2, 10); c.fillStyle = '#ffa060'; c.fillRect(x - 6, y - 5, 13, 1);
-  c.fillStyle = '#4a3a26'; c.fillRect(x + 11, y - 9, 1, 8); const sw = Math.sin(G.t * 1.6) * 1; c.fillStyle = '#ff6a2a'; c.fillRect(x + 12, y - 9 + Math.round(sw), 4, 2); c.fillStyle = '#f0e6c8'; c.fillRect(x + 14, y - 9 + Math.round(sw), 1, 2);
-  c.fillStyle = '#3e4630'; c.beginPath(); c.moveTo(x - 15, y + 7); c.lineTo(x - 10, y + 1); c.lineTo(x - 5, y + 7); c.fill(); c.fillStyle = '#2a2e22'; c.fillRect(x - 11, y + 4, 2, 3);
+  c.fillStyle = '#4a3a26'; c.fillRect(x + 11, y - 9, 1, 8);
+  c.fillStyle = '#3e4630'; c.beginPath(); c.moveTo(x - 15, y + 7); c.lineTo(x - 10, y + 1); c.lineTo(x - 5, y + 7); c.fill(); c.fillStyle = '#2a2e22'; c.fillRect(x - 11, y + 4, 2, 3); }
+  const sw = hdSnap(Math.sin(G.t * 1.6)); c.fillStyle = '#ff6a2a'; c.fillRect(x + 12, y - 9 + sw, 4, 2); c.fillStyle = '#f0e6c8'; c.fillRect(x + 14, y - 9 + sw, 1, 2);
   for (let i = 0; i < t.st.ops; i++) { c.fillStyle = i < dzOps(t) ? '#4a5a2a' : '#a8d070'; c.fillRect(x - 4 + i * 4, y + 8, 3, 2); } // a light per operator: dark when he is out
 }
 // operator posts: a scrim net over the OP; partisans and the men themselves drawn as soldiers

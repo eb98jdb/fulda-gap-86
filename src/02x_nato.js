@@ -113,3 +113,257 @@ function vxM109Tur() {
   V.box(-2.1, -1.9, -1.2, -.1, 1.8, 2.4, VXC.canvas); V.box(-2.1, -1.9, .2, 1.2, 1.8, 2.3, VXC.olive);
   return V;
 }
+// ---- night 5 (23 Dec) ----
+// ---- M3 Bradley CFV, 1986: hull 6.45 x 3.2 m, 2.97 m to the commander's hatch, 25 mm M242 and a twin TOW box on the turret's left ----
+const BRADLEY_LT = rgba(128, 136, 94), BRADLEY_BOX = rgba(142, 150, 104), BRADLEY_GUN = rgba(58, 62, 52), BRADLEY_SCOPE = rgba(48, 66, 70);
+const BRADLEY_TOX = -.5;   // turret a little behind the middle, the engine and driver ahead of it
+function vxBRADLEYHull(ph = 0) {
+  const V = new Vox(-3.4, 3.3, -1.7, 1.7, 2.3), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 141, [.5, .32, .18]);
+  // 0.53 m tracks, seen where they run out past the skirts at bow and stern; links every 0.16 m
+  const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
+  for (const s of [-1, 1]) {
+    V.fill(-3.1, 3.2, s < 0 ? -1.5 : .97, s < 0 ? -.97 : 1.5, 0, .9, (x, y, z) => z <= .9 - Math.max(0, Math.abs(x) - 2.7) * 1.0, x => link(x));
+    V.box(-3.0, 2.7, s < 0 ? -1.6 : 1.0, s < 0 ? -1.0 : 1.6, 1.0, 1.3, cam);   // sponson over the track
+    V.box(-2.9, 2.6, s < 0 ? -1.6 : 1.5, s < 0 ? -1.5 : 1.6, .55, 1.3, VXC.natoK);   // side skirt
+  }
+  // hull: tall box, long sloped glacis, the rear compartment roof standing higher than the front deck
+  V.box(-3.1, 1.4, -1.45, 1.45, .5, 1.8, cam);
+  V.slope(1.3, 3.2, -1.4, 1.4, .5, 1.4, 1.8, 3.2, 1.05, cam);
+  V.box(-3.1, -1.5, -1.35, 1.35, 1.7, 2.0, cam);   // raised rear roof
+  V.box(3.0, 3.2, -1.2, 1.2, .9, 1.2, VXC.natoK);   // trim vane folded on the bow
+  for (const s of [-1, 1]) V.box(2.8, 3.0, s < 0 ? -1.35 : 1.15, s < 0 ? -1.15 : 1.35, 1.1, 1.4, VXC.lamp);
+  // driver front left: hatch and periscopes
+  V.cyl('z', 1.1, -.85, 0, .38, 1.7, 1.88, VXC.natoK); V.cyl('z', 1.1, -.85, 0, .27, 1.8, 1.94, BRADLEY_LT); V.box(1.5, 1.6, -1.05, -.65, 1.6, 1.88, BRADLEY_SCOPE);
+  // engine front right: access panel, radiator grille and the exhaust along the right edge
+  V.box(.6, 1.6, .15, 1.0, 1.7, 1.88, (x) => (Math.floor(x * 10 + .01) % 3) === 0 ? VXC.black : VXC.metal);
+  V.box(.1, 1.3, 1.15, 1.4, 1.7, 1.95, (x) => (Math.floor(x * 10 + .01) & 1) ? VXC.black : VXC.sovD);
+  // observers' cargo hatch in the rear roof, with periscopes round it
+  V.box(-2.75, -1.75, -.7, .7, 1.9, 2.08, VXC.natoK); V.box(-2.65, -1.85, -.6, .6, 2.0, 2.12, BRADLEY_LT); V.box(-2.3, -2.2, -.6, .6, 2.0, 2.13, VXC.natoK);
+  for (const y of [-1.15, .95]) for (const x of [-2.6, -2.0]) V.box(x, x + .2, y, y + .2, 1.9, 2.1, BRADLEY_SCOPE);
+  // rear ramp, a stowage box either side of it
+  V.box(-3.2, -3.1, -.7, .7, .6, 1.75, VXC.natoK);
+  for (const s of [-1, 1]) V.box(-3.3, -3.1, s < 0 ? -1.4 : .85, s < 0 ? -.85 : 1.4, 1.1, 1.75, VXC.olive);
+  V.cyl('z', -.5, .1, 0, .95, 1.75, 1.85, VXC.natoK);   // turret ring
+  return V;
+}
+function vxBRADLEYTur() {
+  const V = new Vox(-1.6, 3.8, -1.6, 1.6, 3.1), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 142, [.5, .32, .18]);
+  // angular two-man turret, set toward the right, sloped faces at the front
+  const P = [[1.1, -.35], [1.1, .65], [.6, 1.05], [-.85, 1.05], [-1.1, .8], [-1.1, -.65], [.6, -.65]];
+  V.fill(-1.1, 1.1, -.7, 1.1, 1.85, 2.65, (x, y, z) => inPoly(x, y, P) && z <= 2.65 - Math.max(0, x - .5) * .5, cam);
+  V.box(-1.4, -1.1, -.6, .8, 2.0, 2.45, VXC.olive);   // bustle stowage
+  // mantlet and the 25 mm M242: thick shroud, barrel, muzzle brake
+  V.box(.9, 1.5, -.1, .5, 2.05, 2.55, VXC.natoK);
+  V.box(1.5, 2.2, .1, .4, 2.2, 2.5, VXC.metal);
+  V.box(2.2, 3.5, .1, .3, 2.3, 2.5, BRADLEY_GUN);
+  V.box(3.4, 3.8, .1, .4, 2.25, 2.5, VXC.black);
+  V.box(1.4, 1.9, .5, .6, 2.2, 2.4, VXC.black);   // coaxial M240C
+  // twin TOW launcher box on the left side, stowed level, a dark gap between it and the turret wall
+  V.box(-.3, .4, -.9, -.6, 2.1, 2.25, VXC.natoK);
+  V.box(-.8, 1.0, -1.55, -.9, 2.05, 2.6, BRADLEY_BOX);
+  V.box(-.8, 1.0, -1.55, -1.45, 2.05, 2.62, VXC.natoK); V.box(-.8, 1.0, -1.0, -.9, 2.05, 2.62, VXC.natoK);
+  V.box(.9, 1.1, -1.55, -.9, 2.05, 2.6, VXC.black); V.box(-.9, -.8, -1.55, -.9, 2.05, 2.6, VXC.black);
+  V.box(-.3, -.2, -1.45, -1.0, 2.05, 2.62, VXC.natoK); V.box(.4, .5, -1.45, -1.0, 2.05, 2.62, VXC.natoK);
+  // commander, right: hatch ringed with periscopes; gunner, left: hatch, and the integrated sight ahead of it
+  V.cyl('z', -.4, .55, 0, .4, 2.55, 2.85, VXC.natoK); V.cyl('z', -.4, .55, 0, .28, 2.7, 2.95, BRADLEY_LT);
+  for (const [x, y] of [[0, .5], [-.1, .9], [-.1, .15]]) V.box(x, x + .1, y, y + .1, 2.7, 2.9, BRADLEY_SCOPE);
+  V.cyl('z', -.5, -.3, 0, .3, 2.55, 2.72, VXC.natoK); V.cyl('z', -.5, -.3, 0, .2, 2.6, 2.76, BRADLEY_LT);
+  V.box(.1, .7, -.55, -.1, 2.55, 2.9, cam); V.box(.7, .8, -.5, -.15, 2.6, 2.85, VXC.glass);
+  // smoke dischargers, four on each front cheek
+  for (const [y, x] of [[-.55, 1.0], [.8, .85]]) for (let q = 0; q < 2; q++) V.box(x - q * .1, x - q * .1 + .2, y + q * .2 - .1, y + q * .2, 2.1, 2.45, VXC.black);
+  return V;
+}
+// ---- Flakpanzer Gepard, 1986: Leopard 1 hull 6.9 x 3.3 m, big square turret, a 35 mm KDA either side, tracking radar in front, search radar behind ----
+const GEPARD_LT = rgba(126, 134, 94), GEPARD_GUN = rgba(56, 60, 52), GEPARD_DISH = rgba(138, 145, 112), GEPARD_RAD = rgba(122, 130, 98), GEPARD_SCOPE = rgba(48, 66, 70);
+const GEPARD_TOX = -.2;   // turret ring just behind the middle
+function vxGEPARDHull(ph = 0) {
+  const V = new Vox(-3.6, 3.6, -1.75, 1.75, 2.0), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 171, [.5, .32, .18]);
+  const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
+  for (const s of [-1, 1]) {
+    V.fill(-3.4, 3.4, s < 0 ? -1.62 : 1.07, s < 0 ? -1.07 : 1.62, 0, .9, (x, y, z) => z <= .9 - Math.max(0, Math.abs(x) - 2.9) * 1.1, x => link(x));   // 0.55 m tracks
+    V.box(-3.3, 3.15, s < 0 ? -1.65 : 1.1, s < 0 ? -1.1 : 1.65, .95, 1.1, cam);   // fender
+    V.box(-3.0, 2.8, s < 0 ? -1.65 : 1.55, s < 0 ? -1.55 : 1.65, .45, 1.1, VXC.natoK);   // side skirt
+    for (const [a, b] of [[-2.9, -2.0], [-.4, .7], [1.0, 2.0]]) V.box(a, b, s < 0 ? -1.55 : 1.2, s < 0 ? -1.2 : 1.55, 1.1, 1.35, VXC.olive);   // fender bins
+  }
+  V.box(-3.35, 1.9, -1.15, 1.15, .45, 1.6, cam);
+  V.slope(1.8, 3.47, -1.15, 1.15, .45, 1.9, 1.6, 3.45, .9, cam);   // long glacis
+  V.box(2.7, 2.9, -.9, .9, 1.0, 1.3, (x, y) => (Math.floor(y * 10 + 20) % 3) === 0 ? VXC.natoK : VXC.metal);   // spare track links
+  for (const s of [-1, 1]) V.box(2.95, 3.15, s < 0 ? -1.3 : 1.1, s < 0 ? -1.1 : 1.3, 1.0, 1.35, VXC.lamp);
+  // driver front right, as in every Leopard 1
+  V.cyl('z', 1.95, .65, 0, .34, 1.5, 1.68, VXC.natoK); V.cyl('z', 1.95, .65, 0, .24, 1.6, 1.74, GEPARD_LT); V.box(2.3, 2.4, .45, .85, 1.4, 1.7, GEPARD_SCOPE);
+  V.box(1.5, 2.2, -1.1, -.7, 1.6, 1.72, (x) => (Math.floor(x * 10 + .01) & 1) ? VXC.black : VXC.metal);   // auxiliary engine grille, front left
+  // Leopard engine deck: two round cooling fans and louvres at the stern
+  for (const s of [-1, 1]) { V.cyl('z', -2.55, s * .6, 0, .52, 1.55, 1.68, VXC.natoK); V.cyl('z', -2.55, s * .6, 0, .4, 1.6, 1.7, VXC.metal); V.cyl('z', -2.55, s * .6, 0, .18, 1.6, 1.72, VXC.black); }
+  V.box(-3.45, -3.3, -1.0, 1.0, .8, 1.5, VXC.natoK);
+  V.cyl('z', -.2, 0, 0, 1.1, 1.55, 1.65, VXC.natoK);
+  return V;
+}
+function vxGEPARDTur() {
+  const V = new Vox(-2.6, 4.6, -1.85, 1.85, 4.0), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 172, [.5, .32, .18]);
+  // tall angular turret, its front face sloped and corners cut
+  const P = [[1.5, -.65], [1.5, .65], [.9, 1.1], [-1.5, 1.1], [-1.75, .85], [-1.75, -.85], [-1.5, -1.1], [.9, -1.1]];
+  V.fill(-1.75, 1.5, -1.1, 1.1, 1.65, 2.85, (x, y, z) => inPoly(x, y, P) && z <= 2.85 - Math.max(0, x - .6) * .6 && Math.abs(y) <= 1.1 - Math.max(0, z - 2.4) * .4, cam);
+  // a 35 mm KDA on each side: armoured gun casing on the trunnion, then the long barrel and muzzle velocity gauge
+  for (const s of [-1, 1]) {
+    const c = s * 1.45;
+    V.box(-.3, .4, s < 0 ? -1.3 : 1.0, s < 0 ? -1.0 : 1.3, 1.9, 2.4, VXC.natoK);
+    V.box(-.8, 1.3, c - .25, c + .25, 1.9, 2.45, cam); V.box(-.9, -.8, c - .25, c + .25, 1.9, 2.45, VXC.natoK);
+    V.box(1.3, 2.0, c - .15, c + .15, 2.05, 2.35, VXC.metal);
+    V.box(2.0, 4.0, c - .1, c + .1, 2.1, 2.3, GEPARD_GUN);
+    V.box(4.0, 4.4, c - .15, c + .15, 2.05, 2.35, VXC.black);
+  }
+  // tracking radar between the guns: a round dish facing forward on its housing
+  V.box(1.4, 1.8, -.25, .25, 1.9, 2.5, VXC.natoK);
+  V.cyl('x', 0, 0, 2.3, .55, 1.8, 2.1, GEPARD_RAD); V.cyl('x', 0, 0, 2.3, .4, 2.1, 2.3, GEPARD_DISH);
+  // roof: two hatches and the two periscope sight heads
+  for (const s of [-1, 1]) {
+    V.cyl('z', -.25, s * .52, 0, .36, 2.7, 2.93, VXC.natoK); V.cyl('z', -.25, s * .52, 0, .25, 2.8, 2.98, GEPARD_LT);
+    V.box(.4, .8, s < 0 ? -.75 : .35, s < 0 ? -.35 : .75, 2.6, 3.0, cam); V.box(.8, .9, s < 0 ? -.7 : .4, s < 0 ? -.4 : .7, 2.7, 2.95, GEPARD_SCOPE);
+  }
+  for (const s of [-1, 1]) for (let q = 0; q < 4; q++) V.cyl('z', -1.0 - q * .2, s * 1.2, 0, .08, 2.0, 2.5, VXC.black);   // smoke dischargers, four a side toward the back
+  return V;
+}
+// ---- M110A2, 1986: hull 5.7 x 3.15 m, 10.7 m with the gun, 203 mm M201A1 in an open mount, double-baffle muzzle brake, spade at the stern ----
+const M110_GUN = rgba(92, 100, 70), M110_LT = rgba(126, 134, 94), M110_DECK = rgba(70, 76, 50), M110_SCOPE = rgba(48, 66, 70);
+const M110_TOX = -1.4;   // the gun's pivot, in the back half
+function vxM110Hull(ph = 0) {
+  const V = new Vox(-3.8, 3.0, -1.65, 1.65, 1.9), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 151, [.5, .32, .18]);
+  const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
+  for (const s of [-1, 1]) {
+    // 0.45 m tracks bare along the whole side, with five big road wheels showing at their outer edge
+    V.fill(-3.0, 2.9, s < 0 ? -1.55 : 1.1, s < 0 ? -1.1 : 1.55, 0, .95, (x, y, z) => z <= .95 - Math.max(0, Math.abs(x + .05) - 2.55) * 1.1, x => link(x));
+    for (const x of [-2.4, -1.3, -.2, .9, 2.0]) V.cyl('y', x, 0, .55, .46, s < 0 ? -1.62 : 1.5, s < 0 ? -1.5 : 1.62, (a, b, z) => Math.hypot(a - x, z - .55) > .28 ? VXC.rub : VXC.natoG);
+    V.box(1.9, 2.8, s < 0 ? -1.6 : 1.05, s < 0 ? -1.05 : 1.6, 1.15, 1.25, cam);   // front mudguard
+    V.box(1.2, 2.0, s < 0 ? -1.55 : 1.15, s < 0 ? -1.15 : 1.55, 1.2, 1.45, VXC.olive);   // stowage on it
+  }
+  // low hull: sloped nose, driver front left, engine front right
+  V.box(-2.9, 2.0, -1.1, 1.1, .45, 1.4, cam);
+  V.slope(1.9, 2.9, -1.1, 1.1, .45, 2.0, 1.4, 2.9, .95, cam);
+  V.cyl('z', 1.5, -.62, 0, .36, 1.3, 1.52, VXC.natoK); V.cyl('z', 1.5, -.62, 0, .26, 1.4, 1.58, M110_LT); V.box(1.85, 1.95, -.82, -.42, 1.3, 1.56, M110_SCOPE);
+  V.box(.6, 1.9, .1, .95, 1.3, 1.5, (x) => (Math.floor(x * 10 + .01) % 3) === 0 ? VXC.black : VXC.metal);
+  V.box(.5, 1.5, 1.1, 1.3, 1.1, 1.55, VXC.black);   // exhaust
+  V.box(2.3, 2.5, -.3, .3, 1.1, 1.4, VXC.natoK);   // travel lock on the nose
+  for (const s of [-1, 1]) V.box(2.6, 2.8, s < 0 ? -1.05 : .85, s < 0 ? -.85 : 1.05, .9, 1.3, VXC.lamp);
+  // the open gun platform over the back half: dark deck plates, the round mounting, a low rail of boxes
+  V.box(-2.9, .3, -1.15, 1.15, 1.0, 1.35, M110_DECK);
+  V.cyl('z', -1.4, 0, 0, 1.05, 1.3, 1.45, VXC.natoK); V.cyl('z', -1.4, 0, 0, .9, 1.3, 1.48, VXC.metal);
+  for (const s of [-1, 1]) V.box(-.3, .3, s < 0 ? -1.5 : 1.0, s < 0 ? -1.0 : 1.5, 1.3, 1.65, cam);
+  // the big spade across the stern, raised for the road, on its two arms
+  for (const s of [-1, 1]) V.box(-3.5, -2.8, s < 0 ? -1.0 : .7, s < 0 ? -.7 : 1.0, .7, 1.1, VXC.metal);
+  V.box(-3.8, -3.4, -1.55, 1.55, .5, 1.3, (x, y) => x > -3.5 ? VXC.natoK : (Math.abs(((y + 1.55) % .62) - .31) > .24 ? VXC.natoK : cam(x, y)));
+  return V;
+}
+function vxM110Tur() {
+  const V = new Vox(-1.5, 8.6, -1.4, 1.4, 3.2), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 152, [.5, .32, .18]);
+  // the carriage: a cradle cheek either side of the gun
+  for (const s of [-1, 1]) {
+    V.fill(-.8, 1.1, s < 0 ? -.8 : .45, s < 0 ? -.45 : .8, 1.4, 2.5, (x, y, z) => z <= 2.5 - Math.max(0, x - .2) * .7 - Math.max(0, -x - .3) * .8, cam);
+    V.cyl('y', .1, 0, 2.3, .22, s < 0 ? -.95 : .75, s < 0 ? -.75 : .95, VXC.metal);   // trunnion
+  }
+  // breech block, rammer on the left, gunner's station on the left and layer's on the right
+  V.box(-1.2, -.2, -.45, .45, 2.0, 2.65, VXC.metal); V.box(-1.3, -1.1, -.3, .3, 2.1, 2.55, VXC.black); V.box(-.8, -.6, -.45, .45, 2.0, 2.68, VXC.natoK);
+  V.box(-1.5, -.4, -.95, -.65, 1.9, 2.25, VXC.natoK); V.box(-1.4, -.8, -.9, -.7, 2.0, 2.3, VXC.steel);
+  V.cyl('z', -.25, -1.1, 0, .22, 1.4, 2.1, VXC.olive); V.box(.2, .5, -1.2, -.9, 2.0, 2.4, cam); V.box(.5, .6, -1.15, -.95, 2.1, 2.35, VXC.glass);
+  V.cyl('z', -.3, 1.05, 0, .22, 1.4, 2.0, VXC.olive);
+  // recoil cylinders lying along the top and bottom of the barrel
+  for (const y of [-.4, .2]) { V.box(-.2, 2.2, y, y + .2, 2.4, 2.6, VXC.steel); V.box(2.1, 2.3, y, y + .2, 2.3, 2.6, VXC.natoK); }
+  // the long 203 mm barrel, stepped down toward the muzzle, with a paler line along its top
+  const top = (x, y) => (y > -.1 && y < 0) ? M110_LT : M110_GUN;
+  V.box(-.2, 3.2, -.2, .2, 2.1, 2.55, top);
+  V.box(3.2, 5.6, -.2, .2, 2.15, 2.5, top);
+  V.box(5.6, 8.0, -.1, .2, 2.2, 2.45, top);
+  V.box(3.1, 3.3, -.3, .3, 2.1, 2.55, VXC.natoK);
+  // double-baffle muzzle brake: two broad plates with a gap between them
+  for (const x of [7.7, 8.2]) { V.box(x, x + .3, -.4, .4, 2.15, 2.5, VXC.metal); V.box(x, x + .1, -.4, .4, 2.15, 2.52, VXC.black); }
+  V.box(8.0, 8.2, -.1, .2, 2.2, 2.45, VXC.black);
+  return V;
+}
+// ---- M270 MLRS, 1986: 6.9 x 2.97 m on a stretched Bradley chassis, armoured cab in front, two six-rocket pods behind, 2.6 m stowed ----
+const MLRS_LT = rgba(126, 134, 94), MLRS_POD = rgba(112, 124, 76), MLRS_FRAME = rgba(64, 72, 46), MLRS_PANE = rgba(58, 82, 92), MLRS_PODB = rgba(130, 104, 72);
+const MLRS_TOX = -1.2;   // the launcher turns on a mount over the back half
+function vxMLRSHull(ph = 0) {
+  const V = new Vox(-3.5, 3.5, -1.55, 1.55, 2.6), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 161, [.5, .32, .18]);
+  // 0.53 m tracks under narrow guards, seen at bow and stern and between them; links every 0.16 m
+  const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
+  for (const s of [-1, 1]) {
+    V.fill(-3.4, 3.3, s < 0 ? -1.45 : .92, s < 0 ? -.92 : 1.45, 0, .95, (x, y, z) => z <= .95 - Math.max(0, Math.abs(x + .05) - 2.95) * 1.0, x => link(x));
+    V.box(-2.9, 1.4, s < 0 ? -1.5 : 1.4, s < 0 ? -1.4 : 1.5, .95, 1.1, cam);   // thin guard rail along the outer edge
+  }
+  // chassis deck behind the cab, with the launcher's turntable
+  V.box(-3.3, 1.4, -1.0, 1.0, .5, 1.35, cam);
+  V.cyl('z', -1.2, 0, 0, 1.0, 1.3, 1.5, VXC.natoK); V.cyl('z', -1.2, 0, 0, .7, 1.4, 1.55, VXC.metal);
+  V.box(-3.45, -3.2, -1.35, 1.35, .7, 1.2, VXC.natoK);   // stern beam and stabilising gear
+  V.box(.9, 1.4, -1.4, 1.4, .9, 1.45, VXC.natoK);   // the dark gap behind the cab
+  // the cab: full width, flat roof, upright front with three shuttered windows
+  V.box(1.4, 2.7, -1.5, 1.5, .9, 2.35, cam);
+  V.slope(2.7, 3.2, -1.5, 1.5, .9, 2.7, 2.35, 3.2, 1.75, cam);
+  V.fill(2.75, 3.15, -1.35, 1.35, 1.5, 2.45, (x, y, z) => { const t = 2.35 - (x - 2.7) * 1.2; return z <= t + .08 && z > t - .15 && Math.abs(Math.abs(y) - .47) > .07; }, (x, y) => (Math.floor(x * 10 + .01) % 2) ? MLRS_PANE : VXC.natoK);
+  V.box(3.0, 3.4, -1.45, 1.45, .6, 1.5, cam);   // bumper plate under the windows
+  for (const s of [-1, 1]) V.box(3.3, 3.45, s < 0 ? -1.3 : 1.05, s < 0 ? -1.05 : 1.3, 1.1, 1.4, VXC.lamp);
+  // roof: the hatch on the right, the filter pack and air grilles on the left
+  V.cyl('z', 2.05, .7, 0, .42, 2.3, 2.45, VXC.natoK); V.cyl('z', 2.05, .7, 0, .3, 2.4, 2.52, MLRS_LT);
+  V.box(1.55, 2.35, -1.2, -.25, 2.3, 2.45, (x) => (Math.floor(x * 10 + .01) % 3) === 0 ? VXC.black : VXC.metal);
+  return V;
+}
+function vxMLRSTur() {
+  const V = new Vox(-2.4, 2.4, -1.45, 1.45, 2.8), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 162, [.5, .32, .18]);
+  const pod = vxCamo([MLRS_POD, MLRS_PODB, VXC.natoK], .28, 163, [.62, .26, .12]);   // the same pattern, a shade lighter, so the pods stand out
+  V.box(-1.9, 1.9, -1.0, 1.0, 1.5, 1.8, VXC.natoK);   // elevating base
+  // the armoured launcher box: two side walls and a heavy centre spine
+  for (const s of [-1, 1]) V.box(-2.1, 2.1, s < 0 ? -1.4 : 1.2, s < 0 ? -1.2 : 1.4, 1.7, 2.6, cam);
+  V.box(-2.1, 2.1, -1.2, 1.2, 1.7, 2.25, VXC.black);
+  V.box(-2.1, 2.1, -.2, .2, 2.2, 2.4, VXC.black);
+  // the two pods side by side, three tubes across each showing as ridges along the top
+  for (const s of [-1, 1]) {
+    V.box(-2.1, 2.0, s < 0 ? -1.2 : .2, s < 0 ? -.2 : 1.2, 2.2, 2.35, MLRS_FRAME);
+    for (let q = 0; q < 3; q++) { const y = (s < 0 ? -1.2 : .2) + q * .35; V.box(-2.3, 2.1, y, y + .3, 2.3, 2.5, pod); V.box(-2.3, -2.2, y, y + .3, 2.3, 2.52, VXC.black); V.box(2.0, 2.1, y, y + .3, 2.3, 2.52, VXC.black); }
+  }
+  // cross braces over the pods
+  for (const x of [-1.5, 0, 1.5]) for (const [a, b] of [[-1.4, -.2], [.2, 1.4]]) V.box(x, x + .2, a, b, 2.45, 2.65, MLRS_FRAME);
+  return V;
+}
+// ---- M9 ACE, 1986: 6.25 x 3.2 m armoured earthmover: blade and scraper bowl in FRONT, operator and engine at the REAR, no weapon ----
+const ACE_LT = rgba(126, 134, 94), ACE_EDGE = rgba(128, 130, 120), ACE_BLADE = rgba(88, 94, 68), ACE_SOIL = rgba(104, 82, 56), ACE_SOIL2 = rgba(86, 68, 48), ACE_SCOPE = rgba(48, 66, 70);
+const ACE_TOX = -1.3;   // the operator's cupola, toward the rear
+function vxACEHull(ph = 0) {
+  const V = new Vox(-3.2, 3.3, -1.65, 1.65, 2.3), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 214, [.5, .32, .18]);
+  const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
+  for (const s of [-1, 1]) {
+    // 0.45 m tracks, bare along the sides, with the four road wheels showing at their outer edge
+    V.fill(-3.05, 2.1, s < 0 ? -1.4 : .95, s < 0 ? -.95 : 1.4, 0, .9, (x, y, z) => z <= .9 - Math.max(0, Math.abs(x + .48) - 2.2) * 1.0, x => link(x));
+    for (const x of [-2.2, -1.1, 0, 1.1]) V.cyl('y', x, 0, .5, .42, s < 0 ? -1.45 : 1.3, s < 0 ? -1.3 : 1.45, (a, b, z) => Math.hypot(a - x, z - .5) > .25 ? VXC.rub : VXC.natoG);
+  }
+  V.box(-3.0, 2.0, -.95, .95, .4, 1.1, cam);   // belly of the hull
+  // the scraper bowl: two high side walls, an open floor with spoil in it, the ejector plate at its back
+  for (const s of [-1, 1]) { V.box(-.4, 2.2, s < 0 ? -1.15 : .9, s < 0 ? -.9 : 1.15, .9, 1.65, cam); V.box(-.4, 2.2, s < 0 ? -1.15 : 1.05, s < 0 ? -1.05 : 1.15, 1.6, 1.75, ACE_LT); }
+  V.fill(-.2, 2.3, -.9, .9, .9, 1.35, (x, y, z) => z <= 1.05 + .3 * vnoise(x * 3, y * 3, 182), (x, y) => vnoise(x * 4, y * 4, 183) > .5 ? ACE_SOIL : ACE_SOIL2);
+  V.box(-.4, -.1, -1.0, 1.0, .9, 1.75, VXC.metal); V.box(-.2, -.1, -1.0, 1.0, 1.6, 1.8, VXC.natoK);
+  // the rear half: engine deck on the right, the operator's station on the left
+  V.box(-3.0, -.4, -1.15, 1.15, 1.1, 1.75, cam);
+  V.box(-2.7, -1.0, .1, 1.1, 1.7, 1.85, (x) => (Math.floor(x * 10 + .01) % 3) === 0 ? VXC.black : VXC.metal);
+  V.box(-.9, -.55, .5, 1.1, 1.7, 2.1, VXC.natoK); V.cyl('z', -.72, .95, 0, .15, 1.7, 2.25, VXC.black);   // exhaust
+  V.cyl('z', -1.3, -.65, 0, .55, 1.7, 1.82, VXC.natoK);   // cupola ring
+  for (const s of [-1, 1]) V.box(-3.2, -3.0, s < 0 ? -1.2 : .7, s < 0 ? -.7 : 1.2, 1.1, 1.5, VXC.natoK);   // tail lamps and stowage
+  // push arms and hydraulic rams out to the blade
+  for (const s of [-1, 1]) { V.box(1.6, 2.7, s < 0 ? -1.45 : 1.3, s < 0 ? -1.3 : 1.45, .7, 1.1, VXC.natoK); V.box(1.4, 2.6, s < 0 ? -1.2 : 1.0, s < 0 ? -1.0 : 1.2, 1.6, 1.85, VXC.steel); V.box(1.3, 1.6, s < 0 ? -1.25 : .95, s < 0 ? -.95 : 1.25, 1.6, 1.9, VXC.natoK); }
+  // the blade: full 3.2 m, curved, wings turned forward, bare steel cutting edge
+  V.fill(2.3, 3.25, -1.6, 1.6, .15, 1.7, (x, y, z) => { const f = 2.65 + Math.max(0, Math.abs(y) - .9) * .35 + Math.max(0, .9 - z) * .25; return x >= f - .35 && x <= f + .05; }, (x, y, z) => { const f = 2.65 + Math.max(0, Math.abs(y) - .9) * .35; return z < .5 ? ACE_EDGE : x > f - .1 ? ACE_EDGE : ACE_BLADE; });
+  V.fill(2.3, 2.9, -1.6, 1.6, 1.6, 1.8, (x, y) => { const f = 2.65 + Math.max(0, Math.abs(y) - .9) * .35; return x >= f - .35 && x < f - .15; }, VXC.natoK);   // rolled top lip
+  return V;
+}
+function vxACETur() {
+  // the operator's cupola, set 0.65 m left of the centre line: there is no weapon, so draw it at the hull's heading
+  const V = new Vox(-.7, .7, -1.3, .1, 2.5), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 214, [.5, .32, .18]);
+  V.cyl('z', 0, -.65, 0, .48, 1.8, 2.15, cam);
+  for (const [x, y] of [[.3, -.75], [.2, -.4], [.2, -1.1], [-.15, -.3], [-.15, -1.2]]) V.box(x, x + .2, y, y + .2, 2.0, 2.28, ACE_SCOPE);   // vision blocks round it
+  V.cyl('z', -.05, -.65, 0, .34, 2.1, 2.34, VXC.natoK); V.cyl('z', -.05, -.65, 0, .24, 2.2, 2.4, ACE_LT);   // hatch
+  return V;
+}
+/* the Gepard's search aerial, apart from the turret because it never stops turning */
+const GEPARD_AERIAL = 1.8;   // metres behind the turret's pivot
+function vxGepardAerial() {
+  const V = new Vox(-1.2, 1.2, -1.2, 1.2, 4.2);
+  V.cyl('z', 0, 0, 0, .2, 2.4, 3.2, VXC.metal);
+  V.fill(-.6, .5, -1.1, 1.1, 3.0, 3.9, (x, y) => { const d = Math.hypot(x + 1.2, y); return d > 1.2 && d < 1.5; }, VXC.white); V.box(-.1, .4, -.1, .1, 3.0, 3.4, VXC.metal);
+  return V;
+}

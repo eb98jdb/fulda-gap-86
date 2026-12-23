@@ -49,11 +49,11 @@ Object.assign(HD, {
   flush() { for (let i = 0; i < 4; i++) { renderWorld(); this.work(1e9); } renderWorld(); },   // everything in view finished (tests and pictures)
   forget() {   // the graphics driver has thrown every canvas away: make it all again
     for (const e of [...this.store]) this.drop(e); for (const Q of this.jobs) { for (const e of Q) e.map.delete(e.key); Q.length = 0; }
-    this.bytes = 0; this.v = [null, null]; this.cur = this.old = null; this.marks.clear(); this.puffs.clear(); this.crowns.clear(); NK.clear(); CROWNS.clear();
+    this.bytes = 0; this.v = [null, null]; this.cur = this.old = null; this.marks.clear(); this.puffs.clear(); this.crowns.clear(); NK.clear(); CROWNS.clear(); HD.pics.clear();
   },
   // ---- the ground ----
-  begin() { this.hard = null; this.skip = new Uint8Array(PW * PH); this.hedge = new Uint8Array(PW * PH); this.bales = []; this.poles = []; this.wires = []; },
-  terrain(pm, trees, TH, map) { Object.assign(this, map); this.bare = pm.d.slice(); this.trees = trees; this.TH = TH; this.SN = TH.snow; this.poppies = TH === THEMES.summer; this.border = TH.border.map(h => hexc(h)); this.over = []; this.dropGround(); this.crowns.clear(); },
+  begin() { this.over = []; this.hard = null; this.skip = new Uint8Array(PW * PH); this.hedge = new Uint8Array(PW * PH); this.bales = []; this.poles = []; this.wires = []; },
+  terrain(pm, trees, TH, map) { Object.assign(this, map); this.bare = pm.d.slice(); this.trees = trees; this.TH = TH; this.SN = TH.snow; this.poppies = TH === THEMES.summer; this.border = TH.border.map(h => hexc(h)); this.dropGround(); this.crowns.clear(); },
   dropGround() { for (const D of [2, 4]) for (const e of [...this.tiles[D].values()]) this.drop(e); },
   snap(pm) { this.before = pm.d.slice(); if (!this.hard || this.hard.length !== pm.d.length) this.hard = new Uint8Array(pm.d.length); },
   keep(pm) { const a = this.before, H = this.hard; for (let k = 0; k < a.length; k++) if (a[k] !== pm.d[k]) H[k] = 1; this.before = null; },   // built things (rails, fences, slabs, poles) keep their lines: no scatter over them
@@ -99,7 +99,7 @@ function hdView(slot, D, w, h) {
     cx.drawImage = function (img, ...a) {
       if (img === FX.decal || img === TERRAIN.canvas) { if (this.painted !== HD.frame) { this.painted = HD.frame; HD.ground(this, di); } return; }
       if (a.length > 4) return di.call(this, img, ...a);
-      const w = a.length === 4 ? a[2] : img.width, h = a.length === 4 ? a[3] : img.height, soft = img.soft || img.width > 200;
+      const w = a.length === 4 ? a[2] : img.width, h = a.length === 4 ? a[3] : img.height, soft = !img.fine && (img.soft || img.width > 200);
       if (!soft) return di.call(this, img.fine ? img : hdUp(img, HD.d), a[0], a[1], w, h);
       this.imageSmoothingEnabled = true; di.call(this, img, a[0], a[1], w, h); this.imageSmoothingEnabled = false;
     };
@@ -134,6 +134,7 @@ function hdFade(VX, VY, sx, sy) {
 /* any canvas picture with no finer version: smoothed by the pixel smoother, once for level 2, twice for level 4 */
 function hdUp(cv, D) {
   const m = cv.up || (cv.up = new Map()); return HD.get(m, D, function* () {
+    if (cv.hd) { const p = cv.hd(); yield; return placePic(p, D); }   // it has a finer picture of its own (08d_places.js)
     const w = cv.width, h = cv.height; let d = new Uint32Array(cv.getContext('2d').getImageData(0, 0, w, h).data.buffer), W = w, H = h;
     for (let s = 1; s < D; s *= 2) { d = scale2x(d, W, H); W *= 2; H *= 2; yield; }
     const p = new PM(W, H); p.d.set(d); return { v: p.canvas(), n: W * H * 4 };

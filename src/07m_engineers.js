@@ -60,13 +60,14 @@ function drawObstacles(c) {
   for (const o of G.obst || []) {
     const x = o.x / 2, y = o.y / 2, nx = -Math.sin(o.ang), ny = Math.cos(o.ang), ux = Math.cos(o.ang), uy = Math.sin(o.ang);
     if (o.fell) { drawFelled(c, o); continue; }
-    if (o.tree) { c.fillStyle = '#3a2a18'; for (let k = -11; k <= 11; k++) c.fillRect(Math.round(x + nx * k), Math.round(y + ny * k), 2, 2); c.fillStyle = '#2e4a22'; for (let k = 6; k <= 13; k += 2) { c.fillRect(Math.round(x + nx * k + ux * 2), Math.round(y + ny * k + uy * 2), 2, 1); c.fillRect(Math.round(x + nx * k - ux * 2), Math.round(y + ny * k - uy * 2), 2, 1); } continue; }   /* a felled tree (Rhön Foresters, build 121) */
-    if (o.crater) { const k = o.big ? 4.2 : 1; if (o.big) { c.fillStyle = '#6a5a40'; c.beginPath(); c.ellipse(x, y, 7 * k + 3, 5 * k + 2, 0, 0, TAU); c.fill(); } c.fillStyle = '#3a2c1c'; c.beginPath(); c.ellipse(x, y, 7 * k, 5 * k, o.ang, 0, TAU); c.fill(); c.fillStyle = o.big ? '#2a2016' : '#5a4630'; c.beginPath(); c.ellipse(x, y, 4 * k, 3 * k, o.ang, 0, TAU); c.fill(); if (o.big) { c.fillStyle = '#4a4a3a'; c.beginPath(); c.ellipse(x + 2, y + 1, 8, 5, 0, 0, TAU); c.fill(); } continue; }
+    if (o.tree) { if (logFine(c, x, y, o.ang)) continue; c.fillStyle = '#3a2a18'; for (let k = -11; k <= 11; k++) c.fillRect(Math.round(x + nx * k), Math.round(y + ny * k), 2, 2); c.fillStyle = '#2e4a22'; for (let k = 6; k <= 13; k += 2) { c.fillRect(Math.round(x + nx * k + ux * 2), Math.round(y + ny * k + uy * 2), 2, 1); c.fillRect(Math.round(x + nx * k - ux * 2), Math.round(y + ny * k - uy * 2), 2, 1); } continue; }   /* a felled tree (Rhön Foresters, build 121) */
+    if (o.crater) { if (holeFine(c, x, y, o.ang, o.big)) continue; const k = o.big ? 4.2 : 1; if (o.big) { c.fillStyle = '#6a5a40'; c.beginPath(); c.ellipse(x, y, 7 * k + 3, 5 * k + 2, 0, 0, TAU); c.fill(); } c.fillStyle = '#3a2c1c'; c.beginPath(); c.ellipse(x, y, 7 * k, 5 * k, o.ang, 0, TAU); c.fill(); c.fillStyle = o.big ? '#2a2016' : '#5a4630'; c.beginPath(); c.ellipse(x, y, 4 * k, 3 * k, o.ang, 0, TAU); c.fill(); if (o.big) { c.fillStyle = '#4a4a3a'; c.beginPath(); c.ellipse(x + 2, y + 1, 8, 5, 0, 0, TAU); c.fill(); } continue; }
+    if (teethFine(c, x, y, o.ang)) continue;
     for (const sd of [-1, 1]) { c.fillStyle = '#4a3a26'; for (let k = -9; k <= 9; k++) c.fillRect(Math.round(x + ux * sd * 5 + nx * k), Math.round(y + uy * sd * 5 + ny * k), 2, 1); }   // ditch spoil
     for (let k = -8; k <= 8; k += 3) for (const r of [-1.5, 1.5]) { const px = Math.round(x + nx * k + ux * r), py = Math.round(y + ny * k + uy * r); c.fillStyle = '#2a2a26'; c.fillRect(px + 1, py + 1, 2, 2); c.fillStyle = '#b8b4a8'; c.fillRect(px, py, 2, 2); c.fillStyle = '#e8e4d8'; c.fillRect(px, py, 1, 1); }   // concrete teeth
   }
   // ditched cross-country routes: a red cross where the ditch cuts the route
-  for (const f of FLANKS) if (f.ditched && f.dx !== undefined) { const x = Math.round(f.dx / 2), y = Math.round(f.dy / 2); c.fillStyle = '#4a3a26'; for (let k = -6; k <= 6; k++) { c.fillRect(x + k, y + k, 2, 1); c.fillRect(x + k, y - k, 2, 1); } }
+  for (const f of FLANKS) if (f.ditched && f.dx !== undefined) { const x = Math.round(f.dx / 2), y = Math.round(f.dy / 2); if (crossFine(c, x, y)) continue; c.fillStyle = '#4a3a26'; for (let k = -6; k <= 6; k++) { c.fillRect(x + k, y + k, 2, 1); c.fillRect(x + k, y - k, 2, 1); } }
 }
 
 // ---------------------------------------------------------------------------
@@ -138,7 +139,7 @@ function updWireMines(dt) {
 // minefields: a taped-off rectangle, the mines as dark discs, and a red warning sign
 function drawWireMines(c) {
   for (const w of G.wire || []) {
-    const x = w.x / 2, y = w.y / 2, nx = -Math.sin(w.ang), ny = Math.cos(w.ang), ux = Math.cos(w.ang), uy = Math.sin(w.ang), worn = w.hp < 50;
+    const x = w.x / 2, y = w.y / 2, nx = -Math.sin(w.ang), ny = Math.cos(w.ang), ux = Math.cos(w.ang), uy = Math.sin(w.ang), worn = w.hp < 50; if (wireFine(c, x, y, w.ang, worn)) continue;
     for (const row of [-2.5, 2.5]) for (let k = -12; k <= 12; k++) {
       if (worn && ((k * 7 + row * 3) & 3) === 0) continue; // crushed gaps
       const o = row + Math.sin(k * 1.4 + row) * 1.3, px = Math.round(x + nx * k + ux * o), py = Math.round(y + ny * k + uy * o);
@@ -149,7 +150,8 @@ function drawWireMines(c) {
   }
   for (const f of G.apm || []) {
     const x = f.x / 2, y = f.y / 2, nx = -Math.sin(f.ang), ny = Math.cos(f.ang), ux = Math.cos(f.ang), uy = Math.sin(f.ang), A = 11, B = 9;
-    if (f.partisan) { for (let i = 0; i < f.n; i++) { const a = (f.seed % 97) / 97 * 6 + i * 2.4, r = 2 + i * 3; c.fillStyle = '#2e2a1e'; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 1); } continue; } // partisans do not mark their mines
+    if (f.partisan) { for (let i = 0; i < f.n; i++) { const a = (f.seed % 97) / 97 * 6 + i * 2.4, r = 2 + i * 3; if (mineletFine(c, x + Math.cos(a) * r + 1, y + Math.sin(a) * r + .5)) continue; c.fillStyle = '#2e2a1e'; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 1); } continue; } // partisans do not mark their mines
+    if (apmFine(c, f, x, y)) continue;
     // marking tape round the edge, red and white
     for (let s2 = -A; s2 <= A; s2++) for (const e of [-B, B]) { c.fillStyle = (s2 & 2) ? '#c8281e' : '#f0e6c8'; c.fillRect(Math.round(x + ux * s2 + nx * e), Math.round(y + uy * s2 + ny * e), 1, 1); }
     for (let e = -B; e <= B; e++) for (const s2 of [-A, A]) { c.fillStyle = (e & 2) ? '#c8281e' : '#f0e6c8'; c.fillRect(Math.round(x + ux * s2 + nx * e), Math.round(y + uy * s2 + ny * e), 1, 1); }
@@ -297,10 +299,10 @@ function drawCeWork(c) {
         const L = Math.round(7 * f); for (let k = -3; k < -3 + L; k++) { const px = Math.round(sx + ux * k * 3), py = Math.round(sy + uy * k * 3); c.fillStyle = '#9a9a90'; c.fillRect(px, py - 1, 3, 1); c.fillStyle = '#c8c8bc'; c.fillRect(px + 1, py - 2, 1, 1); }
       } else if (C.kind === 'apm') {   // mines going in one at a time, little spoil heaps beside them
         const n = Math.round(APM_MINES * f); let sd = 97; const rr = () => ((sd = (sd * 16807) % 2147483647) & 1023) / 1023;
-        for (let k = 0; k < APM_MINES; k++) { const px = Math.round(sx + (rr() - .5) * 18), py = Math.round(sy + (rr() - .5) * 10); if (k < n) { c.fillStyle = '#3a3a2c'; c.fillRect(px, py, 2, 1); c.fillStyle = '#6a5a3a'; c.fillRect(px + 2, py, 1, 1); } else if (k < n + 2) { c.fillStyle = '#c8b030'; c.fillRect(px, py, 1, 1); } }   // yellow tape marks the next holes
+        for (let k = 0; k < APM_MINES; k++) { const px = Math.round(sx + (rr() - .5) * 18), py = Math.round(sy + (rr() - .5) * 10); if (k < n) { if (mineletFine(c, px + 1, py + .5)) continue; c.fillStyle = '#3a3a2c'; c.fillRect(px, py, 2, 1); c.fillStyle = '#6a5a3a'; c.fillRect(px + 2, py, 1, 1); } else if (k < n + 2) { c.fillStyle = '#c8b030'; c.fillRect(px, py, 1, 1); } }   // yellow tape marks the next holes
       } else {   // the ditch scraped out, then concrete blocks set one by one
         c.fillStyle = 'rgba(60,46,30,.6)'; for (let k = -6; k <= 6; k++) c.fillRect(Math.round(sx + ux * k * 2), Math.round(sy + uy * k * 2), 2, 2);
-        const n = Math.round(5 * f); for (let k = 0; k < n; k++) { const kk = (k - 2) * 4, px = Math.round(sx + ux * kk - uy * 4), py = Math.round(sy + uy * kk + ux * 4); c.fillStyle = '#9a968c'; c.fillRect(px, py, 2, 2); c.fillStyle = '#c4c0b4'; c.fillRect(px, py, 1, 1); }
+        const n = Math.round(5 * f); for (let k = 0; k < n; k++) { const kk = (k - 2) * 4, px = Math.round(sx + ux * kk - uy * 4), py = Math.round(sy + uy * kk + ux * 4); if (toothFine(c, px + 1, py + 1)) continue; c.fillStyle = '#9a968c'; c.fillRect(px, py, 2, 2); c.fillStyle = '#c4c0b4'; c.fillRect(px, py, 1, 1); }
       }
     }
     // the men: walking in a file, or spread round the job, bobbing as they dig and hammer

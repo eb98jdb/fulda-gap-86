@@ -179,6 +179,7 @@ function updEngineer(e, dt) {
 function drawBridgeSite(c) {
   const S = G && G.bsite; if (!S || (!S.started && !S.done)) return;
   const f = S.done ? 1 : clamp(S.prog, 0, 1), V = S.via; let tot = 0; for (let k = 1; k < V.length; k++) tot += dist(V[k - 1][0], V[k - 1][1], V[k][0], V[k][1]);
+  if (c === HD.c && bridgeFine(c, S, tot, f)) return;
   for (let s = 0; s < tot * f; s += 2) {   // a dirt track, then grey-green pontoons on the water
     const [x2, y2] = bridgeAt(S, s / tot), [x3, y3] = bridgeAt(S, Math.min(1, (s + 2) / tot)), ux = (x3 - x2) || 1e-6, uy = (y3 - y2), l = Math.hypot(ux, uy) || 1, nx = -uy / l, ny = ux / l;
     const x = x2 / 2, y = y2 / 2, wet = riverD(x2, y2) < 9;

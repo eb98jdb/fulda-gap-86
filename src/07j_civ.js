@@ -122,11 +122,8 @@ const CIV = {
   CARS: ['#c83a2a', '#3a6ab0', '#e8e4d8', '#e0b030', '#6a8a4a', '#8a8a90'],
   sprites() {
     if (this.S) return this.S;
-    const person = (b, h, ph) => { const pm = new PM(9, 9), c = 4.5, d = cdark(hexc(b), .3); if (ph === 0) { pm.set(2, 3, d); pm.set(1, 5, d); } else { pm.set(1, 3, d); pm.set(2, 5, d); } pm.ell(c - .3, c, 1.8, 2.7, hexc(b)); pm.ell(c + .3, c, 1.3, 1.3, hexc('#e0b898')); pm.set(5, 4, hexc(h)); pm.set(5, 5, hexc(h)); return finish(pm, .25, .3); };   // no helmet, no rifle
-    const car = (col, wreck) => { const pm = new PM(16, 10), cy = 5, b = wreck ? hexc('#2a2622') : hexc(col); pm.rect(1, cy - 3, 14, 7, b); pm.rect(1, cy - 3, 14, 1, wreck ? b : clight(hexc(col), .2)); if (!wreck) { pm.rect(9, cy - 2, 2, 5, hexc('#8ab0c0')); pm.rect(4, cy - 2, 1, 5, hexc('#6a90a0')); pm.rect(5, cy - 2, 4, 5, cdark(hexc(col), .15)); } for (const x of [3, 11]) { pm.set(x, cy - 4, PAL.blk); pm.set(x, cy + 4, PAL.blk); } return finish(pm, .25, .3); };
-    const tractor = (col, wreck) => { const pm = new PM(14, 10), cy = 5, b = wreck ? hexc('#2a2622') : hexc(col); pm.rect(5, cy - 2, 7, 5, b); pm.rect(1, cy - 3, 4, 7, wreck ? b : hexc('#6a5a3a')); pm.rect(2, cy - 4, 3, 1, PAL.blk); pm.rect(2, cy + 4, 3, 1, PAL.blk); pm.rect(9, cy - 3, 2, 1, PAL.blk); pm.rect(9, cy + 3, 2, 1, PAL.blk); if (!wreck) pm.rect(6, cy - 1, 2, 3, hexc('#d8c070')); return finish(pm, .25, .3); };
-    const flat = pm => { const o = new PM(pm.w, pm.h); for (let y = 0; y < pm.h; y++) for (let x = 0; x < pm.w; x++) { const c = pm.get(x, y); if (cA(c) && (y > 1 && y < pm.h - 2)) o.set(x, y, hash2(x, y, 3) > .7 ? hexc('#4a4640') : cdark(c, .1)); } return o; };   /* crushed flat: no wheels showing, torn metal */
-    this.S = { p: this.PALS.map(([b, h]) => rotSet([person(b, h, 0), person(b, h, 1)])), car: this.CARS.map(c => rotSet([car(c)])), carW: rotSet([car('#000', true)]), tr: ['#3a7a3a', '#c83a2a'].map(c => rotSet([tractor(c)])), trW: rotSet([tractor('#000', true)]), carF: rotSet([flat(car('#000', true))]), trF: rotSet([flat(tractor('#000', true))]) };
+    const car = c => () => vxCar(hexc(c)), tr = c => () => vxTractor(hexc(c));   /* block models (02yb_others.js); a crushed one is the same thing pressed flat */
+    this.S = { p: this.PALS.map(P => vxSet(ph => vxCivilian(P, ph), 2, { shadowA: 80 })), car: this.CARS.map(c => vxSet(car(c))), carW: vxWreck(car('#8a8a90')), tr: ['#3a7a3a', '#c83a2a'].map(c => vxSet(tr(c))), trW: vxWreck(tr('#3a7a3a')), carF: vxFlat(car('#8a8a90')), trF: vxFlat(tr('#3a7a3a')) };
     return this.S;
   },
   // the dead stay on the ground layer; people and vehicles are sorted in with the soldiers and vehicles

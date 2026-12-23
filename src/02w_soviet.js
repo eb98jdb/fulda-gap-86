@@ -293,3 +293,243 @@ function vxSHILKATur() {
   V.box(-1.5, -1.3, -.1, .1, 3.3, 3.55, SHILKA_D);   // feed at its centre
   return V;
 }
+// ---- night 5 (23 Dec) ----
+// ---- BMD-1, 1986: hull 5.4 x 2.63 m, 1.97 m high, very short airborne carrier, pointed bow, small 73 mm turret forward of the middle ----
+const BMD_G = rgba(108, 119, 79), BMD_G2 = rgba(94, 106, 70), BMD_LT = rgba(128, 138, 94), BMD_DK = rgba(60, 68, 46), BMD_SCOPE = rgba(48, 66, 70), BMD_MSL = rgba(152, 148, 104);   // a paler, greyer green than the BMP
+const BMD_TOX = .3;   // turret forward of the middle, the engine behind
+function vxBMDHull(ph = 0) {
+  const V = new Vox(-3.0, 2.9, -1.4, 1.4, 2.4), cam = vxCamo([BMD_G, BMD_G2], .35, 131, [.68, .32]);
+  // narrow tracks, seen where they run out past the fenders; links every 0.17 m
+  const link = (x) => ((x / .17 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
+  for (const s of [-1, 1]) {
+    V.fill(-2.65, 2.3, s < 0 ? -1.3 : 1.0, s < 0 ? -1.0 : 1.3, 0, .8, (x, y, z) => z <= .8 - Math.max(0, Math.abs(x + .15) - 2.1) * 1.0, x => link(x));
+    V.box(-2.4, 1.85, s < 0 ? -1.32 : 1.0, s < 0 ? -1.0 : 1.32, .85, 1.0, cam);   // flat fender
+    V.box(-2.4, 1.85, s < 0 ? -1.32 : 1.22, s < 0 ? -1.22 : 1.32, .7, 1.0, BMD_DK);
+  }
+  // hull: the sharp pointed bow is the BMD's mark in plan
+  const P = [[2.7, -.12], [2.7, .12], [1.7, 1.2], [-2.6, 1.2], [-2.7, .95], [-2.7, -.95], [-2.6, -1.2], [1.7, -1.2]];
+  V.fill(-2.7, 2.7, -1.2, 1.2, .45, 1.35, (x, y, z) => inPoly(x, y, P) && z <= 1.35 - Math.max(0, x - 1.6) * .34, cam);
+  V.slope(2.0, 2.45, -.4, .4, .9, 2.0, 1.32, 2.45, 1.16, BMD_DK);   // trim vane folded on the bow
+  // bow machine guns at the two front corners
+  for (const s of [-1, 1]) V.box(1.8, 2.4, s < 0 ? -.8 : .6, s < 0 ? -.6 : .8, 1.0, 1.2, VXC.black);
+  // driver centre front; commander to the left and bow gunner to the right, a little behind
+  for (const [x, y, r] of [[1.6, 0, .3], [1.25, -.75, .28], [1.25, .75, .28]]) { V.cyl('z', x, y, 0, r, 1.25, 1.42, BMD_DK); V.cyl('z', x, y, 0, r - .09, 1.35, 1.48, BMD_LT); }
+  V.box(1.9, 2.0, -.2, .2, 1.2, 1.38, BMD_SCOPE);
+  // the big curved hatch of the troop compartment, wrapped round the back of the turret
+  V.fill(-1.3, -.2, -1.05, 1.05, 1.3, 1.44, (x, y) => { const d = Math.hypot(x - .3, y * .9); return d > .9 && d < 1.3 && x < -.3; }, (x, y) => { const d = Math.hypot(x - .3, y * .9); return d < 1.0 || d > 1.2 || Math.abs(y) < .06 ? BMD_DK : BMD_LT; });
+  // engine at the rear: two square louvred vents side by side
+  for (const s of [-1, 1]) {
+    V.box(-2.4, -1.4, s < 0 ? -1.0 : .1, s < 0 ? -.1 : 1.0, 1.3, 1.46, BMD_LT);
+    V.fill(-2.3, -1.5, s < 0 ? -.9 : .2, s < 0 ? -.2 : .9, 1.4, 1.48, null, (x) => (Math.floor(x * 5 + 40.01) & 1) ? VXC.black : BMD_DK);
+    V.box(-2.9, -2.65, s < 0 ? -.9 : .4, s < 0 ? -.4 : .9, .6, 1.15, VXC.metal); V.box(-2.9, -2.8, s < 0 ? -.8 : .5, s < 0 ? -.5 : .8, 1.05, 1.18, VXC.black);   // water-jet outlets
+  }
+  // whip aerial at the left rear, leaning back
+  V.fill(-2.95, -1.35, -1.15, -1.05, 1.3, 2.3, (x, y, z) => Math.abs(z - (1.4 + (-1.4 - x) * .55)) <= .09, VXC.black);
+  return V;
+}
+function vxBMDTur() {
+  const V = new Vox(-1.1, 2.7, -1.0, 1.0, 2.4), cam = vxCamo([BMD_G, BMD_G2], .35, 132, [.68, .32]);
+  V.cyl('z', 0, 0, 0, .86, 1.3, 1.45, BMD_DK);   // turret ring
+  V.fill(-.85, .85, -.85, .85, 1.4, 1.9, (x, y, z) => Math.hypot(x, y) <= .82 - (z - 1.4) * .6, cam);   // small flat cone
+  V.box(.55, .9, -.25, .35, 1.45, 1.8, BMD_DK);   // mantlet
+  V.box(.8, 2.6, -.1, .2, 1.6, 1.76, VXC.steel); V.box(2.5, 2.7, -.1, .2, 1.6, 1.78, VXC.black);   // short 73 mm 2A28, one block off centre so it holds at 1x
+  // Malyutka on its rail above the gun
+  V.box(.6, 1.5, 0, .2, 1.8, 1.9, VXC.black); V.box(.7, 1.3, 0, .2, 1.9, 2.02, BMD_MSL); V.box(.7, .8, -.1, .3, 1.9, 2.0, BMD_MSL);
+  V.cyl('z', -.2, -.3, 0, .32, 1.75, 1.95, BMD_DK); V.cyl('z', -.2, -.3, 0, .22, 1.85, 2.0, BMD_LT);   // gunner's hatch, left
+  V.box(.2, .5, -.55, -.3, 1.7, 2.02, BMD_DK); V.box(.5, .6, -.55, -.3, 1.7, 1.98, BMD_SCOPE);   // gunner's sight
+  V.cyl('z', .25, .55, 0, .16, 1.5, 1.85, VXC.lamp);   // searchlight at the right front
+  return V;
+}
+// ---- 9K35 Strela-10 (SA-13), 1986: MT-LB hull 6.45 x 2.85 m, flat-sided box, launch turret with four missile boxes behind the middle ----
+const SA13_G = rgba(98, 107, 66), SA13_G2 = rgba(85, 94, 57), SA13_LT = rgba(120, 128, 82), SA13_DK = rgba(56, 62, 40), SA13_BOX = rgba(150, 156, 110), SA13_DISH = rgba(150, 154, 124), SA13_SCOPE = rgba(48, 66, 70);
+const SA13_TOX = -.8;   // launcher pivot, behind the middle
+function vxSA13Hull(ph = 0) {
+  const V = new Vox(-3.4, 3.4, -1.55, 1.55, 2.0), cam = vxCamo([SA13_G, SA13_G2], .35, 141, [.68, .32]);
+  const link = (x) => ((x / .17 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
+  for (const s of [-1, 1]) {
+    V.fill(-3.25, 3.25, s < 0 ? -1.45 : 1.1, s < 0 ? -1.1 : 1.45, 0, .9, (x, y, z) => z <= .9 - Math.max(0, Math.abs(x) - 2.75) * 1.0, x => link(x));
+    V.box(-3.0, 2.8, s < 0 ? -1.45 : 1.3, s < 0 ? -1.3 : 1.45, .85, 1.05, SA13_DK);   // narrow track guard
+  }
+  // hull: one long flat box, blunt at both ends, with a short sloping nose
+  const P = [[3.25, -1.0], [3.25, 1.0], [2.9, 1.33], [-3.2, 1.33], [-3.2, -1.33], [2.9, -1.33]];
+  V.fill(-3.2, 3.3, -1.35, 1.35, .45, 1.65, (x, y, z) => inPoly(x, y, P) && z <= 1.65 - Math.max(0, x - 2.35) * .75, cam);
+  V.box(2.95, 3.1, -.95, .95, .9, 1.25, SA13_DK);   // trim vane on the nose
+  // two windscreens in the front slope, driver left and commander right with a hatch each behind
+  for (const s of [-1, 1]) {
+    V.box(2.4, 2.65, s < 0 ? -1.05 : .25, s < 0 ? -.25 : 1.05, 1.3, 1.62, SA13_SCOPE); V.box(2.3, 2.4, s < 0 ? -1.1 : .2, s < 0 ? -.2 : 1.1, 1.6, 1.72, SA13_LT);
+    V.cyl('z', 1.85, s * .65, 0, .33, 1.6, 1.72, SA13_DK); V.cyl('z', 1.85, s * .65, 0, .23, 1.7, 1.78, SA13_LT);
+    V.box(2.75, 2.95, s < 0 ? -1.25 : 1.05, s < 0 ? -1.05 : 1.25, 1.0, 1.4, VXC.lamp);   // headlamps
+  }
+  // engine behind the cab: grille on the left of the roof, exhaust on the right
+  V.box(.55, 1.35, -1.1, .2, 1.6, 1.74, (x) => (Math.floor(x * 5 + 40.01) & 1) ? VXC.black : SA13_DK);
+  V.box(.6, 1.3, .7, 1.1, 1.6, 1.76, VXC.metal); V.box(.7, 1.2, 1.1, 1.3, 1.6, 1.74, VXC.black);
+  V.cyl('z', SA13_TOX, 0, 0, 1.0, 1.6, 1.72, SA13_DK);   // turret ring
+  // two roof hatches and the doors at the stern
+  for (const s of [-1, 1]) { V.box(-2.95, -2.2, s < 0 ? -1.0 : .15, s < 0 ? -.15 : 1.0, 1.6, 1.72, SA13_DK); V.box(-2.85, -2.3, s < 0 ? -.9 : .25, s < 0 ? -.25 : .9, 1.7, 1.78, SA13_LT); V.box(-3.3, -3.2, s < 0 ? -.95 : .1, s < 0 ? -.1 : .95, .7, 1.45, SA13_DK); }
+  return V;
+}
+function vxSA13Tur() {
+  const V = new Vox(-1.3, 1.7, -1.5, 1.5, 3.4), cam = vxCamo([SA13_G, SA13_G2], .35, 142, [.68, .32]);
+  V.cyl('z', 0, 0, 0, .7, 1.7, 2.2, cam);   // the operator's drum
+  V.fill(.4, 1.0, -.45, .45, 1.8, 2.35, (x, y, z) => z <= 2.35 - (x - .4) * .8, cam);
+  V.fill(.55, 1.05, -.35, .35, 1.9, 2.35, (x, y, z) => z <= 2.35 - (x - .4) * .8 && z > 2.2 - (x - .4) * .8, SA13_SCOPE);   // his big sloped window
+  V.box(-.25, .15, -.2, .2, 2.2, 2.55, SA13_DK);   // post
+  V.box(-.35, .05, -1.3, 1.3, 2.4, 2.55, SA13_DK);   // cross-beam
+  // four boxed missiles in two pairs, noses raised a little, with dark covers front and back
+  for (const y of [-1.35, -.9, .55, 1.0]) {
+    const top = (x) => 2.85 + x * .12;
+    V.fill(-1.0, 1.4, y, y + .35, 2.4, 3.2, (x, py, z) => z <= top(x) && z >= top(x) - .35, SA13_BOX);
+    for (const [a, b] of [[1.3, 1.4], [-1.0, -.9]]) V.fill(a, b, y, y + .35, 2.4, 3.2, (x, py, z) => z <= top(x) + .05 && z >= top(x) - .35, VXC.black);
+    V.fill(.3, .4, y, y + .35, 2.4, 3.2, (x, py, z) => z <= top(x) + .05 && z >= top(x) - .15, SA13_DK);   // strap
+  }
+  // range radar dish between the pairs, leaning back so that its face shows, and the tracker above it
+  V.fill(-.15, .55, -.45, .45, 2.4, 3.1, (x, y, z) => Math.hypot((x - .2) * 1.35, y) <= .44 && Math.abs(z - (2.8 - (x - .2) * .6)) <= .13, (x, y) => Math.hypot((x - .2) * 1.35, y) > .3 ? SA13_DK : SA13_DISH);
+  V.box(-.6, -.3, -.2, .2, 2.4, 2.9, SA13_DK);
+  return V;
+}
+// ---- 9K33M3 Osa-AKM (SA-8), 1986: 9A33 six-wheeled amphibious vehicle 9.14 x 2.78 m, turret with radars and six boxed missiles ----
+const SA8_G = rgba(96, 111, 75), SA8_G2 = rgba(83, 98, 66), SA8_LT = rgba(118, 132, 92), SA8_DK = rgba(52, 63, 44), SA8_BOX = rgba(122, 133, 90), SA8_DISH = rgba(150, 156, 132), SA8_LID = rgba(146, 156, 112), SA8_SCOPE = rgba(48, 66, 70);
+const SA8_TOX = -.9;   // turret a little behind the middle
+function vxSA8Hull(ph = 0) {
+  const V = new Vox(-4.7, 4.7, -1.5, 1.5, 2.2), cam = vxCamo([SA8_G, SA8_G2], .3, 151, [.68, .32]);
+  // three axles evenly spaced, the big tyres showing just outside the hull
+  const tread = (x) => ((x / .3 + ph) % 1 + 1) % 1 < .34 ? VXC.trkL : VXC.rub;
+  for (const s of [-1, 1]) for (const a of [2.75, 0, -2.75]) V.fill(a - .65, a + .65, s < 0 ? -1.4 : .95, s < 0 ? -.95 : 1.4, 0, 1.25, (x, y, z) => (x - a) ** 2 + (z - .62) ** 2 <= .4, x => tread(x));
+  V.box(-4.2, 4.0, -.95, .95, .45, 1.3, SA8_DK);
+  // wide boat hull: broad blunt bow, straight sides, square stern
+  const P = [[4.57, -.75], [4.57, .75], [3.7, 1.25], [-4.4, 1.25], [-4.57, 1.0], [-4.57, -1.0], [-4.4, -1.25], [3.7, -1.25]];
+  V.fill(-4.6, 4.6, -1.3, 1.3, 1.15, 1.8, (x, y, z) => inPoly(x, y, P) && z <= 1.8 - Math.max(0, x - 3.5) * .5, cam);
+  V.slope(3.95, 4.4, -.75, .75, 1.2, 3.95, 1.66, 4.4, 1.44, SA8_DK);   // trim vane on the bow
+  // cab: three windscreens along the front, two hatches behind
+  for (const y of [-.95, -.3, .35]) V.box(3.3, 3.55, y, y + .6, 1.7, 1.92, SA8_SCOPE);
+  V.box(2.3, 3.3, -1.05, 1.05, 1.75, 1.96, cam);
+  for (const s of [-1, 1]) { V.cyl('z', 2.75, s * .55, 0, .33, 1.9, 2.02, SA8_DK); V.cyl('z', 2.75, s * .55, 0, .23, 2.0, 2.06, SA8_LT); V.box(3.95, 4.15, s < 0 ? -1.05 : .85, s < 0 ? -.85 : 1.05, 1.4, 1.75, VXC.lamp); }
+  // the long mid-deck: two lockers with dark seams, and a hatch
+  for (const s of [-1, 1]) V.box(.7, 1.9, s < 0 ? -1.15 : .6, s < 0 ? -.6 : 1.15, 1.75, 1.9, (x, y) => x < .8 || x > 1.8 || Math.abs(x - 1.3) < .06 ? SA8_DK : SA8_LT);
+  V.cyl('z', 1.7, 0, 0, .33, 1.75, 1.88, SA8_DK); V.cyl('z', 1.7, 0, 0, .23, 1.8, 1.94, SA8_LT);
+  V.cyl('z', SA8_TOX, 0, 0, 1.15, 1.75, 1.88, SA8_DK);   // turret ring
+  // engine deck at the back with louvres and the exhausts
+  V.box(-4.3, -2.9, -1.0, 1.0, 1.75, 1.9, SA8_LT);
+  for (const s of [-1, 1]) {
+    V.fill(-4.15, -3.05, s < 0 ? -.85 : .15, s < 0 ? -.15 : .85, 1.85, 1.94, null, (x) => (Math.floor(x * 5 + 40.01) & 1) ? VXC.black : SA8_DK);
+    V.box(-4.3, -3.7, s < 0 ? -1.25 : 1.05, s < 0 ? -1.05 : 1.25, 1.75, 1.95, VXC.metal);
+  }
+  return V;
+}
+function vxSA8Tur() {
+  const V = new Vox(-2.0, 1.9, -1.6, 1.6, 4.3), cam = vxCamo([SA8_G, SA8_G2], .3, 152, [.68, .32]);
+  V.box(-1.2, .9, -.45, .45, 1.85, 2.9, cam);   // central housing
+  // six boxed missiles, three a side, with dark gaps between and covers at both ends
+  for (const s of [-1, 1]) {
+    V.box(-.8, .2, s < 0 ? -.5 : .4, s < 0 ? -.4 : .5, 2.2, 2.45, SA8_DK);
+    for (let q = 0; q < 3; q++) {
+      const a = .5 + q * .4, y0 = s < 0 ? -a - .3 : a, y1 = y0 + .3;
+      V.box(-1.5, 1.6, y0, y1, 2.35, 2.75, SA8_BOX); V.box(-1.4, 1.5, y0 + .1, y1 - .1, 2.7, 2.85, SA8_LID);   // a raised lid along each box
+      if (q) V.box(-1.5, 1.6, s < 0 ? y1 : y0 - .1, s < 0 ? y1 + .1 : y0, 2.3, 2.5, VXC.black);   // shadow gap between boxes
+      V.box(1.5, 1.7, y0, y1, 2.35, 2.86, VXC.black); V.box(-1.6, -1.5, y0, y1, 2.35, 2.75, VXC.black);
+    }
+    for (const x of [-.9, .7]) V.box(x, x + .2, s < 0 ? -1.55 : .4, s < 0 ? -.4 : 1.55, 2.2, 2.4, SA8_DK);   // frames under the boxes
+  }
+  // tracking radar: the big round dish in the middle at the front, leaning back so that its face shows
+  const D = (x, y) => Math.hypot((x - .65) * 1.25, y);
+  V.fill(0, 1.3, -.6, .6, 2.6, 3.8, (x, y, z) => D(x, y) <= .58 && Math.abs(z - (3.3 - (x - .65) * .7)) <= .15, (x, y) => D(x, y) > .42 ? SA8_DK : SA8_DISH);
+  V.box(.6, .8, -.1, .1, 3.2, 3.55, SA8_DK);   // feed
+  for (const s of [-1, 1]) { V.cyl('z', .65, s * .45, 0, .16, 2.8, 3.1, SA8_DISH); V.box(.9, 1.1, s < 0 ? -.5 : .3, s < 0 ? -.3 : .5, 2.7, 3.0, SA8_SCOPE); }   // command dishes and optics at its sides
+  // search radar above and behind: a mast carrying a wide curved aerial
+  V.box(-1.1, -.7, -.2, .2, 2.9, 3.8, SA8_DK);
+  V.fill(-1.8, -.7, -1.05, 1.05, 3.7, 4.2, (x, y) => { const c = -1.35 + y * y * .35; return Math.abs(x - c) <= .24; }, (x, y) => x - (-1.35 + y * y * .35) > .08 || Math.abs(y) > .9 ? SA8_DK : SA8_DISH);
+  return V;
+}
+// ---- BM-21 Grad on Ural-375D, 1986: 7.35 x 2.7 m, long bonnet, cab, and a 40-tube launcher over the rear bogie ----
+const GRAD_G = rgba(103, 110, 66), GRAD_G2 = rgba(90, 97, 58), GRAD_LT = rgba(124, 131, 82), GRAD_DK = rgba(56, 61, 38), GRAD_TUBE = rgba(134, 142, 94), GRAD_NOSE = rgba(150, 146, 112), GRAD_SCOPE = rgba(48, 66, 70);
+const GRAD_TOX = -1.7;   // launcher pivot, over the rear bogie
+function vxGRADHull(ph = 0) {
+  const V = new Vox(-3.8, 3.8, -1.45, 1.45, 2.7), cam = vxCamo([GRAD_G, GRAD_G2], .35, 161, [.68, .32]);
+  // one front axle and a close rear pair
+  const tread = (x) => ((x / .3 + ph) % 1 + 1) % 1 < .34 ? VXC.trkL : VXC.rub;
+  for (const s of [-1, 1]) for (const a of [2.3, -1.2, -2.6]) V.fill(a - .65, a + .65, s < 0 ? -1.3 : .85, s < 0 ? -.85 : 1.3, 0, 1.3, (x, y, z) => (x - a) ** 2 + (z - .65) ** 2 <= .43, x => tread(x));
+  V.box(-3.6, 3.4, -.55, .55, .7, 1.15, VXC.sovD);   // chassis
+  // front bumper, long narrow bonnet and the flat mudguards either side of it
+  V.box(3.45, 3.65, -1.3, 1.3, .7, 1.0, GRAD_DK);
+  V.fill(1.9, 3.5, -.65, .65, 1.0, 1.95, (x, y, z) => z <= 1.95 - Math.max(0, x - 2.6) * .25 && Math.abs(y) <= .65 - Math.max(0, z - 1.6) * .5, cam);
+  V.box(3.4, 3.5, -.5, .5, 1.1, 1.65, (x, y) => (Math.floor(y * 10 + 20.01) & 1) ? VXC.black : GRAD_DK);   // radiator grille
+  V.box(2.0, 3.2, -.08, .08, 1.9, 2.02, GRAD_LT);
+  for (const s of [-1, 1]) {
+    V.fill(1.7, 3.3, s < 0 ? -1.35 : .65, s < 0 ? -.65 : 1.35, 1.2, 1.5, (x, y, z) => z <= 1.5 - Math.max(0, Math.abs(x - 2.4) - .5) * .7, cam);
+    V.box(3.0, 3.2, s < 0 ? -1.1 : .9, s < 0 ? -.9 : 1.1, 1.4, 1.65, VXC.lamp);
+  }
+  // cab: windscreen in two panes, roof with a hatch
+  V.box(.45, 1.95, -1.2, 1.2, 1.1, 2.0, cam);
+  for (const s of [-1, 1]) V.box(1.8, 2.05, s < 0 ? -1.0 : .1, s < 0 ? -.1 : 1.0, 1.9, 2.15, GRAD_SCOPE);
+  V.fill(.45, 1.8, -1.15, 1.15, 2.0, 2.45, (x, y, z) => z <= 2.45 - Math.max(0, x - 1.6) - Math.max(0, Math.abs(y) - .95), GRAD_LT);
+  V.cyl('z', 1.1, .55, 0, .33, 2.35, 2.52, GRAD_DK); V.cyl('z', 1.1, .55, 0, .23, 2.45, 2.56, cam);
+  // spare wheel standing behind the cab, and lockers
+  V.cyl('x', 0, -.35, 1.75, .62, .05, .35, VXC.rub); V.box(.05, .35, -.5, -.2, 2.2, 2.42, VXC.metal);
+  V.box(0, .35, .5, 1.2, 1.1, 1.7, GRAD_DK);
+  // flat rear bed, mudguards over the bogie, and the launcher's turntable
+  V.box(-3.55, 0, -1.0, 1.0, 1.15, 1.35, GRAD_DK);
+  for (const s of [-1, 1]) V.box(-3.4, -.4, s < 0 ? -1.3 : 1.0, s < 0 ? -1.0 : 1.3, 1.32, 1.42, cam);
+  V.cyl('z', GRAD_TOX, 0, 0, .8, 1.3, 1.55, VXC.metal);
+  for (const s of [-1, 1]) V.box(-3.65, -3.5, s < 0 ? -1.1 : .8, s < 0 ? -.8 : 1.1, .9, 1.2, VXC.black);   // tail lamps and stops
+  return V;
+}
+function vxGRADTur(ph = 0, empty = false) {
+  const V = new Vox(-1.8, 1.9, -1.3, 1.3, 2.8), cam = vxCamo([GRAD_G, GRAD_G2], .35, 162, [.68, .32]);
+  V.box(-.6, .6, -.7, .7, 1.5, 1.9, cam); V.box(-1.0, .9, -.55, .55, 1.8, 2.1, GRAD_DK);   // turntable and cradle
+  V.box(-.3, .3, -1.25, -1.0, 1.5, 2.15, GRAD_DK);   // sight and laying gear on the left
+  V.box(-1.4, 1.4, -1.0, 1.0, 2.0, 2.15, GRAD_DK);   // the tube pack, 3 m long and 2 m wide
+  // ten tubes side by side on top: closed and lit when loaded, open dark troughs when fired
+  for (let q = 0; q < 10; q++) {
+    const y = -1.0 + q * .2;
+    if (empty) { V.box(-1.5, 1.5, y, y + .1, 2.15, 2.25, VXC.black); V.box(-1.5, 1.5, y + .1, y + .2, 2.15, 2.5, GRAD_DK); V.box(1.5, 1.7, y, y + .2, 2.1, 2.2, VXC.black); }
+    else {
+      V.box(-1.5, 1.4, y, y + .1, 2.15, 2.5, GRAD_TUBE); V.box(-1.5, 1.4, y + .1, y + .2, 2.15, 2.3, GRAD_DK);
+      V.box(1.4, 1.7, y, y + .1, 2.1, 2.25, GRAD_NOSE); V.box(1.4, 1.7, y + .1, y + .2, 2.1, 2.2, VXC.black);   // rocket noses in the mouths
+    }
+  }
+  if (empty) V.box(1.3, 1.5, -1.0, 1.0, 2.15, 2.55, (x, y) => (Math.floor(y * 10 + 20.01) & 1) ? GRAD_LT : VXC.black);   // the row of open mouths
+  // clamping bands round the pack
+  for (const x of [-1.2, -.1, 1.0]) V.box(x, x + .2, -1.1, 1.1, 2.1, 2.45, (px, y) => Math.abs(y) > 1.0 || !empty ? GRAD_G2 : GRAD_DK);
+  V.box(-1.6, -1.5, -1.0, 1.0, 2.0, 2.45, VXC.black);   // open breech ends
+  return V;
+}
+// ---- R-145BM command vehicle, 1986: BTR-60 hull 7.56 x 2.82 m without a turret, a big frame aerial over the roof and whip aerials ----
+const R145_G = rgba(112, 116, 80), R145_G2 = rgba(98, 103, 70), R145_LT = rgba(130, 134, 94), R145_DK = rgba(62, 66, 46), R145_FRAME = rgba(152, 156, 124), R145_CANVAS = rgba(132, 120, 84), R145_SCOPE = rgba(48, 66, 70);   // a greyer, browner green
+const R145_TOX = 0;   // no turret
+function vxR145Hull(ph = 0) {
+  const V = new Vox(-4.8, 3.9, -1.55, 1.55, 3.3), cam = vxCamo([R145_G, R145_G2], .35, 171, [.68, .32]);
+  // eight tyres, the two pairs apart
+  const tread = (x) => ((x / .3 + ph) % 1 + 1) % 1 < .34 ? VXC.trkL : VXC.rub;
+  for (const s of [-1, 1]) for (const a of [2.45, 1.15, -.95, -2.25]) V.fill(a - .55, a + .55, s < 0 ? -1.4 : .95, s < 0 ? -.95 : 1.4, 0, 1.1, (x, y, z) => (x - a) ** 2 + (z - .55) ** 2 <= .31, x => tread(x));
+  V.box(-3.5, 3.3, -.95, .95, .45, 1.2, R145_DK);
+  // BTR-60 boat hull: blunter bow than the BTR-70, square stern
+  const P = [[3.78, -.7], [3.78, .7], [3.0, 1.2], [-3.4, 1.2], [-3.78, .9], [-3.78, -.9], [-3.4, -1.2], [3.0, -1.2]];
+  V.fill(-3.8, 3.8, -1.2, 1.2, 1.05, 1.9, (x, y, z) => inPoly(x, y, P) && z <= 1.9 - Math.max(0, x - 2.6) * .45 && Math.abs(y) <= 1.2 - Math.max(0, z - 1.5) * .5, cam);
+  V.slope(3.2, 3.65, -.6, .6, 1.0, 3.2, 1.66, 3.65, 1.45, R145_DK);   // trim vane
+  for (const s of [-1, 1]) {
+    V.box(2.75, 2.95, s < 0 ? -.75 : .15, s < 0 ? -.15 : .75, 1.6, 1.85, R145_SCOPE);   // windscreens
+    V.cyl('z', 2.2, s * .45, 0, .32, 1.85, 1.96, R145_DK); V.cyl('z', 2.2, s * .45, 0, .22, 1.95, 2.02, R145_LT);
+    V.box(3.2, 3.4, s < 0 ? -.95 : .75, s < 0 ? -.75 : .95, 1.4, 1.75, VXC.lamp);
+  }
+  // small low command cupola where a BTR would carry its turret
+  V.cyl('z', .9, 0, 0, .5, 1.85, 2.05, R145_DK); V.cyl('z', .9, 0, 0, .36, 1.95, 2.14, R145_LT); V.box(1.25, 1.35, -.2, .2, 1.9, 2.1, R145_SCOPE);
+  // canvas-covered stowage and the raised engine deck behind
+  V.box(-1.4, -.2, -.7, .7, 1.85, 2.15, R145_CANVAS); for (const x of [-1.1, -.6]) V.box(x, x + .1, -.7, .7, 2.1, 2.17, R145_DK);
+  V.box(-3.45, -1.8, -.9, .9, 1.8, 2.05, R145_LT);
+  V.fill(-3.3, -1.95, -.75, .75, 2.0, 2.08, (x, y) => Math.abs(y) > .1, (x) => (Math.floor(x * 5 + 40.01) & 1) ? VXC.black : R145_DK);
+  // frame aerial: a pale tube rail standing above the roof edges on posts, with three cross-bars
+  for (const s of [-1, 1]) {
+    V.box(-3.1, 1.9, s < 0 ? -1.4 : 1.2, s < 0 ? -1.2 : 1.4, 2.5, 2.65, R145_FRAME);
+    for (const x of [-3.1, -1.6, 0, 1.7]) V.box(x, x + .2, s < 0 ? -1.3 : 1.1, s < 0 ? -1.1 : 1.3, 1.5, 2.55, R145_DK);
+  }
+  for (const x of [-3.1, -1.6, 1.7]) V.box(x, x + .2, -1.4, 1.4, 2.5, 2.62, R145_FRAME);
+  // telescopic mast folded along the roof, right of the cupola
+  V.box(-1.6, 1.7, .7, .9, 1.9, 2.15, VXC.metal); V.box(1.5, 1.7, .7, .9, 2.1, 2.3, VXC.black);
+  // two long whip aerials from the rear corners, raked back past the stern
+  for (const s of [-1, 1]) {
+    V.cyl('z', -3.3, s * .95, 0, .17, 1.85, 2.2, R145_DK);
+    V.fill(-4.5, -3.25, s < 0 ? -1.3 : .9, s < 0 ? -.9 : 1.3, 2.0, 3.0, (x, y, z) => Math.abs(z - (2.15 + (-3.3 - x) * .6)) <= .1 && Math.abs(Math.abs(y) - (1.0 + (-3.3 - x) * .2)) <= .05, VXC.steel);
+  }
+  V.box(-3.85, -3.65, -.35, .35, 1.1, 1.5, VXC.black);   // water-jet cover
+  return V;
+}

@@ -271,7 +271,7 @@ function menuItems() {
   items.push({ dx: 0, dy: 74, img: ICONS.sell, isc: 3, cost: refund, sell: true, ok: true, fn: () => sell(t), info: { title: 'Sell', sub: 'Refund 60% of everything spent, less for damage', lines: sellLines(t) }, id: 'sell' });
   if (t.tmax && t.thp < t.tmax - .5) { const n = (G.engs || []).length, sent = G.repPri === t; items.push({ dx: 72, dy: 78, img: ICONS.wrench, isc: 3, label: sent ? 'COMING' : 'REPAIR', ok: !sent, max: sent, fn: () => sendEngineers(t), info: { title: 'Send engineers', sub: `Condition ${Math.ceil(t.thp)} / ${t.tmax}`, lines: [n ? `All ${n} engineers move here until it is repaired` : feat('huey') ? 'No engineers on the map: a Huey flies a team in' : 'No engineers available yet', 'More engineers on one position repair it faster'] }, id: 'repair' }); }
   if (t.type === 'ce') items.push({ dx: -64, dy: 0, img: ICONS.flag, isc: 3, label: 'SITE', ok: true, fn: () => { G.ceSel = { t, k: 'teeth' }; G.menu = null; G.aim = null; G.rally = null; }, info: { title: 'Site obstacles', sub: 'Choose where the belt goes', lines: ['AP mines, wire and dragon\'s teeth, laid together', 'Click a road in reach; free, about 11 s to lay', 'At the limit, your oldest belt is moved'] }, id: 'cesite' });
-  if (t.type === 'trench') items.push({ dx: -64, dy: 0, img: ICONS.rally, isc: 3, ok: true, fn: () => { G.rally = t; G.menu = null; }, info: { title: 'Set rally point', sub: 'Move the squad', lines: ['Click a road point near the trench'] }, id: 'rally' });
+  if (t.type === 'trench') items.push({ dx: -64, dy: 0, img: ICONS.rally, isc: 3, ok: true, fn: () => { G.rally = t; G.menu = null; }, info: { title: 'Set rally point', sub: 'Move the squad', lines: [`${UI.touch ? 'Tap' : 'Click'} a road point near the trench`] }, id: 'rally' });
   return { cx: t.x, cy: t.y, items };
 }
 function headGain(t, nl, nb) { const A = towerMetrics(t.type, t.level, t.branch), B = towerMetrics(t.type, nl, nb); const p = Math.round((B.dps / A.dps - 1) * 100); return p > 0 ? `+${p}%` : null; }
@@ -507,6 +507,8 @@ function drawAim() {
 }
 function drawRally() {
   const t = G.rally; rangeCircle(t.x, t.y, 170, '140,200,255');
+  /* a lifted finger points at nothing: show where the squad's flag is now, not a verdict on the last tap */
+  if (UI.touch && (!DRAG.down || DRAG.moved)) { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); return; }
   const nr = nearestRoad(wX(UI.mx), wY(UI.my)), ok = dist(nr.x, nr.y, t.x, t.y) <= 170 && nr.d < 60;
   if (UI.mx >= 0) { icon(ICONS.rally, nr.x + 6, nr.y - 14, 2); if (!ok) T('Out of range', nr.x, nr.y + 20, 20, '#ff7a5a', 'center'); }
 }
@@ -918,7 +920,7 @@ function draw() {
   if (SCREEN === 'play' && G.satT > 0 && abLv('sat') > 1) { const p = (G.satT * 40) % (LW + 60) - 30; ctx.save(); ctx.translate(LW - p, 112); icon(ICONS.sat, 0, 0, 3); ctx.restore(); }
   if (SCREEN === 'play' && G.aim) { const msg = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP: click an infantry position · right-click to cancel' : G.aim === 'apache' ? 'COBRA SUPPORT: click an infantry position · right-click to cancel' : abName(G.aim).toUpperCase() + (UI.touch ? ' — tap to place, drag to move' + (lineAim() ? ', TURN to turn' : '') + ', tap it again to call in' : ' — click to strike' + (lineAim() ? ' · Q / E to turn' : '') + ' · right-click to cancel'); T(UI.touch ? msg.replace('click an infantry position · right-click to cancel', 'tap an infantry position, then CALL IN') : msg, LW / 2, 590, 22, '#ffd0a0', 'center', FU, 2); }
   if (false) T(`${CALLNAME.jeep} ${G.jeepSel.num}: click the map to drive · right-click to release`, LW / 2, 590, 22, '#ffe08a', 'center');
-  if (SCREEN === 'play' && G.rally) T('SET RALLY POINT — click a road point · right-click to cancel', LW / 2, 590, 22, '#b0d8ff', 'center');
+  if (SCREEN === 'play' && G.rally) T(UI.touch ? 'SET RALLY POINT — tap a road point in the circle' : 'SET RALLY POINT — click a road point · right-click to cancel', LW / 2, 590, 22, '#b0d8ff', 'center');
   if (SCREEN === 'play' && G.ceSel && !G.paused) drawCeBar();
   if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) { const two = G.aim && UI.touch && G.aimAt; button(LW / 2 - 64, 608, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; aimClear(); }, 'aim_cancel', 18); if (two) T('Tap the marker again to call it in', LW / 2, 590, 18, '#ffd0a0', 'center', FU, 2); }
   ctx.restore();
@@ -1001,10 +1003,12 @@ function onClick(x, y) {
     cePlaceBelt(G.ceSel.t, wx, wy); return;
   }
   if (G.rally) {
+    /* a button under the finger is a button, not the road behind it: CANCEL used to move the squad (23 Dec) */
+    const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); return; }
     const t = G.rally, nr = nearestRoad(wx, wy);
-    if (dist(nr.x, nr.y, t.x, t.y) <= 170 && nr.d < 60) { if (G.tut) G.tut.rallied = true; t.rx = nr.x; t.ry = nr.y; for (const so of t.soldiers) { if (so.target && so.target.blocker === so) so.target.blocker = null; so.target = null; } AU.click(); FX.puffDust(nr.x, nr.y, 3, .5); }
-    else floater(wx, wy - 10, 'Out of range', '#ff6a4a', 1, 20);
-    G.rally = null; return;
+    if (dist(nr.x, nr.y, t.x, t.y) <= 170 && nr.d < 60) { if (G.tut) G.tut.rallied = true; t.rx = nr.x; t.ry = nr.y; for (const so of t.soldiers) { if (so.target && so.target.blocker === so) so.target.blocker = null; so.target = null; } AU.click(); FX.puffDust(nr.x, nr.y, 3, .5); G.rally = null; }
+    else floater(wx, wy - 10, 'Out of range', '#ff6a4a', 1, 20);   /* still setting it: try again, or CANCEL */
+    return;
   }
   const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); return; }
   const idx = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32);
@@ -1121,7 +1125,7 @@ function drawMinimap() {
     hitR(bx, by, bw, bh, toggleMM, { title: 'Hide map', sub: 'Frees up the corner of the screen', lines: ['Key: N'] }, { id: 'mmhide' }); }
 }
 cvs.addEventListener('contextmenu', e => e.preventDefault());
-cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preventDefault(); const p = toL(e); if (UI.radioLog && p.x < 482 && p.y > 150 && p.y < 604) { const n = (G.radioLog || []).length; UI.logOff = clamp((UI.logOff || 0) + (e.deltaY < 0 ? 1 : -1), 0, Math.max(0, n - 4)); return; } setZoom(ZOOM * Math.exp(-clamp(e.deltaY, -120, 120) * .0016), p.x, p.y); }, { passive: false });
+cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preventDefault(); const p = toL(e); if (UI.radioLog && UI.logR && p.x < UI.logR[2] && p.y > UI.logR[1] && p.y < UI.logR[3]) { const n = (G.radioLog || []).length; UI.logOff = clamp((UI.logOff || 0) + (e.deltaY < 0 ? 1 : -1), 0, Math.max(0, n - 4)); return; } setZoom(ZOOM * Math.exp(-clamp(e.deltaY, -120, 120) * .0016), p.x, p.y); }, { passive: false });
 window.addEventListener('keydown', e => {
   if (!G) return; const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;   /* the browser's own shortcuts (Ctrl+S, Ctrl+F, Alt+D) are not orders */

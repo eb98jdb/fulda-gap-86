@@ -39,8 +39,9 @@ function launchRamx(T) {
   AU.jet(WW, T.x, 2);
   if (G.awacsT > 0) RADIO.say('MAGIC', pick(RAMX.say.awacs), { col: '#d0c0ff', pri: 3 });
   else RADIO.say('scout', pick(RAMX.say.seen), { col: RAMX.col, pri: 3 });
-  HINTS.add('ramx', 2);
 }
+/* its field manual note comes once the player has had it on the screen, or it has fired (James, 23 Dec: only after it appears) */
+const ramxSeen = a => a.shots > 0 || a.x < WW && sX(a.x) > 0 && sX(a.x) < LW && sY(a.y) > 0 && sY(a.y) < LH;
 function ramxGone(a) { const T = a.tgt; return !T || T.down || T.lost || (T.k ? !G.air.includes(T) || T.x < -40 || T.x > WW + 40 : !G.towers.includes(T) || T.lifted); }
 function updRamx(a, dt) {
   a.t += dt; a.cd -= dt;
@@ -53,6 +54,7 @@ function updRamx(a, dt) {
   if (out || d > RAMX.near || a.cd <= 0 && off < 1) a.ang = turnTo(a.ang, want, RAMX.turn * dt);
   a.ux = Math.cos(a.ang); a.uy = Math.sin(a.ang); a.x += a.ux * a.spd * dt; a.y += a.uy * a.spd * dt;
   if (!out && a.cd <= 0 && d < RAMX.range && d > 50 && off < .3) ramxFire(a, T);
+  if (!a.noted && ramxSeen(a)) { a.noted = true; HINTS.add('ramx', 1.5); }
   return !(out && a.x > WW + 260) && a.t < 40;
 }
 function ramxLeave(a) { a.st = 'out'; if (a.shots) RADIO.say('cmd', pick(RAMX.say.gone), { pri: 2, delay: 4 }); }

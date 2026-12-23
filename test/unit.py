@@ -940,6 +940,25 @@ CHECKS['fields cover the right ground'] = r"""() => { const F = [], rng = mulber
     if (bad) F.push('field ' + q + ': ' + bad + ' pixels wrong'); }
   return F; }"""
 
+CHECKS['field manual and NEW THREAT text stays inside its box'] = r"""() => { const F = [], T0 = T, P0 = panel; let B = null, L = [];
+  /* James, 23 Dec: "there's a big overhang": long titles were wrapped by the width of the narrow font and drawn in the wide one */
+  loadLevel(23, 5); newGame(); SCREEN = 'play'; HINTS_OFF = false; UI.infoB = UI.menuB = null;
+  try {
+    panel = (x, y, w, h, a) => { B = [x, y, x + w, y + h]; }; T = (s, x, y, size, col, al = 'left', font = FU) => { ctx.font = `${size}px ${font}`; const w = ctx.measureText(String(s)).width; L.push([s, al === 'right' ? x - w : x, al === 'right' ? x : x + w, y - size / 2, y + size / 2]); return w; };
+    const look = (what, f) => { B = null; L = []; f(); if (!B) return F.push(what + ': not drawn'); for (const [s, x0, x1, y0, y1] of L) if (x0 < B[0] + 4 || x1 > B[2] - 4 || y0 < B[1] || y1 > B[3]) F.push(what + ': "' + s + '" sticks out by ' + Math.round(Math.max(B[0] + 4 - x0, x1 - B[2] + 4, B[1] - y0, y1 - B[3]))); if (B[3] > LH - 8) F.push(what + ': runs off the bottom'); };
+    G.cards = []; for (const k in HINT_TXT) look('manual ' + k, () => { G.hintSeen = {}; G.hintQ = []; HINTS.add(k); G.hintQ[0].held = true; G.hintQ[0].t = 1; HINTS.draw(); });
+    G.hintQ = []; for (const k in THREAT) if (EDEF[k]) look('threat ' + k, () => { G.cards = [{ type: k, t: 9, age: 0 }]; drawCards(); });
+  } finally { T = T0; panel = P0; newGame(); }
+  return F; }"""
+
+CHECKS['the stealth fighter note waits until the fighter has been seen'] = r"""() => { const F = [], has = () => !!(G.hintSeen && G.hintSeen.ramx);
+  /* James, 23 Dec: "That box should only appear after the fighter appears"; it came up as mission 24 opened */
+  loadLevel(23, 5); newGame(); SCREEN = 'play'; HINTS_OFF = false; G.enemies = []; G.spawnQ = [];
+  HINTS.missionStart(); if (has()) F.push('shown as the mission opens'); build(0, 'aa'); const t = G.towers[0]; camCentre(t.x, t.y);
+  launchRamx(t); const a = G.air.find(q => q.k === 'ramx'); if (has()) F.push('shown while it is still off the map');
+  let seen = false; for (let i = 0; i < 900 && G.air.includes(a); i++) { const before = has(); G.enemies = []; update(1 / 30); if (has() && !before) { seen = true; if (!a.shots && (a.x > WW || sX(a.x) < 0 || sX(a.x) > LW || sY(a.y) < 0 || sY(a.y) > LH)) F.push('shown before it was on the screen'); } }
+  if (!seen) F.push('never shown'); newGame(); return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

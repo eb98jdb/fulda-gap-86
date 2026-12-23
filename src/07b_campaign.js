@@ -69,7 +69,7 @@ const HINTS = {
     if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
   },
   /* the manual sits at the top of the right-hand column, above the NEW THREAT cards, in the same card style with its blue stripe (James, 3 Dec) */
-  box() { const h = !HINTS_OFF && G && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const w = 330, x = LW - 12 - w, y = 118, lines = wrap(h.text, w - 32, 18), tl = wrap(h.title.toUpperCase(), w - 32, 20); return { h, x, y, w, lines, tl, hh: 40 + tl.length * 22 + lines.length * 18 + 10 }; },
+  box() { const h = !HINTS_OFF && G && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const w = 330, x = LW - 12 - w, y = 118, lines = wrap(h.text, w - 32, 18), tl = wrap(h.title.toUpperCase(), w - 32, 20, FH) /* measured in the wide font it is drawn in, or a long title runs out of the box */; return { h, x, y, w, lines, tl, hh: 40 + tl.length * 22 + lines.length * 18 + 10 }; },
   rect() { if (G && G.tut && TUT_STEPS[G.tut.step]) return [340, 62, 940, 62 + 92 + wrap(TUT_STEPS[G.tut.step].text, 560, 21).length * 22]; const b = this.box(); return b ? [b.x, b.y, b.x + b.w, b.y + b.hh] : null; },
   draw() {
     const b = this.box(); if (!b) return; const { h, x, y, w, lines, tl, hh } = b;
@@ -91,7 +91,7 @@ const HINTS = {
     for (const t of u.towers || []) this.add(t, 1);
     for (const b of u.branches || []) this.add(b, 1);
     for (const a of u.abil || []) this.add(a, 1);
-    for (const f of u.feat || []) this.add(f, 1);
+    for (const f of u.feat || []) if (f !== 'ramx') this.add(f, 1);   // the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
     if (u.maxLv && LV > 0) this.add('maxLv' + u.maxLv, 1);
   },
 };

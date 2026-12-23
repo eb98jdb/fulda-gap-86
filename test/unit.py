@@ -921,6 +921,25 @@ CHECKS['medals: twenty, and Good Shepherd goes on the tenth civilian flown out']
   } finally { PROGRESS.medals = old; newGame(); }
   return F; }"""
 
+# James, 23 Dec: "the game is sometimes hanging when you come in and select a mission". The map maker asked every pixel about every
+# field (tens of millions of sines and cosines), and every aircraft and ship was made again when the season changed.
+CHECKS['a mission opens without needless work'] = r"""() => { const F = [], cos = Math.cos; let n = 0;
+  loadLevel(3, 5); const a10 = SPR.a10, dd = SPR.dd, art = SPR.art.a10, hip = SPR.hip.hull, t72 = SPR.t72.hull;
+  Math.cos = v => { n++; return cos(v); }; try { loadLevel(3, 6); } finally { Math.cos = cos; }
+  if (n > 5e6) F.push('making one map took ' + (n / 1e6).toFixed(1) + ' million cosines');
+  loadLevel(10, 5); if (!WINTER) F.push('mission 11 is not winter');
+  if (SPR.a10 !== a10 || SPR.dd !== dd || SPR.art.a10 !== art || SPR.hip.hull !== hip) F.push('aircraft or ships made again for the snow');
+  if (SPR.t72.hull === t72) F.push('the T-72 did not get its winter paint');
+  CANVAS_GUARD.last = -1e9; CANVAS_GUARD.rebuild('unit test'); if (SPR.a10 === a10 || SPR.art.a10 === art) F.push('lost pictures of aircraft not made again');
+  loadLevel(3, 5); return F; }"""
+
+CHECKS['fields cover the right ground'] = r"""() => { const F = [], rng = mulberry(12);
+  for (let q = 0; q < 40; q++) { const f = { x: rng() * (WW + 20) - 10, y: rng() * (WH + 20) - 10, w: 70 + rng() * 170, h: 50 + rng() * 120, a: (rng() - .5) * 1.1 }, fid = new Int16Array(PW * PH).fill(-1); paintField(fid, f, 3);
+    const ca = Math.cos(f.a), sa = Math.sin(f.a); let bad = 0;
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const dx = x * 2 + 1 - f.x, dy = y * 2 + 1 - f.y, inside = Math.abs(dx * ca + dy * sa) < f.w / 2 && Math.abs(-dx * sa + dy * ca) < f.h / 2; if (inside !== (fid[y * PW + x] === 3)) bad++; }
+    if (bad) F.push('field ' + q + ': ' + bad + ' pixels wrong'); }
+  return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

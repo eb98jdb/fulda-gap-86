@@ -17,6 +17,15 @@ SR, KBPS = 24000, 40
 
 # freesound id -> (preview path, author, title, licence); other sources: a string key -> (file URL, author, title, licence, page URL)
 SOURCES = {
+    486018: ('486/486018_2524442', 'craigsmith', 'R12-02-Large Explosions.wav', 'CC0'),
+    100773: ('100/100773_1386366', 'CGEffex', 'Impact Explosion.wav', 'CC BY 4.0'),
+    459973: ('459/459973_6253486', 'florianreichelt', 'Huge Explosion', 'CC0'),
+    66643: ('66/66643_634166', 'Benboncan', 'Chinook High.wav', 'CC BY 4.0'),
+    254213: ('254/254213_4415905', 'YleArkisto', 'Old tractor running on the field, Zetor, a 1957 model', 'CC BY 4.0'),
+    627335: ('627/627335_2061858', 'Garuda1982', 'rooster crows in the village', 'CC0'),
+    205839: ('205/205839_3848664', 'dendolder', 'Passing Locomotive with freight cars Amsterdam Centraal Station', 'CC0'),
+    267927: ('267/267927_5071238', 'Hazmattproductions', 'Freight train passing.wav', 'CC BY 3.0'),
+    714978: ('714/714978_1661766', 'felix.blume', 'Freight train passing in desert with horn and slight wind', 'CC0'),
     156906: ('156/156906_981371', 'Rmutt', 'UH-1 helicopter.wav', 'CC0'),
     157722: ('157/157722_2051721', 'OroborosNZ', 'UH-1 "Huey" Iroquois Helicopter', 'CC BY 4.0'),
     847112: ('847/847112_14079354', 'TSP-Talk', 'Aircraft Flyover (Likely Helicopter) with Rural Ambience - Altenthann', 'CC0'),
@@ -191,6 +200,15 @@ CLIPS = {
     'frogs2':  dict(src=503206, cut=[(25.0, 12.4)], loop=12.0, band=(200, 9000), rms=-20),
     'squelch': dict(shots=[(760245, 0.0, .48), (524205, 0.0, 1.25), (47646, 0.0, .42)], band=(200, 6000), peak=-1, fo=.08),   # end of transmission
     'klaxon':  dict(src='wm-klaxon', cut=[(0.0, 1.9)], band=(100, 8000), peak=-1),   # US Navy dive alarm, two blasts
+    # 22 Dec evening picks
+    'boom':    dict(shots=[(486018, 0.2, 4.0), (486018, 7.0, 4.0), (486018, 11.0, 4.6), (486018, 16.0, 4.0)], band=(25, 9000), peak=-1, fo=.8),   # shells landing close
+    'boomH':   dict(shots=[(100773, 0.0, 7.0), (459973, 8.1, 4.0)], band=(22, 9000), peak=-1, fo=1.2),   # the biggest blasts
+    'chin':    dict(src=66643, cut=[(2.0, 12.4)], loop=12.0, band=(30, 7000), rms=-20),   # RAF Chinook overhead: the CH-47 bed
+    'tractor': dict(src=254213, cut=[(12.0, 10.4)], loop=10.0, band=(30, 6000), rms=-20),   # 1957 Zetor: civilian tractors
+    'rooster2': dict(shots=[(627335, 4.7, 2.2)], band=(200, 10000), peak=-1),   # a village cockerel
+    'train1':  dict(src=205839, cut=[(14.0, 12.4)], loop=12.0, band=(30, 7000), rms=-20),   # freight train passing
+    'train2':  dict(src=267927, cut=[(6.0, 12.4)], loop=12.0, band=(30, 7000), rms=-20),   # freight train in the country
+    'train3':  dict(src=714978, cut=[(3.0, 12.4)], loop=12.0, band=(30, 7000), rms=-20),   # freight train with horn
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
 PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}

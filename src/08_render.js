@@ -67,7 +67,7 @@ function towerBase(t) {
 function drawTower(c, t) {
   if (t.lifted) return;
   if (t.type === 'dz') { drawDZ(c, t); return; }
-  drawBase(c, t); const k = vehKey(t), V = SPR.veh, M = animUnit(t, t.x, t.y, V[k], 12), since = G.t - M.shot, up = builtK(t) >= .62;
+  drawBase(c, t); const k = vehKey(t), V = SPR.veh, M = animUnit(t, t.x, t.y, V[k], 12), since = G.t - M.shot, up = builtK(t) >= .62, crewed = t.type !== 'trench' && k !== 'stinger'; if (t.built < BUILDUP + SETTLE) drawBuilders(c, t, crewed);
   if (t.type === 'trench') {
     if (up && t.branch === 'A') for (const sx of [-12, 12]) { drawRot(c, V.milan.tur, (t.x + sx) / 2, (t.y - 8) / 2, t.ang); if (since < 1.1 && (sx < 0) === (M.n % 2 === 1)) backblast(c, (t.x + sx) / 2 - Math.cos(t.ang) * 6, (t.y - 8) / 2 - Math.sin(t.ang) * 6, t.ang, since, 1); }
     if (up && t.branch === 'B') drawRot(c, V.m60.tur, t.x / 2, t.y / 2, t.ang);
@@ -75,7 +75,7 @@ function drawTower(c, t) {
     if (up) for (const q of [-1, 1]) { drawRot(c, V.stinger.tur, (t.x + 7 * q) / 2, (t.y + 3 * q) / 2, t.ang); if (since < 1.1 && (q < 0) === (M.n % 2 === 1)) backblast(c, (t.x + 7 * q) / 2 - Math.cos(t.ang) * 4, (t.y + 3 * q) / 2 - Math.sin(t.ang) * 4, t.ang, since, .7); }
   } else {
     // crew working around the vehicle
-    if (up) drawCrew(c, t, k);
+    if (builtK(t) >= 1) drawCrew(c, t, k);
     const v = V[k], gun = k === 'm109' || k === 'm110' || k === 'abrams', [rx, ry] = hullRock(M, gun ? 1.7 : v.tur && v.tur.gun ? .4 : 0), back = rollIn(t), vx = t.x - Math.cos(t.hullAng) * back * 2, vy = t.y - 4 - Math.sin(t.hullAng) * back * 2, tf = v.tur && v.tur.tip ? tipFrame(v.tur, t, M, since < 2.5 || t.cd < 1.2 && G.enemies.length > 0) : gunFrame(v.tur, since, gun);
     if (since < 1.1 && (k === 'itv' || k === 'mlrs')) backblast(c, t.x / 2 - Math.cos(t.ang) * 9, t.y / 2 - 2 - Math.sin(t.ang) * 9, t.ang, since, k === 'mlrs' ? 1.5 : 1.1);
     if (back > 0) { for (let q = 0; q < 5; q++) { const f = (G.t * 1.7 + q / 5) % 1; animPuff(c, vx / 2 - Math.cos(t.hullAng) * (10 + f * 7) + (hash2(q, t.id, 2) - .5) * 9, vy / 2 - Math.sin(t.hullAng) * (10 + f * 7) + (hash2(q, t.id, 3) - .5) * 7, 1.5 + f * 2.5, (1 - f) * .5, '176,158,120'); } }

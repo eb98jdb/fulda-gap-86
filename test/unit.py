@@ -986,6 +986,21 @@ CHECKS['a call-in that cannot go says why beside the buttons, not behind them'] 
   newGame(); return F; }"""
 
 
+# 23 Dec (James: "the game sometimes speeds up midway"): a frame counted for at most 50 ms, so under 20 fps the battle ran in
+# slow motion and jumped back to full speed when the frame rate recovered.
+CHECKS['the battle keeps to the clock when frames are slow'] = r"""() => { const F = [], d0 = draw, u0 = update, l0 = lastT, q0 = QUAL.lv; let big = 0;
+  loadLevel(3, 11);
+  const run = (ms, speed, secs) => { newGame(); SCREEN = 'play'; G.speed = speed; const T0 = G.t, n = Math.round(secs * 1000 / ms); let t = lastT; for (let i = 0; i < n; i++) { t += ms; frame(t); } return (G.t - T0) / (n * ms / 1000); };
+  draw = () => {}; update = dt => { big = Math.max(big, dt); u0(dt); };
+  try {
+    for (const ms of [8, 16.7, 33, 50, 70, 100, 200]) for (const sp of [1, 2]) { const r = run(ms, sp, 2); if (Math.abs(r - sp) > .01) F.push(Math.round(1000 / ms) + ' fps at x' + sp + ': runs at x' + r.toFixed(2)); }
+    if (big > .0501) F.push('a step of ' + big.toFixed(3) + ' s');
+    const r = run(5000, 1, 5) * 5; if (r > .26) F.push('a 5 s freeze skips the battle on by ' + r.toFixed(2) + ' s');
+    newGame(); SCREEN = 'play'; G.paused = true; const T = G.t; frame(lastT + 200); if (G.t !== T) F.push('runs while paused');
+  } finally { draw = d0; update = u0; lastT = l0; QUAL.set(q0, 'unit test'); G.paused = false; }
+  return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

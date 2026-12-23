@@ -15,7 +15,7 @@ const HINT_TXT = {
   aaA: ['Stinger section', 'Long-range heat-seeking missiles. Air only, but deadly to Hinds.'],
   aaB: ['Gepard flak', 'West German radar-guided twin 35mm. Hits helicopters and ground targets, and weather does not reduce its range.'],
   mines: ['Minefield (key 3)', 'Lay anti-tank mines on the road. Only vehicles set them off, and they stay armed for 30 seconds, so lay them just ahead of an armoured column.'],
-  a10: ['A-10 gun run (key 1)', 'Click a road. The A-10 strafes along it against the flow of traffic, hitting every ground target on the line. Grounded in fog and storms.'],
+  a10: ['A-10 gun run (key 1)', 'Click a road. The A-10 strafes along it against the flow of traffic, hitting every ground target on the line. Grounded at night and in fog, storms and blizzards.'],
   f111: ['F-111 strike (key 2)', 'Cluster bombs on a circle. It flies in any weather, but rain and storms scatter the bombs.'],
   sat: ['SR-71 Blackbird (key 5)', 'A Mach 3 reconnaissance pass reveals the whole map for a few seconds, through fog of war and bad weather. Upgrades to a KH-11 satellite.'],
   para: ['Paratroopers (key 4)', 'A C-130 drops 82nd Airborne troopers onto a road. They block like riflemen and carry LAW rockets for armour.'],

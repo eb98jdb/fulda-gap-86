@@ -367,14 +367,46 @@ function genWaves(li, Uo) {
 // saved campaign progress
 const SAVE_KEY = 'fuldagap85_campaign';
 const DIFFS = { recruit: { name: 'Recruit', hp: .8, supply: 1.15, desc: 'Weaker enemies, more supply' }, regular: { name: 'Regular', hp: 1, supply: 1, desc: 'As intended' }, veteran: { name: 'Veteran', hp: 1.2, supply: .9, desc: 'Tougher enemies, less supply' } };
-function loadProgress() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); return Object.assign({ stars: Array(20).fill(0), all: false, diff: 'regular' }, s); } catch (e) { return { stars: Array(20).fill(0), all: false, diff: 'regular' }; } }
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const csNew = () => ({ played: 0, won: 0, lost: 0, kills: 0, killsBy: {}, killsW: {}, built: {}, abil: {}, combos: 0, comboKills: 0, best: null, livesLost: 0, secs: 0, nukes: 0, fav: [], missions: {} });
+const SAVE_POS = ['trench', 'arty', 'aa', 'th', 'ce', 'dz'];   /* positions a save may name (TDEF is not loaded yet here) */
+/* keep what is sound in a save and drop only what is damaged: one bad entry used to blank the report, the roster or the high scores */
+function cleanProgress(p) {
+  if (!isObj(p) || !Array.isArray(p.stars)) p = { stars: Array(20).fill(0), all: false, diff: 'regular' };
+  p.stars = p.stars.map(v => clamp(+v || 0, 0, 3)); if (!Object.hasOwn(DIFFS, p.diff)) p.diff = 'regular';
+  const keep = (o, ok) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([k, v]) => ok(v, k))), num = v => Number.isFinite(v);
+  p.medals = keep(p.medals, v => !!v);
+  p.roster = keep(p.roster, (R, k) => isObj(R) && num(R.kills) && typeof R.cmdr === 'string' && /^[a-z]+\d+$/.test(k) && SAVE_POS.includes(k.replace(/\d+$/, '')));
+  p.endless = (Array.isArray(p.endless) ? p.endless : []).filter(s => isObj(s) && num(s.score) && num(s.waves) && num(s.kills));
+  if (!isObj(p.cs)) delete p.cs;
+  else {
+    const C = p.cs, D = csNew();
+    for (const k in D) if (typeof D[k] === 'number' && !num(C[k])) C[k] = 0;
+    for (const k of ['killsBy', 'killsW', 'built', 'abil']) C[k] = keep(C[k], num);
+    for (const k of ['dmgW', 'dmgBy', 'calls']) if (C[k] !== undefined) C[k] = keep(C[k], num);
+    for (const k of ['dmg', 'dmgN']) if (C[k] !== undefined && !num(C[k])) delete C[k];
+    C.built = keep(C.built, (v, k) => SAVE_POS.includes(k)); C.missions = keep(C.missions, isObj); if (!isObj(C.best) || !num(C.best.n)) C.best = null;
+    C.fav = (Array.isArray(C.fav) ? C.fav : []).filter(f => isObj(f) && num(f.kills)); if (C.favD !== undefined) C.favD = (Array.isArray(C.favD) ? C.favD : []).filter(f => isObj(f) && num(f.dealt));
+  }
+  return p;
+}
+let SAVE_SEEN = null;   /* the save as this tab last read or wrote it: anything else in the store came from another tab */
+function loadProgress() { try { const t = localStorage.getItem(SAVE_KEY), s = JSON.parse(t || '{}'); SAVE_SEEN = t; return cleanProgress(Object.assign({ stars: Array(20).fill(0), all: false, diff: 'regular' }, s)); } catch (e) { return cleanProgress(null); } }
+/* two tabs: take the better of each result, so neither wipes what the other won. The settings stay as this tab has them. */
+function mergeProgress(p, text) {
+  let q; try { q = JSON.parse(text); } catch (e) { return; } if (!isObj(q) || !Array.isArray(q.stars) || !q.v30) return; q = cleanProgress(q);   /* only a save from this version: an older one numbers its missions differently */
+  q.stars.forEach((s, i) => { if (s > (p.stars[i] || 0)) p.stars[i] = s; });
+  p.medals = Object.assign({}, q.medals, p.medals); p.roster = p.roster || {}; for (const k in q.roster) if (!p.roster[k] || q.roster[k].kills > p.roster[k].kills) p.roster[k] = q.roster[k];
+  const key = s => [s.score, s.waves, s.kills, s.date, s.diff].join(), have = new Set((p.endless || []).map(key)); p.endless = (p.endless || []).concat(q.endless.filter(s => !have.has(key(s)))).sort((a, b) => b.score - a.score).slice(0, 5);
+  if (q.cs && (!p.cs || q.cs.played > p.cs.played)) p.cs = q.cs;
+  if (q.paraSt) p.paraSt = true;
+}
 let SAVE_BAD = false;   /* private browsing or full storage: the mission list says so */
-function saveProgress(p) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(p)); SAVE_BAD = false; } catch (e) { SAVE_BAD = true; } }
+function saveProgress(p) { try { const now = localStorage.getItem(SAVE_KEY); if (now && now !== SAVE_SEEN) mergeProgress(p, now); const t = JSON.stringify(p); localStorage.setItem(SAVE_KEY, t); SAVE_SEEN = t; SAVE_BAD = false; } catch (e) { SAVE_BAD = true; } }
 let PROGRESS = loadProgress();
-if (!PROGRESS || typeof PROGRESS !== 'object' || !Array.isArray(PROGRESS.stars)) PROGRESS = { stars: Array(20).fill(0), all: false, diff: 'regular' }; // a corrupt save must not stop the game booting
-PROGRESS.stars = PROGRESS.stars.map(v => clamp(+v || 0, 0, 3)); if (!DIFFS[PROGRESS.diff]) PROGRESS.diff = 'regular';
 { const n0 = PROGRESS.stars.length;
   while (PROGRESS.stars.length < LEVELS.length) PROGRESS.stars.push(0);   // older saves had fifteen or twenty missions
   if (!PROGRESS.v25) { if (n0 === 20) { PROGRESS.stars[LAST] = PROGRESS.stars[19]; PROGRESS.stars[19] = 0; } PROGRESS.v25 = true; saveProgress(PROGRESS); }
   if (!PROGRESS.v30) { if (n0 === 25) { PROGRESS.stars[LAST] = PROGRESS.stars[24]; PROGRESS.stars[24] = 0; } PROGRESS.v30 = true; saveProgress(PROGRESS); } } // the Rhine moved from 20 to 25, then to 30
+window.addEventListener('storage', e => { if (e.key === SAVE_KEY && e.newValue) mergeProgress(PROGRESS, e.newValue); });   /* won in another tab: open the next mission here too */
 const levelOpen = i => i === 0 || PROGRESS.all || PROGRESS.stars[i - 1] > 0;

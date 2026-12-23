@@ -78,7 +78,7 @@ function makePaper(r) {
   const top = G.towers.slice().sort((a, b) => (b.kills || 0) - (a.kills || 0))[0], tanks = tankKills();
   // parse '28 SEPTEMBER 1986' by hand: Date() parsing of month names differs between browsers (Safari gives Invalid Date)
   const date = G.endless ? 'Late December 1986' : (() => { const M = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'], m = /^(\d+) (\w+) (\d+)$/.exec(L.date || ''), mi = m ? M.indexOf(m[2].toUpperCase()) : -1; if (mi < 0) return L.date; const dt = new Date(Date.UTC(+m[3], mi, +m[1] + 1, 12));   /* the paper comes out the morning after the battle */ return isNaN(dt) ? L.date : dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); })();
-  const sub = r === 'win' ? `${G.kills} enemy destroyed, ${tanks} of them tanks · ${20 - G.lives ? (20 - G.lives === 1 ? '1 life' : 20 - G.lives + ' lives') + ' lost' : 'not one vehicle got through'}` : `Cavalry falls back after ${plu(G.wave, 'wave')} · ${G.kills} enemy destroyed`;
+  const sub = r === 'win' ? `${G.kills} enemy destroyed${tanks ? `, ${tanks} of them tanks` : ''} · ${20 - G.lives ? (20 - G.lives === 1 ? '1 life' : 20 - G.lives + ' lives') + ' lost' : 'not one vehicle got through'}` : `Cavalry falls back after ${plu(G.wave, 'wave')} · ${G.kills} enemy destroyed`;
   const mins = Math.max(1, Math.round(G.t / 60)), dl = `${(G.endless ? 'FULDA GAP' : place)}, West Germany —`;
   const p1 = r === 'win' ? pick([
     `${dl} Troopers of the 11th Armored Cavalry Regiment held their ground yesterday against wave after wave of Soviet armour, destroying ${G.kills} vehicles and men in fighting that lasted ${plu(mins, 'minute')}.`,

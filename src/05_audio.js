@@ -2,6 +2,8 @@
 // AUDIO: gritty WebAudio synthesis (noise, saturation, sub thumps, debris
 // crackle, convolution reverb). Everything throttled per sound.
 // ---------------------------------------------------------------------------
+/* a damaged setting falls back to the default: it used to stop every sound */
+function readVol(text) { const v = { music: .8, fx: 1, radio: .9, animal: .8 }; try { const s = JSON.parse(text || '{}') || {}; for (const k in v) if (Number.isFinite(s[k])) v[k] = clamp(s[k], 0, 1); } catch (e) { } return v; }
 const AU = {
   ctx: null, on: true, last: {}, active: 0, MAXV: 36, VOL: .42,
   // music look-ahead: notes are queued this far ahead so a slow frame on a tablet never leaves a gap
@@ -101,7 +103,7 @@ const AU = {
   // runs between a x0.5 and a x2 gain, so the curve's -1..1 covers real levels of -2..2: linear to 0.6, then rounds off towards 1
   softCurve() { const n = 4096, a = new Float32Array(n); for (let i = 0; i < n; i++) { const r = (i / (n - 1) * 2 - 1) * 2, m = Math.abs(r); a[i] = (m < .6 ? r : Math.sign(r) * (.6 + .4 * Math.tanh((m - .6) / .4))) / 2; } return a; },
   TRIM: { fx: .66, music: .7, radio: 1, animal: 1 },   // headroom: these buses were driving the limiter 3-4 dB over
-  vol: (() => { try { return Object.assign({ music: .8, fx: 1, radio: .9, animal: .8 }, JSON.parse(localStorage.getItem('fuldagap86_vol') || '{}')); } catch (e) { return { music: .8, fx: 1, radio: .9, animal: .8 }; } })(),
+  vol: (() => { try { return readVol(localStorage.getItem('fuldagap86_vol')); } catch (e) { return readVol(''); } })(),
   applyVol() { if (!this.ctx) return; const t = this.ctx.currentTime; const T = this.TRIM; this.gFx.gain.setTargetAtTime(this.vol.fx * T.fx, t, .03); this.gRadio.gain.setTargetAtTime(this.vol.radio * T.radio, t, .03); this.gAnimal.gain.setTargetAtTime(this.vol.animal * T.animal, t, .03); this.gMusic.gain.setTargetAtTime(this.vol.music * T.music, t, .03); },
   setVol(k, v) { this.vol[k] = clamp(v, 0, 1); this.applyVol(); try { localStorage.setItem('fuldagap86_vol', JSON.stringify(this.vol)); } catch (e) { } },
   setOn(v) { this.on = v; if (this.master) this.master.gain.setTargetAtTime(v ? this.VOL : 0, this.ctx.currentTime, .05); },

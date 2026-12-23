@@ -752,7 +752,7 @@ function cast0(id, x, y) {
     G.abil.mines = M.cd; AU.build(x); RADIO.pick('sapper', ['Mines in. That stretch of road is live.', 'Anti-tank mines laid. Keep friendlies clear.'], { key: 'mines' }); return true;
   }
   if (id === 'a10') {
-    if (!wx().a10) { RADIO.say('hog', 'Negative, Blackhorse. Ceiling is on the deck, we cannot see your targets. Hogs are grounded.', { key: 'gnd_a10', gap: 6 }); return false; }
+    if (!wx().a10) { if (wx().night) { callNote('No A-10s at night', '#ffb070'); RADIO.say('hog', 'Negative, Blackhorse. Hogs are grounded.', { key: 'gnd_a10', gap: 6 }); return false; } RADIO.say('hog', 'Negative, Blackhorse. Ceiling is on the deck, we cannot see your targets. Hogs are grounded.', { key: 'gnd_a10', gap: 6 }); return false; }
     const { cx, cy, ux, uy } = strikeLine(x, y, 45);
     const A = abil('a10');
     for (let i = 0; i < A.n; i++) G.air.push({ k: 'a10', cx, cy, ux, uy, p: -130 - 750 - i * 520, spd: 400, hit: new Set(), fired: false, ip0: 0, len: A.len, dmg: A.dmg, wing: i, mav: !!A.mav && i === 1 });   // level 2: the wingman carries Mavericks (07zv_maverick.js)
@@ -769,7 +769,7 @@ function cast0(id, x, y) {
     } else RADIO.say('KEYHOLE', pick(['KH-11 is overhead. Imagery coming through now.', 'Satellite pass starting. You will have the whole valley for a few seconds.']), { col: '#90ffb0', pri: 2 });
     if (S.labels && G.sart && !G.sart.dead) { G.sart.located = Math.max(G.sart.located, 12); setTimeoutG(2.6, () => RADIO.say('KEYHOLE', 'Photo interpreters have their artillery. Grid passed to Redleg for counter-battery.', { col: '#90ffb0', pri: 2 })); }
     if (S.sigint) setTimeoutG(3.4, () => sigintForecast());
-    setTimeoutG(1.8, () => { const n = G.enemies.length, tanks = G.enemies.filter(e => e.arm >= 3).length; RADIO.say(sr ? 'HABU 21' : 'KEYHOLE', n ? `${sr ? 'Radar picture is down the datalink.' : 'Imagery in.'} I count ${n} enemy units in the gap, ${tanks} of them tanks.` : 'Imagery shows the roads empty. For now.', { col: sr ? '#b8c0d0' : '#90ffb0', pri: 1 }); });
+    setTimeoutG(1.8, () => { const n = G.enemies.length, tanks = G.enemies.filter(e => e.arm >= 3).length; RADIO.say(sr ? 'HABU 21' : 'KEYHOLE', n ? `${sr ? 'Radar picture is down the datalink.' : 'Imagery in.'} I count ${plu(n, 'enemy unit')} in the gap${tanks ? n === 1 ? ', a tank' : `, ${tanks} of them ${tanks === 1 ? 'a tank' : 'tanks'}` : ''}.` : 'Imagery shows the roads empty. For now.', { col: sr ? '#b8c0d0' : '#90ffb0', pri: 1 }); });
     return true;
   }
   if (id === 'therm') {

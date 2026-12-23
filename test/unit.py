@@ -1074,6 +1074,32 @@ CHECKS['a save that fails is reported'] = r"""() => { const F = [], P = Storage.
 CHECKS['destroyed positions keep their place in the campaign record'] = r"""() => { const F = [], keep = PROGRESS.cs; PROGRESS.cs = undefined; loadLevel(3, 11); newGame(); G.supply = 9999; build(0, 'arty'); const t = G.towers[0]; t.kills = 40; t.dealt = 900; destroyTower(t); statRecord('win');
   if (!PROGRESS.cs.fav.some(f => f.kills === 40)) F.push('its 40 kills are missing'); PROGRESS.cs = keep; saveProgress(PROGRESS); newGame(); return F; }"""
 
+CHECKS['two open tabs keep each other\'s progress'] = r"""() => { const F = [], keep = JSON.stringify(PROGRESS), old = localStorage.getItem(SAVE_KEY);
+  saveProgress(PROGRESS); PROGRESS.stars[0] = 1; PROGRESS.stars[1] = 3; const o = JSON.parse(keep); o.stars[0] = 3; o.stars[1] = 0; o.medals = { iron: { m: 1 } }; o.roster = { arty7: { kills: 90, cmdr: 'Sgt. Miller', missions: 1 } }; o.endless = [{ score: 987654, waves: 9, kills: 9, date: 'x', diff: 'regular' }];
+  localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveProgress(PROGRESS); const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+  if (s.stars[0] !== 3) F.push('the other tab\'s stars are lost'); if (s.stars[1] !== 3) F.push('this tab\'s stars are lost'); if (!s.medals || !s.medals.iron) F.push('medal lost'); if (!s.roster.arty7) F.push('crew lost'); if (!(s.endless || []).some(e => e.score === 987654)) F.push('high score lost');
+  o.stars[2] = 2; const t = JSON.stringify(o); localStorage.setItem(SAVE_KEY, t); window.dispatchEvent(new StorageEvent('storage', { key: SAVE_KEY, newValue: t })); if (PROGRESS.stars[2] !== 2) F.push('a win in the other tab does not open the next mission here');
+  localStorage.removeItem(SAVE_KEY); for (const k in PROGRESS) delete PROGRESS[k]; Object.assign(PROGRESS, JSON.parse(keep)); saveProgress(PROGRESS); return F; }"""
+
+CHECKS['a damaged save loses only its damaged parts'] = r"""() => { const F = [], keep = PROGRESS, text = localStorage.getItem(SAVE_KEY), T0 = (n, f) => { try { f(); } catch (e) { F.push(n + ': ' + String(e).slice(0, 80)); } }, good = { stars: Array(30).fill(3), all: false, diff: 'regular', v25: true, v30: true };
+  const bad = { cs: [{ played: 3 }, 'x', { fav: [null], killsBy: { inf: 2 }, killsW: null, built: { zzz: 1 } }], roster: [{ trench1: null, arty2: { kills: 40, cmdr: 'Sgt. Miller', missions: 1 } }, { zzz1: { kills: 5 }, trench: { kills: 9 } }], endless: [{}, 'a', [null, { score: 5, waves: 1, kills: 1, date: 'x', diff: 'regular' }]], medals: ['x', { iron: null }] };
+  try { for (const k in bad) for (const v of bad[k]) { localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign({}, good, { [k]: v }))); PROGRESS = loadProgress(); if (PROGRESS.stars[5] !== 3) F.push(k + ': good stars lost'); PROGRESS.roster = PROGRESS.roster || {};
+    if (k === 'roster' && v.arty2 && !PROGRESS.roster.arty2) F.push('good crew lost'); if (k === 'endless' && v.length === 2 && PROGRESS.endless.length !== 1) F.push('good score lost');
+    PROGRESS.stars[3] = 0; loadLevel(3, 11); newGame(); G.wave = WAVES.length; T0(k + ' win', () => endGame('win')); if (JSON.parse(localStorage.getItem(SAVE_KEY)).stars[3] !== 3) F.push(k + ': win not saved');
+    const c = ctx.getTransform(); T0(k + ' report', () => drawCampaignReport()); T0(k + ' roster', () => drawRoster(10, 10)); T0(k + ' scores', () => drawEndlessScores(10, 10)); ctx.setTransform(c); } }
+  finally { PROGRESS = keep; localStorage.removeItem(SAVE_KEY); saveProgress(PROGRESS); loadLevel(3, 11); newGame(); } return F; }"""
+
+CHECKS['a damaged volume setting falls back to the default'] = r"""() => { const F = [], v = readVol('{"music":"x","fx":null,"radio":50,"animal":0.3}'); if (v.music !== .8 || v.fx !== 1) F.push('bad values kept: ' + JSON.stringify(v)); if (v.radio !== 1) F.push('radio at ' + v.radio); if (v.animal !== .3) F.push('good value lost'); for (const t of [null, '', 'null', '[]', '{']) if (readVol(t).fx !== 1) F.push('no default for ' + t); return F; }"""
+
+CHECKS['call-in descriptions match what the call-ins do'] = r"""() => { const F = [], d = (id, l) => (ABIL_LV[id].descs || [])[l] || ABIL[id].desc, wxs = [['fog', /fog/], ['storm', /storms/], ['blizzard', /blizzard/], ['night', /night/]];
+  for (const [w, re] of wxs) { for (const l of [0, 1]) if (!WX[w].a10 && !re.test(d('a10', l))) F.push('A-10 level ' + (l + 1) + ' leaves out ' + w); if (!WX[w].para) { if (!re.test(d('para', 0))) F.push('Paratroopers leave out ' + w); if (!re.test(d('mines', 2))) F.push('Green Light leaves out ' + w); } }
+  if (/third mine/.test(ABIL.mines.desc) && !ABIL_LV.mines.st.some(s => s.n === 3 && !s.sadm)) F.push('a third mine is promised'); if (/destroy a tank outright/.test(ABIL.mines.desc)) F.push('a mine does not destroy every tank outright');
+  loadLevel(3, 11); newGame(); G.wx = 'night'; const q = pathAt(PATHS[0], 300); cast('a10', q.x, q.y); if (G.radio.some(m => /[Cc]eiling/.test(m.text))) F.push('the pilot blames cloud at night'); newGame(); return F; }"""
+
+CHECKS['counts read properly when there are few enemies'] = r"""() => { const F = []; loadLevel(0, 11); newGame(); G.wave = 2; G.kills = 5; G.killsBy = { inf: 5 }; endGame('win'); const s = JSON.stringify(G.paper); if (/\b0 of them/.test(s)) F.push('the paper counts 0 tanks'); if (!/5 enemy destroyed/.test(s)) F.push('no kill count in the paper');
+  loadLevel(12, 11); for (const [n, ty, re] of [[1, 'inf', /I count 1 enemy unit in the gap\./], [2, 'inf', /I count 2 enemy units in the gap\./], [1, 't72', /1 enemy unit in the gap, a tank\./]]) { newGame(); for (let i = 0; i < n; i++) spawnEnemy(ty, 0, 200); const said = [], o = RADIO.say; RADIO.say = (f, t, ...r) => { said.push(t); }; try { cast('sat', 0, 0); for (let i = 0; i < 60; i++) update(1 / 30); } finally { RADIO.say = o; } const t = said.find(x => /I count/.test(x)); if (!t || !re.test(t)) F.push('radio: ' + t); }
+  newGame(); return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

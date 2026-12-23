@@ -30,7 +30,7 @@ function statCombo(k) {
   G.combos.push({ n: k.n, src });
 }
 function campaignStats() {
-  const C = PROGRESS.cs || (PROGRESS.cs = { played: 0, won: 0, lost: 0, kills: 0, killsBy: {}, killsW: {}, built: {}, abil: {}, combos: 0, comboKills: 0, best: null, livesLost: 0, secs: 0, nukes: 0, fav: [], missions: {} });
+  const C = PROGRESS.cs || (PROGRESS.cs = csNew());
   return C;
 }
 // fold this mission's numbers into the campaign record (wins and losses both count; training and endless don't)

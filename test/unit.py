@@ -645,6 +645,31 @@ CHECKS['credits and licences screen'] = r"""() => { const F = [], txt = JSON.str
   titleInit('title'); return F; }"""
 
 
+# The credits and licences screen (James, 23 Dec): its last two lines were printed over each other and the text had shrunk
+# to 15 px. Nothing drawn on any page may overlap anything else or leave the panel, no text is under 18 px, and the pages hold all of it.
+CHECKS['credits and licences layout'] = r"""() => { const F = [], T0 = T, all = []; let R = [];
+  T = (s, x, y, size, col, align = 'left', font = FU, sh) => { ctx.font = `${size}px ${font}`; const w = ctx.measureText(s).width, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; R.push([s, x0, y - size * .4, x0 + w, y + size * .4, size]); T0(s, x, y, size, col, align, font, sh); };
+  try { startAbout(); let n = 0;
+    for (;;) { R = []; UI.hits = []; drawAbout(); n++; all.push(...R.map(r => r[0]));
+      const hits = UI.hits.map(h => [h.id, h.x, h.y, h.x + h.w, h.y + h.h]), cross = (a, b) => a[1] < b[3] && b[1] < a[3] && a[2] < b[4] && b[2] < a[4];
+      for (const a of R) { if (a[5] < 18) F.push('tiny text: ' + a[0].slice(0, 30)); if (a[1] < 150 || a[3] > 1130 || a[2] < 30 || a[4] > 690) F.push('outside the panel: ' + a[0].slice(0, 30));
+        for (const b of R) if (a !== b && cross(a, b)) F.push(`page ${n}: "${a[0].slice(0, 24)}" over "${b[0].slice(0, 24)}"`);
+        if (!['BACK', 'NEXT', 'PREVIOUS'].includes(a[0])) for (const h of hits) if (cross(a, h)) F.push(`page ${n}: "${a[0].slice(0, 24)}" under ${h[0]}`); }
+      const nx = UI.hits.find(h => h.id === 'ab_next'); if (!nx || n > 12) break; nx.fn(); }
+    if (!UI.hits.some(h => h.id === 'ab_back')) F.push('no BACK on the last page');
+    const words = all.join(' '); for (const [h, ps] of ABOUT) for (const w of [h, ...ps].join(' ').split(' ')) if (!words.includes(w)) F.push('not shown: ' + w);
+  } finally { T = T0; titleInit('title'); } return F.slice(0, 8); }"""
+
+
+# FINALE and CREDITS on the title (James, 23 Dec): only once every mission is won, and UNLOCK ALL does not count.
+CHECKS['the credits wait for every mission'] = r"""() => { const F = [], st = PROGRESS.stars, all = PROGRESS.all;
+  const see = () => { UI.hits = []; titleInit('title'); drawTitle(); return ['t_fin', 't_cred', 't_about'].map(id => +UI.hits.some(h => h.id === id)).join(''); };
+  try { const n = LEVELS.length, full = Array(n).fill(1);
+    for (const [name, s, a, want] of [['new game', Array(n).fill(0), false, '001'], ['unlock all', Array(n).fill(0), true, '001'], ['only the last won', full.map((_, i) => +(i === n - 1)), true, '001'], ['one missed', full.map((_, i) => +(i !== 6)), false, '001'], ['every mission won', full, false, '111']]) {
+      PROGRESS.stars = s; PROGRESS.all = a; const g = see(); if (g !== want) F.push(`${name}: finale, credits, about ${g}, want ${want}`); }
+  } finally { PROGRESS.stars = st; PROGRESS.all = all; titleInit('title'); } return F; }"""
+
+
 # Building sounds (James, 20 Dec): a collapse plays the rumble (scaled to the building), a fire on screen crackles,
 # and a fire off screen does not.
 CHECKS['buildings sound when they fall and burn'] = r"""() => { const F = [], calls = { c: [], b: 0 }, c0 = AU.collapse, b0 = AU.burn, ctx0 = AU.ctx, on0 = AU.on;

@@ -530,6 +530,8 @@ function drawTitle() {
   ctl.forEach((l, i) => T(l, 274, 410 + i * 23, fitFont(l, 730, i ? 20 : 21, FU), i ? "#98a084" : "#a8b090"));
   titleMenu(504);
 }
+// FINALE and CREDITS on the title wait until every mission has been won; UNLOCK ALL does not count (James, 23 Dec)
+const finaleOpen = () => PROGRESS.stars.every(s => s > 0);
 // the title's buttons and the lines under them, with the CAMPAIGN button at height y
 function titleMenu(y) {
   button(520, y, 240, 64, 'CAMPAIGN', () => { AU.init(); SCREEN = 'select'; }, 'deploy', 36, '#ffe9a0');
@@ -539,8 +541,8 @@ function titleMenu(y) {
   { const tw = UI.touch ? 'tap' : 'click'; if (!AU.ctx) T(`♪  ${tw} anywhere for ${XMAS.on ? 'the carol' : 'sound'}`, LW / 2, XMAS.on ? 676 : 660, 20, XMAS.on ? '#ffe2a0' : '#a8a088', 'center'); else if (AU.ctx.state !== 'running') T(`♪  sound is ${AU.ctx.state}: ${tw} to restart it`, LW / 2, XMAS.on ? 676 : 660, 20, '#ff9a6a', 'center'); else if (XMAS.on) T('"Earth stood hard as iron, water like a stone"', LW / 2, 676, 20, '#c8d4e8', 'center'); }
   button(LW - 152, LH - 64, 136, 48, UI.volOpen ? 'CLOSE' : 'AUDIO', () => { UI.volOpen = !UI.volOpen; }, 't_vol', 22);
   button(LW - 296, LH - 64, 136, 48, 'ABOUT', () => startAbout(), 't_about', 22);   /* credits and licences (20 Dec) */
-  if (PROGRESS.stars[LAST] > 0) { button(16, LH - 64, 136, 48, 'FINALE', () => startFinale(), 't_fin', 22); button(160, LH - 64, 136, 48, 'CREDITS', () => startCredits(), 't_cred', 22); }
-  if (PROGRESS.cs && PROGRESS.cs.played) button(16, PROGRESS.stars[LAST] > 0 ? LH - 120 : LH - 64, 136, 48, 'REPORT', () => { FIN.fromFinale = false; SCREEN = 'report'; }, 't_rep', 22);
+  if (finaleOpen()) { button(16, LH - 64, 136, 48, 'FINALE', () => startFinale(), 't_fin', 22); button(160, LH - 64, 136, 48, 'CREDITS', () => startCredits(), 't_cred', 22); }
+  if (PROGRESS.cs && PROGRESS.cs.played) button(16, finaleOpen() ? LH - 120 : LH - 64, 136, 48, 'REPORT', () => { FIN.fromFinale = false; SCREEN = 'report'; }, 't_rep', 22);
   if (UI.volOpen) drawVolume(LW - 316, LH - 298);
   drawInstButton();   // iPhone: how to play full screen (09f_phone.js)
 }
@@ -1126,6 +1128,7 @@ window.addEventListener('keydown', e => {
   if (k === '`' || k === 'f2') { PERF.on = !PERF.on; e.preventDefault(); return; }   // frame-rate meter (frame-rate review, 1 Dec)
   if (SCREEN === 'finale' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.t > 2) { FIN.fromFinale = true; SCREEN = 'report'; } return; }
   if (SCREEN === 'report' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.fromFinale) startCredits(); else titleInit('title'); return; }
+  if (SCREEN === 'about' && (k === 'arrowright' || k === 'arrowleft')) { aboutTurn(k === 'arrowright' ? 1 : -1); e.preventDefault(); return; }
   if ((SCREEN === 'credits' || SCREEN === 'about') && (k === 'enter' || k === ' ' || k === 'escape')) { titleInit('title'); return; }
   if (SCREEN === 'title' && (k === 'enter' || k === ' ')) { AU.init(); SCREEN = 'select'; e.preventDefault(); return; }
   if (SCREEN === 'brief' && k === 'enter') { AU.init(); newGame(); e.preventDefault(); return; }

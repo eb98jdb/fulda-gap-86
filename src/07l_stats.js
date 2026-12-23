@@ -44,7 +44,7 @@ function statRecord(r) {
   for (const k in G.builtN || {}) add(C.built, k, G.builtN[k]); for (const k in G.abilN || {}) add(C.abil, k, G.abilN[k]);
   for (const c of G.combos || []) { C.combos++; C.comboKills += c.n; if (!C.best || c.n > C.best.n) C.best = { n: c.n, src: c.src, m: LV + 1 }; }
   C.livesLost += 20 - G.lives; C.secs += Math.round(G.t); if (G.atomUsed) C.nukes++;
-  for (const t of G.towers.concat(G.sold || [])) if ((t.kills || 0) > 0 || t.dealt > 0) { const f = { call: towerCall(t), name: towerName(t), kills: t.kills || 0, dealt: Math.round(t.dealt || 0), rank: RANKS[t.rank || 0].name, m: LV + 1 }; if (f.kills) C.fav.push(f); if (f.dealt) C.favD.push(f); }
+  for (const t of G.towers.concat(G.sold || [], G.lostPos || [])) if ((t.kills || 0) > 0 || t.dealt > 0) { const f = { call: towerCall(t), name: towerName(t), kills: t.kills || 0, dealt: Math.round(t.dealt || 0), rank: RANKS[t.rank || 0].name, m: LV + 1 }; if (f.kills) C.fav.push(f); if (f.dealt) C.favD.push(f); }
   C.fav.sort((a, b) => b.kills - a.kills); C.fav = C.fav.slice(0, 12); C.favD.sort((a, b) => b.dealt - a.dealt); C.favD = C.favD.slice(0, 12);
   C.missions[LV] = { kills: G.kills, lives: G.lives, r };
   saveProgress(PROGRESS);

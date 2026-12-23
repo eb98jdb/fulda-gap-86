@@ -368,7 +368,8 @@ function genWaves(li, Uo) {
 const SAVE_KEY = 'fuldagap85_campaign';
 const DIFFS = { recruit: { name: 'Recruit', hp: .8, supply: 1.15, desc: 'Weaker enemies, more supply' }, regular: { name: 'Regular', hp: 1, supply: 1, desc: 'As intended' }, veteran: { name: 'Veteran', hp: 1.2, supply: .9, desc: 'Tougher enemies, less supply' } };
 function loadProgress() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); return Object.assign({ stars: Array(20).fill(0), all: false, diff: 'regular' }, s); } catch (e) { return { stars: Array(20).fill(0), all: false, diff: 'regular' }; } }
-function saveProgress(p) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(p)); } catch (e) { } }
+let SAVE_BAD = false;   /* private browsing or full storage: the mission list says so */
+function saveProgress(p) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(p)); SAVE_BAD = false; } catch (e) { SAVE_BAD = true; } }
 let PROGRESS = loadProgress();
 if (!PROGRESS || typeof PROGRESS !== 'object' || !Array.isArray(PROGRESS.stars)) PROGRESS = { stars: Array(20).fill(0), all: false, diff: 'regular' }; // a corrupt save must not stop the game booting
 PROGRESS.stars = PROGRESS.stars.map(v => clamp(+v || 0, 0, 3)); if (!DIFFS[PROGRESS.diff]) PROGRESS.diff = 'regular';

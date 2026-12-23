@@ -479,6 +479,7 @@ function hueyArrive(a) {
 }
 function hueyHover(a) {
   const t = a.tgt;
+  if (!a.med && !G.towers.includes(t) && !G.squads.includes(t)) { RADIO.say(a.call, 'Nobody at the LZ. Lifting off.', { col: a.col, pri: 1 }); return; }   /* sold or destroyed while it was on its way */
   if (a.mission === 'eng') { if (G.towers.includes(t)) hueyEngineers(a); }
   else if (a.mission === 'resup') {
     for (const so of t.soldiers) if (a.w === 'law' && so.alive && !so.away) so.law = (so.law || 0) + 2;
@@ -1034,7 +1035,7 @@ function update(dt) {
     if (G.lives <= 0) { G.endT = 1.8; G.result = 'lose'; }
     else if (G.wave === WAVES.length && !G.spawning && G.enemies.length === 0) { G.endT = 2.2; G.result = 'win'; }
     else if (G.wave === WAVES.length && !G.spawning) stragglers(dt);
-  } else if (G.endT > -1e8) { G.endT -= dt; if (G.endT <= 0) { G.endT = -1e9; endGame(G.result); } }
+  } else if (G.endT > -1e8) { if (G.result === 'win' && G.lives <= 0) G.result = 'lose';   /* a warhead already falling can take the last lives after the last enemy dies */ G.endT -= dt; if (G.endT <= 0) { G.endT = -1e9; endGame(G.result); } }
 }
 // The last wave is all on the map and nothing has died or got through for two minutes: whatever is left
 // (a few stragglers circling or wedged somewhere) pulls back and the mission is won. A rare overnight soak run
@@ -1055,8 +1056,8 @@ function starsFor(l) { return l >= 18 ? 3 : l >= 10 ? 2 : 1; }
 function endGame(r) {
   SCREEN = r; G.menu = null; G.aim = null; G.rally = null;
   statRecord(r); G.newMedals = awardMedals(r); if (!G.tut) try { makePaper(r); } catch (e) { G.paper = null; } rosterSave(); if (G.endless) G.endRank = endlessRecord();
-  RADIO.say('cmd', r === 'win' ? (LV === LAST ? 'REFORGER armour is crossing the Rhine. The Federal Republic holds. Outstanding, Blackhorse.' : `${LEVELS[LV].name} is holding. Good work, Blackhorse. Stand by for new orders.`) : `All stations, fall back along ${exitName(LEVELS[LV])}. The line is broken.`);
-  if (r === 'win') { const s = G.opa ? opaStars(starsFor(G.lives)) : starsFor(G.lives); G.stars = s; if (!G.tut && s > (PROGRESS.stars[LV] || 0)) { PROGRESS.stars[LV] = s; saveProgress(PROGRESS); } AU.horn(); }
+  RADIO.say('cmd', r === 'win' ? (LV === LAST && !G.endless ? 'REFORGER armour is crossing the Rhine. The Federal Republic holds. Outstanding, Blackhorse.' : `${LEVELS[LV].name} is holding. Good work, Blackhorse. Stand by for new orders.`) : `All stations, fall back along ${exitName(LEVELS[LV])}. The line is broken.`);
+  if (r === 'win') { const s = G.opa ? opaStars(starsFor(G.lives)) : starsFor(G.lives); G.stars = s; if (!G.tut && !G.endless && s > (PROGRESS.stars[LV] || 0)) { PROGRESS.stars[LV] = s; saveProgress(PROGRESS); } AU.horn(); }
 }
 
 function stingerFire(t, so) {

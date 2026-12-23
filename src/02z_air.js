@@ -233,7 +233,7 @@ function airAn2() {   // biplane: the upper wing is longer and a little ahead of
 /* skids, for the light ones */
 const airSkids = (A, x0, x1, y) => { for (const s of [-1, 1]) A.box(x0, x1, s * y - .25, s * y + .25, .2, .8, AIRC.dk); for (const x of [x0 + (x1 - x0) * .28, x0 + (x1 - x0) * .72]) A.box(x - .25, x + .25, -y, y, .4, 1, AIRC.dk); return A; };
 const airHuey = med => () => {
-  const A = new Air(34, 20, 9, 99, 1, 1.18), c = airGrey(rgba(86, 94, 62), 61, 4, 3), d = rgba(62, 68, 44); airSkids(A, -3, 10.4, 3.6);
+  const A = new Air(34, 20, 9, 99, 1, 1.12), c = airGrey(rgba(86, 94, 62), 61, 4, 3), d = rgba(62, 68, 44); airSkids(A, -3, 10.4, 3.6);
   A.body([[-16, .5, 3.2, 4.8], [-4.4, 1, 2.2, 5], [-3, 2.6, 1.2, 5.4], [8.4, 2.6, 1.2, 5.4], [12, 1.9, 1.2, 4.2], [14.4, .5, 1.6, 3]], c, 0, 2.8).body([[-5, .7, 5, 6.6], [-2, 1.3, 4.8, 7], [4, 1.2, 4.8, 6.8], [5.4, .5, 5, 6]], d).box(-5.6, -4.6, -.5, .5, 5.4, 6.4, AIRC.burnD);
   A.glass(9, 13.8, 1.9, 3.2, 4.8, 0).box(9.4, 13.4, -.2, .2, 4, 4.9, c).paint(7.8, 9.4, -2, 2, (x, y) => Math.abs(y) > .4 ? rgba(70, 110, 84) : 0); A.wing([[-8.6, .5], [-9, 3.4], [-11, 3.4], [-11, .5]], 3.6, .5, c).fin(-13, -15.6, -15, -16.6, 0, 4.4, 7.8, d);
   if (med) A.paint(-1.4, 6.6, -2.5, 2.5, (x, y) => { const X = x - 2.6, r = Math.hypot(X, 0); return Math.abs(X) < 2.6 && Math.abs(y) < 2.3 ? (Math.abs(X) < .6 && Math.abs(y) < 1.7 || Math.abs(y) < .6 && r < 1.8 ? AIRC.red : AIRC.white) : 0; }); else for (const s of [-1, 1]) A.box(.6, 4.4, s * 2.7 - .2, s * 2.7 + .2, 2, 4.4, AIRC.black);

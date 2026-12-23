@@ -7,7 +7,7 @@
    tail: [x, y, radius, blades], y negative on the left side; a tail rotor stands upright, so from above it is a line that
    grows and shrinks. w: how wide a blade is. The Gazelle's tail fan is hidden inside its fin. */
 const ROTORS = {
-  huey: { n: 2, main: [[2.6, 21, 1]], tail: [-18.8, -1.1, 3.8, 2], w: 1.4, dark: 1 },
+  huey: { n: 2, main: [[2.5, 21, 1]], tail: [-17.9, -1.1, 3.8, 2], w: 1.4, dark: 1 },
   apache: { n: 2, main: [[1.4, 19.4, 1]], tail: [-17.4, .9, 3.8, 2], w: 1.6, dark: 1 },
   ah64: { n: 4, main: [[3.4, 21, 1]], tail: [-21.4, -1.1, 4, 4], w: 1.2 },
   uh60: { n: 4, main: [[3.8, 23.7, 1]], tail: [-22, 1.1, 4.9, 4], w: 1.2 },
@@ -76,7 +76,7 @@ const slotModel = (w, h, size, x0, x1, y, man) => k => {
   const A = doorAir(w, h, size); if (k < .3) return A.V; for (const s of [-1, 1]) { A.box(lerp(x1, x0, k), x1, s * (y - .75), s * y, 5, 5.4, AIRC.black); if (man && k > .6) { A.dome(x0 + 1, s * (y + .3), 1, .9, 3, 5.4, rgba(92, 88, 60)); A.dome(x0 + 1.1, s * (y + .5), .72, .72, 5, 6.6, rgba(66, 76, 50)); A.box(x0 + 1.4, x0 + 3.6, s * (y + .8) - .2, s * (y + .8) + .2, 4.6, 5.2, AIRC.dk); } } return A.V;
 };
 const DOORS = {
-  huey: { under: slideModel(34, 20, 1.18, -.4, 4.2, 2.55, rgba(86, 94, 62)), over: slotModel(34, 20, 1.18, -1, 4.8, 2.7, true) },
+  huey: { under: slideModel(34, 20, 1.12, -.4, 4.2, 2.55, rgba(86, 94, 62)), over: slotModel(34, 20, 1.12, -1, 4.8, 2.7, true) },
   uh60: { under: slideModel(38, 22, 1.26, .4, 4.4, 2.65, rgba(80, 90, 60)), over: slotModel(38, 22, 1.26, -.2, 4.8, 2.75, true) },
   chinook: { under: rampModel(70, 18, 1, -22, 9, 2.4, rgba(78, 84, 66)) },
   ch53: { under: rampModel(56, 16, 1.67, -5, 7.4, 2.2, rgba(96, 104, 94)) },

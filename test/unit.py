@@ -1118,6 +1118,9 @@ CHECKS['the Colt does not roll through a position'] = r"""() => { const F = []; 
     for (let i = 0; i < 400 && !e.air; i++) { updAn2(e, 1 / 40); near = Math.min(near, dist(e.x, e.y, t.x, t.y)); } n++; if (!e.air) F.push('never took off'); if (near < 32) hit++; }
   if (hit) F.push(hit + ' of ' + n + ' take-offs ran through a position'); G.towers = []; newGame(); return F; }"""
 
+CHECKS['a click on a newspaper that has just gone does nothing'] = r"""() => { const F = []; loadLevel(3, 11); newGame(); G.wave = 2; endGame('win'); for (let i = 0; i < 40; i++) update(1 / 30); draw(); const h = UI.hits.concat(UI.prev).find(q => q.id === 'paper'); if (!h) return ['no newspaper on screen'];
+  newGame(); try { h.fn(); } catch (e) { F.push(String(e).slice(0, 80)); } newGame(); return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

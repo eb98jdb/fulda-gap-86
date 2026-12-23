@@ -147,7 +147,7 @@ function drawNewspaper() {
   if (P.code) tx(`Mission code ${P.code}`, x0 + W - 28, y0 + H - 16, 13, { a: 'right', c: '#5a5448' });
   ctx.restore();
   if (P.t > .6) T(UI.touch ? 'tap to put the paper down' : 'click to put the paper down', LW / 2, LH - 14, 18, '#e8e0c8', 'center', FU, 2);
-  hitR(0, 0, LW, LH, () => { if (G.paper.t > .4) G.paper.closed = true; }, null, { id: 'paper' });
+  hitR(0, 0, LW, LH, () => { if (G && G.paper && G.paper.t > .4) G.paper.closed = true; }, null, { id: 'paper' });
 }
 
 // ---- decorations announced the moment they are earned. Medals that depend on winning are announced on the end screen ----

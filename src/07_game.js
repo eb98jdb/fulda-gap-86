@@ -46,7 +46,7 @@ function build(slotIdx, type) {
   G.callN = G.callN || {}; t.num = G.callN[type] = (G.callN[type] || 0) + 1;
   if (type === 'ce') HINTS.add('cesite', 6);
   refreshTower(t); t.unit = natoUnit(t); t.cmdr = pick(NATO_NAMES); t.kills = 0; rosterJoin(t); t.kills0 = t.kills || 0;
-  G.towers.push(t); CHAT.build(t);
+  G.towers.push(t); CHAT.build(t); G.mostPos = Math.max(G.mostPos || 0, G.towers.length);
   FX.puffDust(x, y + 6, 10, 1.6); AU.build(x); BLD.onBuild(t);
   return t;
 }
@@ -131,7 +131,7 @@ function updTower(t, dt) {
 }
 function updTower2(t, dt) {
   t.recoil = Math.max(0, t.recoil - dt * 5); t.built += dt; t.radar += dt * 4;
-  const vr = RANKS[t.rank || 0].rate; t.cd -= dt * vr; t.cd2 -= dt * vr;
+  const vr = RANKS[t.rank || 0].rate; t.cd -= dt * vr; t.cd2 -= dt * vr; const step = dt * vr;
   if (t.type === 'trench') { updTrench(t, dt); updClaymores(t, dt); }
   if (t.type === 'dz') { if (t.supT > 0) t.supT = Math.max(0, t.supT - dt); return; }
   if (t.type === 'ce') { if (t.supT > 0) t.supT = Math.max(0, t.supT - dt); else updEngineers(t, dt); return; } // suppression wears off for engineers too
@@ -173,14 +173,14 @@ function updTower2(t, dt) {
     FX.add({ k: 'rg', x: mx, y: my, r0: 6, r1: 70 * bk, life: .35, col: '#e8dcb0', layer: 0, a: .8 });
     for (let i = 0; i < 14 * bk; i++) { const a = Math.random() * TAU, v = rand(60, 160) * bk; FX.blob(t.x + Math.cos(a) * 10, t.y + Math.sin(a) * 8, RAMP.dust, 2, rand(4, 8), rand(.8, 1.6), { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, drag: 4, layer: 0, a: .8 }); }
     for (let i = 0; i < 6 * bk; i++) FX.blob(mx + Math.cos(t.ang) * rand(0, 20), my + Math.sin(t.ang) * rand(0, 20), RAMP.gun, 3, rand(6, 10) * bk, rand(1.6, 3), { vx: Math.cos(t.ang) * rand(20, 60) + rand(-15, 15), vy: Math.sin(t.ang) * rand(20, 60) + rand(-15, 15), vz: 10, drag: 1.5, a: .75, fadeIn: true });
-    AU.howitzer(t.x, t.branch === 'A'); t.recoil = 1; t.cd = s.reload; G.shake = Math.min(14, G.shake + (t.branch === 'A' ? 5 : 3.2));
+    AU.howitzer(t.x, t.branch === 'A'); t.recoil = 1; t.cd = s.reload + carry(t.cd, step); G.shake = Math.min(14, G.shake + (t.branch === 'A' ? 5 : 3.2));
     return;
   }
   if (t.type === 'aa') {
     const air = inRange(t.x, t.y, rg(t, s.range), e => e.air && airSeen(t, e, rg(t, s.range)));   /* a Colt under the radar is only seen close in */
     if (s.stinger) {
       const e = pickT(t, air); if (!e) return; const ok = aimTurn(t, e.x, e.y - 30, dt, 8);
-      if (t.cd > 0 || !ok) return; t.cd = s.reload * wx().stinger;
+      if (t.cd > 0 || !ok) return; t.cd = s.reload * wx().stinger + carry(t.cd, step);
       for (let i = 0; i < s.volley; i++) t.queue.push({ d: i * .18, fn: () => { const tg = e.alive ? e : pickT(t, inRange(t.x, t.y, rg(t, s.range), x => x.air)); if (!tg) return; const [mx, my] = muzzle(t, 10); G.proj.push({ k: 'missile', x: mx + (i ? 8 : -8), y: my, ang: t.ang - .5 + i, spd: 160, acc: 900, max: 560, turn: 7, tg, dmg: s.dmg, type: 'GAU', life: 4, light: true }); FX.blob(mx, my, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(t.x); } });
       return;
     }
@@ -190,11 +190,11 @@ function updTower2(t, dt) {
     /* aim where the target is drawn (its height included), turn at about 200 deg/s, fire only within about 6 deg */
     const ok = aimTurn(t, e.x, e.y - (e.air ? e.z : 0), dt, 3.5, .1);
     if (t.cd > 0 || !ok) return;
-    t.cd = s.rate; t.recoil = .25;
+    t.cd = (s.gepard ? s.rate / 2 : s.rate) + carry(t.cd, step); t.recoil = .25;
     const ey = e.y - (e.air ? e.z : 0);
     if (s.gepard) {
       // left and right guns fire alternately: half the interval, half the damage per round
-      t.cd = s.rate / 2; t.gb = -(t.gb || 1); const sd = t.gb, [mx, my] = gunMuzzle(t, sd > 0 ? 0 : 1); FX.tracer(mx, my, e.x + rand(-5, 5), ey + rand(-5, 5), trN()); FX.muzzle(mx, my, t.ang, .7, false); FX.casing(t.x - Math.sin(t.ang) * sd * 5, t.y - 4 + Math.cos(t.ang) * sd * 5, t.ang);
+      t.gb = -(t.gb || 1); const sd = t.gb, [mx, my] = gunMuzzle(t, sd > 0 ? 0 : 1); FX.tracer(mx, my, e.x + rand(-5, 5), ey + rand(-5, 5), trN()); FX.muzzle(mx, my, t.ang, .7, false); FX.casing(t.x - Math.sin(t.ang) * sd * 5, t.y - 4 + Math.cos(t.ang) * sd * 5, t.ang);
       if (e.air) { for (const o of G.enemies) if (o.alive && o.air && dist(o.x, o.y, e.x, e.y) <= s.splash + o.r * .5) hurt(o, s.dmg * .5, 'AP', 'gun'); FX.explode(e.x + rand(-8, 8), e.y + rand(-8, 8), .25, { air: true, z: e.z, silent: true, noShake: true }); }
       else { hurt(e, s.dmg * .5, 'AP', 'gun'); FX.hit(e.x, e.y, e.arm, true); }
       AU.autocannon(t.x);
@@ -210,13 +210,13 @@ function updTower2(t, dt) {
     if (s.bradley) {
       const e = holdT(t, inRange(t.x, t.y, rg(t, s.range))); if (!e) return;
       const ey = e.y - (e.air ? e.z : 0), ok = aimTurn(t, e.x, ey, dt, 7, .14);
-      if (t.cd <= 0 && ok) { t.cd = s.rate; t.recoil = .3; const [mx, my] = gunMuzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), trNB()); FX.muzzle(mx, my, t.ang, .8); FX.casing(t.x, t.y - 4, t.ang); hurt(e, s.dmg, 'AP', 'gun'); FX.hit(e.x, ey, e.arm || 1, false); AU.bushmaster(t.x); }
-      if (s.tow && t.cd2 <= 0) { const g = pickT(t, inRange(t.x, t.y, rg(t, 200), x => !x.air)); if (g) { t.cd2 = s.tow.reload; fireTOW(t, g, s.tow.dmg); } }
+      if (t.cd <= 0 && ok) { t.cd = s.rate + carry(t.cd, step); t.recoil = .3; const [mx, my] = gunMuzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), trNB()); FX.muzzle(mx, my, t.ang, .8); FX.casing(t.x, t.y - 4, t.ang); hurt(e, s.dmg, 'AP', 'gun'); FX.hit(e.x, ey, e.arm || 1, false); AU.bushmaster(t.x); }
+      if (s.tow && t.cd2 <= 0) { const g = pickT(t, inRange(t.x, t.y, rg(t, 200), x => !x.air)); if (g) { t.cd2 = s.tow.reload + carry(t.cd2, step); fireTOW(t, g, s.tow.dmg); } }
       return;
     }
     const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
     const ok = aimTurn(t, e.x, e.y, dt, 4);
-    if (t.cd > 0 || !ok) return; t.cd = s.reload;
+    if (t.cd > 0 || !ok) return; t.cd = s.reload + carry(t.cd, step);
     if (s.abrams) {
       const [mx, my] = muzzle(t); G.proj.push({ k: 'round', x: mx, y: my, tx: e.x, ty: e.y, tg: e, spd: 1700, dmg: s.dmg });   /* aim point set now, in case the target dies before the round flies */
       FX.muzzle(mx, my, t.ang, 2.4); FX.puffDust(t.x, t.y, 6, 1.4); AU.tankgun(t.x); t.recoil = 1; G.shake = Math.min(10, G.shake + 1.2);
@@ -226,12 +226,12 @@ function updTower2(t, dt) {
   if (t.type === 'trench') {
     if (s.milan && t.cd <= 0) {
       const e = pickT(t, inRange(t.x, t.y, rg(t, s.milan.range), e => !e.air));
-      if (e) { t.cd = s.milan.cd; t.mside = (t.mside || 0) ^ 1; const lx = t.x + (t.mside ? 12 : -12), ly = t.y - 8; t.ang = Math.atan2(e.y - ly, e.x - lx); G.proj.push({ k: 'missile', x: lx, y: ly, ox: lx, oy: ly, ang: t.ang, spd: 120, acc: 500, max: 330, turn: 5, tg: e, dmg: s.milan.dmg, type: 'AT', life: 4, wire: true }); FX.muzzle(lx, ly, t.ang, 1); FX.blob(lx - Math.cos(t.ang) * 6, ly - Math.sin(t.ang) * 6, RAMP.smokeL, 2, 6, 1.5, { a: .8 }); AU.missile(t.x); }
+      if (e) { t.cd = s.milan.cd + carry(t.cd, step); t.mside = (t.mside || 0) ^ 1; const lx = t.x + (t.mside ? 12 : -12), ly = t.y - 8; t.ang = Math.atan2(e.y - ly, e.x - lx); G.proj.push({ k: 'missile', x: lx, y: ly, ox: lx, oy: ly, ang: t.ang, spd: 120, acc: 500, max: 330, turn: 5, tg: e, dmg: s.milan.dmg, type: 'AT', life: 4, wire: true }); FX.muzzle(lx, ly, t.ang, 1); FX.blob(lx - Math.cos(t.ang) * 6, ly - Math.sin(t.ang) * 6, RAMP.smokeL, 2, 6, 1.5, { a: .8 }); AU.missile(t.x); }
     }
     if (s.m60) {
       const e = pickT(t, inRange(t.x, t.y, rg(t, s.m60.range), e => !e.air)); if (!e) return;
       const ok = aimTurn(t, e.x, e.y, dt, 10);
-      if (t.cd > 0 || !ok) return; t.cd = s.m60.rate;
+      if (t.cd > 0 || !ok) return; t.cd = s.m60.rate + carry(t.cd, step);
       const [mx, my] = gunMuzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), e.y + rand(-4, 4), Math.random() < .3 ? trNB() : trN()); FX.muzzle(mx, my, t.ang, .4, Math.random() < .2); FX.casing(t.x, t.y, t.ang);
       hurt(e, s.m60.dmg, 'SA', 'gun'); e.slowT = 1; e.slowF = Math.max(e.slowT > 0 ? e.slowF : 0, s.m60.slow);
       if (Math.random() < .25) FX.hit(e.x, e.y, e.arm, false); AU.mg(t.x);
@@ -563,8 +563,10 @@ function upgradeAbil(id) {
   RADIO.say(who, { a10: ['Second Hog on the ramp. We fly as a pair now.', 'Strategic Air Command has given us an Arc Light cell. Three BUFFs on call.'], f111: ['We have been given access to a programme that does not exist. Ghost flight is yours.', 'Nuclear release approved. A B-1B with a B61 is on alert for you. Use it wisely.'], mines: ['More mines on the trucks.', 'Combat engineer platoon attached. We can lay faster.'], para: ['Reinforced platoon on standby, extra Dragons and LAWs.', 'Spectre gunship is in theatre and on call. Night or day.'], sat: ['Longer imaging windows approved.', 'You have priority tasking on the bird now.'], therm: ['Fresh batteries for every sight.', 'Gunners have been through the thermal range. Expect better shooting.'], apache: ['More time on station for Snake flight.', 'Third Cobra attached. We come as a three-ship.'], chinook: ['Second Hook on standby. Faster turnaround.', 'Hooks will bring a pallet of ammunition with every lift.'] }[id][G.abilLv[id] - 2], { pri: 1 });
   return true;
 }
+/* paratroopers still on their way: the mission is not won until they have jumped or their aircraft is down */
+const dropComing = () => G.dropsDue > 0 || G.air.some(a => a.k === 'an12' && !a.down && a.dropped < a.n);
 function sovietDrop(n, path, warned, kind = 'vdv') {
-  if (!warned) { const q0 = pathAt(PATHS[path], PATHS[path].len * .55); if (awacsWarn('an12', q0.x, q0.y, () => sovietDrop(n, path, true, kind))) return; }
+  if (!warned) { const q0 = pathAt(PATHS[path], PATHS[path].len * .55); if (awacsWarn('an12', q0.x, q0.y, () => { G.dropsDue--; sovietDrop(n, path, true, kind); })) { G.dropsDue = (G.dropsDue || 0) + 1; return; } }
   const P = PATHS[path], d = P.len * rand(.45, .68), q = pathAt(P, d), y0 = rand(70, WH - 70);
   const ang = Math.atan2(q.y - y0, q.x - (WW + 250));
   const hp = Math.round(320 * DIFF.hpLevel);
@@ -1033,7 +1035,7 @@ function update(dt) {
   // end conditions
   if (G.endT === null) {
     if (G.lives <= 0) { G.endT = 1.8; G.result = 'lose'; }
-    else if (G.wave === WAVES.length && !G.spawning && G.enemies.length === 0) { G.endT = 2.2; G.result = 'win'; }
+    else if (G.wave === WAVES.length && !G.spawning && G.enemies.length === 0 && !dropComing()) { G.endT = 2.2; G.result = 'win'; }
     else if (G.wave === WAVES.length && !G.spawning) stragglers(dt);
   } else if (G.endT > -1e8) { if (G.result === 'win' && G.lives <= 0) G.result = 'lose';   /* a warhead already falling can take the last lives after the last enemy dies */ G.endT -= dt; if (G.endT <= 0) { G.endT = -1e9; endGame(G.result); } }
 }

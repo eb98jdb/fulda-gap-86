@@ -35,7 +35,7 @@ function ah64Weapons(a, dt) {
     else a.hcd = .6;
   }
   // M230 chain gun: slower and heavier than the Cobra's 20 mm, small high-explosive bursts
-  if (tgt && a.gcd <= 0) { a.gcd = .22; const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 30mm HEDP round has no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, AH64.gunDmg, 'AP', 'gun'); splash(ex, ey, AH64.gunSplash, 6, 'HE'); FX.hit(ex, ey, tgt.arm || 1, false); FX.puffDust(ex, ey, 3, .5); AU.autocannon(a.x, true); }
+  if (tgt && a.gcd <= 0) { a.gcd = .22 + carry(a.gcd, dt); const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 30mm HEDP round has no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, AH64.gunDmg, 'AP', 'gun'); splash(ex, ey, AH64.gunSplash, 6, 'HE'); FX.hit(ex, ey, tgt.arm || 1, false); FX.puffDust(ex, ey, 3, .5); AU.autocannon(a.x, true); }
   LASTBY = null;
   return true;
 }

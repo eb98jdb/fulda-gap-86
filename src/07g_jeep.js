@@ -168,7 +168,7 @@ function updJeeps(dt) {
     LASTBY = j;
     // M60 at soft targets
     j.mgCd -= dt;
-    if (j.mgCd <= 0) { const e = firstOf(inRange(j.x, j.y, 150, e => !e.air && e.arm <= 1)); if (e) { j.mgCd = .14; j.gun = Math.atan2(e.y - j.y, e.x - j.x); hurt(e, 8, 'SA', 'gun'); FX.tracer(j.x, j.y - 3, e.x + rand(-4, 4), e.y + rand(-4, 4), trN()); if (Math.random() < .3) AU.rifle(j.x); } else j.mgCd = .3; }
+    if (j.mgCd <= 0) { const e = firstOf(inRange(j.x, j.y, 150, e => !e.air && e.arm <= 1)); if (e) { j.mgCd = .14 + carry(j.mgCd, dt); j.gun = Math.atan2(e.y - j.y, e.x - j.x); hurt(e, 8, 'SA', 'gun'); FX.tracer(j.x, j.y - 3, e.x + rand(-4, 4), e.y + rand(-4, 4), trN()); if (Math.random() < .3) AU.rifle(j.x); } else j.mgCd = .3; }
     // TOW at armour
     j.towCd -= dt;
     if (j.towCd <= 0) { const e = armourOf(inRange(j.x, j.y, 260, e => !e.air && e.arm >= 2)); if (e) { j.towCd = 5; const a = Math.atan2(e.y - j.y, e.x - j.x); G.proj.push({ k: 'missile', x: j.x, y: j.y - 3, ox: j.x, oy: j.y - 3, ang: a, spd: 140, acc: 600, max: 360, turn: 5, tg: e, dmg: 260, type: 'AT', life: 4, wire: true, owner: j }); FX.muzzle(j.x, j.y, a, 1.1); FX.blob(j.x - Math.cos(a) * 8, j.y - Math.sin(a) * 8, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(j.x, 'tow'); } else j.towCd = .5; }

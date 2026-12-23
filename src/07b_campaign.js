@@ -170,7 +170,7 @@ function updApache(a, dt) {
     a.mcd -= dt; a.gcd -= dt;
     LASTBY = { strike: a };
     if (tgtA && a.mcd <= 0) { a.mcd = rand(1.8, 2.4); G.proj.push({ k: 'missile', x: a.x, y: a.y - 10, ang: a.ang + rand(-.2, .2), spd: 200, acc: 900, max: 520, turn: 6, tg: tgtA, dmg: 280, type: 'AT', life: 3, owner: { strike: a } }); FX.blob(a.x, a.y - 10, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(a.x, 'hellfire'); }
-    if (tgt && a.gcd <= 0) { a.gcd = .28; const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 30mm HEDP round has no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.autocannon(a.x, true); }
+    if (tgt && a.gcd <= 0) { a.gcd = .28 + carry(a.gcd, dt); const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 30mm HEDP round has no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.autocannon(a.x, true); }
     LASTBY = null;
     // Shilka fire drives them off
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 200);
@@ -252,11 +252,11 @@ function planeAA(a, dt) {
     if (!a.engaged) { a.engaged = true; tsay(t, a.k === 'tu95' ? pick(['The Bear is in range! Everything we have, engage!', 'Big four-engine bomber overhead! Hosing it!']) : a.k === 'an12' ? pick(['Big transport overhead! Engaging!', 'Cub in range, weapons free!', 'Four-engine job, low and slow. Hosing it!']) : pick(['Jet in range, engaging!', 'Fast mover overhead, weapons free!']), { gap: 0, pri: 1 }); }
     LASTBY = t;
     if (t.st.stinger) {
-      t.pcd = t.st.reload; const ang = Math.atan2(a.y - t.y, a.x - t.x);
+      t.pcd = t.st.reload + carry(t.pcd, dt); const ang = Math.atan2(a.y - t.y, a.x - t.x);
       G.proj.push({ k: 'missile', x: t.x, y: t.y - 8, ang: ang - .5, spd: 120, acc: 900, max: 620, turn: 6, tg: a, dmg: t.st.dmg, type: 'AP', life: 3.5, light: true, owner: t });
       FX.blob(t.x, t.y - 8, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(t.x, 'stinger');
     } else {
-      t.pcd = (t.st.rate || .2) / (t.st.gepard ? 2 : 1); if (t.st.gepard) t.gb = -(t.gb || 1); const [mx, my] = gunMuzzle(t, t.st.gepard ? (t.gb > 0 ? 0 : 1) : Math.floor(G.t * 45)); const ex = a.x + rand(-14, 14), ey = a.y + rand(-8, 8);
+      t.pcd = (t.st.rate || .2) / (t.st.gepard ? 2 : 1) + carry(t.pcd, dt); if (t.st.gepard) t.gb = -(t.gb || 1); const [mx, my] = gunMuzzle(t, t.st.gepard ? (t.gb > 0 ? 0 : 1) : Math.floor(G.t * 45)); const ex = a.x + rand(-14, 14), ey = a.y + rand(-8, 8);
       t.ang = turnTo(t.ang, Math.atan2(a.y - t.y, a.x - t.x), 1);
       FX.tracer(mx, my, ex, ey, t.st.gepard ? trNB() : trN()); FX.muzzle(mx, my, t.ang, .5);
       if (Math.random() < .3) FX.add({ k: 'sp', x: ex, y: ey, vx: rand(-80, 80), vy: rand(-80, 80), vz: rand(20, 60), drag: 4, life: .15, ramp: RAMP.spark });

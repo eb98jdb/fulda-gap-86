@@ -1100,6 +1100,24 @@ CHECKS['counts read properly when there are few enemies'] = r"""() => { const F 
   loadLevel(12, 11); for (const [n, ty, re] of [[1, 'inf', /I count 1 enemy unit in the gap\./], [2, 'inf', /I count 2 enemy units in the gap\./], [1, 't72', /1 enemy unit in the gap, a tank\./]]) { newGame(); for (let i = 0; i < n; i++) spawnEnemy(ty, 0, 200); const said = [], o = RADIO.say; RADIO.say = (f, t, ...r) => { said.push(t); }; try { cast('sat', 0, 0); for (let i = 0; i < 60; i++) update(1 / 30); } finally { RADIO.say = o; } const t = said.find(x => /I count/.test(x)); if (!t || !re.test(t)) F.push('radio: ' + t); }
   newGame(); return F; }"""
 
+CHECKS['a gun does its listed damage at any frame rate'] = r"""() => { const F = [];
+  for (const [ty, br, lv, want] of [['aa', null, 3, 50], ['trench', 'B', 5, 100], ['th', 'B', 4, 71]]) { const got = [];
+    for (const fps of [120, 60, 30, 20]) { loadLevel(3, 11); newGame(); G.supply = 99999; build(0, ty); const t = G.towers[0]; t.level = lv; t.branch = br; refreshTower(t); t.soldiers = []; t.rank = 0; t.ang = 0; const e = spawnEnemy('t72', 0, 200); G.enemies = [e]; e.arm = 0; e.x = t.x + 60; e.y = t.y; e.vis = true;
+      e.hp = e.max = 1e7; let n = 0; const o = hurt; hurt = (q, a) => { n += a; }; try { for (let i = 0; i < 20 * fps; i++) { G.t += 1 / fps; updTower2(t, 1 / fps); } } finally { hurt = o; } got.push(n / 20); }
+    if (got.some(g => Math.abs(g / want - 1) > .05)) F.push(ty + (br || '') + ' does ' + got.map(g => Math.round(g)).join(', ') + ' a second at 120, 60, 30 and 20 fps, listed ' + want); } newGame(); return F; }"""
+
+CHECKS['Shoestring cannot be earned by selling at the end'] = r"""() => { const F = [], M = MEDALS.find(m => m.id === 'shoestring'); loadLevel(12, 11); newGame(); G.supply = 99999; for (let i = 0; i < 7; i++) build(i, 'aa'); if (!M.test('win')) F.push('7 positions do not earn it');
+  for (let i = 7; i < 9; i++) build(i, 'aa'); if (G.towers.length !== 9) return ['could not build 9']; while (G.towers.length > 5) sell(G.towers[0]); if (M.test('win')) F.push('sold from 9 to 5 and still earned'); newGame(); return F; }"""
+
+CHECKS['a mission is not won while paratroopers are on their way'] = r"""() => { const F = []; for (const awacs of [0, 60]) { loadLevel(12, 11); newGame(); G.lives = 20; G.wave = WAVES.length; G.spawning = false; G.enemies = []; G.awacsT = awacs; sovietDrop(4, 0); let jumped = 0;
+  for (let i = 0; i < 30 * 40 && SCREEN === 'play' && !jumped; i++) { update(1 / 30); if (G.enemies.some(e => e.type === 'vdv')) jumped = 1; if (G.endT !== null) { F.push('won before they jumped, AWACS ' + awacs); break; } } if (!jumped && !F.length) F.push('nobody jumped');
+  G.air = []; G.enemies = []; for (let i = 0; i < 30 * 12 && SCREEN === 'play'; i++) { G.enemies = []; update(1 / 30); } if (SCREEN !== 'win') F.push('the win never comes'); if (G.paper) G.paper.closed = true; } newGame(); return F; }"""
+
+CHECKS['the Colt does not roll through a position'] = r"""() => { const F = []; loadLevel(25, 11); newGame(); G.supply = 99999; let n = 0, hit = 0; const t = { id: 1, type: 'arty', level: 1, x: 0, y: 0 };
+  for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, x = WW / 2, y = WH / 2; t.x = x + Math.cos(a) * 58; t.y = y + Math.sin(a) * 58; G.towers = [t]; const e = { x, y, ang: k * 1.7, cs: 50, z: 0, air: false, id: 1, alive: true, an2: { st: 'wait', wait: 0, riders: [] } }; let near = 1e9;
+    for (let i = 0; i < 400 && !e.air; i++) { updAn2(e, 1 / 40); near = Math.min(near, dist(e.x, e.y, t.x, t.y)); } n++; if (!e.air) F.push('never took off'); if (near < 32) hit++; }
+  if (hit) F.push(hit + ' of ' + n + ' take-offs ran through a position'); G.towers = []; newGame(); return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

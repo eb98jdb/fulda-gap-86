@@ -3,7 +3,7 @@
 // man or vehicle moved since the last picture, a muzzle flash next to him, a unit that was there and is now dead. The
 // battle never reads any of it, and nothing here uses the dice, so battles run exactly as they did.
 // ---------------------------------------------------------------------------
-const ANIM = { g: null, t: -1, dt: 0, U: new Map(), shots: [], down: [], crew: [], silk: [], chutes: new Map(), bld: new WeakMap(), bits: [], W: new WeakMap() };
+const ANIM = { frame: 0, g: null, t: -1, dt: 0, U: new Map(), shots: [], down: [], crew: [], silk: [], chutes: new Map(), bld: new WeakMap(), bits: [], W: new WeakMap() };
 function animReset() { ANIM.g = G; ANIM.t = -1; ANIM.U.clear(); ANIM.chutes.clear(); ANIM.shots.length = ANIM.down.length = ANIM.crew.length = ANIM.silk.length = ANIM.bits.length = 0; ANIM.W = new WeakMap(); ANIM.bld = new WeakMap(); }
 /* called by FX.muzzle: somebody fired at x, y along ang */
 function animShot(x, y, ang) { const S = ANIM.shots; if (S.length > 60) S.shift(); S.push(x, y, ang); if (S.length > 180) S.splice(0, 3); }
@@ -18,7 +18,7 @@ function animUnit(u, x, y, set, r = 4) {
 const animGone = u => u.alive === false && !(u.hp > 0);
 /* once per picture: match flashes to whoever fired, and see who has gone */
 function animSee() {
-  if (ANIM.g !== G) animReset(); if (ANIM.t === G.t) return; ANIM.dt = clamp(G.t - ANIM.t, 0, .25); ANIM.t = G.t; const S = ANIM.shots;
+  if (ANIM.g !== G) animReset(); ANIM.frame++; if (ANIM.t === G.t) return; ANIM.dt = clamp(G.t - ANIM.t, 0, .25); ANIM.t = G.t; const S = ANIM.shots;
   for (let i = 0; i < S.length; i += 3) { let b = null, bd = 1e9; for (const [u, M] of ANIM.U) { const dx = S[i] - M.x, dy = S[i + 1] - M.y, d = dx * dx + dy * dy, R = M.r * 3.4 + 8; if (d > R * R || d > bd) continue; if (Math.abs(angD(M.r > 6 && u.tang !== undefined ? u.tang : u.ang || 0, S[i + 2])) > .7) continue; bd = d; b = M; } if (b) { b.shot = G.t; b.sa = S[i + 2]; b.n++; } }
   S.length = 0;
   for (const [u, M] of ANIM.U) {
@@ -77,13 +77,19 @@ function hullRock(M, heavy) {
   if (heavy && s < .7) { const a = -heavy * Math.exp(-5 * s) * Math.sin(Math.min(s, .7) * 15); x += Math.cos(M.sa) * a; y += Math.sin(M.sa) * a; }
   const h = M.h || 0; if (b < .8) { const a = .7 * Math.exp(-4.5 * b) * Math.sin(b * 12); x += Math.cos(h) * a; y += Math.sin(h) * a; } if (g < .6) { const a = -.6 * Math.exp(-5 * g) * Math.sin(g * 11); x += Math.cos(h) * a; y += Math.sin(h) * a; } return [x, y];
 }
-const gunFrame = (S, s, heavy) => S && S.gun ? s < (heavy ? .09 : .05) ? 2 : s < (heavy ? .3 : .1) ? 1 : 0 : 0;
+const gunFrame = (S, s, heavy) => S && S.rapid ? (s < .14 ? 1 + (Math.floor(G.t * 22) & 1) : 0) : S && S.gun ? s < (heavy ? .09 : .05) ? 2 : s < (heavy ? .3 : .1) ? 1 : 0 : 0;
 /* an enemy on the ground: his men in their poses, his vehicles rocking on their tracks and their guns running back */
 function drawEnemy(c, e, S) {
   if (S.hull.men) { const M = animUnit(e, e.x, e.y, S.hull), s = G.t - M.shot, a = s < 1.2 && M.v < 9 && e.tang !== undefined ? e.tang : e.ang; e.ph = manFrame(M, { low: e.supp > 0 }); drawRot(c, S.hull, e.x / 2, e.y / 2, a, e.ph); return; }
   const M = animUnit(e, e.x, e.y, S, e.def.r), nph = S.hull.fr.length, big = e.arm >= 3; M.h = e.ang; e.ph = ((Math.floor(e.d / 2.5) % nph) + nph) % nph;
   const [rx, ry] = hullRock(M, big ? 1.5 : 0); drawVehicle(c, S, e.x + rx * 2, e.y + ry * 2, e.ang, e.tang, e.ph, 0, gunFrame(S.tur, G.t - M.shot, big));
 }
+/* The missile men: each launcher remembers its own last shot. The kick, a moment watching it go, the empty tube off, a new one on */
+function tubeFrame(M, q, t) {
+  const T = M.tubes || (M.tubes = [-99, -99]); if (M.shot > T.at0 || T.at0 === undefined) { T.at0 = M.shot; T[M.n % 2 === 1 ? 0 : 1] = M.shot; } const s = G.t - T[q]; return s < .14 ? 1 : s < .75 ? 0 : s < 1.5 ? 2 : s < 2.2 && (t.cd === undefined || t.cd > .25) ? 3 : 0;
+}
+/* the TOW carrier's hammerhead jolts at each launch, and after every second one swings back to be loaded */
+const itvFrame = (M, s, t) => s < .12 ? 1 : M.n % 2 === 0 && M.n > 0 && s > .9 && s < 2.6 && t.cd > .3 ? 2 : 0;
 // ------------------------------ things being destroyed ------------------------------
 /* a new wreck: what it looked like a moment ago, whether anyone got out, and where it will burn */
 function animWreck(w) {

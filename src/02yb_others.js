@@ -147,27 +147,58 @@ function vxCivilian([coat, hair], ph = 0) {
 }
 /* one who did not get away */
 const civDown = P => vxSet(() => vxFallen({ b: clight(hexc(P[0]), .22), h: hexc(P[1]), len: 0 }, 2), 1, { shadowA: 70 });
-// ---- the military train: M62 diesel, boxcars for the riflemen, flatcars for the armour. Shortened, as it always was, to fit its spacing ----
+// ---- the military train at its true size: an M62 diesel 17.5 m long, boxcars for the riflemen and flatcars for the armour, 14.7 m ----
+/* what every wagon rides on: frame, two bogies, buffers and coupling at both ends. l: half its length over the buffers */
+function vxRunning(V, l, bog) {
+  V.box(-l + .5, l - .5, -.5, .5, .7, 1.05, VXC.black);
+  for (const s of [-1, 1]) { for (const w of [-.95, 0, .95]) for (const y of [-1, 1]) V.cyl('y', s * bog + w, 0, .45, .45, y > 0 ? .7 : -.85, y > 0 ? .85 : -.7, VXC.metal); V.box(s * bog - 1.6, s * bog + 1.6, -1.05, 1.05, .4, .8, VXC.black); V.box(s * l - (s > 0 ? .5 : 0), s * l + (s > 0 ? 0 : .5), -.18, .18, .7, 1, VXC.metal); }
+}
 function vxLoco() {
-  const V = new Vox(-3.9, 3.9, -1.3, 1.3, 3.3), G = rgba(62, 82, 58), L = rgba(82, 104, 76), R = rgba(184, 46, 32), Y = rgba(224, 186, 62);
-  V.box(-3.7, 3.7, -1.0, 1.0, .4, 1.0, VXC.black); V.box(-3.7, 3.7, -1.2, 1.2, 1.0, 2.6, G); V.fill(-3.7, 3.7, -1.2, 1.2, 2.6, 3.0, (x, y, z) => Math.abs(y) <= 1.2 - (z - 2.6) * 1.2, L);
-  V.box(3.5, 3.8, -1.2, 1.2, 1.0, 2.1, R); V.box(3.7, 3.9, -.9, .9, 1.3, 1.5, Y); V.box(3.3, 3.6, -.9, .9, 2.1, 2.7, VXC.glass); V.cyl('x', 0, 0, 2.9, .2, 3.4, 3.8, VXC.lamp);   // red nose, yellow stripe, cab windows
-  V.box(-3.3, -1.3, -.7, .7, 2.9, 3.1, (x) => (Math.floor(x * 5 + 40) & 1) ? VXC.black : VXC.metal); V.cyl('z', -.4, 0, 0, .55, 2.9, 3.15, VXC.black); V.cyl('z', -.4, 0, 0, .3, 2.9, 3.2, VXC.steel);   // radiator louvres, fan
-  V.box(.5, 1.0, -.3, .3, 2.9, 3.2, VXC.black); V.box(1.5, 2.6, -.5, .5, 2.9, 3.1, G); for (const s of [-1, 1]) V.box(-3.5, 3.3, s < 0 ? -1.3 : 1.2, s < 0 ? -1.2 : 1.3, 1.5, 1.7, Y);
-  return V;
+  const V = new Vox(-8.9, 8.9, -1.6, 1.6, 4.4), G = rgba(62, 82, 58), L = rgba(82, 104, 76), R = rgba(184, 46, 32), Y = rgba(224, 186, 62), lv = (x) => ((x * 5 + 90) % 1 + 1) % 1 < .5 ? VXC.black : VXC.metal;
+  vxRunning(V, 8.8, 5.2); V.box(-8.3, 8.3, -1.45, 1.45, 1.05, 1.5, VXC.black);
+  V.fill(-8.4, 8.4, -1.45, 1.45, 1.5, 4.2, (x, y, z) => Math.abs(y) <= 1.45 - Math.max(0, z - 3.3) ** 1.6 * .85 && Math.abs(x) <= 8.4 - Math.max(0, z - 2.6) * .45, (x, y, z) => z > 3.4 ? ((x + 20) % 1.9) < .1 ? cdark(L, .2) : L : z > 2.1 && z < 2.4 ? Y : G);
+  for (const s of [-1, 1]) {   // a cab at each end: red front, yellow stripe, two windscreens, a lamp above them
+    V.fill(s > 0 ? 7.9 : -8.5, s > 0 ? 8.5 : -7.9, -1.4, 1.4, 1.5, 2.6, null, R); V.box(s > 0 ? 8.4 : -8.6, s > 0 ? 8.6 : -8.4, -1.4, 1.4, 1.9, 2.1, Y);
+    for (const y of [-1, 1]) V.fill(s > 0 ? 7.5 : -8.4, s > 0 ? 8.4 : -7.5, y > 0 ? .12 : -1.2, y > 0 ? 1.2 : -.12, 2.7, 3.5, (x, Y0, z) => Math.abs(x) > 8.1 - (z - 2.6) * .45, VXC.glass);
+    V.cyl('x', 0, 0, 3.75, .2, s > 0 ? 7.7 : -8.1, s > 0 ? 8.1 : -7.7, VXC.lamp); V.box(s * 6.3 - .06, s * 6.3 + .06, -1.4, 1.4, 1.5, 4.25, cdark(G, .25)); for (const y of [-1, 1]) V.cyl('x', 0, y * 1.05, 1.75, .13, s > 0 ? 8.4 : -8.6, s > 0 ? 8.6 : -8.4, VXC.lamp);
+  }
+  V.box(-5.4, -2.6, -.85, .85, 4.1, 4.3, lv); for (const x of [-4.7, -3.3]) { V.cyl('z', x, 0, 0, .62, 4.1, 4.35, VXC.black); V.fill(x - .5, x + .5, -.5, .5, 4.3, 4.4, (X, y) => Math.abs(X - x) < .08 || Math.abs(y) < .08, VXC.steel); }   // two radiator fans
+  V.box(-1.2, -.2, -.25, .25, 4.1, 4.4, VXC.black); V.box(-1.05, -.35, -.12, .12, 4.3, 4.4, VXC.burn || VXC.metal); V.box(.8, 3.6, -.6, .6, 4.1, 4.3, L); V.box(2.1, 2.2, -.6, .6, 4.2, 4.4, cdark(L, .3)); V.box(4.4, 5.6, -.5, .5, 4.1, 4.25, lv);   // exhaust, engine hatches, louvres
+  for (const s of [-1, 1]) V.box(-6.1, 6.1, s > 0 ? .95 : -1.05, s > 0 ? 1.05 : -.95, 3.95, 4.1, cdark(L, .2)); return V;
 }
 function vxBoxcar() {
-  const V = new Vox(-3.9, 3.9, -1.3, 1.3, 3.2), W = rgba(116, 78, 54), D = rgba(88, 60, 44), L = rgba(138, 126, 108);
-  V.box(-3.7, 3.7, -1.0, 1.0, .4, 1.0, VXC.black); V.box(-3.7, 3.7, -1.2, 1.2, 1.0, 2.5, (x) => (Math.floor(x * 5 + 40) & 1) ? W : D);
-  V.fill(-3.8, 3.8, -1.25, 1.25, 2.4, 2.95, (x, y, z) => z <= 2.95 - y * y * .3, (x) => frac((x + 4) / .95) < .12 ? D : L); V.box(-3.7, 3.7, -.25, .25, 2.9, 3.1, (x) => (Math.floor(x * 10 + 40.01) % 4) ? W : D);   // sheet roof with ribs, a walkway along it
-  for (const x of [-2.2, 2.2]) V.box(x - .2, x + .2, .5, .9, 2.8, 3.15, VXC.metal);   // stove pipe and vent
+  const V = new Vox(-7.4, 7.4, -1.6, 1.6, 4), W = rgba(116, 78, 54), D = rgba(88, 60, 44), L = rgba(138, 126, 108);
+  vxRunning(V, 7.35, 4.9); V.box(-6.95, 6.95, -1.4, 1.4, 1.05, 3.2, (x) => ((x * 3 + 90) % 1) < .5 ? W : D);
+  V.fill(-7, 7, -1.5, 1.5, 3, 3.7, (x, y, z) => z <= 3.7 - y * y * .3, (x, y) => ((x + 21) % .95) < .12 ? D : hash2(Math.floor((x + 21) / .95), y > 0 ? 1 : 0, 9) < .2 ? cdark(L, .1) : L); V.box(-6.9, 6.9, -.28, .28, 3.6, 3.85, (x) => ((x * 3.3 + 60) % 1) < .3 ? D : W);   // sheet roof with ribs, a walkway along it
+  for (const x of [-4.4, 4.4]) V.cyl('z', x, .85, 0, .2, 3.3, 3.95, VXC.metal); for (const x of [-2, 2]) V.box(x - .35, x + .35, -1.05, -.6, 3.4, 3.65, cdark(L, .25));   // stove pipes and hatches
+  for (const s of [-1, 1]) { V.box(-1.1, 1.1, s > 0 ? 1.4 : -1.55, s > 0 ? 1.55 : -1.4, 1.2, 3, W); V.box(-1.6, 1.6, s > 0 ? 1.4 : -1.6, s > 0 ? 1.6 : -1.4, 3, 3.1, VXC.metal); }   // sliding doors on their rails
   return V;
 }
 function vxFlatcar() {
-  const V = new Vox(-3.9, 3.9, -1.4, 1.4, 1.4);
-  V.box(-3.7, 3.7, -1.0, 1.0, .3, .9, VXC.black); V.box(-3.7, 3.7, -1.3, 1.3, .8, 1.1, (x, y) => hash2(Math.floor(x * 4), Math.floor(y * 1.2), 5) > .5 ? rgba(104, 82, 56) : rgba(86, 68, 46)); for (const s of [-1, 1]) V.box(-3.7, 3.7, s < 0 ? -1.4 : 1.2, s < 0 ? -1.2 : 1.4, .7, 1.1, rgba(70, 58, 44));
-  for (const s of [-1, 1]) V.box(s * 3.8 - .1, s * 3.8 + .1, -.8, .8, .5, .9, VXC.metal);
+  const V = new Vox(-7.4, 7.4, -1.6, 1.6, 1.8); vxRunning(V, 7.35, 4.9);
+  V.box(-6.7, 6.7, -1.4, 1.4, 1, 1.3, (x, y) => ((x * 4 + 90) % 1) < .16 ? rgba(58, 46, 34) : hash2(Math.floor(x * 4), y > 0 ? 1 : 0, 5) > .5 ? rgba(104, 82, 56) : rgba(86, 68, 46)); for (const s of [-1, 1]) V.box(-6.7, 6.7, s < 0 ? -1.5 : 1.36, s < 0 ? -1.36 : 1.5, .85, 1.25, (x) => ((x + 20) % 1.9) < .2 ? VXC.metal : rgba(70, 58, 44));   // plank deck, side sills with stake pockets
   return V;
+}
+// ---- things that hang from aircraft and parachutes ----
+/* the skyhook's balloon: 7.6 m of drab nylon with three fins, longer than it is round. k: how full it is, 0 to 1 */
+const vxBalloon = k => {
+  const V = new Vox(-4.4, 4.4, -2.2, 2.2, 3), f = .45 + .55 * k, r = 1.25 * f, C = rgba(116, 126, 84), D = rgba(88, 98, 62), at = x => { const u = (x - .5) / 3.4, q = Math.abs(u); return q >= 1 ? 0 : r * (u > 0 ? Math.sqrt(1 - q * q) : Math.sqrt(1 - q ** 2.4) * (1 - q * .28)); };
+  for (const s of [-1, 1]) V.plate([[-2.8, 0], [-1.6, s * 1 * f], [-2.4, s * 2.1 * f], [-3.9, s * 2.1 * f], [-3.6, 0]], 1.3, 1.5, D); V.fill(-3.9, -1.7, -.12, .12, 1.4, 2.95, (x, y, z) => x < -1.7 - (z - 1.4) * .5, D);
+  V.fill(-3, 3.95, -r, r, 0, 3, (x, y, z) => { const R = at(x); return R > 0 && y * y + (z - 1.4) ** 2 <= R * R; }, (x, y) => ((x + 9) % 1.4) < .12 ? D : k < .7 && vnoise(x * 3, y * 3, 5) > .55 ? D : C); V.cyl('x', 0, 0, 1.4, .14, 3.85, 4.2, VXC.metal); return V;
+};
+/* the F-111's escape capsule: cockpit, two windscreens, the stub of the wing glove behind, two pop-up fins, air bags underneath */
+function vxCapsule() {
+  const V = new Vox(-2.9, 2.6, -2.2, 2.2, 2.5), G = rgba(92, 104, 66), D = rgba(66, 78, 50), T = rgba(160, 128, 84);
+  for (const [x, y] of [[-1.6, -1.2], [-1.6, 1.2], [1.2, 0]]) V.dome(x, y, .75, .75, .65, 0, .8, 2, rgba(206, 168, 72));   // air bags
+  V.fill(-1.8, 2.4, -1.45, 1.45, .4, 1.6, (x, y) => Math.abs(y) <= 1.42 - Math.max(0, x - .6) ** 1.7 * .4, (x, y) => vnoise(x * .8 + 5, y * .8, 9) > .5 ? T : G); V.plate([[-1, 1.3], [-2.8, 2.1], [-2.8, -2.1], [-1, -1.3]], .7, 1.3, D);
+  V.dome(.3, 0, 1.4, 1.5, 1.15, 1.5, 2.35, 2.3, VXC.glass); V.box(-1.2, 1.7, -.08, .08, 1.5, 2.45, G); V.box(.15, .3, -1.15, 1.15, 1.5, 2.4, G); V.box(.7, 1, -.75, -.35, 1.9, 2.3, VXC.glassL); V.box(-1.8, -1.1, -.9, .9, 1.5, 1.8, D);
+  for (const s of [-1, 1]) V.box(-2.6, -1.7, s * 1.5 - .06, s * 1.5 + .06, 1.2, 2.1, VXC.metal); return V;
+}
+/* boxes and drums under a cargo net */
+function vxNetLoad() {
+  const V = new Vox(-1.9, 1.9, -1.6, 1.6, 1.9), W = [rgba(134, 112, 70), rgba(112, 92, 56), rgba(92, 100, 62)]; V.box(-1.6, 1.6, -1.25, 1.25, 0, .2, rgba(70, 54, 36));
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const x = -1.55 + i * 1.04, y = -1.2 + j * 1.2, h = 1 + hash2(i, j, 77) * .6; if (i === 2 && j) { for (const q of [0, .5]) V.cyl('z', x + .28 + q, y + .55, 0, .27, .2, 1.1, (X, Y) => Math.hypot(X - x - .28 - q, Y - y - .55) > .18 ? rgba(74, 86, 58) : rgba(96, 108, 74)); continue; } V.box(x, x + .98, y, y + 1.14, .2, h, (X, Y) => X - x < .1 || Y - y < .1 || X - x > .88 || Y - y > 1.04 ? cdark(W[(i + j) % 3], .25) : W[(i + j) % 3]); }
+  for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) if ((i + j) % 6 === 0 || (i - j + 60) % 6 === 0) for (let k = V.nz - 2; k > 1; k--) { const o = (k * V.ny + j) * V.nx + i; if (V.c[o]) { V.c[o + V.nx * V.ny] = rgba(58, 54, 40); break; } } return V;
 }
 // ---- hours of burning: a wreck of any one-piece model, or one a tank has driven over ----
 const vxWreck = make => vxSet(make, 1, { char: true });

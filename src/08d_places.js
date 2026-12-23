@@ -391,7 +391,6 @@ function frogFine(c, x, y) {   // the 9M21 on its way down, nose first
 function shellsFine(c, x, y, n) {   // rounds standing in rows, their charge canisters among them
   return hdPic(c, 'shells' + n, x, y, 14, 10, R => { R.rect(2, 2.4, 10.4, 6, .2, (X, Y) => Y % 5 === 0 ? hx('#3a2e1e') : hx('#5a4a30')); for (let i = 0; i < n; i++) { const px = 3.6 + (i % 4) * 2.4, py = 3.4 + Math.floor(i / 4) * 1.9, can = i % 3 === 2; R.ell(px, py, .95, .9, 1.4, can ? hx('#5a6a3a') : hx('#7a7a46'), .5).ell(px, py, .4, .4, 2.2, can ? hx('#8a9a5a') : hx('#d8b860')); } });
 }
-function palletFine(c, x, y) { return hdPic(c, 'pallet', x, y, 14, 12, R => { R.rect(1, 2, 12, 9, 1, hx('#3a2e1e')); for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) R.ell(2.9 + i * 2.05, 3.1 + j * 2, .95, .92, 1.8, (i + j) % 3 ? hx('#7a6a3a') : hx('#5a6a3a'), .7).ell(2.9 + i * 2.05, 3.1 + j * 2, .35, .35, 2.7, hx('#c8a850')); for (const v of [4, 9.4]) R.rect(v, 1.8, .5, 9.4, 3, hx('#c8c0a0')); }); }
 function toothFine(c, x, y) { return hdPic(c, 'tooth', x, y, 5, 5, R => toothAt(R, 2.5, 2.5, .2)); }
 function mineletFine(c, x, y) { return hdPic(c, 'minelet', x, y, 5, 4, R => mineAt(R, 2.5, 2)); }
 /* bricks thrown over a road, on the close-up ground only */

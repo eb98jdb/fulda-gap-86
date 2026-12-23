@@ -2,12 +2,10 @@
 // HEAVY STRIKES: B-52 Arc Light carpet bombing, B-1B tactical nuclear strike,
 // AC-130H Spectre gunship orbit
 // ---------------------------------------------------------------------------
-/* a strike line: down the nearest road when one is within snapD, unless the player has turned it (G.aimAng, set by
-   the turn handle on a touch screen or Q / E on a keyboard: James, 20 Dec) */
+/* a strike line: down the nearest road when one is within snapD, otherwise straight across the map, west to east */
 function strikeLine(x, y, snapD) {
   const nr = nearestRoad(x, y); let cx = x, cy = y, ux = 1, uy = 0;
   if (nr.d <= snapD) { cx = nr.x; cy = nr.y; ux = Math.cos(nr.ang + Math.PI); uy = Math.sin(nr.ang + Math.PI); }
-  if (typeof G !== 'undefined' && G && G.aimAng != null) { ux = Math.cos(G.aimAng); uy = Math.sin(G.aimAng); }
   return { cx, cy, ux, uy };
 }
 function stripAt(x, y, len) {

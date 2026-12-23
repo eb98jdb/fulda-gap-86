@@ -441,29 +441,18 @@ function drawBoss() {
   hitR(x, y, w, 40, () => camCentre(e.x, e.y), { title: EDEF[e.type].name, sub: 'Click to view', lines: [`Last seen ${placeName(e.x, e.y)}`] }, { id: 'bossbar' });
 }
 /* touch aiming (James, 20 Dec): on a touch screen a tap places the strike instead of firing it; the preview stays
-   there to be dragged, the line strikes get a handle to turn them, and a second tap on the marker fires it (James, 21 Dec:
-   no separate CALL IN button). A tap elsewhere moves the marker. A mouse still clicks to fire;
-   Q and E turn a line strike */
-const lineAim = () => G.aim === 'a10';
+   there to be dragged, and a second tap on the marker fires it (James, 21 Dec:
+   no separate CALL IN button). A tap elsewhere moves the marker. A mouse still clicks to fire.
+   Runs follow the road by themselves: the turn handle and the Q / E keys went on 23 Dec (James) */
 const AIM_TAP = 34;   // logical pixels round the placed marker that count as tapping it again
 function aimPoint() { return UI.touch && G.aimAt ? G.aimAt : UI.mx < 0 ? null : { x: wX(UI.mx), y: wY(UI.my) }; }
-function aimTurnHandle(hx, hy, cx, cy) {
-  G.aimH = { x: hx, y: hy, cx, cy };
-  if (!UI.touch) return;
-  const p = .6 + .4 * Math.sin(performance.now() / 200);
-  ctx.fillStyle = 'rgba(20,24,16,.7)'; ctx.beginPath(); ctx.arc(hx, hy, 22, 0, TAU); ctx.fill();
-  ctx.strokeStyle = `rgba(255,216,74,${p})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, 14, -2.4, 1.6); ctx.stroke();
-  const ax = hx + Math.cos(1.6) * 14, ay = hy + Math.sin(1.6) * 14; ctx.beginPath(); ctx.moveTo(ax - 7, ay - 2); ctx.lineTo(ax, ay); ctx.lineTo(ax + 2, ay - 8); ctx.stroke();
-  if (G.aimAt) LAB.aim('TURN', hx, hy + 36, 14, '#ffd84a', FH);
-}
-function aimTurnBy(da) { if (!G.aimH) return; const cur = G.aimAng != null ? G.aimAng : Math.atan2(G.aimH.y - G.aimH.cy, G.aimH.x - G.aimH.cx); G.aimAng = cur + da; AU.click(); }
 function aimFire() { const id = G.aim, a = G.aimAt; if (!id || !a) return; if (cast(id, a.x, a.y)) { G.aim = null; aimClear(); } else if (G.abil[id] > 0) { G.aim = null; aimClear(); } }
-function aimClear() { if (G) { G.aimAt = null; G.aimAng = null; G.aimH = null; } }
+function aimClear() { if (G) { G.aimAt = null; } }
 function drawAim() {
-  const ap = aimPoint(); if (!ap) return; const x = ap.x, y = ap.y; G.aimH = null;
+  const ap = aimPoint(); if (!ap) return; const x = ap.x, y = ap.y;
   if (CIV.near(x, y, 80)) { const p = .5 + .5 * Math.sin(performance.now() / 140); ctx.strokeStyle = `rgba(255,176,64,${.6 + p * .4})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.arc(x, y, 80, 0, TAU); ctx.stroke(); ctx.setLineDash([]); LAB.aim('CIVILIANS', x, y - 92, 15, '#ffb040', FH); }   /* refugees in the strike area (build 120) */
   if (G.aim === 'a10' && !abil('a10').arclight) {
-    const hl = abil('a10').len / 2, { cx, cy, ux, uy } = strikeLine(x, y, 45); aimTurnHandle(cx + ux * hl, cy + uy * hl, cx, cy);
+    const hl = abil('a10').len / 2, { cx, cy, ux, uy } = strikeLine(x, y, 45);
     const nx = -uy, ny = ux, x0 = cx - ux * hl, y0 = cy - uy * hl, x1 = cx + ux * hl, y1 = cy + uy * hl;
     ctx.fillStyle = 'rgba(255,90,40,.18)'; ctx.beginPath(); ctx.moveTo(x0 + nx * 22, y0 + ny * 22); ctx.lineTo(x1 + nx * 22, y1 + ny * 22); ctx.lineTo(x1 - nx * 22, y1 - ny * 22); ctx.lineTo(x0 - nx * 22, y0 - ny * 22); ctx.fill();
     ctx.strokeStyle = 'rgba(255,140,80,.85)'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
@@ -476,7 +465,7 @@ function drawAim() {
     for (const e of tg) { const ex = e.x, ey = e.y - (e.air ? e.z : 0); ctx.strokeStyle = 'rgba(255,60,40,.95)'; ctx.lineWidth = 2; ctx.strokeRect(ex - 12, ey - 12, 24, 24); ctx.beginPath(); ctx.moveTo(ex - 18, ey); ctx.lineTo(ex - 8, ey); ctx.moveTo(ex + 8, ey); ctx.lineTo(ex + 18, ey); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex, ey - 8); ctx.moveTo(ex, ey + 8); ctx.lineTo(ex, ey + 18); ctx.stroke(); }
     LAB.aim(tg.length ? `${tg.length} target${tg.length > 1 ? 's' : ''} designated` : 'No targets in the circle', x, y - A.r - 14, 18, '#ff8a6a');
   } else if (G.aim === 'a10' && abil('a10').arclight) {
-    const A = abil('a10'), S = stripAt(x, y, A.len), hl = S.len / 2, hw = A.w / 2 + 22, bad = friendliesInStrip(S, A.w).length; aimTurnHandle(S.cx + S.ux * hl, S.cy + S.uy * hl, S.cx, S.cy);
+    const A = abil('a10'), S = stripAt(x, y, A.len), hl = S.len / 2, hw = A.w / 2 + 22, bad = friendliesInStrip(S, A.w).length;
     ctx.fillStyle = bad ? 'rgba(255,60,40,.22)' : 'rgba(255,150,60,.16)'; ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(S.cx + S.ux * hl * a + S.nx * hw * b, S.cy + S.uy * hl * a + S.ny * hw * b); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = bad ? 'rgba(255,90,60,.95)' : 'rgba(255,170,90,.9)'; ctx.lineWidth = 2; ctx.setLineDash([12, 6]); ctx.stroke(); ctx.setLineDash([]);
     if (bad) LAB.aim(`DANGER CLOSE: ${bad} position${bad > 1 ? 's' : ''} in the box`, x, y - 60, 20, '#ff7a5a');
@@ -915,7 +904,7 @@ function draw() {
     // range circle
     const hv = UI.hover && UI.hover.info && UI.hover.info.range;
     if (G.menu && SCREEN === 'play') { const c = G.menu.kind === 'build' ? SLOTS[G.menu.slot] : [G.menu.tower.x, G.menu.tower.y]; if (hv) rangeCircle(c[0], c[1], UI.hover.info.range * (UI.hover.info.wxm ?? 1)); else if (G.menu.kind === 'tower') { const t = G.menu.tower; rangeCircle(t.x, t.y, towerRange(t.type, t.level, t.branch) * (t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch))); if (t.type === 'trench') { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); } } }
-    if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt || G.aimAng != null) aimClear();
+    if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt) aimClear();
     if (G.sel && SCREEN === 'play') drawSelBrackets();
     safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
     if (G.rally) drawRally();
@@ -936,8 +925,8 @@ function draw() {
     if (G.ceSel) drawCeBar(up);
     else {
       const inf = G.aim === 'chinook' || G.aim === 'apache', nm = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP' : G.aim === 'apache' ? 'COBRA SUPPORT' : G.aim ? abName(G.aim).toUpperCase() : 'SET RALLY POINT';
-      const how = G.rally ? (UI.touch ? 'tap a road point in the circle' : 'click a road point · right-click to cancel') : !UI.touch ? (inf ? 'click an infantry position' : 'click to strike') + (lineAim() ? ' · Q / E to turn' : '') + ' · right-click to cancel'
-        : G.aimAt ? 'drag to move' + (lineAim() ? ', TURN to turn' : '') + ', tap the marker to call it in' : inf ? 'tap an infantry position' : 'tap the map to place it';
+      const how = G.rally ? (UI.touch ? 'tap a road point in the circle' : 'click a road point · right-click to cancel') : !UI.touch ? (inf ? 'click an infantry position' : 'click to strike') + ' · right-click to cancel'
+        : G.aimAt ? 'drag to move' + ', tap the marker to call it in' : inf ? 'tap an infantry position' : 'tap the map to place it';
       const msg = `${nm} — ${how}`; tagT(msg, LW / 2, 590 + up, fitFont(msg, maxW, 22, FU), G.rally ? '#b0d8ff' : '#ffd0a0');
     }
     button(LW / 2 - 64, 608 + up, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; aimClear(); }, 'aim_cancel', 18);
@@ -1059,7 +1048,7 @@ cvs.addEventListener('pointermove', e => {
   UI.mx = p.x; UI.my = p.y;
   if (DRAG.down) {
     if (DRAG.mm) mmMove(p);
-    else if (DRAG.aim && G && G.aimAt) { DRAG.moved = true; const wx = wX(p.x), wy = wY(p.y); if (DRAG.aim === 'move') { G.aimAt.x = clamp(wx + DRAG.ox, 10, WW - 10); G.aimAt.y = clamp(wy + DRAG.oy, 10, WH - 10); } else if (G.aimH) G.aimAng = Math.atan2(wy - G.aimH.cy, wx - G.aimH.cx); }
+    else if (DRAG.aim && G && G.aimAt) { DRAG.moved = true; const wx = wX(p.x), wy = wY(p.y); G.aimAt.x = clamp(wx + DRAG.ox, 10, WW - 10); G.aimAt.y = clamp(wy + DRAG.oy, 10, WH - 10); }
     else if (DRAG.pan) { if (!DRAG.moved && dist(p.x, p.y, DRAG.sx, DRAG.sy) > 7) DRAG.moved = true; if (DRAG.moved) { CAM.x = DRAG.cx - (p.x - DRAG.sx) / ZOOM; CAM.y = DRAG.cy - (p.y - DRAG.sy) / ZOOM; camClamp(); } }
   }
   refreshHover();
@@ -1089,10 +1078,9 @@ cvs.addEventListener('pointerdown', e => {
   const playing = SCREEN === 'play' && G && !G.paused;
   if (playing && inMM(p)) { Object.assign(DRAG, { down: true, mm: true, pan: false, moved: true }); mmMove(p); return; }
   Object.assign(DRAG, { down: true, mm: false, btn: e.button, sx: p.x, sy: p.y, cx: CAM.x, cy: CAM.y, moved: false, pan: !MENU_SCR(SCREEN) && !hitAt(p.x, p.y), aim: null });
-  if (playing && UI.touch && G.aim && G.aimAt && !hitAt(p.x, p.y)) {   /* touch aiming: grab the turn handle or the marker */
+  if (playing && UI.touch && G.aim && G.aimAt && !hitAt(p.x, p.y)) {   /* touch aiming: grab the marker */
     const wx = wX(p.x), wy = wY(p.y);
-    if (G.aimH && lineAim() && dist(wx, wy, G.aimH.x, G.aimH.y) < 34 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'turn' });
-    else if (dist(wx, wy, G.aimAt.x, G.aimAt.y) < 56 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'move', ox: G.aimAt.x - wx, oy: G.aimAt.y - wy });
+    if (dist(wx, wy, G.aimAt.x, G.aimAt.y) < 56 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'move', ox: G.aimAt.x - wx, oy: G.aimAt.y - wy });
   }
 });
 cvs.addEventListener('pointerup', e => {
@@ -1166,7 +1154,6 @@ window.addEventListener('keydown', e => {
   else if (k === 't' && G.menu && G.menu.kind === 'tower' && hasTargeting(G.menu.tower)) { const t = G.menu.tower, m = tmode(t); t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); AU.click(); }
   else if (k === ' ') { G.paused = !G.paused; e.preventDefault(); }
   else if (k === 'f') G.speed = G.speed === 1 ? 2 : 1;
-  else if ((k === 'q' || k === 'e') && G && G.aim && lineAim()) aimTurnBy(k === 'q' ? -Math.PI / 12 : Math.PI / 12);   /* turn a strike line, 15 degrees a press */
   else if (k === 'r') askRestart();
   else if (k === 'm') { UI.radioMin = !UI.radioMin; }
   else if (k === 'l' && SCREEN === 'play') { UI.radioLog = !UI.radioLog; }

@@ -1,14 +1,14 @@
 """Touch aiming for call-ins (James, 20 Dec), with real touch events on an iPad-sized page:
 - a tap while aiming places the strike and does not fire it;
-- dragging the marker moves it; dragging the TURN handle turns an A-10 run off the road's line;
-- a second tap on the marker fires it, along the turned line, and ends the aiming (James, 21 Dec: no CALL IN
+- dragging the marker moves it; there is no turn handle and Q / E do nothing (James, 23 Dec): the run follows the road;
+- a second tap on the marker fires it, along the road, and ends the aiming (James, 21 Dec: no CALL IN
   button); a tap away from the marker only moves it;
 - a mouse click still fires at once.
 The game's frame loop is off (as QUIET in test/replay.py): the test calls draw() after each step, so a slow CI runner
 can't run frames between the taps (one fast-gate run failed here on 21 Dec and the next passed on the same commit).
 Prints PASS or FAIL."""
 from fgpaths import ROOT, CHROME
-import asyncio, json, math
+import asyncio, json
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
@@ -35,30 +35,29 @@ async def main():
         a0 = json.loads(await ev("JSON.stringify(G.aimAt)"))
         await drag(x, y, x + 60, y + 20); await ev("draw(); 1")
         a1 = json.loads(await ev("JSON.stringify(G.aimAt)")); R['marker moved'] = round(a1['x'] - a0['x'], 1)
-        h = json.loads(await ev("JSON.stringify(G.aimH && [sX(G.aimH.x), sY(G.aimH.y), sX(G.aimH.cx), sY(G.aimH.cy)])"))
-        R['turn handle'] = bool(h)
-        if h:
-            hx, hy = json.loads(await css(h[0], h[1])); cx, cy = json.loads(await css(h[2], h[3])); r = math.hypot(hx - cx, hy - cy)
-            a = math.atan2(hy - cy, hx - cx) + math.pi / 2
-            await drag(hx, hy, cx + math.cos(a) * r, cy + math.sin(a) * r); await ev("draw(); 1")
-        ang = await ev("G.aimAng"); R['turned'] = ang is not None
+        TURN = "(() => { const T0 = T; let n = 0; T = function (s) { if (/TURN/i.test(String(s))) n++; return T0.apply(this, arguments); }; try { draw(); } finally { T = T0; } return n; })()"
+        R['turn words on screen'] = await ev(TURN)
+        LINE = "JSON.stringify((L => [L.ux, L.uy])(strikeLine(G.aimAt.x, G.aimAt.y, 45)))"
+        l0 = json.loads(await ev(LINE)); await pg.keyboard.press('q'); await pg.keyboard.press('q'); R['Q does nothing'] = json.loads(await ev(LINE)) == l0
         R['fired before the second tap'] = await ev("G.air.some(a => a.k === 'a10')")
         R['CALL IN button gone'] = not await ev("UI.prev.some(h => h.id === 'aim_fire')")
         mx, my = json.loads(await ev("JSON.stringify([sX(G.aimAt.x), sY(G.aimAt.y)])")); fx, fy = json.loads(await css(mx + 120, my))
         await tap(fx, fy); await ev("draw(); 1")
         R['tap away moves, not fires'] = await ev("!G.air.some(a => a.k === 'a10') && !!G.aimAt && Math.abs(sX(G.aimAt.x) - (" + str(mx + 120) + ")) < 2")
+        await ev("{ const q = pathAt(PATHS[0], PATHS[0].len * .5); G.aimAt = { x: q.x + 6, y: q.y + 6 }; } draw(); 1")   # back on the road, where the run must follow it
+        road = json.loads(await ev("JSON.stringify((r => [Math.cos(r.ang), Math.sin(r.ang)])(nearestRoad(G.aimAt.x, G.aimAt.y)))"))
         mx, my = json.loads(await ev("JSON.stringify([sX(G.aimAt.x), sY(G.aimAt.y)])")); bx, by = json.loads(await css(mx + 8, my + 6)); await tap(bx, by)
         run = json.loads(await ev("JSON.stringify(G.air.filter(a => a.k === 'a10').map(a => [a.ux, a.uy]))"))
         R['A-10s after the second tap'] = len(run); R['aim over'] = await ev("!G.aim && !G.aimAt")
-        R['run follows the turn'] = bool(run) and ang is not None and abs(math.atan2(run[0][1], run[0][0]) - ang) % (2 * math.pi) < .05
+        R['run follows the road'] = bool(run) and abs(run[0][0] * road[0] + run[0][1] * road[1]) > .999
         # a mouse click still fires at once
         await ev("G.air = []; G.abil.a10 = 0; G.aim = 'a10'; draw(); 1"); await pg.mouse.click(x, y); await pg.wait_for_timeout(60)
         R['mouse click fires'] = await ev("G.air.some(a => a.k === 'a10')")
         print(json.dumps(R))
-        ok = (R['placed'] and not R['fired on tap'] and R['marker moved'] > 20 and R['turn handle'] and R['turned'] and not R['fired before the second tap']
-              and R['A-10s after the second tap'] >= 1 and R['aim over'] and R['run follows the turn'] and R['mouse click fires'] and R['CALL IN button gone'] and R['tap away moves, not fires'] and not errs)
-        want = {'placed': True, 'fired on tap': False, 'turn handle': True, 'turned': True, 'fired before the second tap': False, 'aim over': True,
-                'run follows the turn': True, 'mouse click fires': True, 'CALL IN button gone': True, 'tap away moves, not fires': True}
+        ok = (R['placed'] and not R['fired on tap'] and R['marker moved'] > 20 and R['turn words on screen'] == 0 and R['Q does nothing'] and not R['fired before the second tap']
+              and R['A-10s after the second tap'] >= 1 and R['aim over'] and R['run follows the road'] and R['mouse click fires'] and R['CALL IN button gone'] and R['tap away moves, not fires'] and not errs)
+        want = {'placed': True, 'fired on tap': False, 'turn words on screen': 0, 'Q does nothing': True, 'fired before the second tap': False, 'aim over': True,
+                'run follows the road': True, 'mouse click fires': True, 'CALL IN button gone': True, 'tap away moves, not fires': True}
         bad = [k for k, v in want.items() if R[k] != v] + (['marker moved'] if R['marker moved'] <= 20 else []) + (['A-10s after the second tap'] if R['A-10s after the second tap'] < 1 else [])
         print('ERRS', errs); print('PASS' if ok else 'FAIL: ' + ', '.join(bad or ['page errors'])); await b.close()   # the failing checks on the last line, which run_all shows
 asyncio.run(main())

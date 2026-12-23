@@ -41,15 +41,18 @@ const RADIO = {
   pick(from, lines, o) { this.say(from, pick(lines), o); },
   // the radio log: newest at the bottom, scroll with the wheel, click a line with a place to look there
   drawLog() {
-    const L = G.radioLog || [], x = 12, w = 470, y0 = 150, y1 = 604; panel(x, y0, w, y1 - y0, .96);
-    T('RADIO LOG', x + 14, y0 + 16, 17, '#ffd84a', 'left', FH, 1); T(UI.touch ? 'tap a line to look' : 'click a line to look · wheel to scroll · L', x + w - (UI.touch ? 110 : 38), y0 + 16, 13, '#8a8a74', 'right');
-    if (UI.touch) for (const [lab, d, bx] of [['▲', 1, x + w - 100], ['▼', -1, x + w - 66]]) button(bx, y0 + 3, 30, 26, lab, () => { UI.logOff = clamp((UI.logOff || 0) + d * 3, 0, Math.max(0, L.length - 4)); }, 'logs' + d, 16);   // no wheel on a touch screen
-    { const cx = x + w - 16, cy = y0 + 15, hv = isHover('logx'); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4); ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); ctx.stroke(); hitR(cx - 12, cy - 12, 24, 24, () => { UI.radioLog = false; }, null, { id: 'logx' }); }
+    const L = G.radioLog || [], x = 12, w = 470, y0 = Math.max(150, UI.crtR ? UI.crtR[3] + 8 : 0), y1 = 604 - (UI.hudLift || 0) /* between the status terminal and the call-in buttons, however tall they are */, tch = !!UI.touch, head = tch ? 48 : 34; UI.logR = [x, y0, x + w, y1]; panel(x, y0, w, y1 - y0, .96);
+    /* the panel's own catch-all goes first: the last control added wins a tap, and this one used to cover the close and scroll buttons (James, 23 Dec) */
     hitR(x, y0, w, y1 - y0, () => { }, null, { id: 'logpanel' });
+    T('RADIO LOG', x + 14, y0 + head / 2 - 1, 17, '#ffd84a', 'left', FH, 1); T(tch ? 'tap a line to look' : 'click a line to look · wheel to scroll · L', x + w - (tch ? 216 : 38), y0 + head / 2 - 1, 13, '#8a8a74', 'right');
+    if (tch) {   // no wheel, L or Esc on a touch screen: finger-sized buttons
+      for (const [lab, d, bx] of [['▲', 1, x + w - 208], ['▼', -1, x + w - 152]]) button(bx, y0 + 4, 52, 40, lab, () => { UI.logOff = clamp((UI.logOff || 0) + d * 3, 0, Math.max(0, L.length - 4)); }, 'logs' + d, 20);
+      button(x + w - 96, y0 + 4, 92, 40, 'CLOSE', () => { UI.radioLog = false; }, 'logx', 18);
+    } else { const cx = x + w - 16, cy = y0 + 15, hv = isHover('logx'); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4); ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); ctx.stroke(); hitR(cx - 12, cy - 12, 24, 24, () => { UI.radioLog = false; }, null, { id: 'logx' }); }
     let y = y1 - 10; const off = clamp(UI.logOff || 0, 0, Math.max(0, L.length - 1));
-    for (let i = L.length - 1 - off; i >= 0 && y > y0 + 40; i--) {
+    for (let i = L.length - 1 - off; i >= 0 && y > y0 + head + 6; i--) {
       const m = L[i], lines = wrap(m.text, w - 92, 16), h = 18 + lines.length * 17; y -= h;
-      if (y < y0 + 34) break;
+      if (y < y0 + head) break;
       const mm = Math.floor(m.t / 60), ss = Math.floor(m.t % 60), hv = m.at && isHover('log' + i);
       if (hv) { ctx.fillStyle = 'rgba(240,200,90,.12)'; ctx.fillRect(x + 4, y - 2, w - 8, h); }
       T(`${mm}:${String(ss).padStart(2, '0')}`, x + 14, y + 8, 13, '#8a8a74', 'left');

@@ -1125,7 +1125,7 @@ function drawMinimap() {
     hitR(bx, by, bw, bh, toggleMM, { title: 'Hide map', sub: 'Frees up the corner of the screen', lines: ['Key: N'] }, { id: 'mmhide' }); }
 }
 cvs.addEventListener('contextmenu', e => e.preventDefault());
-cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preventDefault(); const p = toL(e); if (UI.radioLog && p.x < 482 && p.y > 150 && p.y < 604) { const n = (G.radioLog || []).length; UI.logOff = clamp((UI.logOff || 0) + (e.deltaY < 0 ? 1 : -1), 0, Math.max(0, n - 4)); return; } setZoom(ZOOM * Math.exp(-clamp(e.deltaY, -120, 120) * .0016), p.x, p.y); }, { passive: false });
+cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preventDefault(); const p = toL(e); if (UI.radioLog && UI.logR && p.x < UI.logR[2] && p.y > UI.logR[1] && p.y < UI.logR[3]) { const n = (G.radioLog || []).length; UI.logOff = clamp((UI.logOff || 0) + (e.deltaY < 0 ? 1 : -1), 0, Math.max(0, n - 4)); return; } setZoom(ZOOM * Math.exp(-clamp(e.deltaY, -120, 120) * .0016), p.x, p.y); }, { passive: false });
 window.addEventListener('keydown', e => {
   if (!G) return; const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;   /* the browser's own shortcuts (Ctrl+S, Ctrl+F, Alt+D) are not orders */

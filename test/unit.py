@@ -1121,6 +1121,10 @@ CHECKS['the Colt does not roll through a position'] = r"""() => { const F = []; 
 CHECKS['a click on a newspaper that has just gone does nothing'] = r"""() => { const F = []; loadLevel(3, 11); newGame(); G.wave = 2; endGame('win'); for (let i = 0; i < 40; i++) update(1 / 30); draw(); const h = UI.hits.concat(UI.prev).find(q => q.id === 'paper'); if (!h) return ['no newspaper on screen'];
   newGame(); try { h.fn(); } catch (e) { F.push(String(e).slice(0, 80)); } newGame(); return F; }"""
 
+CHECKS['the Colt does not land where a position can be built'] = r"""() => { const F = []; let n = 0, on = 0; for (const [lv, sd] of [[24, 31], [21, 29], [28, 35]]) { loadLevel(lv, sd); newGame(); G.supply = 1e6;
+  for (let i = 0; i < 6; i++) build(i, 'th'); for (const T of G.towers) for (let k = 0; k < 40; k++) { const f = an2Field(T, { x: WW, y: rand(0, WH) }); if (!f) continue; n++; if (SLOTS.some(q => dist(q[0], q[1], f.x, f.y) < 36)) on++; } }
+  if (!n) F.push('no fields found'); if (on > n * .01) F.push(on + ' of ' + n + ' landings are on a building site'); newGame(); return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

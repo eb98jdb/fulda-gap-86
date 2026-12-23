@@ -66,5 +66,6 @@ const shipGunHouse = (l, w, h, c, big) => () => {
   else if (l > 8) A.dome(-1.4, 0, .9, .9, h, h + .8, cdark(c, .18)).box(.6, 1.8, -1.6, -.8, h, h + .5, SHC.dk).paint(x1 - 2, x1, -.8, .8, () => SHC.dk); else A.paint(x1 - 1.4, x1, -1.2, 1.2, (x, y) => Math.abs(Math.abs(y) - .7) < .4 ? SHC.dk : 0); return A.V;
 };
 function shipInstall() {
-  const set = (m, a) => vxSet(m, 1, { n: 64, shadowA: a, soft: 1 }); Object.assign(SPR, { dd: set(shipCaron, 60), bb: set(shipIowa, 60), lha: set(shipNassau, 60), lst: set(shipBarnstable, 60), ddT: set(shipGunHouse(10, 8, 3.4, rgba(136, 145, 152)), 50), bbT: set(shipGunHouse(15, 12, 4, rgba(118, 127, 134), true), 60), bb5T: set(shipGunHouse(5, 4, 2.4, rgba(130, 138, 148)), 50) });
+  if (KEPT.ships) { Object.assign(SPR, KEPT.ships); return; }   // see KEPT in 02z_air.js
+  const set = (m, a) => vxSet(m, 1, { n: 64, shadowA: a, soft: 1 }); Object.assign(SPR, KEPT.ships = { dd: set(shipCaron, 60), bb: set(shipIowa, 60), lha: set(shipNassau, 60), lst: set(shipBarnstable, 60), ddT: set(shipGunHouse(10, 8, 3.4, rgba(136, 145, 152)), 50), bbT: set(shipGunHouse(15, 12, 4, rgba(118, 127, 134), true), 60), bb5T: set(shipGunHouse(5, 4, 2.4, rgba(130, 138, 148)), 50) });
 }

@@ -94,6 +94,16 @@ const THEMES = {
 };
 const TERRAIN = { canvas: null, water: [], roadD: null, riverD: null, chimneys: [], puddles: [], pastures: [], perches: [], windmill: null };
 const railY = px => Math.round(PH - 14 + 3 * Math.sin(px / 37));
+/* mark the map pixels inside one field with its number, looking only at the box round it. Asking every pixel about every field
+   took over a second, and the game stood still while a mission opened (James, 23 Dec) */
+function paintField(fid, f, i) {
+  const ca = Math.cos(f.a), sa = Math.sin(f.a), hw = f.w / 2, hh = f.h / 2, ex = Math.abs(ca) * hw + Math.abs(sa) * hh, ey = Math.abs(sa) * hw + Math.abs(ca) * hh;
+  const x0 = Math.max(0, Math.floor((f.x - ex) / 2) - 1), x1 = Math.min(PW - 1, Math.ceil((f.x + ex) / 2) + 1), y0 = Math.max(0, Math.floor((f.y - ey) / 2) - 1), y1 = Math.min(PH - 1, Math.ceil((f.y + ey) / 2) + 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = x * 2 + 1 - f.x, dy = y * 2 + 1 - f.y;
+    if (Math.abs(dx * ca + dy * sa) < hw && Math.abs(-dx * sa + dy * ca) < hh) fid[y * PW + x] = i;
+  }
+}
 function buildTerrain() {
   const rng = mulberry(1985 + MAPSEED); HD.begin();
   const TH = THEMES[MAP.theme] || THEMES.autumn, SN = TH.snow, ICE = SN || TH.ice, PATCH = TH.patch || 0, snowP1 = hexc('#e6eaec'), snowP2 = hexc('#d2d9de'), slush = hexc('#a8aca0');
@@ -110,14 +120,7 @@ function buildTerrain() {
   const fields = [];
   for (let i = 0; i < 118; i++) fields.push({ x: rng() * (WW + 20) - 10, y: rng() * (WH + 20) - 10, w: 70 + rng() * 170, h: 50 + rng() * 120, a: (rng() - .5) * 1.1, c: fieldCols[Math.floor(rng() * fieldCols.length)], fa: rng() * Math.PI, ploughed: rng() < .35, stub: rng() < .3 });
   const fid = new Int16Array(PW * PH).fill(-1);
-  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
-    const lx = x * 2 + 1, ly = y * 2 + 1;
-    for (let i = fields.length - 1; i >= 0; i--) {
-      const f = fields[i], ca = Math.cos(f.a), sa = Math.sin(f.a), dx = lx - f.x, dy = ly - f.y;
-      const u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
-      if (Math.abs(u) < f.w / 2 && Math.abs(v) < f.h / 2) { fid[y * PW + x] = i; break; }
-    }
-  }
+  fields.forEach((f, i) => paintField(fid, f, i));   // later fields lie on top of earlier ones
   const pm = new PM(PW, PH);
   const grass = hexc(TH.grass[0]), grassD = hexc(TH.grass[1]), grassL = hexc(TH.grass[2]);
   const asph = hexc('#5c5a55'), asphD = hexc('#4f4d48'), asphL = hexc('#6c6a64'), edge = hexc(SN ? '#3e3e3c' : '#3a3a36'), verge = hexc(TH.verge[0]), vergeD = hexc(TH.verge[1]);

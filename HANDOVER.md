@@ -81,6 +81,8 @@ Read this first. It replaces re-reading old conversations.
 - The ABOUT screen (`src/09e_about.js`) is laid out in pages at 22 px (23 Dec): add new credits to `ABOUT` and they flow on; `test/unit.py` checks nothing overlaps. FINALE and CREDITS on the title need every mission won; UNLOCK ALL does not count (James, 23 Dec).
 - Christmas Day (23 Dec, James): on 25 December by the player's clock the title screen is a snowy night on the border (`src/08b_xmas.js`, painted at 640x360, no dice used) and the menu music is `MIDWINTER` (`src/05ca_midwinter.js`), Holst's "In the Bleak Midwinter" (1906, out of copyright) arranged for the game's synths. The mission list and ABOUT keep the scene; briefings and battles are unchanged. `?xmas` on the address shows it on any day; `window.__XMAS` forces it on or off in tests. The tests also pass with it forced on, so CI works on the day. Test `xmas.py` (in the fast gate).
 
+- Mission opening (23 Dec, James: "sometimes hanging when you come in and select a mission"): `loadLevel` runs in one go, so the page stands still while it works. It took 2 to 10 s on a slow machine; `paintField` (`03_terrain.js`) and `KEPT` (aircraft and ships kept when the season changes, `02z_air.js`) cut that to about a third, with every map unchanged pixel for pixel. `CANVAS_GUARD.rebuild` must empty `KEPT`. What is left is mostly the first move to a bigger map (weather textures) and winter paint for the Soviet vehicles.
+
 ## James's decisions (keep)
 - British English. Ask before changes when he asks for confirmation; mock-ups before look changes.
 - Mi-26 carries T-72/T-64; Tu-95 drops the AN602 Tsar Bomba (both deliberate).

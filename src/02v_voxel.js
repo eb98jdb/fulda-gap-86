@@ -319,7 +319,7 @@ function vxInstall() {
   N('itv', vxM901Hull, vxM901Tur, M901_TOX); N('m163', vxM163Hull, vxM163Tur, M163_TOX); N('m109', vxM109Hull, vxM109Tur, M109_TOX);
   N('bradley', vxBRADLEYHull, vxBRADLEYTur, BRADLEY_TOX); N('gepard', vxGEPARDHull, vxGEPARDTur, GEPARD_TOX); N('m110', vxM110Hull, vxM110Tur, M110_TOX); N('mlrs', vxMLRSHull, vxMLRSTur, MLRS_TOX);
   N('ace', (ph = 0) => vxJoin(vxACEHull(ph), vxACETur(), ACE_TOX), vxACETur, 0).tur = null;   // the earthmover's cupola does not turn with the crew's work
-  SPR.gepRadar = vxSet(vxGepardAerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
+  SPR.gepRadar = vxSet(vxGepardAerial); SPR.sa8Radar = vxSet(vxSA8Aerial); SPR.prpRadar = vxSet(vxPRP3Aerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
   SPR.campW = vxSet(vxCampWreck, 1, { char: true });
   V.m60.tur = stepSet(vxM60Tur, 3); V.milan.tur = stepSet(vxDragonTur, 4); V.stinger.tur = stepSet(vxStingerTur, 4); V.m163.tur.rapid = true; SPR.shilka.tur = rapidSet(vxSHILKATur, 1.5);
   placesInstall(); airInstall(); shipInstall(); effectsInstall();

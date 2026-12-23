@@ -92,5 +92,5 @@ const shipGunHouse = (l, w, h, c, big) => () => {
 function shipInstall() {
   if (KEPT.ships) { Object.assign(SPR, KEPT.ships); return; }   // see KEPT in 02z_air.js
   const set = (m, a) => vxSet(m, 1, { n: 64, shadowA: a, soft: 1 }); Object.assign(SPR, KEPT.ships = { dd: set(shipCaron, 60), bb: set(shipIowa, 60), lha: set(shipNassau, 60), lst: set(shipBarnstable, 60), ddT: set(shipGunHouse(10, 8, 3.4, rgba(136, 145, 152)), 50), bbT: set(shipGunHouse(15, 12, 4, rgba(118, 127, 134), true), 60), bb5T: set(shipGunHouse(5, 4, 2.4, rgba(130, 138, 148)), 50),
-    ddB: set(shipBarrel(4, 13, .62), 50), bbB: set(shipBarrel(6, 17, .8, true), 50), bb5B: set(shipBarrel(2, 6, .42), 50), aerS: set(shipAerial(1.7), 60), aerM: set(shipAerial(2.7), 60), aerL: set(shipAerial(3.4), 60), lstRamp: set(shipRamp, 70), lstBow: set(shipBowArms, 40) });
+    ddB: set(shipBarrel(4, 13, .62), 50), bbB: set(shipBarrel(6, 17, .8, true), 50), bb5B: set(shipBarrel(2, 6, .42), 50), aerS: vxSet(shipAerial(1.7), 1, { shadowA: 60, soft: 1 }), aerM: vxSet(shipAerial(2.7), 1, { shadowA: 60, soft: 1 }), aerL: vxSet(shipAerial(3.4), 1, { shadowA: 60, soft: 1 }), lstRamp: set(shipRamp, 70), lstBow: set(shipBowArms, 40) });
 }

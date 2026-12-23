@@ -42,6 +42,13 @@ function vxPRP3Tur() {
   V.box(-1.3, -.8, -.6, .6, 2.0, 2.4, VXC.sovD); V.box(-1.2, -.9, -.5, .5, 2.4, 2.5, BMP_LT);   // the Small Fred radar's housing
   return V;
 }
+/* the Small Fred's aerial, raised out of its housing at the back of the turret: a round dish that sweeps from side to side */
+const PRP3_AERIAL = 1.05;
+function vxPRP3Aerial() {
+  const V = new Vox(-1.1, 1.1, -1.1, 1.1, 3.6), q = y => -.25 + y * y * .45;
+  V.cyl('z', 0, 0, 0, .2, 2.4, 3.0, VXC.metal); V.box(-.2, .6, -.06, .06, 2.9, 3.05, VXC.metal); V.box(.5, .7, -.12, .12, 2.9, 3.15, VXC.sovD);
+  V.fill(-.5, .4, -.85, .85, 2.7, 3.4, (x, y) => Math.abs(x - q(y)) <= .16, (x, y) => x - q(y) > .04 || Math.abs(y) > .74 ? VXC.sovD : rgba(168, 174, 150)); return V;
+}
 // ---- Aist: 57 m long in life, drawn at a third of that. Long hull on a black skirt, two shrouded propellers on pylons, twin fins, bow ramp ----
 const AIST_D = rgba(116, 124, 128), AIST_L = rgba(142, 150, 154), AIST_K = rgba(82, 90, 94), AIST_S = rgba(184, 190, 194), AIST_SK = rgba(34, 36, 38), AIST_SL = rgba(54, 58, 60);
 function vxAist(ph = 0) {

@@ -80,14 +80,9 @@ function drawTower(c, t) {
     if (since < 1.1 && (k === 'itv' || k === 'mlrs')) backblast(c, t.x / 2 - Math.cos(t.ang) * 9, t.y / 2 - 2 - Math.sin(t.ang) * 9, t.ang, since, k === 'mlrs' ? 1.5 : 1.1);
     if (back > 0) { for (let q = 0; q < 5; q++) { const f = (G.t * 1.7 + q / 5) % 1; animPuff(c, vx / 2 - Math.cos(t.hullAng) * (10 + f * 7) + (hash2(q, t.id, 2) - .5) * 9, vy / 2 - Math.sin(t.hullAng) * (10 + f * 7) + (hash2(q, t.id, 3) - .5) * 7, 1.5 + f * 2.5, (1 - f) * .5, '176,158,120'); } }
     if (builtK(t) > .3) { drawVehicleSh(c, v, vx, vy, t.hullAng, t.ang); drawVehicle(c, v, vx + rx * 2, vy + ry * 2, t.hullAng, t.ang, back > 0 ? Math.floor(-back * 1.2) : 0, 0, tf); } if (back > 0) return;
-    if (k === 'm163' && G.t - (t.shotT || -9) < .12) {   /* the six barrels spinning while it fires: a flicker along the cluster */
-      const hx = t.x / 2 + Math.cos(t.hullAng) * (v.tox || 0), hy = (t.y - 4) / 2 + Math.sin(t.hullAng) * (v.tox || 0), ph = Math.floor(G.t * 45) % 3 - 1;
-      for (const r of [4, 6]) { const px = hx + Math.cos(t.ang) * r - Math.sin(t.ang) * ph, py = hy + Math.sin(t.ang) * r + Math.cos(t.ang) * ph; c.fillStyle = '#c8c8bc'; c.fillRect(Math.round(px), Math.round(py), 1, 1); }
-    }
     antenna(c, t.x / 2 - Math.cos(t.hullAng) * 7 + Math.sin(t.hullAng) * 3, (t.y - 4) / 2 - Math.sin(t.hullAng) * 7 - Math.cos(t.hullAng) * 3, t.hullAng, 7, t.id, false);
     if (k === 'gepard') { pline(c, t.x / 2 + 18, t.y / 2 + 8, t.x / 2 + 18, t.y / 2 + 1, '#2a2a24'); drawFlag(c, Math.round(t.x / 2) + 18, Math.round(t.y / 2) + 1, 'de', G.t + t.id); }
     if (k === 'gepard') { const hx = t.x / 2 + Math.cos(t.hullAng) * v.tox - Math.cos(t.ang) * GEPARD_AERIAL * VX_PPM, hy = (t.y - 4) / 2 + Math.sin(t.hullAng) * v.tox - Math.sin(t.ang) * GEPARD_AERIAL * VX_PPM; drawRotSh(c, SPR.gepRadar, hx + 1, hy + 1, t.radar); drawRot(c, SPR.gepRadar, hx, hy, t.radar); }   // the search aerial goes round and round
-    if (k === 'm163') { const ox = t.x / 2 + Math.cos(t.ang + 2.2) * 4, oy = (t.y - 4) / 2 + Math.sin(t.ang + 2.2) * 4, a = t.radar * .8; pline(c, ox, oy, ox + Math.cos(a) * 2, oy + Math.sin(a) * 2, '#b0b4a8'); }
   }
   if (builtK(t) < 1) return;
   if (t.type === 'trench' && t.level >= 3) drawFlag(c, Math.round(t.x / 2) + 17, Math.round(t.y / 2) - 14, 'us', G.t + t.id);

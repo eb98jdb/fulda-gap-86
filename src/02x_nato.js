@@ -67,8 +67,9 @@ function vxM163Tur(f = 0) {
   for (const x of [1.8, 2.9]) V.box(x, x + .1, -.2, .3, 2.15, 2.5, VXC.black);
   // gunner's sight on the left
   V.box(.3, .6, -.6, -.3, 2.2, 2.55, cam); V.box(.6, .7, -.55, -.35, 2.3, 2.5, VXC.glass);
-  // small round ranging radar on the right
-  V.box(.1, .4, .7, .9, 2.0, 2.5, VXC.natoK); V.cyl('z', .25, .95, 0, .33, 2.4, 2.65, VXC.natoK); V.cyl('z', .25, .95, 0, .23, 2.5, 2.75, M163_DOME);
+  // the ranging radar on the right, a round dish that looks where the gun points
+  const q = y => .25 + (y - .95) ** 2 * .9; V.box(-.1, .2, .7, 1.2, 2.0, 2.5, VXC.natoK); V.box(.2, .7, .9, 1.0, 2.55, 2.7, VXC.black); V.box(.65, .8, .85, 1.05, 2.5, 2.75, VXC.olive);
+  V.fill(.1, .7, .45, 1.3, 2.3, 2.9, (x, y) => Math.abs(x - q(y)) <= .13, (x, y) => x - q(y) > .02 || Math.abs(y - .95) > .4 ? VXC.natoK : M163_DOME);
   return V;
 }
 // ---- M109A2, 1986: hull 6.2 x 3.15 m, gun 9.1 m overall, big aluminium box turret at the back, 155 mm M185 ----

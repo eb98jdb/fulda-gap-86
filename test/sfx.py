@@ -58,22 +58,32 @@ JS = r"""async () => {
     AU.loops = null; AU._mkLoops();
     const th = MAP.theme, tod = todHour; if (AU.beds) for (const k of ['surf', 'snow', 'frogs']) delete AU.beds[k];
     try { MAP.theme = 'thaw'; todHour = () => 2; AU.extraTick(1 / 30, true, AU.ctx.currentTime); } finally { MAP.theme = th; todHour = tod; } };
+  /* the evening search (22 Dec): close and huge explosions, the Chinook, a civilian tractor, a troop train, the second cockerel */
+  const picks4 = () => { AU.last = {}; AU.explosion(600, 1); AU.last = {}; AU.explosion(600, 3);
+    const th = MAP.theme, tod = todHour, tr = AMB.train, ch = { k: 'chinook', x: 600, y: 300, st: 'in' }, tc = { k: 'tractor', st: 'drive', x: 600, y: 300 };
+    G.air.push(ch); CIV.L = CIV.L || []; CIV.L.push(tc); AMB.train = { x: PW, v: 60, load: ['troops', 'troops'] }; MAP.theme = 'summer'; AMB.animals.push({ alive: true, kind: 'chicken', x: 600, y: 300 });
+    if (AU.beds) for (const k of ['chin', 'tractor', 'train1', 'train2', 'train3']) delete AU.beds[k];
+    try { todHour = () => 6; Object.assign(AU.scene || {}, { cock: 0 }); AU.sceneTick(1 / 30); AU.extraTick(1 / 30, true, AU.ctx.currentTime); }
+    finally { G.air.splice(G.air.indexOf(ch), 1); CIV.L.splice(CIV.L.indexOf(tc), 1); AMB.train = tr; MAP.theme = th; todHour = tod; AMB.animals.pop(); } };
   const ANIMALS = ['cow', 'sheep', 'horse', 'pig', 'chicken', 'goose', 'duck', 'crow', 'pigeon', 'deer', 'boar', 'buzzard'];
   AU.setLoop = sl; AU.bedSet = bs;
   const played = new Set(), play0 = SFX.play; SFX.play = function (k, ...a) { const s = play0.call(this, k, ...a); if (s) played.add(k); return s; };
   AU.bedSet = function (B, v, ...a) { if (B) asked.set(B.g, Math.max(asked.get(B.g) || 0, v)); return bs.call(this, B, v, ...a); };
   const looped = new Set(), loop0 = SFX.loop; SFX.loop = function (k, ...a) { const s = loop0.call(this, k, ...a); if (s) looped.add(k); return s; };
-  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); more(); picks3(); AU.MAXV = mv; SFX.play = play0; SFX.loop = loop0; AU.bedSet = bs;
+  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); more(); picks3(); picks4(); AU.MAXV = mv; SFX.play = play0; SFX.loop = loop0; AU.bedSet = bs;
   for (const k of ['thunder', 'foghorn', 'bells', 'press', 'heart']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   for (const k of ['vulcan', 'rain', 'aist']) if (!looped.has(k)) F.push('recording ' + k + ' never looped');
   for (const k of ['fire', 'cookoff', 'b16', 'collapse', 'bricks', 'breech', 'gust', 'klaxon', 'squelch', 'ak']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   for (const k of ['truck', 'wind', 'surf', 'snowS', 'snowC', 'frogs', 'frogs2']) if (!looped.has(k)) F.push('recording ' + k + ' never looped');
   const fb = AU.beds && AU.beds.frogs; if (!fb) F.push('no frogs bed'); else if (!((asked.get(fb.g) || 0) > 0)) F.push('no frogs on a quiet thaw night');
+  for (const k of ['boom', 'boomH', 'rooster2']) if (!played.has(k)) F.push('recording ' + k + ' never played');
+  for (const k of ['chin', 'tractor']) { const B = AU.beds && AU.beds[k]; if (!looped.has(k) || !B || !((asked.get(B.g) || 0) > 0)) F.push('recording ' + k + ' silent next to its vehicle'); }
+  if (!['train1', 'train2', 'train3'].some(k => AU.beds && AU.beds[k] && (asked.get(AU.beds[k].g) || 0) > 0)) F.push('the troop train is silent');
   for (const k of ANIMALS.concat(['song', 'gull', 'owl', 'nightingale', 'rooster', 'dog'])) if (!played.has(k)) F.push('recording ' + k + ' never played');
   const cb = AU.beds && AU.beds.crickets; if (!cb) F.push('no crickets bed'); else if (!((asked.get(cb.g) || 0) > 0)) F.push('no crickets on a quiet summer night');
   for (const k of ['jetF', 'jetT', 'whistle', 'cannon', 'mg', 'siren', 'heliFar', 'tank', 'arty', 'rocket', 'atgm', 'rpg', 'cannon25', 'rifle', 'impact']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   const saved = SFX.buf; SFX.buf = {};
-  try { fire(); more(); picks3(); } catch (e) { F.push('fallback threw: ' + e.message); }
+  try { fire(); more(); picks3(); picks4(); } catch (e) { F.push('fallback threw: ' + e.message); }
   SFX.buf = saved;
   return { F, n: keys.length, srcs: Object.values(SFX_DATA).flatMap(d => [].concat(d.src)), credits: SFX_CREDITS, about: ABOUT.map(a => a[1].join(' ')).join(' ') };
 }"""

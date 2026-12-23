@@ -8,7 +8,7 @@
 (() => {
   const base = { _animal: AU._animal, chirp: AU.chirp, cricket: AU.cricket, gull: AU.gull, sceneTick: AU.sceneTick, extraTick: AU.extraTick };
   // level of each animal's recording, matched by ear and meter to its synthesised call (test/sfx.py checks they all play)
-  const LV = { cow: .45, sheep: .33, horse: .54, pig: .42, chicken: .3, rooster: .24, goose: .36, duck: .2, crow: .34, pigeon: .17,
+  const LV = { cow: .45, sheep: .33, horse: .54, pig: .42, chicken: .3, rooster: .24, rooster2: .24, goose: .36, duck: .2, crow: .34, pigeon: .17,
     deer: .3, boar: .45, buzzard: .4, song: .07, nightingale: .15, owl: .11, gull: .08, dog: .18 };
   const call = (k, x, gain, o = {}) => SFX.shot(k, AU.out(x, o.rev ?? .3, gain * LV[k]), Object.assign({ fadeOut: .12, len: o.len || 9 }, o));
   const fightNow = () => clamp(G.enemies.filter(e => e.alive && !e.air).length / 22, 0, 1);
@@ -46,7 +46,7 @@
       try {
         if (due('owl', 30, 70) && night && f < .4 && SFX.has('owl') && this.room(false)) call('owl', wX(rand(0, LW)), rand(.6, 1), { rev: .5 });
         if (due('ngale', 45, 100) && night && f < .3 && th !== 'winter' && th !== 'thaw' && SFX.has('nightingale') && this.room(false)) call('nightingale', wX(rand(0, LW)), rand(.7, 1), { rev: .45, len: 7 });
-        if (due('cock', 50, 110) && hr > 4.8 && hr < 8.5 && farm && f < .5 && SFX.has('rooster') && this.room(false)) call('rooster', wX(rand(0, LW)), .7, { rev: .4 });
+        if (due('cock', 50, 110) && hr > 4.8 && hr < 8.5 && farm && f < .5 && SFX.has('rooster') && this.room(false)) call(SFX.has('rooster2') && !(this._cock = !this._cock) ? 'rooster2' : 'rooster', wX(rand(0, LW)), .7, { rev: .4 });
         if (due('dog', 45, 110) && TERRAIN.houses.length && f < .4 && SFX.has('dog') && this.room(false)) {
           const x = wX(rand(.1, .9) * LW), n = randi(1, 3); for (let i = 0; i < n; i++) call('dog', x, rand(.7, 1), { rev: .4, delay: i * rand(.45, .7), len: .7 });
         }

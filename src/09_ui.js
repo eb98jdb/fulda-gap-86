@@ -512,10 +512,11 @@ function drawRally() {
 }
 // ------------------------------ SCREENS -----------------------------------
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about';
-function dim() { ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
+function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
 const GAME_VERSION = 'v1.7.0', GAME_BUILD = 164;
 function drawTitle() {
+  if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas Day (08b_xmas.js)
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
   ctx.fillStyle = '#a02818'; ctx.fillRect(LW / 2 - 300, 176, 600, 4);
@@ -527,10 +528,15 @@ function drawTitle() {
   wrap(br, 730, 25).forEach((l, i) => T(l, 274, 304 + i * 25, 25, '#e8e0c8'));
   const ctl = ['Click a slot to build  ·  click a position to upgrade it  ·  click any unit to identify it', 'Keys 1–8 call-ins  ·  WASD or drag to pan  ·  wheel, pinch or +/− to zoom', 'Space pause  ·  F fast  ·  H field manual'];
   ctl.forEach((l, i) => T(l, 274, 410 + i * 23, fitFont(l, 730, i ? 20 : 21, FU), i ? "#98a084" : "#a8b090"));
-  button(520, 504, 240, 64, 'CAMPAIGN', () => { AU.init(); SCREEN = 'select'; }, 'deploy', 36, '#ffe9a0');
-  const tot = PROGRESS.stars.reduce((a, b) => a + b, 0); T(`${tot} / ${LEVELS.length * 3}`, LW / 2 + 14, 606, 24, '#a8a088', 'left'); icon(ICONS.star, LW / 2 - 14, 606, 3);
-  T('US V Corps · 11th Armored Cavalry Regiment "Blackhorse"', LW / 2, 690, 20, '#7a7a64', 'center');
-  { const tw = UI.touch ? 'tap' : 'click'; if (!AU.ctx) T(`♪  ${tw} anywhere for sound`, LW / 2, 660, 20, '#a8a088', 'center'); else if (AU.ctx.state !== 'running') T(`♪  sound is ${AU.ctx.state}: ${tw} to restart it`, LW / 2, 660, 20, '#ff9a6a', 'center'); }
+  titleMenu(504);
+}
+// the title's buttons and the lines under them, with the CAMPAIGN button at height y
+function titleMenu(y) {
+  button(520, y, 240, 64, 'CAMPAIGN', () => { AU.init(); SCREEN = 'select'; }, 'deploy', 36, '#ffe9a0');
+  const tot = PROGRESS.stars.reduce((a, b) => a + b, 0); T(`${tot} / ${LEVELS.length * 3}`, LW / 2 + 14, y + (XMAS.on ? 82 : 102), 24, XMAS.on ? '#c8d4e8' : '#a8a088', 'left'); icon(ICONS.star, LW / 2 - 14, y + (XMAS.on ? 82 : 102), 3);
+  if (XMAS.on) { const l = `${UI.touch ? 'Tap' : 'Click'} a slot to build  ·  keys 1–8 call-ins  ·  Space pause  ·  H field manual`; T(l, LW / 2, 700, fitFont(l, 640, 19, FU), '#8c9cba', 'center'); }
+  else T('US V Corps · 11th Armored Cavalry Regiment "Blackhorse"', LW / 2, 690, 20, '#7a7a64', 'center');
+  { const tw = UI.touch ? 'tap' : 'click'; if (!AU.ctx) T(`♪  ${tw} anywhere for ${XMAS.on ? 'the carol' : 'sound'}`, LW / 2, XMAS.on ? 676 : 660, 20, XMAS.on ? '#ffe2a0' : '#a8a088', 'center'); else if (AU.ctx.state !== 'running') T(`♪  sound is ${AU.ctx.state}: ${tw} to restart it`, LW / 2, XMAS.on ? 676 : 660, 20, '#ff9a6a', 'center'); else if (XMAS.on) T('"Earth stood hard as iron, water like a stone"', LW / 2, 676, 20, '#c8d4e8', 'center'); }
   button(LW - 152, LH - 64, 136, 48, UI.volOpen ? 'CLOSE' : 'AUDIO', () => { UI.volOpen = !UI.volOpen; }, 't_vol', 22);
   button(LW - 296, LH - 64, 136, 48, 'ABOUT', () => startAbout(), 't_about', 22);   /* credits and licences (20 Dec) */
   if (PROGRESS.stars[LAST] > 0) { button(16, LH - 64, 136, 48, 'FINALE', () => startFinale(), 't_fin', 22); button(160, LH - 64, 136, 48, 'CREDITS', () => startCredits(), 't_cred', 22); }
@@ -877,14 +883,14 @@ function draw() {
   UI.hits = [];
   if (FAULTS.dirty) { FAULTS.dirty = false; try { if (ctx.reset) ctx.reset(); } catch (e) { } }   // a part that failed last frame may have left a clip or transform behind
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#080906'; ctx.fillRect(0, 0, cvs.width, cvs.height);
-  renderWorld();
+  const xm = XMAS.scr(SCREEN); if (!xm) renderWorld();   // the Christmas scene covers the map
   const s = VIEW.s * VIEW.dpr; ctx.setTransform(s, 0, 0, s, VIEW.ox * VIEW.dpr, VIEW.oy * VIEW.dpr);
   ctx.imageSmoothingEnabled = false;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();
   const sk = G ? (CALM ? Math.min(G.shake, 3) : G.shake) : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
   const VX = camX(), VY = camY();
-  drawWorldBuf(VX, VY, sx, sy);
-  if (!(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) safeDraw('weather', wxDrawMain);
+  if (!xm) drawWorldBuf(VX, VY, sx, sy);
+  if (!xm && !(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) safeDraw('weather', wxDrawMain);
   ctx.drawImage(UI.vign, 0, 0);
   ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.translate(-VX, -VY);
   // world text labels
@@ -1145,10 +1151,11 @@ window.addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; /
 
 // ------------------------------ TITLE AMBIENCE ------------------------------
 function titleInit(scr = 'title') {
-  newGame(); SCREEN = scr; G.hintQ = []; G.titleT = 0; G.wx = WINTER ? 'snow' : 'rain'; camCentre(WW * .62, WH / 2);
+  newGame(); SCREEN = scr; G.hintQ = []; G.titleT = 0; G.wx = WINTER || XMAS.on ? 'snow' : 'rain'; camCentre(WW * .62, WH / 2);
   for (const [pi, d, ty] of [[0, 380, 't72'], [1, 300, 'bmp'], [0, 900, 'brdm'], [1, 1250, 't72']]) { const P = PATHS[pi % PATHS.length], p = pathAt(P, Math.min(d, P.len - 200)); G.wrecks.push({ x: p.x, y: p.y, ang: p.ang + .4, set: SPR[ty].wreck, t: 1, big: 1.2, loop: true }); }
 }
 function titleUpdate(dt) {
+  if (XMAS.scr(SCREEN)) { G.t += dt; G.shake = 0; return; }   // no shells and no jets tonight
   G.t += dt; G.titleT -= dt;
   if (G.titleT <= 0) { G.titleT = rand(1.2, 3); const x = rand(700, 1200) * MS, y = rand(60, 660) * MS; FX.explode(x, y, rand(.6, 1.4), { silent: true, noShake: true }); }
   for (const ch of TERRAIN.chimneys) if (Math.random() < dt * 1.6) FX.blob(ch[0], ch[1], RAMP.smokeL, 1, rand(3, 5), rand(3, 5), { vz: rand(6, 10), vx: rand(5, 10), drag: .2, a: .4 });
@@ -1209,7 +1216,8 @@ const FAULTS = {};
 function frame(now) {
   const iv = now - lastT, w0 = performance.now(); let dt = (now - lastT) / 1000; lastT = now; dt = Math.min(Math.max(dt, 0), 0.05);
   try {
-    const fin = SCREEN === 'finale' || SCREEN === 'credits'; MUSIC.update(MENU_SCR(SCREEN) && !fin && !document.hidden); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden && !(G && G.tut && G.wave === 0));
+    const fin = SCREEN === 'finale' || SCREEN === 'credits'; if (SCREEN === 'title' && XMAS.check()) titleInit();   // midnight, or a game left open since yesterday
+    MUSIC.update(MENU_SCR(SCREEN) && !fin && !XMAS.on && !document.hidden); MIDWINTER.update(MENU_SCR(SCREEN) && !fin && XMAS.on && !document.hidden); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden && !(G && G.tut && G.wave === 0));
     camUpdate(dt); AU.buzzTick(SCREEN === 'play' && G && G.paused ? 1 : dt); AU.loopTick(dt);
     // update and draw are guarded separately: a fault in the simulation must not also stop the screen redrawing
     const u0 = performance.now();

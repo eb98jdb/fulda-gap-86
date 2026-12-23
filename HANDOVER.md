@@ -69,6 +69,8 @@ Read this first. It replaces re-reading old conversations.
 - River rule fix (22 Dec): a man set down in the shallows and walking on (2.5 px a frame) beat the 2 px that takes him back, and waded across; `riverKeep` now pulls him back from where he had waded to.
 - 24 bot games on missions 23-30 (skill 0.8, seeds 1-3) with ejections, when the F-104 was still a call-in button: 19 won and 258 lives using the F-104, 18 and 239 without it. No page errors.
 
+- Christmas Day (23 Dec, James): on 25 December by the player's clock the title screen is a snowy night on the border (`src/08b_xmas.js`, painted at 640x360, no dice used) and the menu music is `MIDWINTER` (`src/05ca_midwinter.js`), Holst's "In the Bleak Midwinter" (1906, out of copyright) arranged for the game's synths. The mission list and ABOUT keep the scene; briefings and battles are unchanged. `?xmas` on the address shows it on any day; `window.__XMAS` forces it on or off in tests. The tests also pass with it forced on, so CI works on the day. Test `xmas.py` (in the fast gate).
+
 ## James's decisions (keep)
 - British English. Ask before changes when he asks for confirmation; mock-ups before look changes.
 - Mi-26 carries T-72/T-64; Tu-95 drops the AN602 Tsar Bomba (both deliberate).

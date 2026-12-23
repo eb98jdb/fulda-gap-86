@@ -114,7 +114,7 @@ function drawTsarRing() {
   ctx.save(); ctx.strokeStyle = G.tsar ? 'rgba(255,60,40,.85)' : 'rgba(255,120,60,.45)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -performance.now() / 50;
   ctx.beginPath(); ctx.arc(A.x, A.y, BEAR.r1, 0, TAU); ctx.stroke();
   ctx.lineWidth = 1.5; ctx.strokeStyle = G.tsar ? 'rgba(255,140,60,.55)' : 'rgba(255,160,80,.25)'; ctx.beginPath(); ctx.arc(A.x, A.y, BEAR.r2, 0, TAU); ctx.stroke(); ctx.restore();
-  T(G.tsar ? `TSAR BOMBA  ${Math.max(0, Math.ceil(G.tsar.T - G.tsar.t))}` : A.early ? 'BEAR EXPECTED (AWACS)' : 'BEAR TARGET', A.x, A.y - BEAR.r1 - 12, 18, G.tsar ? '#ff4a3a' : '#ffa060', 'center', FH, 1);
+  LAB.map(G.tsar ? `TSAR BOMBA  ${Math.max(0, Math.ceil(G.tsar.T - G.tsar.t))}` : A.early ? 'BEAR EXPECTED (AWACS)' : 'BEAR TARGET', A.x, A.y - BEAR.r1 - 12, 18, G.tsar ? '#ff4a3a' : '#ffa060');
 }
 HINT_TXT.bear = ['Tu-95 Bear', 'A strategic bomber with a special weapon. It flies slowly straight for the biggest cluster of your positions. Air defence and fighters can shoot it down before it reaches the circle.'];
 HINT_TXT.tsar = ['Tsar Bomba', 'Every position inside the inner circle is destroyed and those inside the outer circle are badly damaged. Engineers can repair what is left; sell or rebuild the rest.'];

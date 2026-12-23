@@ -817,9 +817,10 @@ CHECKS['endless follows the difficulty and RETRY keeps its map'] = r"""() => { c
 
 
 CHECKS['the civilians warning is drawn round the aim point'] = r"""() => { const F = [], T0 = T, near = CIV.near, mx = UI.mx, my = UI.my; let at = null;
-  /* 21 Dec: it used the pointer's screen position on the world layer, so on a scrolled map the ring was nowhere near the strike */
+  /* 21 Dec: it used the pointer's screen position on the world layer, so on a scrolled map the ring was nowhere near the strike.
+     23 Dec: the word is now drawn after the panels, in screen units, so it is turned back into a map position here */
   loadLevel(4, 1); newGame(); camCentre(WW - 300, WH - 300); UI.mx = 640; UI.my = 360; G.aim = 'a10';
-  try { CIV.near = () => true; T = (s, x, y) => { if (s === 'CIVILIANS') at = [x, y]; return 0; }; drawAim(); } finally { CIV.near = near; T = T0; G.aim = null; }
+  try { CIV.near = () => true; T = (s, x, y) => { if (s === 'CIVILIANS') at = [wX(x), wY(y)]; return 0; }; LAB.start(); drawAim(); LAB.drawAim(); } finally { CIV.near = near; T = T0; G.aim = null; }
   const x = wX(640), y = wY(360); if (!at) F.push('no warning drawn'); else if (Math.abs(at[0] - x) > 1 || Math.abs(at[1] - y) > 100) F.push('warning at ' + at.map(Math.round) + ', strike at ' + Math.round(x) + ',' + Math.round(y));
   UI.mx = mx; UI.my = my; return F; }"""
 

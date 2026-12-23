@@ -32,6 +32,18 @@ SCEN['the anti-satellite Eagle climbs nose up'] = r"""() => { const F = [], ext 
 
 SCEN['a civilian keeps their own clothes'] = r"""() => { S.setup(3); CIV.D.length = 0; const L = G.lives; CIV.kill({ pal: 2 }, 300, 300); const d = CIV.D[0]; G.lives = L; CIV.D.length = 0; return d && d.pal === 2 ? [] : ['the dead change clothes']; }"""
 
+# James, 23 Dec: the two men laying a new position's sandbags ran a whole lap round it in a second. They kneel where they are now.
+SCEN['a new position: two men dig, kneel to lay the bags and walk to their posts'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; UNL = unlockedAt(LAST); G.enemies = []; animReset(); const dr = drawRot, mr = Math.random, v = mkCanvas(300, 300), c = v.getContext('2d'); let men = [], n = 0;
+  try { drawRot = (c, set, x, y, ang, fr) => { if (set === SPR.sol) men.push([x * 2, y * 2, fr]); return dr(c, set, x, y, ang, fr); };
+    for (const [type, branch, hull] of [['th', null, .7], ['th', 'A', 3], ['arty', null, 0], ['arty', 'B', -2], ['aa', null, 1.57], ['aa', 'A', 1], ['aa', 'B', -1], ['ce', null, 2.4], ['trench', null, 0], ['trench', 'A', 1], ['trench', 'B', -1.57]]) {
+      const t = { id: 5, type, level: branch ? 4 : 1, branch, x: 300, y: 300, cd: 0, ang: hull, hullAng: hull, supT: 0, soldiers: [], radar: 0, built: 0, st: towerStats(type, branch ? 4 : 1, branch) }, who = type + (branch || ''), pit = type === 'trench' || vehKey(t) === 'stinger'; let last = null, knelt = 0;
+      for (let i = 0; i <= 120; i++) { t.built = i / 30; G.t += 1 / 30; ANIM.dt = 1 / 30; men = []; Math.random = () => { n++; return mr(); }; try { drawTower(c, t); } finally { Math.random = mr; }
+        const want = pit && t.built >= 2.4 ? 0 : 2; if (men.length !== want) { F.push(`${who}: ${men.length} men at ${t.built.toFixed(2)} s, want ${want}`); break; }
+        if (last && men.length === last.length) men.forEach((m, k) => { const sp = Math.hypot(m[0] - last[k][0], m[1] - last[k][1]) * 30; if (sp > 100) F.push(`${who}: man ${k} moves at ${sp.toFixed(0)} at ${t.built.toFixed(2)} s`); if (t.built > .7 && t.built < 1.45 && sp > 1) F.push(`${who}: man ${k} wanders while he lays the bags`); });
+        if (t.built > .7 && t.built < 1.45) { if (men.every(m => m[2] === POSE.kneel || m[2] === POSE.crouch)) knelt++; if ((men[0][0] - 300) * (men[1][0] - 300) + (men[0][1] - 300) * (men[1][1] - 300) >= 0) F.push(who + ': both men on the same side'); } last = men; }
+      if (knelt < 15) F.push(`${who}: they knelt for ${knelt} pictures`); }
+  } finally { drawRot = dr; Math.random = mr; } if (n) F.push(n + ' dice thrown'); return [...new Set(F)].slice(0, 8); }"""
+
 SCEN['a building falls into its rubble, and silk settles on the ground'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; animReset(); const L = BLD.list().filter(b => b.st === 'ok'), b = L[0], old = L[1]; old.st = 'rubble'; renderWorld(); if (ANIM.bld.get(old) && ANIM.bld.get(old).img) F.push('one that was rubble already falls again');
   const shot = t => { G.t = t; const v = mkCanvas(200, 200), c = v.getContext('2d'); c.translate(100 - b.x / 2, 100 - b.y / 2); drawCollapse(c, b, M.img, M.x, M.y); return c.getImageData(0, 0, 200, 200).data.filter((q, i) => i % 4 === 3 && q > 200).length; }, M = ANIM.bld.get(b); if (!M || !M.img) return ['a standing building is not remembered'];
   const t0 = G.t; b.st = 'rubble'; const a = shot(t0 + .02); M.fell = t0; const n = [.05, .6, 1.4].map(d => shot(t0 + d)); if (!(a > 200 && n[0] > n[1] && n[1] > n[2])) F.push('it does not come down: ' + [a, ...n]); shot(t0 + 3); if (M.img) F.push('its old picture is never let go');

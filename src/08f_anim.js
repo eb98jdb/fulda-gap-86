@@ -150,20 +150,35 @@ function drawCrew(c, t, k) {
       const T = 8 + i * 3, p = (G.t + t.id * 2.7 + i * 4) / T, n = Math.floor(p), f = p - n, W = CREWPOST[i], A = W[n % 3], Z = W[(n + 1) % 3], q = low ? 0 : clamp((f - .8) / .2, 0, 1), L = Math.hypot(Z[0] - A[0], Z[1] - A[1]); x = t.x + lerp(A[0], Z[0], q); y = t.y + lerp(A[1], Z[1], q);
       a = q > 0 && q < 1 && L ? Math.atan2(Z[1] - A[1], Z[0] - A[0]) : low ? t.ang + Math.PI : hash2(n, i, t.id) < .55 ? t.ang + Math.sin(G.t * .5 + i * 2) * .35 : Math.atan2(t.y - y, t.x - x); work = !low && q === 0 && hash2(n, i + 5, t.id) < .4;
     }
+    if (t.built < BUILDUP + SETTLE) { const [sx, sy] = bagSpot(t, i), q = ease01((t.built - BUILDUP) / SETTLE); if (q < 1) { a = q > 0 ? Math.atan2(y - sy, x - sx) : a; x = lerp(sx, x, q); y = lerp(sy, y, q); work = carry = duck = false; } }   /* the men who laid the bags stand up and walk to their posts */
     u.ang += angD(u.ang, a) * Math.min(1, ANIM.dt * 9); const C = animUnit(u, x, y, SPR.sol), fr = C.v > 6 ? POSE.walk + Math.floor(C.d / 21 * 6) % 6 : duck ? POSE.crouch : work ? (Math.floor(G.t * 2.4 + i) & 1 ? POSE.load : POSE.load2) : POSE.walk;
     drawRotSh(c, SPR.sol, x / 2 + 1, y / 2 + 1, u.ang, fr); drawRot(c, SPR.sol, x / 2, y / 2, u.ang, fr);
     if (carry) { const X = x / 2 + Math.cos(u.ang) * 2.6, Y = y / 2 + Math.sin(u.ang) * 2.6, px = -Math.sin(u.ang), py = Math.cos(u.ang), l = k === 'm110' ? 2.6 : 2.1; if (c === HD.c) { hdRod(c, X, Y, u.ang + Math.PI / 2, l * 2, 1.4, '#23241c'); hdRod(c, X, Y, u.ang + Math.PI / 2, l * 2 - .5, .9, '#7c7a48'); hdRod(c, X + px * l * .7, Y + py * l * .7, u.ang + Math.PI / 2, l * .5, .9, '#c0a030'); } else pline(c, X - px * l, Y - py * l, X + px * l, Y + py * l, '#8a8650'); }
   }
 }
-/* a new position goes up in stages over its first second and a half: the earth is dug out from the middle, the sandbags go round it, the vehicle rolls in */
-const BUILDUP = 1.5, builtK = t => t.built < BUILDUP ? clamp(t.built / BUILDUP, 0, 1) : 1;
+/* a new position goes up in stages over its first second and a half: two men dig the earth out from the middle, then kneel on opposite
+   sides and lay the sandbags outwards from where they kneel while the vehicle rolls in between them. Then they stand up and walk to their
+   posts, or down into the trench. (James, 23 Dec: at first they ran a lap round it in a second, which looked mad.) */
+const BUILDUP = 1.5, SETTLE = .9, builtK = t => t.built < BUILDUP ? clamp(t.built / BUILDUP, 0, 1) : 1, ease01 = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
+/* where man i kneels: across the vehicle's path, man 0 always the left-hand one, k how far out he has got */
+function bagSpot(t, i, k = 1) { const img = towerBase(t), h = t.hullAng || 0, s = (Math.sin(h) >= 0 ? 1 : -1) * (i ? -1 : 1), R = (.3 + 1.1 * k) / 2; return [t.x - Math.sin(h) * s * img.width * R, t.y + Math.cos(h) * s * img.height * R]; }
+function drawBuilders(c, t, crewed) {
+  const b = t.built; if (b >= BUILDUP && (crewed || b >= BUILDUP + SETTLE)) return; let K = CREWS.get(t); if (!K) CREWS.set(t, K = [{ ang: 0 }, { ang: 0 }]);
+  for (let i = 0; i < 2; i++) {
+    const u = K[i], q = ease01((b - BUILDUP) / SETTLE), [ox, oy] = bagSpot(t, i, ease01(b / (BUILDUP * .4))), x = lerp(ox, t.x, q * .8), y = lerp(oy, t.y, q * .8), out = Math.atan2(oy - t.y, ox - t.x), a = q > 0 ? out + Math.PI : out; if (b < .1) u.ang = out;
+    u.ang += angD(u.ang, a) * Math.min(1, ANIM.dt * 9); const C = animUnit(u, x, y, SPR.sol), lay = b >= BUILDUP * .4 && b < BUILDUP, beat = Math.floor(b * 5 + i * .5) & 1, fr = lay ? (beat ? POSE.crouch : POSE.kneel) : POSE.walk + Math.floor(C.d / 21 * 6) % 6;
+    c.save(); if (b > BUILDUP) c.globalAlpha *= clamp((BUILDUP + SETTLE - b) / .3, 0, 1);   /* stepping down into the trench */
+    drawRotSh(c, SPR.sol, x / 2 + 1, y / 2 + 1, u.ang, fr); drawRot(c, SPR.sol, x / 2, y / 2, u.ang, fr);
+    if (lay && !beat) { const X = x / 2 + Math.cos(u.ang) * 3.2, Y = y / 2 + Math.sin(u.ang) * 3.2; if (c === HD.c) { hdRod(c, X, Y, u.ang + Math.PI / 2, 3.4, 1.9, '#5a4c34'); hdRod(c, X, Y, u.ang + Math.PI / 2, 2.9, 1.3, '#b09a70'); } else { c.fillStyle = '#b09a70'; c.fillRect(Math.round(X) - 1, Math.round(Y) - 1, 2, 2); } }
+    c.restore();
+  }
+}
 function drawBase(c, t) {
-  const f = builtK(t), img = towerBase(t); if (f >= 1) { drawImgC(c, img, t.x, t.y); return; } const e = c === HD.c ? 1 / HD.d : 1, x = Math.round(t.x / 2), y = Math.round(t.y / 2), W = img.width / 2, H = img.height / 2, dig = clamp(f / .4, 0, 1), a = clamp((f - .3) / .65, 0, 1) * TAU, k = .3 + .42 * dig;
+  const f = builtK(t), img = towerBase(t); if (f >= 1) { drawImgC(c, img, t.x, t.y); return; } const e = c === HD.c ? 1 / HD.d : 1, x = Math.round(t.x / 2), y = Math.round(t.y / 2), W = img.width / 2, H = img.height / 2, dig = clamp(f / .4, 0, 1), a = clamp((f - .4) / .55, 0, 1) * Math.PI / 2, k = .3 + .42 * dig;
   c.save(); c.beginPath();   /* the hole: rows of whole pixels with a ragged edge, so it stays pixel art while it grows */
   for (let j = -Math.floor(H * k / e); j <= H * k / e; j++) { const v = j * e / (H * k), w = W * k * Math.sqrt(Math.max(0, 1 - v * v)) + (hash2(j + 99, t.id, 5) - .5) * 3 * (1 - dig * .5); if (w > 0) c.rect(x - Math.round(w / e) * e, y + j * e, Math.round(w / e) * 2 * e, e); }
-  if (a > 0) { const n = Math.ceil(a / .16), R = Math.max(W, H) * 1.5; c.moveTo(x, y); for (let i = 0; i <= n; i++) { const q = 2.2 + a * i / n; c.lineTo(x + Math.cos(q) * R, y + Math.sin(q) * R); } c.closePath(); }
+  if (a > 0) for (let m = 0; m < 2; m++) { const [sx, sy] = bagSpot(t, m), o = Math.atan2(sy - t.y, sx - t.x), n = Math.ceil(a / .16) * 2, R = Math.max(W, H) * 1.5; c.moveTo(x, y); for (let i = 0; i <= n; i++) { const q = o + (a + .02) * (i / n * 2 - 1); c.lineTo(x + Math.cos(q) * R, y + Math.sin(q) * R); } c.closePath(); }   /* the wall grows both ways from each man */
   c.clip(); drawImgC(c, img, t.x, t.y); c.restore();
-  if (f > .3 && f < .97) for (let i = 0; i < 2; i++) { const q = 2.2 + a + .16 - i * .5, X = t.x + Math.cos(q) * W * (1.62 + i * .3), Y = t.y + Math.sin(q) * H * (1.62 + i * .3), b = q + Math.PI + (i ? .5 : 0), fr = POSE.walk + Math.floor(f * 22 + i * 3) % 6; drawRotSh(c, SPR.sol, X / 2 + 1, Y / 2 + 1, b, fr); drawRot(c, SPR.sol, X / 2, Y / 2, b, fr); }   // two men lay the bags as they go round
   for (let i = 0; i < 7; i++) { const q = hash2(i, t.id, 6) * TAU, g = clamp(f * 2.2 - i * .12, 0, 1); if (g > 0 && g < 1) animPuff(c, t.x / 2 + Math.cos(q) * W * (.4 + g * .5), t.y / 2 + Math.sin(q) * H * (.4 + g * .5) - g * 3, 1.5 + g * 3, (1 - g) * .55, '150,124,88'); }
 }
 /* where the vehicle is while it rolls in from behind its position: art pixels back along its heading, and its track phase */

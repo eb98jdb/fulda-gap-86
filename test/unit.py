@@ -1001,6 +1001,40 @@ CHECKS['the battle keeps to the clock when frames are slow'] = r"""() => { const
   return F; }"""
 
 
+# 23 Dec (review of build 174): five faults a player could meet. The offline copy has its own test, test/pwaerror.py.
+CHECKS['a key held down is one press'] = r"""() => { const F = [];
+  const key = (k, repeat) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, repeat: !!repeat, cancelable: true })), up = k => window.dispatchEvent(new KeyboardEvent('keyup', { key: k }));
+  loadLevel(3, 11); newGame(); SCREEN = 'play'; const g = G;
+  key('r'); key('r', true); if (G !== g) F.push('holding R restarted the mission'); up('r');
+  G.speed = 1; key('f'); key('f', true); if (G.speed !== 2) F.push('holding F: speed ' + G.speed); up('f'); G.speed = 1;
+  G.paused = false; key(' '); key(' ', true); if (!G.paused) F.push('holding Space undid the pause'); up(' '); G.paused = false;
+  key('d'); key('d', true); if (!KEYS.d) F.push('holding D no longer moves the map'); up('d');
+  RST = 0; key('r'); key('r'); if (G === g) F.push('R twice no longer restarts'); up('r'); RST = 0; newGame(); return F; }"""
+
+CHECKS['every enemy that can be killed is in the reports'] = r"""() => { const F = [];
+  for (const k of [...Object.keys(EDEF), ...Object.keys(PLANE_NAME)]) if (k !== 'svd' && !KILL_ORDER.includes(k)) F.push(k + ' is not listed');
+  for (const k of KILL_ORDER) if (!(PLANE_NAME[k] ? UI.icon[k] : UI.icon.enemy[k])) F.push(k + ' has no icon');
+  loadLevel(LAST, 5); newGame(); G.wave = 3; for (let i = 0; i < SNIP.svdEvery; i++) spawnEnemy('inf', 0); const s = G.enemies.find(e => e.svd);
+  if (!s) F.push('no sniper to check'); else if (!KILL_ORDER.includes(s.type)) F.push('a sniper counts as ' + s.type);
+  newGame(); return F; }"""
+
+CHECKS['a tap between the speed button and WAVE does not send the wave'] = r"""() => { const F = [], t0 = UI.touch;
+  loadLevel(3, 11); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.hintQ = [];
+  try { UI.touch = true; draw(); UI.prev = UI.hits.length ? UI.hits : UI.prev;
+    const w = UI.prev.find(h => h.id === 'waveBtn'), sp = UI.prev.find(h => h.id === 'speed'); if (!w || !sp) return ['buttons not drawn'];
+    for (let y = sp.y + sp.h + 1; y < w.y; y++) { const h = hitAt(sp.x + sp.w / 2, y); if (h && h.id === 'waveBtn') { F.push('a tap ' + (w.y - y) + ' px above WAVE sends it'); break; } }
+    const on = hitAt(w.x + w.w / 2, w.y + 3), under = hitAt(w.x + w.w / 2, w.y + w.h + 4); if (!on || on.id !== 'waveBtn') F.push('a tap on WAVE misses it'); if (!under || under.id !== 'waveBtn') F.push('a tap just below WAVE no longer counts');
+  } finally { UI.touch = t0; } newGame(); return F; }"""
+
+CHECKS['the newspaper agrees with the lives lost'] = r"""() => { const F = [];
+  loadLevel(8, 5); newGame(); G.wave = WAVES.length; G.kills = 100; G.killsBy = { t72: 1 };
+  const all = lives => { G.lives = lives; const S = new Set(); for (let i = 0; i < 25; i++) { makePaper('win'); S.add(G.paper.sub + ' | ' + G.paper.body[0]); } return [...S].join(' '); };
+  const one = all(19), two = all(18), none = all(20);
+  if (/Not one broke/.test(one)) F.push('"Not one broke through" after a life was lost'); if (/breakthroughs/.test(one) || !/1 life lost/.test(one)) F.push('one life lost reads wrongly'); if (!/2 lives lost/.test(two)) F.push('two lives lost reads wrongly');
+  if (!/Not one broke/.test(none) || !/not one vehicle got through/.test(none)) F.push('a perfect win no longer says so');
+  newGame(); return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

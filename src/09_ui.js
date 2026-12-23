@@ -25,7 +25,7 @@ function buildUI() {
   UI.icon.ce = vicon('ace'); UI.icon.ceA = vicon('ace', -.4); UI.icon.ceB = vicon('ace', -1.1);
   UI.icon.aaB = vicon('gepard'); UI.icon.thA = vicon('abrams'); UI.icon.thB = vicon('bradley');
   const aicon = (set, a) => { const c = mkCanvas(set.S, set.S), x = c.getContext('2d'); drawRot(x, set, set.S / 2, set.S / 2, a); return c; };
-  UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI);
+  UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI); UI.icon.mig25 = aicon(SPR.mig25, Math.PI);
   // strike-aircraft badges for the call-in buttons, drawn from the unrotated art, nose up
   const badge = (art, fit = 46) => { const c = mkCanvas(48, 48), x = c.getContext('2d'), k = fit / Math.max(art.width, art.height); x.imageSmoothingEnabled = false; x.translate(24, 24); x.rotate(-Math.PI / 2); x.drawImage(art, -art.width * k / 2, -art.height * k / 2, art.width * k, art.height * k); return c; };
   for (const k of ['f111', 'f19', 'b52', 'b1', 'ac130', 'a10', 'sr71']) UI.icon['badge_' + k] = badge(SPR.art[k], k === 'f111' ? 44 : 48); UI.icon.chinook = aicon(SPR.chinook, -Math.PI / 2);
@@ -59,7 +59,7 @@ function panel(x, y, w, h, a = .9) {
 function icon(img, x, y, sc = 2) { ctx.drawImage(img, Math.round(x - img.width * sc / 2), Math.round(y - img.height * sc / 2), img.width * sc, img.height * sc); }
 function hitR(x, y, w, h, fn, info, extra = {}) { UI.hits.push(Object.assign({ x, y, w, h, fn, info }, extra)); }
 function hitC(cx, cy, r, fn, info, extra = {}) { UI.hits.push(Object.assign({ cx, cy, r, fn, info }, extra)); }
-function inHit(h, x, y, p = UI.touch ? (PHONE.small ? PHONE.pad : 7) : 0) { return h.r ? dist(x, y, h.cx, h.cy) <= h.r + p : (x >= h.x - p && x <= h.x + h.w + p && y >= h.y - p && y <= h.y + h.h + p); }
+function inHit(h, x, y, p = UI.touch ? (PHONE.small ? PHONE.pad : 7) : 0) { return h.r ? dist(x, y, h.cx, h.cy) <= h.r + p : (x >= h.x - p && x <= h.x + h.w + p && y >= h.y - (h.padTop ?? p) && y <= h.y + h.h + p); }
 function hitAt(x, y) {
   for (let i = UI.prev.length - 1; i >= 0; i--) if (inHit(UI.prev[i], x, y, 0)) return UI.prev[i];   // a control actually under the finger wins
   if (!UI.touch) return null;
@@ -196,10 +196,11 @@ function drawHUD() {
     panel(bx, by, WB, 40, hv ? 1 : .92); if (pulse || hv) { ctx.fillStyle = 'rgba(200,40,30,.25)'; ctx.fillRect(bx + 2, by + 2, WB - 4, 36); }
     icon(ICONS.wave, bx + 22, by + 20, 2); T(`WAVE ${G.wave + 1}`, bx + 42, by + 21, 20, '#ffd84a', 'left', FH, 1); if (G.wave === 0 && G.countdown === null) T('START', bx + WB - 10, by + 21, 16, '#e8e0c8', 'right');
     if (G.countdown !== null) T(Math.ceil(G.countdown) + 's', bx + WB - 10, by + 21, 18, '#e8e0c8', 'right');
-    hitR(bx, by, WB, 40, () => startWave(), null, { id: 'waveBtn', wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
+    hitR(bx, by, WB, 40, () => startWave(), null, { id: 'waveBtn', padTop: 0, /* the speed button is just above: a tap that falls short of WAVE must not send the next wave */ wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
   }
 }
-const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'pt76', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'bossSpot', 'bossCmd', 'boss'];
+/* every enemy that can be killed, in the order the reports list them. A Soviet sniper (svd) counts as a rifleman */
+const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
 const killName = k => PLANE_NAME[k] || EDEF[k].name;
 function killLines() { return KILL_ORDER.filter(k => G.killsBy[k]).map(k => `${G.killsBy[k]} × ${killName(k)}`); }
 function drawKillRow(y) {
@@ -1150,6 +1151,7 @@ cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preve
 window.addEventListener('keydown', e => {
   if (!G) return; const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;   /* the browser's own shortcuts (Ctrl+S, Ctrl+F, Alt+D) are not orders */
+  if (e.repeat) { if (k === ' ') e.preventDefault(); return; }   /* a key held down is one press: holding R restarted the mission, F and Space flickered. Moving the map reads KEYS, not repeats */
   if (k === '`' || k === 'f2') { PERF.on = !PERF.on; e.preventDefault(); return; }   // frame-rate meter (frame-rate review, 1 Dec)
   if (SCREEN === 'finale' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.t > 2) { FIN.fromFinale = true; SCREEN = 'report'; } return; }
   if (SCREEN === 'report' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.fromFinale) startCredits(); else titleInit('title'); return; }

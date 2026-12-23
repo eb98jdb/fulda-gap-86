@@ -729,33 +729,34 @@ function drawEnd(win) {
   if (UI.aar) drawAAR();
 }
 function drawAAR() {
-  const x = 150, y = 190, w = 980, h = 490; panel(x, y, w, h, .98);
-  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${G.kills} kills  ·  ${Math.round(G.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + w - 20, y + 27, 18, '#a8a088', 'right');
+  const x = 150, w = 980, D = REP.dmg; let y = 190, h = 518; panel(x, y, w, h, .98);
+  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${D ? fmtDmg(G.dmgAll || 0) + ' damage' : plu(G.kills, 'kill')}  ·  ${Math.round(G.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + 20, y + 54, 18, '#a8a088');
+  repToggle(x + w - 264, y + 10, 244, 40); y += 28; h -= 28;   /* the heading takes two lines, with the switch beside it */
   // positions
-  const pos = G.towers.concat(G.sold || [], G.lostPos || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => (b.kills || 0) - (a.kills || 0)).slice(0, 11);
-  T('POSITION', x + 20, y + 62, 15, '#8a8a74', 'left', FH, 1); T('KILLS', x + 380, y + 62, 15, '#8a8a74', 'right', FH, 1); T('RANK', x + 400, y + 62, 15, '#8a8a74', 'left', FH, 1);
-  const mx = Math.max(1, ...pos.map(t => t.kills || 0));
-  pos.forEach((t, i) => { const yy = y + 88 + i * 28; T(towerCall(t) + (G.towers.includes(t) ? '' : (G.lostPos || []).includes(t) ? ' (lost)' : ' (sold)'), x + 20, yy, 18, '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), 150, 17, FU), '#a8a088'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 320, yy - 5, 30, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 320, yy - 5, 30 * (t.kills || 0) / mx, 10); T(String(t.kills || 0), x + 380, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
+  const val = t => (D ? t.dealt : t.kills) || 0, pos = G.towers.concat(G.sold || [], G.lostPos || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => val(b) - val(a)).slice(0, 11);
+  T('POSITION', x + 20, y + 62, 15, '#8a8a74', 'left', FH, 1); T(D ? 'DAMAGE' : 'KILLS', x + 386, y + 62, 15, '#8a8a74', 'right', FH, 1); T('RANK', x + 400, y + 62, 15, '#8a8a74', 'left', FH, 1);
+  const mx = Math.max(1, ...pos.map(val));
+  pos.forEach((t, i) => { const yy = y + 88 + i * 28; const gone = G.towers.includes(t) ? '' : (G.lostPos || []).includes(t) ? 'lost' : 'sold', nw = gone ? 112 : 150; T(towerCall(t), x + 20, yy, fitFont(towerCall(t), 134, 18, FH), '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), nw, 17, FU, 11), '#a8a088'); if (gone) T(gone, x + 312, yy, 15, gone === 'lost' ? '#ff7a5a' : '#c8a850', 'right'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 318, yy - 5, 24, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 318, yy - 5, 24 * val(t) / mx, 10); T(D ? fmtDmg(val(t)) : String(val(t)), x + 386, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
   if (!pos.length) T('No positions built.', x + 20, y + 90, 18, '#a8a088');
   // waves
   const cx = x + 500, cw = w - 520, cy = y + 80, ch = 196, L = G.waveLog, n = L.length;
   T('WAVE BY WAVE', cx, y + 62, 15, '#8a8a74', 'left', FH, 1);
-  const rows = L.map((r, i) => { const nx = L[i + 1]; return { k: (nx ? nx.killsStart : G.kills) - (r.killsStart || 0), l: r.livesStart - (nx ? nx.livesStart : G.lives) }; });
-  const km = Math.max(5, ...rows.map(r => r.k)), bw = Math.min(30, cw / Math.max(1, n) - 4);
+  const rows = L.map((r, i) => { const nx = L[i + 1]; return { k: (nx ? nx.killsStart : G.kills) - (r.killsStart || 0), d: (nx ? nx.dmgStart || 0 : G.dmgAll || 0) - (r.dmgStart || 0), l: r.livesStart - (nx ? nx.livesStart : G.lives) }; });
+  const rv = r => D ? r.d : r.k, km = Math.max(5, ...rows.map(rv)), bw = Math.min(30, cw / Math.max(1, n) - 4);
   ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let g = 0; g <= 4; g++) ctx.fillRect(cx, cy + ch - g * ch / 4, cw, 1);
   rows.forEach((r, i) => {
-    const bx = cx + i * (cw / Math.max(1, n)) + 2, bh = ch * r.k / km;
+    const bx = cx + i * (cw / Math.max(1, n)) + 2, bh = ch * rv(r) / km;
     ctx.fillStyle = '#7a9a4a'; ctx.fillRect(bx, cy + ch - bh, bw, bh); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx, cy + ch - bh, bw, 2);
     if (r.l > 0) { ctx.fillStyle = '#d8301e'; ctx.fillRect(bx, cy + ch + 4, bw, Math.min(30, r.l * 4)); T('-' + r.l, bx + bw / 2, cy + ch + 44, 15, '#ff7a5a', 'center'); }
     if (n <= 16 || i % 2 === 0) T(String(i + 1), bx + bw / 2, cy + ch + 14, 14, '#a8a088', 'center');
   });
-  T(String(km), cx - 6, cy, 14, '#6a6a58', 'right'); T('0', cx - 6, cy + ch, 14, '#6a6a58', 'right');
+  T(D ? fmtDmg(km) : String(km), cx - 6, cy, 14, '#6a6a58', 'right'); T('0', cx - 6, cy + ch, 14, '#6a6a58', 'right');
   aarTimeline(rows, cx, cw, cy, ch, n, bw);
   /* the turning point, across the bottom of the report */
   const tp = aarTurn(); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x + 20, y + 414, w - 40, 1);
   T('TURNING POINT', x + 20, y + 436, 15, tp ? '#ffb050' : '#8a8a74', 'left', FH, 1);
   T(tp ? tp.text : 'No single wave cost more than two lives.', x + 160, y + 436, fitFont(tp ? tp.text : '', w - 190, 19, FU), tp ? '#f0e6c8' : '#a8a088');
-  T('green: kills  ·  red: lives lost  ·  ✕ positions destroyed  ·  ● call-ins  ·  ↻ enemy re-tasked the wave  ·  hover a wave for its story', x + 20, y + h - 22, 15, '#8a8a74');
+  T((D ? 'green: damage done' : 'green: kills') + '  ·  red: lives lost  ·  ✕ positions destroyed  ·  ● call-ins  ·  ↻ enemy re-tasked the wave  ·  hover a wave for its story', x + 20, y + h - 22, 15, '#8a8a74');
 }
 /* the per-wave markers and hover cards on the report's chart (battle log, 20 Dec) */
 function aarTimeline(rows, cx, cw, cy, ch, n, bw) {
@@ -772,10 +773,10 @@ function aarTimeline(rows, cx, cw, cy, ch, n, bw) {
   });
   if (hov < 0) return;
   /* the hover card: what happened in that wave, in plain lines */
-  const w = hov + 1, L = evWave(w), r = rows[hov], head = `WAVE ${w}  ·  ${plu(r.k, 'kill')}${r.l > 0 ? '  ·  -' + plu(r.l, 'life', 'lives') : ''}`;
-  const cwid = 470, hh = 44 + L.length * 22, px = clamp(cx + hov * (cw / Math.max(1, n)) - cwid / 2, 648, 1120 - cwid)   /* over the chart, clear of the list of positions */, py = cy + 30;
+  const w = hov + 1, L = evWave(w), r = rows[hov], head = `WAVE ${w}  ·  ${plu(r.k, 'kill')}${REP.dmg ? '  ·  ' + fmtDmg(r.d) + ' damage' : ''}${r.l > 0 ? '  ·  -' + plu(r.l, 'life', 'lives') : ''}`;
+  const cwid = 470, LL = L.flatMap(s => wrap(s, cwid - 28, 17).map(l => [l, s])), hh = 44 + LL.length * 22, px = clamp(cx + hov * (cw / Math.max(1, n)) - cwid / 2, 648, 1120 - cwid)   /* over the chart, clear of the list of positions */, py = cy + 30;
   panel(px, py, cwid, hh, .98); T(head, px + 14, py + 22, 17, '#ffd84a', 'left', FH, 1);
-  L.forEach((s, k) => T(s, px + 14, py + 46 + k * 22, fitFont(s, cwid - 28, 17, FU), s.startsWith('Re-tasked') ? '#90d0ff' : /broke through/.test(s) ? '#ff9a7a' : '#e8e0c8'));
+  LL.forEach(([l, s], k) => T(l, px + 14, py + 46 + k * 22, 17, s.startsWith('Re-tasked') ? '#90d0ff' : /broke through/.test(s) ? '#ff9a7a' : '#e8e0c8'));
 }
 // ------------------------------ UNIT SELECTION ----------------------------
 function pickEntity(x, y) {
@@ -948,7 +949,7 @@ function draw() {
       else if (h && h.info) drawInfo(h.info, mbox);
       else if (G.menu && G.menu.kind === 'tower') drawInfo(towerInfo(G.menu.tower), mbox);
       else if (G.sel && selPos(G.sel)) drawInfo(selCard(G.sel), null);
-      safeDraw('opmsgs', drawOpMsgs); safeDraw('aimtext', () => LAB.drawAim());
+      safeDraw('opmsgs', drawOpMsgs); safeDraw('callnote', drawCallNote); safeDraw('aimtext', () => LAB.drawAim());
       if (UI.late) { for (const f of UI.late) f(); UI.late = null; }   /* labels that must sit above menus and panels (build 122) */
       if (G.speed === 2) tagT('FAST FORWARD ×2', 984, 36, 18, '#ffd84a');   /* left of the top buttons: it used to run into the WAVE button */
     } else if (G.paper && !G.paper.closed) { drawNewspaper(); } else { drawEnd(SCREEN === 'win'); drawMedalPop(); const h = UI.hover; if (!UI.aar && h && h.info && h.id && String(h.id).startsWith('kr_')) drawInfo(h.info); }
@@ -966,16 +967,24 @@ function refreshHover() {
   UI.hoverSlot = -1;
   if (!UI.hover && G && SCREEN === 'play') UI.hoverSlot = SLOTS.findIndex(s => dist(s[0], s[1], wX(UI.mx), wY(UI.my)) < 32);
 }
+/* why a call-in did not go: on a plate beside the buttons, clear of the radio messages above them. As a floating message it was drawn on the map, behind them (James, 23 Dec) */
+function callNote(text, col) { G.callNote = { text, col, t0: performance.now() }; }
+function drawCallNote() {
+  const N = G.callNote; if (!N) return; if (performance.now() - N.t0 > 2600) { G.callNote = null; return; }
+  /* the button's own card opens to the right of the buttons when a mouse is on them: in the gap before it, on two lines if need be */
+  const x0 = (UI.abR || 0) + 8, I = UI.infoB, x1 = I && I[0] > x0 + 120 && I[3] > 630 ? I[0] - 8 : LW, L = wrap(N.text, Math.min(420, x1 - x0 - 16), 18);
+  L.forEach((l, i) => { ctx.font = `18px ${FU}`; LAB.aim(l, wX(x0 + 8 + ctx.measureText(l).width / 2), wY(666 + i * 25), 18, N.col); });
+}
 function toggleAim(id) {
   if (!G || SCREEN !== 'play' || G.paused) return;
   if (!has('abil', id)) return;
   G.chinSel = null;
-  if (ABIL[id].auto) { floater(wX(UI.mx > 0 ? UI.mx : 400), wY((UI.my > 0 ? UI.my : 620) - 24), 'Your infantry call this in themselves', '#cfe0f0', 1.4, 18); return; }
+  if (ABIL[id].auto) { callNote('Your infantry call this in themselves', '#cfe0f0'); return; }
   if (ABIL[id].instant && G.abil[id] <= 0) { cast(id); AU.click(); return; }
-  if (G.abil[id] > 0) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), `${abName(id)}: ${Math.ceil(G.abil[id])}s`, '#ffb070', 1, 18); return; }
-  if (id === 'f111' && abil('f111').nuke && G.nukeUsed) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'Nuclear release already used this mission', '#ff8a6a', 1.6, 18); return; }
-  if (id === 'mines' && abil('mines').sadm && (G.sf || G.sadmDev)) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'Green Light team is already in the field', '#ffb070', 1.4, 18); return; }
-  if (id === 'f111' && abil('f111').stealth) { if (cast('f111', 0, 0)) AU.click(); else floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'No targets for Ghost One yet', '#ffb070', 1.2, 18); return; }
+  if (G.abil[id] > 0) { callNote(`${abName(id)}: ${Math.ceil(G.abil[id])}s`, '#ffb070'); return; }
+  if (id === 'f111' && abil('f111').nuke && G.nukeUsed) { callNote('Nuclear release already used this mission', '#ff8a6a'); return; }
+  if (id === 'mines' && abil('mines').sadm && (G.sf || G.sadmDev)) { callNote('Green Light team is already in the field', '#ffb070'); return; }
+  if (id === 'f111' && abil('f111').stealth) { if (cast('f111', 0, 0)) AU.click(); else callNote('F-19 Ghostrider: no ground targets in sight', '#ffb070'); return; }
   if (id === 'a10' && !abil('a10').arclight && !wx().a10) { cast('a10', 0, 0); return; }
   if ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) { if (id === 'para' && abLv('para') === 3) castSpectre(0, 0); else cast(id, 0, 0); return; }
   G.aim = G.aim === id ? null : id; G.menu = null; G.rally = null; G.ceSel = null; aimClear(); AU.click();

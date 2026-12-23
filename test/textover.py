@@ -25,6 +25,9 @@ T = {}
 T['menus'] = r"""for (const st of [0, 3]) for (const v of [false, true]) { PROGRESS.stars.fill(st); PROGRESS.cs = st ? Object.assign(PROGRESS.cs || {}, { played: 1 }) : null; UI.volOpen = v; titleInit('title'); look('title'); } UI.volOpen = false; PROGRESS.cs = null;
   for (const sp of [null, 'roster', 'endless']) { titleInit('select'); UI.sp = sp; UI.codeMsg = { txt: 'That code does not match a mission', t: performance.now() }; look('campaign ' + sp); } UI.sp = null; UI.codeMsg = null;
   for (const li of [0, 12, LAST]) { selectLevel(li); look('briefing ' + (li + 1)); }
+  { const all = n => Object.fromEntries(Object.values(STRIKE_N).slice(0, 12).map((k, i) => [k, n - i * n / 20])), by = n => Object.fromEntries(KILL_ORDER.map((k, i) => [k, n - i * n / 40])), fav = [1, 2, 3, 4, 5].map(i => ({ call: 'STEEL RAIN ' + i, name: TDEF.arty.br.B.name5, kills: 1240 - i, dealt: 905000, rank: 'Hardened', m: 29 }));
+    for (const dmgN of [3, 14]) { PROGRESS.cs = { played: 14, won: 12, lost: 2, kills: 16120, dmg: 9210344, dmgN, killsBy: by(9000), dmgBy: by(990000), killsW: all(5800), dmgW: all(4980000), built: { trench: 160 }, abil: { a10: 130 }, calls: { 'KH-11 + Photo Interpreters': 131 }, combos: 210, comboKills: 900, best: { n: 14, src: 'B-52 Arc Light', m: 12 }, livesLost: 80, secs: 21000, nukes: 1, fav, favD: fav, missions: {} };
+      SCREEN = 'report'; for (const d of [true, false]) { REP.dmg = d; look('full campaign report ' + d + dmgN); } } PROGRESS.cs = null; }
   SCREEN = 'report'; look('campaign report'); UI.medals = true; look('medal cabinet'); UI.medals = false;
   startTutorial(); SCREEN = 'play'; for (let s = 0; s < TUT_STEPS.length; s++) { G.tut.step = s; G.speed = 1 + s % 2; look('training ' + s); }"""
 T['aiming'] = r"""fight(12); army();
@@ -48,9 +51,10 @@ T['battle'] = r"""fight(20); army(); camCentre(700, 400); HINTS.add('flank'); if
   for (const [x, y] of [[300, 300], [900, 500], [1500, 800], [WW - 200, 400]]) { camCentre(x, y); look('map at ' + x + ',' + y); } G.satT = 0;
   const e = spawnEnemy('boss', 0, 300); G.boss = e; G.banner = { t: 1, text: 'WAVE 12', sub: 'ARMOUR AND THE COMMAND TANK' }; G.medalPop = [{ M: MEDALS[0], t: 2 }, { M: MEDALS[1], t: 0 }]; look('boss, banner and decoration');"""
 T['ends'] = r"""for (const li of [0, 13, LAST]) for (const r of ['win', 'lose']) { fight(li); G.lives = r === 'win' ? 14 : 0; G.stars = 2; for (const [i, k] of KILL_ORDER.entries()) if (i % 2) G.killsBy[k] = 3 + i * 5; G.kills = 230;
-    for (const [i, ty] of ['trench', 'arty', 'th', 'aa', 'ce', 'dz'].entries()) { const t = build(i, ty); if (t) { t.kills = 90 - i * 9; t.rank = i % 4; } }
-    SCREEN = r; makePaper(r); G.paper.t = 9; look('newspaper ' + (li + 1)); G.paper.closed = true; look(r); G.waveLog = WAVES.map((w, i) => ({ killsStart: i * 12, livesStart: Math.max(0, 20 - i) }));
-    UI.aar = true; look('after-action report'); for (const h of UI.prev.filter(h => /^aarw/.test(h.id || '')).filter((h, i) => i % 5 === 0)) { at(h); look('after-action report, wave card'); } away(); UI.aar = false; }"""
+    for (const [i, ty] of ['trench', 'arty', 'th', 'aa', 'ce', 'dz'].entries()) { const t = build(i, ty); if (t) { t.kills = 90 - i * 9; t.dealt = 95000 - i * 9000; t.rank = i % 4; } }
+    { const L = G.towers.slice(); G.lostPos = [L[1]]; G.sold = [L[3]]; G.towers = L.filter((t, i) => i !== 1 && i !== 3); G.civDead = 2; G.dmgAll = 1234567; }
+    SCREEN = r; makePaper(r); G.paper.t = 9; look('newspaper ' + (li + 1)); G.paper.closed = true; look(r); G.waveLog = WAVES.map((w, i) => ({ killsStart: i * 12, dmgStart: i * 91000, livesStart: Math.max(0, 20 - i) }));
+    UI.aar = true; REP.dmg = true; look('after-action report, damage'); REP.dmg = false; look('after-action report'); for (const h of UI.prev.filter(h => /^aarw/.test(h.id || '')).filter((h, i) => i % 5 === 0)) { at(h); look('after-action report, wave card'); } away(); UI.aar = false; }"""
 
 
 def tour(name):

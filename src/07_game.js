@@ -374,7 +374,7 @@ function hurt(e, amt, type, src) {
   if ((src === 'a10' || src === 'f111') && e.aura) m *= .5;
   if (src === 'f104' && e.aura) m *= F104.aura;   // too fast for the Shilkas to spoil much
   if (e.rally) m *= e.rally === 2 ? .85 : .7;
-  e.hp -= amt * m; e.hitT = .06; e.lastDmg = amt * m;
+  statDamage(e.by, e.type, Math.min(e.hp, amt * m)); e.hp -= amt * m; e.hitT = .06; e.lastDmg = amt * m;
   if (e.hp <= 0) killEnemy(e);
 }
 function splash(x, y, r, amt, type, src) {
@@ -727,7 +727,12 @@ function updProj(dt) {
 }
 
 // ------------------------------ ABILITIES ----------------------------------
-function cast(id, x, y) { const ok = cast0(id, x, y); if (ok) { G.abilN = G.abilN || {}; G.abilN[id] = (G.abilN[id] || 0) + 1; evLog({ k: 'call', id }); } return ok; }
+/* the log keeps the name of what really came: the upgrades fly other aircraft, and some F-111 calls are flown by RAF Tornados (James, 23 Dec) */
+function cast(id, x, y) {
+  const nm = callName(id), full = abName(id), n0 = G.air.length, ok = cast0(id, x, y); if (!ok) return ok;
+  const raf = G.air.slice(n0).some(a => a.k === 'f111' && a.spr === 'tornado'), f = raf ? STRIKE_N.tornado : full; G.abilN = G.abilN || {}; G.abilN[id] = (G.abilN[id] || 0) + 1; G.callN = G.callN || {}; G.callN[f] = (G.callN[f] || 0) + 1;
+  evLog({ k: 'call', id, nm: raf ? 'RAF Tornado' : nm }); return ok;
+}
 function cast0(id, x, y) {
   if (G.abil[id] > 0) return false;
   if (id === 'apache') return castApache(x, y);
@@ -927,7 +932,7 @@ function startWave() {
   for (const [st, type, n, iv, path] of wg) { if (type === 'vdv' || type === 'bmd') { G.spawns.push({ t: st, type: 'drop', n, path, kind: type }); continue; } /* VDV and BMDs only ever arrive by An-12 */ for (let i = 0; i < n; i++) G.spawns.push({ t: st + i * iv, type, path }); }
   G.spawns.sort((a, b) => a.t - b.t);
   G.banner = { t: 0, text: 'WAVE ' + G.wave, sub: waveSub(G.wave) };
-  G.waveLog.push({ wave: G.wave, livesStart: G.lives, killsStart: G.kills });
+  G.waveLog.push({ wave: G.wave, livesStart: G.lives, killsStart: G.kills, dmgStart: G.dmgAll || 0 });
   setWeather(G.forecast[G.wave - 1]); (G.wxSeen = G.wxSeen || []).push(G.forecast[G.wave - 1]); waveRadio(G.wave - 1, wg);
   AU.horn(); if (G.wave === 1 && MAP.town && !G.tut) AU.siren();
   return true;

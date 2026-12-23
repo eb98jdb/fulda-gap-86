@@ -268,7 +268,7 @@ function planeAA(a, dt) {
 function hurtPlane(a, amt) {
   if (a.down || a.k === 'ramx') return;   // nothing hurts the stealth fighter (07zz_ramx.js)
   if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
-  a.hp -= amt; a.hitT = .06;
+  statDamage(LASTBY, a.k, Math.min(a.hp, amt)); a.hp -= amt; a.hitT = .06;
   if (a.hp > 0) return;
   planeBreakUp(a); pilotEject(a);
   const bty = a.k === 'an12' ? 60 : a.k === 'tu95' ? BEAR.bounty : SOVJET[a.k] ? SOVJET[a.k].bounty : 50; G.supply += bty; G.kills++; G.killsBy[a.k] = (G.killsBy[a.k] || 0) + 1;

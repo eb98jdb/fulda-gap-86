@@ -96,7 +96,7 @@ const BLD = {
         /* crackling you hear when the fire is on screen; a timer, not the dice, so games without sound play out the same */
         if (AU.ctx && AU.on && (b.snd = (b.snd || 0) - dt) <= 0) { b.snd = .3 + hash2(Math.round(b.x), Math.round(G.t * 10), 5) * .5; const sx = sX(b.x), sy = sY(b.y); if (sx > -60 && sx < LW + 60 && sy > -60 && sy < LH + 60) AU.burn(b.x, clamp(b.fire / 30, .2, 1)); }
         b.fire -= dt; if (b.st !== 'rubble') this.hurt(b, 9 * dt);
-        if (Math.random() < dt * (b.st === 'rubble' ? 5 : 3)) FX.blob(b.x + rand(-b.W, b.W) * .7, b.y + rand(-b.D, b.D) * .7, RAMP.fire, 2, rand(4, 8), rand(.5, .9), { vz: rand(20, 40), a: .9 });
+        if (Math.random() < dt * (b.st === 'rubble' ? 5 : 3)) FX.blob(b.x + rand(-b.W, b.W) * .7, b.y + rand(-b.D, b.D) * .7, RAMP.fire, 1, rand(4, 8) * .4, rand(.5, .9), { vz: rand(20, 40), a: .6 });   // embers and licks going up; the flames themselves are drawFire's
         if (Math.random() < dt * 2) FX.light(b.x, b.y, 50 + b.W, .3, 'hot', .5);
       }
       if (b.smoke > 0) { b.smoke -= dt; if (Math.random() < dt * (b.fire > 0 ? 4 : 1.5)) FX.blob(b.x + rand(-b.W, b.W) * .5, b.y + rand(-b.D, b.D) * .5, RAMP.smoke, 1, rand(5, 9), rand(2, 3.2), { vz: rand(14, 24), a: .6 }); }
@@ -239,7 +239,7 @@ const BLD = {
       if (b.st !== 'rubble') { c.fillStyle = 'rgba(8,10,6,.32)'; const W = img.width, H = img.height - 2;
         if (b.kind === 'mill' || b.kind === 'silo') { const e = c === HD.c ? 1 / HD.d : 1; for (let q = e / 2; q < H; q += e) { const w = Math.round(W / 2 * Math.sqrt(1 - (q / H * 2 - 1) ** 2) / e) * e; c.fillRect(x + 4 + W / 2 - w, y + 4 + q - e / 2, w * 2, e); } }   // round ones throw a round shadow
         else c.fillRect(x + 4, y + 4, W, H); }
-      c.drawImage(img, x, y); drawCollapse(c, b, img, x, y);
+      c.drawImage(img, x, y); drawCollapse(c, b, img, x, y); if (b.fire > 0) drawFire(c, b);
     } });
   },
 };

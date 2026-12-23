@@ -131,8 +131,8 @@ function paintWorld() {
   animSee(); animGround(c);
   for (const w of G.wrecks) {
     c.globalAlpha = 1;
-    if (w.fall > 0) { drawRotSh(c, w.set, w.x / 2 + 8, w.y / 2 + 10, w.ang); drawRot(c, w.set, w.x / 2, (w.y - w.z) / 2, w.ang + w.t * 6); }
-    else { drawRot(c, w.set, w.x / 2, w.y / 2, w.ang); if (w.tur) { if (w.tur.z > 0) drawRotSh(c, w.tur.set, (w.x + w.tur.ox) / 2 + 2, (w.y + w.tur.oy) / 2 + 2, w.tur.ang); drawRot(c, w.tur.set, (w.x + w.tur.ox) / 2, (w.y + w.tur.oy - w.tur.z) / 2, w.tur.ang); } }
+    if (w.fall > 0) { drawRotSh(c, w.set, w.x / 2 + 8, w.y / 2 + 10, w.ang); drawRot(c, w.set, w.x / 2, (w.y - w.z) / 2, w.ang + w.t * 6, wreckLook(w)); }
+    else { drawRot(c, w.set, w.x / 2, w.y / 2, w.ang, wreckLook(w)); if (w.tur) { if (w.tur.z > 0) drawRotSh(c, w.tur.set, (w.x + w.tur.ox) / 2 + 2, (w.y + w.tur.oy) / 2 + 2, w.tur.ang); drawRot(c, w.tur.set, (w.x + w.tur.ox) / 2, (w.y + w.tur.oy - w.tur.z) / 2, w.tur.ang, wreckLook(w)); } }
     drawWreckFire(c, w); c.globalAlpha = 1;
   }
   FX.draw(c, 0);

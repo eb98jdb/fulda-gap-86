@@ -201,5 +201,49 @@ function vxNetLoad() {
   for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) if ((i + j) % 6 === 0 || (i - j + 60) % 6 === 0) for (let k = V.nz - 2; k > 1; k--) { const o = (k * V.ny + j) * V.nx + i; if (V.c[o]) { V.c[o + V.nx * V.ny] = rgba(58, 54, 40); break; } } return V;
 }
 // ---- hours of burning: a wreck of any one-piece model, or one a tank has driven over ----
-const vxWreck = make => vxSet(make, 1, { char: true });
+const vxWreck = (make, kind = 'car') => ruinSet(make, { kind });
 const vxFlat = make => vxSet(() => { const A = make(), V = new Vox(A.x0, A.x0 + A.nx * VX_RES, A.y0, A.y0 + A.ny * VX_RES, .5); for (let j = 0; j < A.ny; j++) for (let i = 0; i < A.nx; i++) { let c = 0; for (let k = A.nz - 1; k >= 0 && !c; k--) c = A.c[(k * A.ny + j) * A.nx + i]; if (c) for (let k = 0, h = 1 + Math.floor(hash2(i >> 1, j >> 1, 7) * 3); k < h; k++) V.c[(k * V.ny + j) * V.nx + i] = c; } return V; }, 1, { char: true });
+// ---- wrecks (23 Dec 2026): more than a sooty copy of the vehicle. Each kind has three looks, picked by where it died ----
+/* Holes stay black whatever the burning does to the paint. o.kind: 'track', 'wheel', 'tur' (a turret lying on its own), 'heli', 'plane'
+   or 'car'; o.ring: metres along the hull to the empty turret ring, when the turret has gone; o.dx: where the turret still sits */
+const HOLE = rgba(13, 11, 10);
+function vxRuin(A, v, o) {
+  const pad = o.kind === 'heli' ? 2.6 : o.kind === 'tur' ? .4 : 1.2, r = VX_RES, V = new Vox(A.x0 - pad, A.x0 + A.nx * r + pad, A.y0 - pad, A.y0 + A.ny * r + pad, A.nz * r + 1), g = Math.round((A.x0 - V.x0) / r), h = Math.round((A.y0 - V.y0) / r), { nx, ny, nz, c } = V;
+  const x0 = A.x0, x1 = A.x0 + A.nx * r, y1 = A.y0 + A.ny * r, s = v === 1 ? -1 : 1, H = (a, b = 0) => hash2(a + v * 13, b, 211), GL = [VXC.glass, VXC.glassL, AIRC.glass, AIRC.glint];
+  for (let k = 0; k < A.nz; k++) for (let j = 0; j < A.ny; j++) for (let i = 0; i < A.nx; i++) { const q = A.c[(k * A.ny + j) * A.nx + i]; if (q) c[(k * ny + j + h) * nx + i + g] = GL.includes(q) ? HOLE : q; }   // every pane is gone
+  const top = (x, y) => { const i = clamp(Math.floor((x - V.x0) / r), 0, nx - 1), j = clamp(Math.floor((y - V.y0) / r), 0, ny - 1); for (let k = nz - 1; k >= 0; k--) if (c[(k * ny + j) * nx + i]) return (k + 1) * r; return 0; };
+  /* a pit: cut down by d from the top inside the test, black at the bottom */
+  const pit = (cx, cy, w, l, d, test) => { const t = top(cx, cy); if (t < .5) return 0; V.fill(cx - l, cx + l, cy - w, cy + w, Math.max(.2, t - d), t + .7, test, 0); V.fill(cx - l, cx + l, cy - w, cy + w, 0, Math.max(.2, t - d), test, HOLE); return t; };
+  const hatch = (x, y, q, lid) => { const t = pit(x, y, q, q, .5, (X, Y) => Math.hypot(X - x, Y - y) <= q); if (t) { V.cyl('z', x, y, 0, q + .1, t - .1, t + .1, VXC.metal); V.cyl('z', x, y, 0, q, t - .1, t + .2, 0); const Y = y + lid * (q + .16); V.fill(x - q, x + q, Y - .09, Y + .09, t, t + q * 1.7, (X, Y0, z) => Math.hypot(X - x, z - t - q * .85) <= q, VXC.steel); } };   // thrown open, its lid standing beside it
+  const shift = (test, by) => { const B = c.slice(); for (let i = 0; i < nx; i++) { const x = V.x0 + (i + .5) * r, d = Math.round(by(x) / r); for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const p = (k * ny + j) * nx + i; if (test(x, (k + .5) * r) && B[p]) c[p] = 0; } for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const p = (k * ny + j) * nx + i, J = j + d; if (d === d && test(x, (k + .5) * r) && B[p] && J >= 0 && J < ny) c[(k * ny + J) * nx + i] = B[p]; } } };
+  const K = o.kind, W = y1 - .05;
+  if (o.ring !== undefined) {   // the turret has gone: an empty ring, the fighting compartment open to the sky
+    const x = o.ring, R = Math.min(1, W - .55), t = pit(x, 0, R, R, .9, (X, Y) => Math.hypot(X - x, Y) <= R); V.fill(x - R - .14, x + R + .14, -R - .14, R + .14, t - .2, t + .1, (X, Y) => { const d = Math.hypot(X - x, Y); return d > R && d <= R + .14; }, VXC.metal);
+    for (let i = 0; i < 7; i++) { const a = H(i) * TAU, d = H(i, 1) * R * .75, X = x + Math.cos(a) * d, Y = Math.sin(a) * d; V.box(X - .1, X + .1 + H(i, 2) * .25, Y - .1, Y + .1, t - .9, t - .5 + H(i, 3) * .3, i & 1 ? VXC.metal : VXC.steel); }
+  } else if (o.dx !== undefined) hatch(o.dx - .1, s * .42, .26, s);
+  if (K === 'track' || K === 'wheel') {
+    if (v !== 1) { const x = x0 * .66; pit(x, 0, Math.max(.4, W - .75), .85, .45, (X, Y) => vnoise(X * 1.7 + v * 5, Y * 1.7 + 9, 33) > .42); }   // engine deck blown out
+    hatch(x1 * (K === 'wheel' ? .3 : .56), v === 2 ? 0 : -s * .35, .24, -s);   // the driver's
+  }
+  if (K === 'track') {   // a length of track gone, the road wheels bare; it lies where it ran off
+    const a = [x0 * .5, x1 * .1, x0 * .1][v], b = a + 1.9, lo = W - .42; V.fill(a, b, s > 0 ? lo : -W - .1, s > 0 ? W + .1 : -lo, 0, 9, null, 0); for (let x = a + .4; x < b; x += .75) V.cyl('y', x, 0, .34, .33, s > 0 ? lo : -lo - .2, s > 0 ? lo + .2 : -lo, VXC.metal);
+    const X = v === 2 ? x1 - .5 : x0 - 1.1, Y0 = s * (W + .35); V.fill(X, X + 3.4, Y0 - .7, Y0 + .7, 0, .2, (x, y) => Math.abs(y - Y0 - Math.sin((x - X) * 1.3) * .25) < .24, (x) => ((x * 6 + 90) % 1) < .5 ? VXC.steel : VXC.metal);
+  }
+  if (K === 'wheel' || K === 'car') { const x = (v === 1 ? x0 : x1) * .6, lo = W - .3; V.fill(x - .55, x + .55, s > 0 ? lo : -W - .1, s > 0 ? W + .1 : -lo, 0, K === 'car' ? .5 : 1.1, null, 0); V.fill(x - .5, x + 1.1, s * (W + .55) - .45, s * (W + .55) + .45, 0, .25, (X, Y) => { const d = Math.hypot(X - x - .3, Y - s * (W + .55)); return d < .42 && d > .2; }, VXC.metal); }   // a wheel off, lying beside it
+  if (K === 'car') { hatch(0, 0, .3, s); if (v) V.fill(x1 - .9, x1, -W, W, .6, 9, (x, y) => vnoise(x * 2, y * 2 + v * 7, 35) > .45, 0); }
+  if (K === 'track' || K === 'tur') { const root = K === 'tur' ? 1.5 : x1 - .9; if (v !== 0) shift((x, z) => x > root + .1 && z > (K === 'tur' ? 0 : 1.2), x => s * Math.max(0, x - root) ** 1.6 * .09); if (v === 2) V.fill(x1 - (K === 'tur' ? 1.4 : .6), x1 + .2, -9, 9, K === 'tur' ? 0 : 1.2, 9, null, 0); }   // the barrel bent, or split and shortened
+  if (K === 'tur') { hatch(-.35, .48, .25, 1); if (v) hatch(-.3, -.5, .25, -1); }
+  if (K === 'heli' || K === 'plane') {   // the tail broken and slewed round, the rotor's stumps lying across it, holes burnt through the skin
+    const xb = x0 * (K === 'heli' ? .5 : .42); if (v !== 2) { shift((x) => x < xb, x => s * (xb - x) * .32); V.fill(xb - .22, xb + .12, -9, 9, 0, 9, (x, y) => vnoise(x * 3, y * 3, 41 + v) > .3, 0); }
+for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {   // burnt through: only where there was skin to burn
+      const x = V.x0 + (i + .5) * r, y = V.y0 + (j + .5) * r; if (x < x0 * .45 || x > x1 * .8 || Math.abs(y) > 1.6 || vnoise(x * 1.5 + 7 * v, y * 1.5 + 3, 43) < .64) continue; const t = top(x, y), n = Math.round(t / r); if (t < .9) continue; for (let k = Math.floor(n * .55); k < n; k++) c[(k * ny + j) * nx + i] = 0; c[(Math.floor(n * .55) * ny + j) * nx + i] = HOLE; }
+    if (K === 'heli') for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + .5 + H(i), l = 1.6 + H(i, 5) * 2.6, ca = Math.cos(a), sa = Math.sin(a), t = Math.min(top(.6, 0) + .1, V.nz * r - .2); V.fill(-9, 9, -9, 9, t - .15, t, (x, y) => { const X = x - .6, u = X * ca + y * sa, w = -X * sa + y * ca; return u > .2 && u < l && Math.abs(w - u * u * .03 * s) < .2; }, VXC.steel); }
+    else V.fill(-2.5, 3.2, s > 0 ? W * .55 : -W - .1, s > 0 ? W + .1 : -W * .55, 0, 9, (x, y) => Math.abs(y) > W * .55 + vnoise(x * 2, 3, 44) * .8, 0);   // one pair of wings torn short
+  }
+  return V;
+}
+const RUIN_N = 3;
+function ruinSet(make, o, opt) { const s = vxSet(p => vxRuin(make(), Math.round(p * RUIN_N), o), RUIN_N, { ...opt, char: true }); s.ruin = true; return s; }
+/* which look a wreck has: settled once, when it is first drawn */
+const RUIN_LOOK = new WeakMap();
+function wreckLook(w) { let v = RUIN_LOOK.get(w); if (v === undefined) RUIN_LOOK.set(w, v = Math.floor(hash2(Math.floor(w.x), Math.floor(w.y), 17) * RUIN_N)); return v; }

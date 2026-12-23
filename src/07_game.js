@@ -1016,7 +1016,7 @@ function update(dt) {
   for (const w of G.wrecks) if (w.t >= 18 && !(w.fall > 0) && !w.baked) {
     w.baked = true; if (!FX.dctx) continue; const T = w.tur && !(w.tur.z > 0) ? w.tur : null;
     HD.mark(w.x / 2, w.y / 2, w.set.S / 2 + (T ? T.set.S / 2 + Math.hypot(T.ox, T.oy) / 2 : 0), c => { c.globalAlpha = .92;
-      drawRot(c, w.set, w.x / 2, w.y / 2, w.ang); if (T) drawRot(c, T.set, (w.x + T.ox) / 2, (w.y + T.oy) / 2, T.ang);
+      drawRot(c, w.set, w.x / 2, w.y / 2, w.ang, wreckLook(w)); if (T) drawRot(c, T.set, (w.x + T.ox) / 2, (w.y + T.oy) / 2, T.ang, wreckLook(w));
       c.globalAlpha = 1; });
     if (H.length < 60) H.push({ x: w.x, y: w.y, t: 0, big: w.big || 1 });
   }

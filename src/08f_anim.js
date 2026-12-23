@@ -122,6 +122,17 @@ function drawWreckFire(c, w) {
   const P = [[-5 * big, 1.5], [1, -1], [4.5 * big, 2]]; for (let i = 0; i < 3; i++) { const [a, b] = P[i], q = k * (i === 1 ? 1 : .72) * (.85 + .2 * Math.sin(G.t * 5 + i * 2 + W.id)); if (t > 4 + i * 2.6 && i !== 1) continue; const jet = t < .55 ? 7 * (1 - t / .55) : 0; flame(c, x + ca * a - sa * b, y + sa * a + ca * b + 1, (6.5 * q + jet) * Math.sqrt(big), (3.4 * q + jet * .12) * Math.sqrt(big), W.id % 7 + i); }
   if (big >= 1.2) for (let j = 0; j < 3; j++) { const at = 1.2 + hash2(W.id, j, 31) * 5, d = t - at; if (d > 0 && d < .3) { flame(c, x + ca * 1, y + sa * 1, 15 * (1 - d / .3) * Math.sqrt(big), 3.4, j * 3 + 1); } }
 }
+/* a building on fire: a bed of embers and low flames along the rubble or out through the roof, each burning a few seconds in one place,
+   sinking and coming up in another, all of them dying down together as the fire runs out */
+function drawFire(c, b) {
+  const W = b.W / 2, H = b.D / 2, low = b.st === 'rubble', k = clamp(b.fire / 9, .25, 1), n = clamp(Math.round(W * H / 26), 3, 11), id = Math.round(b.x * 3 + b.y * 5), X = b.x / 2, Y = b.y / 2, F = [];
+  if (low) for (let i = 0; i < n * 3; i++) { const g = .5 + .5 * Math.sin(G.t * (2 + hash2(i, id, 51) * 3) + i * 2.1); c.fillStyle = `rgba(255,${Math.round(90 + g * 90)},30,${(.25 + g * .5) * k})`; fleck(c, X + (hash2(i, id, 52) - .5) * W * 1.6, Y + (hash2(i, id, 53) - .5) * H * 1.5, 1, 1); }
+  for (let i = 0; i < n; i++) {
+    const T = 2.2 + hash2(i, id, 54) * 2.4, u = G.t / T + hash2(i, id, 55), m = Math.floor(u), f = u - m, up = Math.min(1, f * 5, (1 - f) * 4) * k * (.6 + .4 * hash2(m, i + id, 56)); if (up < .12) continue;
+    F.push([X + (hash2(m * 7 + i, id, 57) - .5) * W * 1.5, Y + (hash2(m * 5 + i, id, 58) - .5) * H * (low ? 1.4 : 1) - (low ? 0 : H * .2), up, i]);
+  }
+  F.sort((p, q) => p[1] - q[1]); for (const [x, y, up, i] of F) { c.fillStyle = `rgba(255,140,40,${.13 * up})`; const w = Math.round(5 * up) + 2; c.fillRect(Math.round(x) - w, Math.round(y) - 1, w * 2, 2); flame(c, x, y + 1, (3 + hash2(i, id, 59) * 3.2) * up * (low ? 1 : 1.35), (2.2 + hash2(i, id, 60) * 1.4) * Math.sqrt(up), i + id % 7); }
+}
 /* A building coming down. What it looked like is remembered while it stands; when it falls, the roof drops into the walls column by column and the
    dust rolls out, over the rubble that is already there. Returns true once there is nothing left to show */
 function drawCollapse(c, b, img, x, y) {

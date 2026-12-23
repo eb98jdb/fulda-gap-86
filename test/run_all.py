@@ -24,7 +24,7 @@ SKIP = {
 # The fast gate (13 Dec): unit checks, golden replays, the smoke test with real rendering, plus quick existing
 # scripts that cover mission 1, the quality settings, touch input and the offline package. Keep it under ~5 minutes
 # so it is never worth skipping; everything else runs in the full suite before an itch.io release.
-FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'touchflow', 'touchaim', 'rallytouch', 'radiolog', 'hudreach', 'textover', 'pwa', 'phone', 'site', 'reviewpack', 'sfx', 'gfx', 'detail', 'anim', 'swsite', 'xmas']
+FAST = ['unit', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'touchflow', 'touchaim', 'rallytouch', 'radiolog', 'hudreach', 'textover', 'pwa', 'pwaerror', 'phone', 'site', 'reviewpack', 'sfx', 'gfx', 'detail', 'anim', 'swsite', 'xmas']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
 LONG = {'bridges': 900, 'rivers': 1200, 'unit': 900, 'touchflow': 900, 'combined_world': 3000, 'evac_edges': 1500, 'tree_obstacles': 1200, 'sniper_edges': 900, 'mlrs_moving': 900}   # pass 3 scenario tests (21 Dec)   # unit and touchflow take 150 s each locally but over 400 s on a slow CI runner (20 Dec)

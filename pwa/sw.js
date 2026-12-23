@@ -28,7 +28,12 @@ self.addEventListener('fetch', e => {
   if (r.mode === 'navigate' && pth !== sc && pth !== sc + 'index.html') return;
   if (r.mode === 'navigate') {
     e.respondWith(Promise.race([fetch(r), new Promise((_, no) => setTimeout(no, 3000))])
-      .then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); return res; })
+      .then(res => {
+        if (res.type === 'opaqueredirect') return res;   // the browser follows it
+        // an error page from the server (a 502 while it restarts) must never become the offline game: play the saved copy instead
+        if (!res.ok) return caches.match('./index.html').then(hit => hit || res);
+        const cp = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); return res;
+      })
       .catch(() => caches.match('./index.html')));
     return;
   }

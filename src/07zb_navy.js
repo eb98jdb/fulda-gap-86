@@ -251,7 +251,7 @@ function updHarrier(a, dt) {
     a.v = Math.min(270, a.v + 150 * dt); a.ang = turnTo(a.ang, Math.atan2(a.tg.y - a.y, a.tg.x - a.x), 1.6 * dt); a.x += Math.cos(a.ang) * a.v * dt; a.y += Math.sin(a.ang) * a.v * dt;
     const d = dist(a.x, a.y, a.tg.x, a.tg.y);
     a.gcd = (a.gcd || 0) - dt;
-    if (d < 240 && d > 60 && a.gcd <= 0) { a.gcd = .1; const e = a.tg, ex = e.x + rand(-8, 8), ey = e.y + rand(-8, 8); LASTBY = { strike: a }; { const [gx, gy] = airGun(a); FX.tracer(gx, gy, ex, ey, trN()); } hurt(e, 12, 'AP', 'gun'); LASTBY = null; FX.hit(ex, ey, e.arm || 1, false); AU.autocannon(a.x, false); }
+    if (d < 240 && d > 60 && a.gcd <= 0) { a.gcd = .1 + carry(a.gcd, dt); const e = a.tg, ex = e.x + rand(-8, 8), ey = e.y + rand(-8, 8); LASTBY = { strike: a }; { const [gx, gy] = airGun(a); FX.tracer(gx, gy, ex, ey, trN()); } hurt(e, 12, 'AP', 'gun'); LASTBY = null; FX.hit(ex, ey, e.arm || 1, false); AU.autocannon(a.x, false); }
     a.runT = (a.runT || 0) + dt; const ahead = Math.abs(((Math.atan2(a.tg.y - a.y, a.tg.x - a.x) - a.ang + Math.PI * 3) % TAU) - Math.PI) < .5;
     if (!a.dropped && ((d < 120 && ahead) || (a.runT > 10 && d < 200))) { a.dropped = true; a.outT = 1.2; a.runT = 0; a.sorties--;
       for (let i = 0; i < 6; i++) { const s = (i - 2.5) * 20, px = -Math.sin(a.ang), py = Math.cos(a.ang); G.proj.push({ k: 'bomb', x0: a.x, y0: a.y, x1: a.tg.x + Math.cos(a.ang) * rand(0, 40) + px * s, y1: a.tg.y + Math.sin(a.ang) * rand(0, 40) + py * s, t: 0, T: rand(.45, .7), z0: 36, dmg: 70, splash: 40, src: 'air', p: .7, owner: { strike: a } }); }

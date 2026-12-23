@@ -72,7 +72,7 @@ function updHornet(a, dt) {
     a.gun -= dt; a.gcd = (a.gcd || 0) - dt;
     const tg = firstOf(inRange(a.x + Math.cos(a.ang) * 120, a.y + Math.sin(a.ang) * 120, 110, e => !e.air));
     if (tg && a.gcd <= 0) {
-      a.gcd = .05; const ex = tg.x + rand(-8, 8), ey = tg.y + rand(-8, 8);
+      a.gcd = .05 + carry(a.gcd, dt); const ex = tg.x + rand(-8, 8), ey = tg.y + rand(-8, 8);
       { const [gx, gy] = airGun(a); FX.tracer(gx, gy, ex, ey, trN()); }
       LASTBY = { strike: a }; hurt(tg, HORNET.gunDmg, 'AP', 'gun'); LASTBY = null; FX.hit(ex, ey, tg.arm || 1, false); FX.puffDust(ex, ey, 2, .4);
       if (Math.random() < .3) AU.autocannon(a.x, true);

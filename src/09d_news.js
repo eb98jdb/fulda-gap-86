@@ -62,7 +62,7 @@ const NEWS_LOSS = {
 function newsEvents(r) {
   const out = [], P = (pri, text) => out.push({ pri, text });
   const by = k => G.killsBy[k] || 0;
-  if (G.tsarRes) P(10, `A Soviet Tu-95 bomber dropped a nuclear weapon of enormous size on allied positions. ${G.tsarRes.lost ? `${G.tsarRes.lost === 1 ? 'One position was' : G.tsarRes.lost + ' positions were'} destroyed outright` : 'It fell short of the main positions'}${G.tsarRes.hit ? `, and ${G.tsarRes.hit} more badly damaged` : ''}. The mushroom cloud was seen from Frankfurt.`);
+  if (G.tsarRes) P(10, `A Soviet Tu-95 bomber dropped a nuclear weapon of enormous size on allied positions. ${G.tsarRes.lost ? `${G.tsarRes.lost === 1 ? 'One position was' : G.tsarRes.lost + ' positions were'} destroyed outright` : 'It fell short of the main positions'}${G.tsarRes.hit ? `, and ${G.tsarRes.hit} more badly damaged` : ''}. The mushroom cloud was seen fifty miles away.`);
   else if (by('tu95')) P(9, 'A Soviet strategic bomber was shot down over Hesse before it could release its weapon. Officials would not say what it was carrying, but the wreckage was sealed off by men in protective suits.');
   if (G.ramx && G.ramx.n) P(8, 'Soldiers and farmers alike speak of a black jet of a type nobody could identify, which came from the east, fired and was gone before a gun could be turned on it. The Pentagon says there is no such aircraft; Moscow, for once, agrees.');
   if (G.sadmDone) P(9, `Unconfirmed reports speak of an atomic demolition charge fired under the road ${G.sadmAt || 'in the battle area'}. The Pentagon refused to comment on rumours that Special Forces were involved${G.sfOut ? ', or that a small helicopter was seen leaving the area at low level' : ''}.`);

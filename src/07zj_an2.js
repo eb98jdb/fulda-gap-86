@@ -5,7 +5,7 @@
 // running. When they come back (or it has waited long enough) it takes off and heads home. On the ground
 // it is a sitting duck for anything that shoots.
 // ---------------------------------------------------------------------------
-const AN2 = { from: 18, share: .35,   /* from mission 19: the Hip arrives at 16, the Colt a few missions later (release-schedule audit, 1 Dec) */ team: 2, wait: 70, life: 45, low: 14, roll: 120, radar: .45 };
+const AN2 = { from: 18, share: .35,   /* from mission 19: the Hip arrives at 16, the Colt a few missions later (release-schedule audit, 1 Dec) */ team: 2, wait: 70, life: 45, low: 14, roll: 120, radar: .45, gap: 44 };
 Object.assign(EDEF, { an2: { name: 'An-2 Colt', hp: 150, spd: 50, arm: 0, bounty: 26, lives: 1, block: 'no', dps: 0, r: 14, air: true } });
 Object.assign(THREAT, { an2: 'Biplane transport. Flies low and slow, under the radar, lands in a field and lets out a Spetsnaz pair, then waits for them. Radar air defence only sees it close in; on the ground anything can hit it.' });
 Object.assign(NAME1, { an2: 'a Colt' }); Object.assign(SHORT, { an2: 'An-2' }); Object.assign(PLURAL, { an2: 'An-2 Colts' }); Object.assign(INTEL_SHORT, { an2: 'COLT' });
@@ -34,13 +34,24 @@ function an2Convert(e) {
 }
 // can this air-defence position see it? Radar has it only in the last part of its range: the gunners have to see it
 function airSeen(t, e, R) { return !e.lowRadar || dist(t.x, t.y, e.x, e.y) < R * AN2.radar; }
+/* on the ground the Colt keeps clear of every position: how close would this stretch bring it? */
+const an2Gap = (x, y) => G.towers.reduce((m, t) => t.lifted ? m : Math.min(m, dist(t.x, t.y, x, y)), 1e9);
+function an2RunGap(e, go) {   // the take-off run towards heading go, as 'roll' flies it, until the wheels are up
+  let { x, y, ang } = e, v = 4, z = 0, m = 1e9; const dt = .05;
+  for (let i = 0; i < 200 && z <= 3; i++) { ang = turnTo(ang, go, 1.2 * dt); v = Math.min(e.cs * 1.2, v + dt * 22); x += Math.cos(ang) * v * dt; y += Math.sin(ang) * v * dt; if (v > e.cs * .9) z += dt * 7; m = Math.min(m, an2Gap(x, y)); }
+  return m;
+}
+function an2Heading(e) {   // east, the way home, if that is clear; otherwise the nearest heading that is
+  let best = 0, bg = -1; for (let i = 0; i < 16; i++) { const go = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 16, g = an2RunGap(e, go); if (g >= AN2.gap) return go; if (g > bg) { bg = g; best = go; } } return best;
+}
 function an2Field(T, from) {
   // a stretch of open ground near the position: try points round it, away from roads, inside the map
   let best = null, bs = -1e9;
   for (let i = 0; i < 16; i++) {
     const a = i / 16 * TAU, r = rand(95, 140), x = T.x + Math.cos(a) * r, y = T.y + Math.sin(a) * r; if (x < 60 || x > WW - 60 || y < 60 || y > WH - 60) continue;
     const nr = nearestRoad(x, y), clear = Math.min(60, nr.d) - G.towers.filter(o => dist(o.x, o.y, x, y) < 50).length * 40;
-    const sc = clear - dist(x, y, from.x, from.y) * .05; if (sc > bs) { bs = sc; best = { x, y }; }
+    const la = Math.atan2(y - from.y, x - from.x); let lg = 1e9; for (let d = 0; d <= 80; d += 10) lg = Math.min(lg, an2Gap(x - Math.cos(la) * d, y - Math.sin(la) * d));   /* the landing run */
+    const sc = clear - (lg < AN2.gap ? 200 : 0) - dist(x, y, from.x, from.y) * .05; if (sc > bs) { bs = sc; best = { x, y }; }
   }
   return best;
 }
@@ -75,10 +86,10 @@ function updAn2(e, dt) {   // returns true while the Colt is off its road
     if (H.k >= AN2.team) H.st = 'wait';
   } else if (H.st === 'wait') {   // engine ticking over until the team is back aboard
     H.wait -= dt;
-    if (!H.riders.some(s => s.alive) || H.wait <= 0) { H.st = 'roll'; H.v = 4; e.ang = turnTo(e.ang, 0, Math.PI); H.turn = 0;
+    if (!H.riders.some(s => s.alive) || H.wait <= 0) { H.st = 'roll'; H.v = 4; H.go = an2Heading(e);
       RADIO.say('scout', H.riders.some(s => s.boarded) ? 'The Colt is taking off with its team!' : 'The Colt is taking off empty!', { col: '#ff8a6a', pri: 1 }); }
-  } else if (H.st === 'roll') {   // turn into the wind (east, the way home), run and lift off
-    e.ang = turnTo(e.ang, 0, 1.2 * dt); H.v = Math.min(e.cs * 1.2, H.v + dt * 22); sp(H.v);
+  } else if (H.st === 'roll') {   // turn towards home (east) or the nearest clear heading, run and lift off
+    e.ang = turnTo(e.ang, H.go, 1.2 * dt); H.v = Math.min(e.cs * 1.2, H.v + dt * 22); sp(H.v);
     if (Math.random() < dt * 16) FX.puffDust(e.x - Math.cos(e.ang) * 12, e.y - Math.sin(e.ang) * 12, 1, 1);
     if (H.v > e.cs * .9) { e.z = Math.min(AN2.low, e.z + dt * 7); if (e.z > 3) e.air = true; }
     if (e.z >= AN2.low) H.st = 'out';

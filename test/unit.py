@@ -1001,6 +1001,127 @@ CHECKS['the battle keeps to the clock when frames are slow'] = r"""() => { const
   return F; }"""
 
 
+# 23 Dec (review of build 174): five faults a player could meet. The offline copy has its own test, test/pwaerror.py.
+CHECKS['a key held down is one press'] = r"""() => { const F = [];
+  const key = (k, repeat) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, repeat: !!repeat, cancelable: true })), up = k => window.dispatchEvent(new KeyboardEvent('keyup', { key: k }));
+  loadLevel(3, 11); newGame(); SCREEN = 'play'; const g = G;
+  key('r'); key('r', true); if (G !== g) F.push('holding R restarted the mission'); up('r');
+  G.speed = 1; key('f'); key('f', true); if (G.speed !== 2) F.push('holding F: speed ' + G.speed); up('f'); G.speed = 1;
+  G.paused = false; key(' '); key(' ', true); if (!G.paused) F.push('holding Space undid the pause'); up(' '); G.paused = false;
+  key('d'); key('d', true); if (!KEYS.d) F.push('holding D no longer moves the map'); up('d');
+  RST = 0; key('r'); key('r'); if (G === g) F.push('R twice no longer restarts'); up('r'); RST = 0; newGame(); return F; }"""
+
+CHECKS['every enemy that can be killed is in the reports'] = r"""() => { const F = [];
+  for (const k of [...Object.keys(EDEF), ...Object.keys(PLANE_NAME)]) if (k !== 'svd' && !KILL_ORDER.includes(k)) F.push(k + ' is not listed');
+  for (const k of KILL_ORDER) if (!(PLANE_NAME[k] ? UI.icon[k] : UI.icon.enemy[k])) F.push(k + ' has no icon');
+  loadLevel(LAST, 5); newGame(); G.wave = 3; for (let i = 0; i < SNIP.svdEvery; i++) spawnEnemy('inf', 0); const s = G.enemies.find(e => e.svd);
+  if (!s) F.push('no sniper to check'); else if (!KILL_ORDER.includes(s.type)) F.push('a sniper counts as ' + s.type);
+  newGame(); return F; }"""
+
+CHECKS['a tap between the speed button and WAVE does not send the wave'] = r"""() => { const F = [], t0 = UI.touch;
+  loadLevel(3, 11); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.hintQ = [];
+  try { UI.touch = true; draw(); UI.prev = UI.hits.length ? UI.hits : UI.prev;
+    const w = UI.prev.find(h => h.id === 'waveBtn'), sp = UI.prev.find(h => h.id === 'speed'); if (!w || !sp) return ['buttons not drawn'];
+    for (let y = sp.y + sp.h + 1; y < w.y; y++) { const h = hitAt(sp.x + sp.w / 2, y); if (h && h.id === 'waveBtn') { F.push('a tap ' + (w.y - y) + ' px above WAVE sends it'); break; } }
+    const on = hitAt(w.x + w.w / 2, w.y + 3), under = hitAt(w.x + w.w / 2, w.y + w.h + 4); if (!on || on.id !== 'waveBtn') F.push('a tap on WAVE misses it'); if (!under || under.id !== 'waveBtn') F.push('a tap just below WAVE no longer counts');
+  } finally { UI.touch = t0; } newGame(); return F; }"""
+
+CHECKS['the newspaper agrees with the lives lost'] = r"""() => { const F = [];
+  loadLevel(8, 5); newGame(); G.wave = WAVES.length; G.kills = 100; G.killsBy = { t72: 1 };
+  const all = lives => { G.lives = lives; const S = new Set(); for (let i = 0; i < 25; i++) { makePaper('win'); S.add(G.paper.sub + ' | ' + G.paper.body[0]); } return [...S].join(' '); };
+  const one = all(19), two = all(18), none = all(20);
+  if (/Not one broke/.test(one)) F.push('"Not one broke through" after a life was lost'); if (/breakthroughs/.test(one) || !/1 life lost/.test(one)) F.push('one life lost reads wrongly'); if (!/2 lives lost/.test(two)) F.push('two lives lost reads wrongly');
+  if (!/Not one broke/.test(none) || !/not one vehicle got through/.test(none)) F.push('a perfect win no longer says so');
+  newGame(); return F; }"""
+
+
+# 23 Dec, second pass of the review: more faults a player could meet.
+CHECKS['the briefing shows the map you will fight on'] = r"""() => { const F = [];
+  const sum = () => { const c = UI.briefMap.cv, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 3) % 1e9; return s; };
+  loadLevel(6, 1); titleInit('brief'); draw(); loadLevel(6, 2); titleInit('brief'); draw(); const shown = sum(); UI.briefMap = null; draw();
+  if (shown !== sum()) F.push('picking the mission again shows the last map'); newGame(); return F; }"""
+
+CHECKS['choosing a difficulty does not rebuild the map'] = r"""() => { const F = [], d0 = PROGRESS.diff;
+  loadLevel(3, 11); titleInit('select'); UI.sp = null; UI.medals = false; draw(); const s = MAPSEED, T0 = TERRAIN, h = (UI.hits.length ? UI.hits : UI.prev).find(h => h.id === 'df_veteran'); if (!h) return ['button not drawn'];
+  h.fn(); if (PROGRESS.diff !== 'veteran') F.push('difficulty not set'); if (MAPSEED !== s) F.push('the map was made again');
+  selectLevel(3); const v = DIFF.hpLevel; PROGRESS.diff = 'regular'; selectLevel(3); if (!(v > DIFF.hpLevel)) F.push('the mission does not use the difficulty chosen'); PROGRESS.diff = d0; saveProgress(PROGRESS); newGame(); return F; }"""
+
+CHECKS['no win with no lives left'] = r"""() => { const F = [];
+  loadLevel(3, 11); newGame(); G.wave = WAVES.length; G.spawning = false; G.spawns = []; G.lives = 3; update(1 / 30); if (G.result !== 'win') return ['the mission did not end'];
+  G.lives = 0; for (let i = 0; i < 90 && SCREEN === 'play'; i++) update(1 / 30); if (SCREEN !== 'lose') F.push('ended as ' + SCREEN + ' with 0 lives'); newGame(); return F; }"""
+
+CHECKS['medals: Foxbats, Long Watch and Not One Landed'] = r"""() => { const F = [], M = id => MEDALS.find(m => m.id === id), keep = PROGRESS.medals;
+  newGame(); G.killsBy = { mig25: 5 }; if (!M('skies').test('win')) F.push('MiG-25s do not count for Clear Skies');
+  G.endless = true; G.wave = 20; G.spawning = true; if (M('endless').test('live')) F.push('Long Watch is given as wave 20 starts'); G.spawning = false; G.enemies = []; if (!M('endless').test('live')) F.push('Long Watch is not given once wave 20 is beaten'); G.wave = 21; G.spawning = true; if (!M('endless').test('live')) F.push('Long Watch is not given at wave 21');
+  newGame(); PROGRESS.medals = {}; checkStick({ a: { tx: 300, ty: 300, down: true }, n: 4, air: 4 }); if (!(G.liveMedals || []).some(m => m.id === 'canopy')) F.push('Not One Landed is left out of the mission\'s medals'); PROGRESS.medals = keep; newGame(); return F; }"""
+
+CHECKS['endless never gives mission stars'] = r"""() => { const F = [], st = PROGRESS.stars.slice(), en = PROGRESS.endless;
+  startEndless(5); PROGRESS.stars[9] = 0; G.wave = WAVES.length; endGame('win'); if (PROGRESS.stars[9]) F.push('mission 10 got ' + PROGRESS.stars[9] + ' stars');
+  if (G.paper) G.paper.closed = true; draw(); if ((UI.hits.length ? UI.hits : UI.prev).length === 0) F.push('end screen not drawn');
+  PROGRESS.stars = st; PROGRESS.endless = en; saveProgress(PROGRESS); loadLevel(3, 11); newGame(); return F; }"""
+
+CHECKS['a Huey does not land men at a position that has gone'] = r"""() => { const F = [];
+  loadLevel(3, 11); newGame(); G.supply = 9999; build(0, 'trench'); const t = G.towers[0]; if (!t) return ['no trench'];
+  const a = { mission: 'troops', tgt: t, hx: t.x, hy: t.y, x: t.x, y: t.y, z: 16, call: 'EAGLE 5', col: '#fff', trip: 1, aboard: [] }, n = t.soldiers.length;
+  hueyHover(a); if (t.soldiers.length <= n) F.push('no men landed at a live trench'); sell(t); const m = t.soldiers.length; hueyHover(a); if (t.soldiers.length !== m || G.floaters.filter(f => /REINFORCE|BRITISH/.test(f.txt || f.text || f.s || '')).length > 1) F.push('men landed at a sold trench'); newGame(); return F; }"""
+
+CHECKS['nuclear markers say what they cost'] = r"""() => { const F = [], A = ABIL_LV.f111.st.findIndex(s => s.nuke) + 1, o = LAB.aim, seen = []; LAB.aim = (s, ...r) => { seen.push(s); return o.call(LAB, s, ...r); };
+  loadLevel(LAST, 5); newGame(); SCREEN = 'play'; UI.mx = 640; UI.my = 300; UI.touch = false;
+  try { G.abilLv.f111 = A; G.aim = 'f111'; G.lives = 9; draw(); if (!seen.some(s => /costs 5 lives/.test(s))) F.push('the B-1B marker does not give the lives'); seen.length = 0; G.lives = 5; draw(); if (!seen.some(s => /LOSES THE MISSION/.test(s))) F.push('no warning at 5 lives'); } finally { LAB.aim = o; UI.mx = -1; UI.my = -1; } newGame(); return F; }"""
+
+CHECKS['a save that fails is reported'] = r"""() => { const F = [], P = Storage.prototype, o = P.setItem; try { P.setItem = () => { throw new Error('full'); }; saveProgress(PROGRESS); if (typeof SAVE_BAD === 'undefined' || !SAVE_BAD) F.push('nothing notices'); } finally { P.setItem = o; } saveProgress(PROGRESS); if (typeof SAVE_BAD !== 'undefined' && SAVE_BAD) F.push('the warning stays after a good save'); return F; }"""
+
+CHECKS['destroyed positions keep their place in the campaign record'] = r"""() => { const F = [], keep = PROGRESS.cs; PROGRESS.cs = undefined; loadLevel(3, 11); newGame(); G.supply = 9999; build(0, 'arty'); const t = G.towers[0]; t.kills = 40; t.dealt = 900; destroyTower(t); statRecord('win');
+  if (!PROGRESS.cs.fav.some(f => f.kills === 40)) F.push('its 40 kills are missing'); PROGRESS.cs = keep; saveProgress(PROGRESS); newGame(); return F; }"""
+
+CHECKS['two open tabs keep each other\'s progress'] = r"""() => { const F = [], keep = JSON.stringify(PROGRESS), old = localStorage.getItem(SAVE_KEY);
+  saveProgress(PROGRESS); PROGRESS.stars[0] = 1; PROGRESS.stars[1] = 3; const o = JSON.parse(keep); o.stars[0] = 3; o.stars[1] = 0; o.medals = { iron: { m: 1 } }; o.roster = { arty7: { kills: 90, cmdr: 'Sgt. Miller', missions: 1 } }; o.endless = [{ score: 987654, waves: 9, kills: 9, date: 'x', diff: 'regular' }];
+  localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveProgress(PROGRESS); const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+  if (s.stars[0] !== 3) F.push('the other tab\'s stars are lost'); if (s.stars[1] !== 3) F.push('this tab\'s stars are lost'); if (!s.medals || !s.medals.iron) F.push('medal lost'); if (!s.roster.arty7) F.push('crew lost'); if (!(s.endless || []).some(e => e.score === 987654)) F.push('high score lost');
+  o.stars[2] = 2; const t = JSON.stringify(o); localStorage.setItem(SAVE_KEY, t); window.dispatchEvent(new StorageEvent('storage', { key: SAVE_KEY, newValue: t })); if (PROGRESS.stars[2] !== 2) F.push('a win in the other tab does not open the next mission here');
+  localStorage.removeItem(SAVE_KEY); for (const k in PROGRESS) delete PROGRESS[k]; Object.assign(PROGRESS, JSON.parse(keep)); saveProgress(PROGRESS); return F; }"""
+
+CHECKS['a damaged save loses only its damaged parts'] = r"""() => { const F = [], keep = PROGRESS, text = localStorage.getItem(SAVE_KEY), T0 = (n, f) => { try { f(); } catch (e) { F.push(n + ': ' + String(e).slice(0, 80)); } }, good = { stars: Array(30).fill(3), all: false, diff: 'regular', v25: true, v30: true };
+  const bad = { cs: [{ played: 3 }, 'x', { fav: [null], killsBy: { inf: 2 }, killsW: null, built: { zzz: 1 } }], roster: [{ trench1: null, arty2: { kills: 40, cmdr: 'Sgt. Miller', missions: 1 } }, { zzz1: { kills: 5 }, trench: { kills: 9 } }], endless: [{}, 'a', [null, { score: 5, waves: 1, kills: 1, date: 'x', diff: 'regular' }]], medals: ['x', { iron: null }] };
+  try { for (const k in bad) for (const v of bad[k]) { localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign({}, good, { [k]: v }))); PROGRESS = loadProgress(); if (PROGRESS.stars[5] !== 3) F.push(k + ': good stars lost'); PROGRESS.roster = PROGRESS.roster || {};
+    if (k === 'roster' && v.arty2 && !PROGRESS.roster.arty2) F.push('good crew lost'); if (k === 'endless' && v.length === 2 && PROGRESS.endless.length !== 1) F.push('good score lost');
+    PROGRESS.stars[3] = 0; loadLevel(3, 11); newGame(); G.wave = WAVES.length; T0(k + ' win', () => endGame('win')); if (JSON.parse(localStorage.getItem(SAVE_KEY)).stars[3] !== 3) F.push(k + ': win not saved');
+    const c = ctx.getTransform(); T0(k + ' report', () => drawCampaignReport()); T0(k + ' roster', () => drawRoster(10, 10)); T0(k + ' scores', () => drawEndlessScores(10, 10)); ctx.setTransform(c); } }
+  finally { PROGRESS = keep; localStorage.removeItem(SAVE_KEY); saveProgress(PROGRESS); loadLevel(3, 11); newGame(); } return F; }"""
+
+CHECKS['a damaged volume setting falls back to the default'] = r"""() => { const F = [], v = readVol('{"music":"x","fx":null,"radio":50,"animal":0.3}'); if (v.music !== .8 || v.fx !== 1) F.push('bad values kept: ' + JSON.stringify(v)); if (v.radio !== 1) F.push('radio at ' + v.radio); if (v.animal !== .3) F.push('good value lost'); for (const t of [null, '', 'null', '[]', '{']) if (readVol(t).fx !== 1) F.push('no default for ' + t); return F; }"""
+
+CHECKS['call-in descriptions match what the call-ins do'] = r"""() => { const F = [], d = (id, l) => (ABIL_LV[id].descs || [])[l] || ABIL[id].desc, wxs = [['fog', /fog/], ['storm', /storms/], ['blizzard', /blizzard/], ['night', /night/]];
+  for (const [w, re] of wxs) { for (const l of [0, 1]) if (!WX[w].a10 && !re.test(d('a10', l))) F.push('A-10 level ' + (l + 1) + ' leaves out ' + w); if (!WX[w].para) { if (!re.test(d('para', 0))) F.push('Paratroopers leave out ' + w); if (!re.test(d('mines', 2))) F.push('Green Light leaves out ' + w); } }
+  if (/third mine/.test(ABIL.mines.desc) && !ABIL_LV.mines.st.some(s => s.n === 3 && !s.sadm)) F.push('a third mine is promised'); if (/destroy a tank outright/.test(ABIL.mines.desc)) F.push('a mine does not destroy every tank outright');
+  loadLevel(3, 11); newGame(); G.wx = 'night'; const q = pathAt(PATHS[0], 300); cast('a10', q.x, q.y); if (G.radio.some(m => /[Cc]eiling/.test(m.text))) F.push('the pilot blames cloud at night'); newGame(); return F; }"""
+
+CHECKS['counts read properly when there are few enemies'] = r"""() => { const F = []; loadLevel(0, 11); newGame(); G.wave = 2; G.kills = 5; G.killsBy = { inf: 5 }; endGame('win'); const s = JSON.stringify(G.paper); if (/\b0 of them/.test(s)) F.push('the paper counts 0 tanks'); if (!/5 enemy destroyed/.test(s)) F.push('no kill count in the paper');
+  loadLevel(12, 11); for (const [n, ty, re] of [[1, 'inf', /I count 1 enemy unit in the gap\./], [2, 'inf', /I count 2 enemy units in the gap\./], [1, 't72', /1 enemy unit in the gap, a tank\./]]) { newGame(); for (let i = 0; i < n; i++) spawnEnemy(ty, 0, 200); const said = [], o = RADIO.say; RADIO.say = (f, t, ...r) => { said.push(t); }; try { cast('sat', 0, 0); for (let i = 0; i < 60; i++) update(1 / 30); } finally { RADIO.say = o; } const t = said.find(x => /I count/.test(x)); if (!t || !re.test(t)) F.push('radio: ' + t); }
+  newGame(); return F; }"""
+
+CHECKS['a gun does its listed damage at any frame rate'] = r"""() => { const F = [];
+  for (const [ty, br, lv, want] of [['aa', null, 3, 50], ['trench', 'B', 5, 100], ['th', 'B', 4, 71]]) { const got = [];
+    for (const fps of [120, 60, 30, 20]) { loadLevel(3, 11); newGame(); G.supply = 99999; build(0, ty); const t = G.towers[0]; t.level = lv; t.branch = br; refreshTower(t); t.soldiers = []; t.rank = 0; t.ang = 0; const e = spawnEnemy('t72', 0, 200); G.enemies = [e]; e.arm = 0; e.x = t.x + 60; e.y = t.y; e.vis = true;
+      e.hp = e.max = 1e7; let n = 0; const o = hurt; hurt = (q, a) => { n += a; }; try { for (let i = 0; i < 20 * fps; i++) { G.t += 1 / fps; updTower2(t, 1 / fps); } } finally { hurt = o; } got.push(n / 20); }
+    if (got.some(g => Math.abs(g / want - 1) > .05)) F.push(ty + (br || '') + ' does ' + got.map(g => Math.round(g)).join(', ') + ' a second at 120, 60, 30 and 20 fps, listed ' + want); } newGame(); return F; }"""
+
+CHECKS['Shoestring cannot be earned by selling at the end'] = r"""() => { const F = [], M = MEDALS.find(m => m.id === 'shoestring'); loadLevel(12, 11); newGame(); G.supply = 99999; for (let i = 0; i < 7; i++) build(i, 'aa'); if (!M.test('win')) F.push('7 positions do not earn it');
+  for (let i = 7; i < 9; i++) build(i, 'aa'); if (G.towers.length !== 9) return ['could not build 9']; while (G.towers.length > 5) sell(G.towers[0]); if (M.test('win')) F.push('sold from 9 to 5 and still earned'); newGame(); return F; }"""
+
+CHECKS['a mission is not won while paratroopers are on their way'] = r"""() => { const F = []; for (const awacs of [0, 60]) { loadLevel(12, 11); newGame(); G.lives = 20; G.wave = WAVES.length; G.spawning = false; G.enemies = []; G.awacsT = awacs; sovietDrop(4, 0); let jumped = 0;
+  for (let i = 0; i < 30 * 40 && SCREEN === 'play' && !jumped; i++) { update(1 / 30); if (G.enemies.some(e => e.type === 'vdv')) jumped = 1; if (G.endT !== null) { F.push('won before they jumped, AWACS ' + awacs); break; } } if (!jumped && !F.length) F.push('nobody jumped');
+  G.air = []; G.enemies = []; for (let i = 0; i < 30 * 12 && SCREEN === 'play'; i++) { G.enemies = []; update(1 / 30); } if (SCREEN !== 'win') F.push('the win never comes'); if (G.paper) G.paper.closed = true; } newGame(); return F; }"""
+
+CHECKS['the Colt does not roll through a position'] = r"""() => { const F = []; loadLevel(25, 11); newGame(); G.supply = 99999; let n = 0, hit = 0; const t = { id: 1, type: 'arty', level: 1, x: 0, y: 0 };
+  for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, x = WW / 2, y = WH / 2; t.x = x + Math.cos(a) * 58; t.y = y + Math.sin(a) * 58; G.towers = [t]; const e = { x, y, ang: k * 1.7, cs: 50, z: 0, air: false, id: 1, alive: true, an2: { st: 'wait', wait: 0, riders: [] } }; let near = 1e9;
+    for (let i = 0; i < 400 && !e.air; i++) { updAn2(e, 1 / 40); near = Math.min(near, dist(e.x, e.y, t.x, t.y)); } n++; if (!e.air) F.push('never took off'); if (near < 32) hit++; }
+  if (hit) F.push(hit + ' of ' + n + ' take-offs ran through a position'); G.towers = []; newGame(); return F; }"""
+
+CHECKS['a click on a newspaper that has just gone does nothing'] = r"""() => { const F = []; loadLevel(3, 11); newGame(); G.wave = 2; endGame('win'); for (let i = 0; i < 40; i++) update(1 / 30); draw(); const h = UI.hits.concat(UI.prev).find(q => q.id === 'paper'); if (!h) return ['no newspaper on screen'];
+  newGame(); try { h.fn(); } catch (e) { F.push(String(e).slice(0, 80)); } newGame(); return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

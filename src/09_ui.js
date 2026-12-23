@@ -25,7 +25,7 @@ function buildUI() {
   UI.icon.ce = vicon('ace'); UI.icon.ceA = vicon('ace', -.4); UI.icon.ceB = vicon('ace', -1.1);
   UI.icon.aaB = vicon('gepard'); UI.icon.thA = vicon('abrams'); UI.icon.thB = vicon('bradley');
   const aicon = (set, a) => { const c = mkCanvas(set.S, set.S), x = c.getContext('2d'); drawRot(x, set, set.S / 2, set.S / 2, a); return c; };
-  UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI);
+  UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI); UI.icon.mig25 = aicon(SPR.mig25, Math.PI);
   // strike-aircraft badges for the call-in buttons, drawn from the unrotated art, nose up
   const badge = (art, fit = 46) => { const c = mkCanvas(48, 48), x = c.getContext('2d'), k = fit / Math.max(art.width, art.height); x.imageSmoothingEnabled = false; x.translate(24, 24); x.rotate(-Math.PI / 2); x.drawImage(art, -art.width * k / 2, -art.height * k / 2, art.width * k, art.height * k); return c; };
   for (const k of ['f111', 'f19', 'b52', 'b1', 'ac130', 'a10', 'sr71']) UI.icon['badge_' + k] = badge(SPR.art[k], k === 'f111' ? 44 : 48); UI.icon.chinook = aicon(SPR.chinook, -Math.PI / 2);
@@ -59,7 +59,7 @@ function panel(x, y, w, h, a = .9) {
 function icon(img, x, y, sc = 2) { ctx.drawImage(img, Math.round(x - img.width * sc / 2), Math.round(y - img.height * sc / 2), img.width * sc, img.height * sc); }
 function hitR(x, y, w, h, fn, info, extra = {}) { UI.hits.push(Object.assign({ x, y, w, h, fn, info }, extra)); }
 function hitC(cx, cy, r, fn, info, extra = {}) { UI.hits.push(Object.assign({ cx, cy, r, fn, info }, extra)); }
-function inHit(h, x, y, p = UI.touch ? (PHONE.small ? PHONE.pad : 7) : 0) { return h.r ? dist(x, y, h.cx, h.cy) <= h.r + p : (x >= h.x - p && x <= h.x + h.w + p && y >= h.y - p && y <= h.y + h.h + p); }
+function inHit(h, x, y, p = UI.touch ? (PHONE.small ? PHONE.pad : 7) : 0) { return h.r ? dist(x, y, h.cx, h.cy) <= h.r + p : (x >= h.x - p && x <= h.x + h.w + p && y >= h.y - (h.padTop ?? p) && y <= h.y + h.h + p); }
 function hitAt(x, y) {
   for (let i = UI.prev.length - 1; i >= 0; i--) if (inHit(UI.prev[i], x, y, 0)) return UI.prev[i];   // a control actually under the finger wins
   if (!UI.touch) return null;
@@ -196,10 +196,11 @@ function drawHUD() {
     panel(bx, by, WB, 40, hv ? 1 : .92); if (pulse || hv) { ctx.fillStyle = 'rgba(200,40,30,.25)'; ctx.fillRect(bx + 2, by + 2, WB - 4, 36); }
     icon(ICONS.wave, bx + 22, by + 20, 2); T(`WAVE ${G.wave + 1}`, bx + 42, by + 21, 20, '#ffd84a', 'left', FH, 1); if (G.wave === 0 && G.countdown === null) T('START', bx + WB - 10, by + 21, 16, '#e8e0c8', 'right');
     if (G.countdown !== null) T(Math.ceil(G.countdown) + 's', bx + WB - 10, by + 21, 18, '#e8e0c8', 'right');
-    hitR(bx, by, WB, 40, () => startWave(), null, { id: 'waveBtn', wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
+    hitR(bx, by, WB, 40, () => startWave(), null, { id: 'waveBtn', padTop: 0, /* the speed button is just above: a tap that falls short of WAVE must not send the next wave */ wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
   }
 }
-const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'pt76', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'bossSpot', 'bossCmd', 'boss'];
+/* every enemy that can be killed, in the order the reports list them. A Soviet sniper (svd) counts as a rifleman */
+const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
 const killName = k => PLANE_NAME[k] || EDEF[k].name;
 function killLines() { return KILL_ORDER.filter(k => G.killsBy[k]).map(k => `${G.killsBy[k]} × ${killName(k)}`); }
 function drawKillRow(y) {
@@ -398,7 +399,7 @@ function drawInfo(info, avoid) {
   for (const l of desc) { cy += 19; T(l, x + pad, cy, 19, '#a8b090'); }
 }
 function towerInfo(t) { const I = towerInfo0(t); if (t.type === 'ce') I.lines.splice(2, 0, `Obstacles: ${(G.obst || []).filter(o => o.t === t && !o.crater).length} teeth  ·  ${(G.wire || []).filter(o => o.t === t).length} wire  ·  ${(G.apm || []).filter(o => o.t === t).length} AP minefields (${plu((G.apm || []).filter(o => o.t === t).reduce((a, f) => a + f.n, 0), 'mine')})`); return I; }
-function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${(G.engs || []).filter(en => en.home === t).length} engineers on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(hasTargeting(t) ? ['Targeting: ' + TMODE_NAME[tmode(t)]] : []).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
+function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${plu((G.engs || []).filter(en => en.home === t).length, 'engineer')} on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(hasTargeting(t) ? ['Targeting: ' + TMODE_NAME[tmode(t)]] : []).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
 /* the right-hand column: field manual on top, NEW THREAT cards under it */
 const rightCol = () => G.cards.length > 0 || !!HINTS.box();
 function drawCards() {
@@ -477,7 +478,7 @@ function drawAim() {
     const A = abil('f111'), lost = G.towers.filter(t => dist(t.x, t.y, x, y) < 120).length, sup = G.towers.filter(t => { const d = dist(t.x, t.y, x, y); return d >= 120 && d < A.r2; }).length;
     rangeCircle(x, y, A.r2, '255,200,80'); rangeCircle(x, y, A.r, '255,70,40'); rangeCircle(x, y, 120, '255,255,255');
     LAB.map('B61', x, y, 22, '#ffe0a0', FH, 2, 0);
-    if (lost || sup) LAB.aim(`${lost ? lost + ' position' + (lost > 1 ? 's' : '') + ' LOST' : ''}${lost && sup ? '  ·  ' : ''}${sup ? sup + ' knocked out for 18s' : ''}`, x, y - A.r2 - 14, 20, '#ff7a5a');
+    LAB.aim([G.lives <= 5 ? 'COSTS 5 LIVES: THIS LOSES THE MISSION' : 'costs 5 lives', lost ? plu(lost, 'position') + ' LOST' : '', sup ? sup + ' knocked out for 18s' : ''].filter(Boolean).join('  ·  '), x, y - A.r2 - 14, 20, '#ff7a5a');
   } else if (G.aim === 'para' && abLv('para') === 3) {
     const A = abil('para'); rangeCircle(x, y, A.r, '255,150,60'); ctx.strokeStyle = 'rgba(200,210,220,.6)'; ctx.setLineDash([6, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, A.orbit, A.orbit * .8, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     LAB.aim('SPECTRE ORBIT', x, y - A.r - 12, 18, '#d0d8e0');
@@ -498,7 +499,7 @@ function drawAim() {
     rangeCircle(px, py, A.r, col); if (ok) { ctx.save(); ctx.globalAlpha = .45; rangeCircle(px, py, A.r2, '255,140,60'); ctx.restore(); }
     // the device marker: a little pixel-art mushroom, in the same chunky style as the rest of the map
     ctx.save(); if (!ok) ctx.globalAlpha = .5; icon(ICONS.mushroom, px, py - 20, 3); ctx.restore();
-    if (!ok) LAB.aim('The device goes on a road', x, y - 50, 20, '#ff7a5a'); else LAB.aim('SADM', px, py + 26, 16, '#ffd84a', FH);
+    if (!ok) LAB.aim('The device goes on a road', x, y - 50, 20, '#ff7a5a'); else { LAB.aim('SADM', px, py + 26, 16, '#ffd84a', FH); LAB.aim(G.lives <= 2 ? 'COSTS 2 LIVES: THIS LOSES THE MISSION' : 'costs 2 lives', px, py + 48, 16, '#ff7a5a'); }
   } else if (G.aim === 'mines') {
     const nr = nearestRoad(x, y), ok = nr.d <= 30, col = ok ? '120,230,110' : '255,80,60';
     rangeCircle(x, y, 30, col);
@@ -587,9 +588,9 @@ function drawSelect() {
   button(900, 640, 254, 52, PROGRESS.all ? 'LOCK MISSIONS' : 'UNLOCK ALL', () => { PROGRESS.all = !PROGRESS.all; saveProgress(PROGRESS); }, 's_all', 24);
   if (UI.sp === 'roster') { ctx.fillStyle = 'rgba(8,10,6,.88)'; ctx.fillRect(110, 90, 1060, 530); drawRoster(380, 110); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); }
   if (UI.sp === 'endless') { ctx.fillStyle = 'rgba(8,10,6,.88)'; ctx.fillRect(110, 90, 1060, 530); drawEndlessScores(430, 120); panel(300, 408, 680, 128, .96); T('Fulda Gap map · everything unlocked · waves never stop · boss every 10th wave', LW / 2, 430, 20, '#e8e0c8', 'center'); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); button(540, 460, 200, 60, 'DEPLOY', () => { UI.sp = null; AU.init(); startEndless(); }, 'sp_go', 30, '#ffe9a0'); }
-  T(PROGRESS.all ? 'All missions open. Unlocks still follow each mission.' : 'Win a mission to open the next.', 1154, 622, 18, '#8a8a74', 'right');
+  T(SAVE_BAD ? 'This browser is not saving your progress.' : PROGRESS.all ? 'All missions open. Unlocks still follow each mission.' : 'Win a mission to open the next.', 1154, 622, 18, SAVE_BAD ? '#ff8a6a' : '#8a8a74', 'right');
   T('DIFFICULTY', 346, 622, 16, '#a8a088', 'left', FH, 1);
-  Object.entries(DIFFS).forEach(([k, D], i) => { const on = (PROGRESS.diff || 'regular') === k, x = 346 + i * 180, id = 'df_' + k; button(x, 640, 170, 52, D.name.toUpperCase(), () => { PROGRESS.diff = k; saveProgress(PROGRESS); loadLevel(LV); }, id, 22, on ? '#ffd84a' : '#8a8a74'); if (on) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2; ctx.strokeRect(x + 3, 643, 164, 46); } UI.hits[UI.hits.length - 1].info = { title: D.name, sub: 'Difficulty', lines: [D.desc, `Enemy strength ×${D.hp} · supply ×${D.supply}`] }; });
+  Object.entries(DIFFS).forEach(([k, D], i) => { const on = (PROGRESS.diff || 'regular') === k, x = 346 + i * 180, id = 'df_' + k; button(x, 640, 170, 52, D.name.toUpperCase(), () => { PROGRESS.diff = k; saveProgress(PROGRESS); }   /* no map made here: picking a mission makes it, at this difficulty */, id, 22, on ? '#ffd84a' : '#8a8a74'); if (on) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2; ctx.strokeRect(x + 3, 643, 164, 46); } UI.hits[UI.hits.length - 1].info = { title: D.name, sub: 'Difficulty', lines: [D.desc, `Enemy strength ×${D.hp} · supply ×${D.supply}`] }; });
 }
 const FEAT_NAME = { ramx: 'Unidentified Soviet stealth fighter: rarely seen, never on radar, and nothing can stop it', f104: 'West German F-104 Starfighters: your Forward Air Controller may call one or two in on infantry and light vehicles, one very fast bombing pass along the road', sniper: 'US sniper team: a Little Bird drops a marksman and spotter into a hide over the road; they shoot snipers, sappers and infantry, then move when found', fpf: 'Final protective fire: an infantry position about to be overrun may call every gun in reach down on itself', hornet: 'Canadian CF-18 Hornets: when an armoured column bunches up, a pair makes a rocket and gun pass on it', gazelle: 'French Gazelles: when tanks reach your line, two helicopters fire wire-guided HOT missiles from behind the trees', asat: 'Space war: a Soviet satellite guides their missiles and guns, and now and then an F-15 fires an ASAT missile to knock it out', frog: 'Soviet tactical missiles: FROG-7 strikes on your positions, with a ten-second warning', hover: 'Soviet naval infantry: Aist hovercraft may land troops and tanks on the coast', navy: 'Naval gunfire: a destroyer offshore fires for your forward observer', marines: 'US Marines: an amphibious group may turn up offshore', iowa: 'The battleship Iowa: sixteen-inch naval gunfire for your forward observer', flank: 'Soviet armour may leave the roads and cut across country (amber arrows)', divert: 'Soviet columns switch to whichever road you hold weakest', f15: 'Infantry call fighters against Hinds and enemy jets: F-15s, Navy Tomcats or RAF Phantoms', sovAir: 'Soviet air strikes on your positions: Su-25s, Su-22s and MiG-23s', sovArty: 'Soviet artillery barrages; your artillery fires counter-battery', engineers: 'Soviet engineers lift mines and bridge rivers', stealth: 'F-111 call-in can be upgraded to the F-19 Ghostrider stealth jet', arclight: 'A-10 call-in can be upgraded to a B-52 Arc Light strike', spectre: 'Paratrooper call-in can be upgraded to an AC-130 Spectre gunship', nuke: 'Nuclear release: F-19 call-in can be upgraded to a B-1B nuclear strike', sadm: 'Green Light: the Minefield call-in can be upgraded to a Special Forces atomic demolition team', claymore: 'Riflemen lay Claymore mines in front of their position', abilUp: 'Call-in upgrades (the + on each call-in)', fow: 'Fog of war: you only see what your units see', huey: 'Huey flights: resupply, dustoff and reinforcements', smoke: 'Smoke dischargers on level 4+ vehicles', stingerCall: 'Infantry call Stinger teams against Hinds' };
 function newItems(li) {
@@ -642,7 +643,7 @@ function drawBrief() {
 function drawBriefMap(x, y, w) {
   if (typeof TERRAIN === 'undefined' || !TERRAIN.canvas) return;
   const h = Math.round(w * WH / WW), k = w / WW;
-  if (!UI.briefMap || UI.briefMap.lv !== LV || UI.briefMap.w !== w) { const cv = mkCanvas(w, h), c = cv.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(TERRAIN.canvas, 0, 0, w, h); UI.briefMap = { lv: LV, w, cv }; }
+  if (!UI.briefMap || UI.briefMap.of !== TERRAIN.canvas || UI.briefMap.sd !== MAPSEED || UI.briefMap.lv !== LV || UI.briefMap.w !== w) { const cv = mkCanvas(w, h), c = cv.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(TERRAIN.canvas, 0, 0, w, h); UI.briefMap = { lv: LV, sd: MAPSEED, of: TERRAIN.canvas, w, cv };   /* the same mission picked again is a new map */ }
   panel(x - 6, y - 6, w + 12, h + 12, 1); ctx.drawImage(UI.briefMap.cv, x, y); ctx.fillStyle = 'rgba(10,12,8,.18)'; ctx.fillRect(x, y, w, h);
   for (const [sx, sy] of SLOTS) { const px = Math.round(x + sx * k), py = Math.round(y + sy * k); ctx.fillStyle = '#0a0b07'; ctx.fillRect(px - 2, py - 2, 5, 5); ctx.fillStyle = '#e8d8a0'; ctx.fillRect(px - 1, py - 1, 3, 3); }   // your positions
   const seen = new Set();
@@ -716,15 +717,15 @@ function drawEnd(win) {
   ctx.fillStyle = win ? 'rgba(6,10,4,.55)' : 'rgba(20,4,2,.6)'; ctx.fillRect(0, 0, LW, LH);
   panel(340, 140, 600, 440, .96);
   T(win ? 'VICTORY' : 'DEFEAT', LW / 2, UI.aar ? 168 : 188, UI.aar ? 34 : 64, win ? '#ffd84a' : '#ff5a3a', 'center', FH, UI.aar ? 2 : 4);   /* above the report when it is open, not behind it */
-  const sub = win ? (G.tut ? 'Training complete. You are ready for Point Alpha.' : LV === LAST ? 'The Federal Republic holds. Campaign complete.' : `${LEVELS[LV].name} holds.`) : G.nukeDeath ? "It's been a miserable freakin' war. Delta Six out." : 'The line is broken.';
+  const sub = win ? (G.tut ? 'Training complete. You are ready for Point Alpha.' : G.endless ? 'Every wave they had. The Fulda Gap holds.' : LV === LAST ? 'The Federal Republic holds. Campaign complete.' : `${LEVELS[LV].name} holds.`) : G.nukeDeath ? "It's been a miserable freakin' war. Delta Six out." : 'The line is broken.';
   T(sub, LW / 2, 238, fitFont(sub, 540, 32, FU), '#e8e0c8', 'center');
-  if (win) { for (let i = 0; i < 3; i++) icon(i < G.stars ? ICONS.star : ICONS.starO, LW / 2 - 70 + i * 70, 296, 6); T(`${G.lives} of 20 lives remaining  ·  ${plu(G.kills, 'kill')}`, LW / 2, 350, 24, '#a8b090', 'center'); }
-  else if (G.endless) { T(`Held for ${plu(Math.max(0, G.wave - 1), 'wave')}  ·  ${plu(G.kills, 'kill')}  ·  score ${endlessScore()}`, LW / 2, 300, 26, '#ffd84a', 'center'); T(G.endRank >= 0 && G.endRank < 5 ? `New high score: #${G.endRank + 1} on the table` : 'Not on the high-score table this time', LW / 2, 336, 20, '#a8b090', 'center'); }
-  else T(`Reached wave ${G.wave} of ${WAVES.length}  ·  ${G.kills} kills`, LW / 2, 320, 26, '#a8b090', 'center');
+  if (win && !G.endless) { for (let i = 0; i < 3; i++) icon(i < G.stars ? ICONS.star : ICONS.starO, LW / 2 - 70 + i * 70, 296, 6); T(`${G.lives} of 20 lives remaining  ·  ${plu(G.kills, 'kill')}`, LW / 2, 350, 24, '#a8b090', 'center'); }
+  else if (G.endless) { T(`Held for ${plu(Math.max(0, G.wave - (win ? 0 : 1)), 'wave')}  ·  ${plu(G.kills, 'kill')}  ·  score ${endlessScore()}`, LW / 2, 300, 26, '#ffd84a', 'center'); T(G.endRank >= 0 && G.endRank < 5 ? `New high score: #${G.endRank + 1} on the table` : 'Not on the high-score table this time', LW / 2, 336, 20, '#a8b090', 'center'); }
+  else T(`Reached wave ${G.wave} of ${WAVES.length}  ·  ${plu(G.kills, 'kill')}`, LW / 2, 320, 26, '#a8b090', 'center');
   T('KILLS BY TYPE', LW / 2, 384, 16, '#7a8a70', 'center', FH, 1); drawKillRow(420);
   if (G.bonus) T(`Strike bonuses +${G.bonus} supply  ·  best strike ${plu(G.bestStrike, 'kill')}`, LW / 2, 480, 19, '#ffd84a', 'center');
   if (win && G.tut) button(400, 504, 230, 60, 'MISSION 1', () => selectLevel(0), 'e_retry', 26);
-  else if (win && LV < LAST) button(400, 504, 230, 60, 'NEXT MISSION', () => selectLevel(LV + 1), 'e_retry', 26);
+  else if (win && LV < LAST && !G.endless) button(400, 504, 230, 60, 'NEXT MISSION', () => selectLevel(LV + 1), 'e_retry', 26);
   else if (win && LV === LAST && !G.endless) button(400, 504, 230, 60, 'FINALE', () => startFinale(), 'e_retry', 30);
   else button(400, 504, 230, 60, win ? 'PLAY AGAIN' : 'RETRY', () => restartMission(), 'e_retry', 30);
   button(650, 504, 230, 60, 'MISSIONS', () => goSelect(), 'e_title', 30);
@@ -1150,6 +1151,7 @@ cvs.addEventListener('wheel', e => { if (MENU_SCR(SCREEN) || !G) return; e.preve
 window.addEventListener('keydown', e => {
   if (!G) return; const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;   /* the browser's own shortcuts (Ctrl+S, Ctrl+F, Alt+D) are not orders */
+  if (e.repeat) { if (k === ' ') e.preventDefault(); return; }   /* a key held down is one press: holding R restarted the mission, F and Space flickered. Moving the map reads KEYS, not repeats */
   if (k === '`' || k === 'f2') { PERF.on = !PERF.on; e.preventDefault(); return; }   // frame-rate meter (frame-rate review, 1 Dec)
   if (SCREEN === 'finale' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.t > 2) { FIN.fromFinale = true; SCREEN = 'report'; } return; }
   if (SCREEN === 'report' && (k === 'enter' || k === ' ' || k === 'escape')) { if (FIN.fromFinale) startCredits(); else titleInit('title'); return; }

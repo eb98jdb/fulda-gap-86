@@ -20,10 +20,10 @@ const MEDALS = [
   { id: 'devastator', name: 'Devastator', desc: 'Kill 10 or more with a single strike', why: 'killing 10 or more with a single strike', rib: ['#b02a1a', '#ffd84a', '#b02a1a'], test: () => G.bestStrike >= 10 },
   { id: 'tankbuster', name: 'Tank Buster', desc: 'Destroy 30 tanks in one mission', why: 'destroying 30 tanks in one mission', rib: ['#3a4a2a', '#c8c0a0', '#3a4a2a'], test: () => tankKills() >= 30 },
   { id: 'giant', name: 'Giant Killer', desc: 'Destroy a Soviet command vehicle', why: 'destroying a Soviet command vehicle', rib: ['#6a1a1a', '#e8e8e8', '#6a1a1a'], test: () => (G.killsBy.boss || 0) + (G.killsBy.bossCmd || 0) + (G.killsBy.bossSpot || 0) > 0 },
-  { id: 'skies', name: 'Clear Skies', desc: 'Shoot down 5 aircraft in one mission', why: 'shooting down 5 aircraft in one mission', rib: ['#4a7ab0', '#e8e8e8', '#4a7ab0'], test: () => ['su25', 'su22', 'mig23', 'an12', 'tu95'].reduce((a, k) => a + (G.killsBy[k] || 0), 0) >= 5 },
+  { id: 'skies', name: 'Clear Skies', desc: 'Shoot down 5 aircraft in one mission', why: 'shooting down 5 aircraft in one mission', rib: ['#4a7ab0', '#e8e8e8', '#4a7ab0'], test: () => ['su25', 'su22', 'mig23', 'mig25', 'an12', 'tu95'].reduce((a, k) => a + (G.killsBy[k] || 0), 0) >= 5 },
   { id: 'canopy', name: 'Not One Landed', desc: 'Kill a whole stick of paratroopers before any of them land', why: 'wiping out a paratroop stick before it landed', rib: ['#6a8ab0', '#f0e6c8', '#6a8ab0'], test: () => (G.sticksWiped || 0) > 0 },
   { id: 'combined', name: 'Combined Arms', desc: 'Score kills with 8 different weapons in one mission', why: 'kills with 8 different weapons in one mission', rib: ['#2a6a3a', '#ffd84a', '#2a3a8a'], test: () => Object.keys(G.killsW || {}).length >= 8 },
-  { id: 'shoestring', name: 'Shoestring', desc: 'Win a mission from 5 onwards with 7 positions or fewer', why: 'winning with 7 positions or fewer', rib: ['#8a6a3a', '#3a2a1a', '#8a6a3a'], test: (r) => r === 'win' && LV >= 4 && G.towers.length <= 7 },
+  { id: 'shoestring', name: 'Shoestring', desc: 'Win a mission from 5 onwards, never holding more than 7 positions', why: 'winning with 7 positions or fewer', rib: ['#8a6a3a', '#3a2a1a', '#8a6a3a'], test: (r) => r === 'win' && LV >= 4 && Math.max(G.mostPos || 0, G.towers.length) <= 7   /* the most held at once: selling down at the end does not count */ },
   { id: 'eager', name: 'Eager Beaver', desc: 'Call five waves early in one mission', why: 'calling five waves early in one mission', rib: ['#e8a030', '#2a2a2a', '#e8a030'], test: () => (G.early || 0) >= 5 },
   { id: 'blizzard', name: 'Frostbite', desc: 'Win a mission that had a blizzard', why: 'winning through a blizzard', rib: ['#c8d8e8', '#4a6a8a', '#c8d8e8'], test: (r) => r === 'win' && (G.wxSeen || []).includes('blizzard') },
   { id: 'night', name: 'Night Owl', desc: 'Win a mission that had a night attack', why: 'winning through a night attack', rib: ['#1a1a3a', '#8a8ac8', '#1a1a3a'], test: (r) => r === 'win' && (G.wxSeen || []).includes('night') },
@@ -33,7 +33,7 @@ const MEDALS = [
   { id: 'mushroom', name: 'Broken Arrow', desc: 'Authorise a nuclear release', why: 'authorising a nuclear release', rib: ['#ffd84a', '#1a1a1a', '#ffd84a'], test: () => !!G.atomUsed },
   { id: 'engineer', name: 'Sapper', desc: 'Ditch two cross-country routes in one mission', why: 'ditching two cross-country routes in one mission', rib: ['#7a5a2a', '#c8a030', '#7a5a2a'], test: () => FLANKS.filter(f => f.ditched).length >= 2 },
   { id: 'code', name: 'Comrade in Arms', desc: 'Win a mission played from a mission code', why: 'winning a mission played from a mission code', rib: ['#2a8a8a', '#e8e8e8', '#2a8a8a'], test: (r) => r === 'win' && G.fromCode },
-  { id: 'endless', name: 'Long Watch', desc: 'Hold 20 waves in Endless', why: 'holding 20 waves in Endless', rib: ['#3a3a3a', '#c83a2a', '#3a3a3a'], test: () => G.endless && G.wave >= 20 },
+  { id: 'endless', name: 'Long Watch', desc: 'Hold 20 waves in Endless', why: 'holding 20 waves in Endless', rib: ['#3a3a3a', '#c83a2a', '#3a3a3a'], test: () => G.endless && (G.wave > 20 || G.wave === 20 && !G.spawning && !G.enemies.length) },
   { id: 'blackhorse', name: 'Blackhorse', desc: 'Win the final mission: the Rhine holds', why: 'holding the Rhine in the final mission', rib: ['#c8281e', '#ffd84a', '#1a1a1a'], test: (r) => r === 'win' && LV === LAST && !G.endless },
 ];
 function awardMedals(r) {
@@ -72,23 +72,23 @@ function makePaper(r) {
   let head2 = null, date2 = null;
   const L = LEVELS[LV], place = (G.endless ? 'FULDA' : L.name.toUpperCase()), nuke = !!G.atomUsed;
   const ph = newsPhase(G.endless ? 15 : LV).name, win = r === 'win';
-  const head = G.endless ? `BLACKHORSE HELD ${Math.max(0, G.wave - 1)} WAVES` : win
+  const head = G.endless ? `BLACKHORSE HELD ${Math.max(0, G.wave - (win ? 0 : 1))} WAVES` : win
     ? (LV === LAST ? 'THE RHINE HOLDS' : nuke ? `NUCLEAR STRIKE AS ${place} HOLDS` : G.tsarRes ? `THE LINE HOLDS UNDER THE BOMB AT ${place}` : LV === 14 ? 'FRANKFURT SAVED ON CHRISTMAS EVE' : LV === 0 ? 'WAR: BORDER UNDER ATTACK' : pick([`BLACKHORSE HOLDS AT ${place}`, `SOVIET THRUST HALTED AT ${place}`, `${place}: THE LINE HOLDS`, `${place} STANDS FIRM`, `CAVALRY BLUNTS SOVIET ATTACK AT ${place}`, `RED ARMY STOPPED COLD AT ${place}`, `"WE HELD": CAVALRY STAND AT ${place}`]))
     : nuke ? `NUCLEAR WEAPON USED AS ${place} FALLS` : NEWS_LOSS[ph].head(place);
   const top = G.towers.slice().sort((a, b) => (b.kills || 0) - (a.kills || 0))[0], tanks = tankKills();
   // parse '28 SEPTEMBER 1986' by hand: Date() parsing of month names differs between browsers (Safari gives Invalid Date)
   const date = G.endless ? 'Late December 1986' : (() => { const M = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'], m = /^(\d+) (\w+) (\d+)$/.exec(L.date || ''), mi = m ? M.indexOf(m[2].toUpperCase()) : -1; if (mi < 0) return L.date; const dt = new Date(Date.UTC(+m[3], mi, +m[1] + 1, 12));   /* the paper comes out the morning after the battle */ return isNaN(dt) ? L.date : dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); })();
-  const sub = r === 'win' ? `${G.kills} enemy destroyed, ${tanks} of them tanks · ${20 - G.lives ? (20 - G.lives) + ' breakthroughs' : 'not one vehicle got through'}` : `Cavalry falls back after ${plu(G.wave, 'wave')} · ${G.kills} enemy destroyed`;
+  const sub = r === 'win' ? `${G.kills} enemy destroyed${tanks ? `, ${tanks} of them tanks` : ''} · ${20 - G.lives ? (20 - G.lives === 1 ? '1 life' : 20 - G.lives + ' lives') + ' lost' : 'not one vehicle got through'}` : `Cavalry falls back after ${plu(G.wave, 'wave')} · ${G.kills} enemy destroyed`;
   const mins = Math.max(1, Math.round(G.t / 60)), dl = `${(G.endless ? 'FULDA GAP' : place)}, West Germany —`;
   const p1 = r === 'win' ? pick([
     `${dl} Troopers of the 11th Armored Cavalry Regiment held their ground yesterday against wave after wave of Soviet armour, destroying ${G.kills} vehicles and men in fighting that lasted ${plu(mins, 'minute')}.`,
     `${dl} The Blackhorse held. After ${plu(mins, 'minute')} of fighting that witnesses called the fiercest of the war so far, ${G.kills} Soviet vehicles and men lay wrecked along the roads, and the line was where it had been at dawn.`,
-    `${dl} Soviet commanders threw ${G.wave > 1 ? plu(G.wave, 'wave') : 'everything they had'} at the 11th Armored Cavalry yesterday. Not one broke through the main line, and ${G.kills} of the attackers were destroyed.`,
+    `${dl} Soviet commanders threw ${G.wave > 1 ? plu(G.wave, 'wave') : 'everything they had'} at the 11th Armored Cavalry yesterday. ${G.lives >= 20 ? 'Not one broke through the main line' : 'The main line held'}, and ${G.kills} of the attackers were destroyed.`,
   ]) : pick([
     `${dl} The 11th Armored Cavalry was forced back yesterday after Soviet columns broke through its positions. ${G.kills} enemy were destroyed before the line gave way.`,
     `${dl} After ${plu(mins, 'minute')} of fighting the cavalry's positions were overrun and the survivors pulled back to the west. They took ${G.kills} of the enemy with them.`,
   ]);
-  const p2 = top && top.kills ? `The heaviest fighting fell on ${towerCall(top)}, a ${towerName(top)} crew credited with ${plu(top.kills, 'kill')}. ${newsQuote()}` : `Officers declined to name the units involved. ${newsQuote()}`;
+  const p2 = top && top.kills ? `The heaviest fighting fell on ${towerCall(top)}, ${/^(M\d|[AEIO8])/.test(towerName(top)) ? 'an' : 'a'} ${towerName(top)} crew credited with ${plu(top.kills, 'kill')}. ${newsQuote()}` : `Officers declined to name the units involved. ${newsQuote()}`;
   // lead, the campaign story (or the defeat), what happened, then the trooper's quote
   const body = [p1].concat(G.endless ? [] : [win ? MISSION_STORY[LV] : NEWS_LOSS[ph].para]).concat(newsEvents(r)).concat([p2]);
   if (body.length < 4) body.push('Refugees continued to stream west along the roads behind the front.');
@@ -147,7 +147,7 @@ function drawNewspaper() {
   if (P.code) tx(`Mission code ${P.code}`, x0 + W - 28, y0 + H - 16, 13, { a: 'right', c: '#5a5448' });
   ctx.restore();
   if (P.t > .6) T(UI.touch ? 'tap to put the paper down' : 'click to put the paper down', LW / 2, LH - 14, 18, '#e8e0c8', 'center', FU, 2);
-  hitR(0, 0, LW, LH, () => { if (G.paper.t > .4) G.paper.closed = true; }, null, { id: 'paper' });
+  hitR(0, 0, LW, LH, () => { if (G && G.paper && G.paper.t > .4) G.paper.closed = true; }, null, { id: 'paper' });
 }
 
 // ---- decorations announced the moment they are earned. Medals that depend on winning are announced on the end screen ----

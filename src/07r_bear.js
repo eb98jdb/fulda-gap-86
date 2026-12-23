@@ -103,7 +103,8 @@ function detonateTsar(x, y) {
 function drawTsar(c) {
   const B = G.tsar; if (!B) return;
   const x = Math.round(B.x / 2), y = Math.round((B.y - B.z) / 2), sw = Math.sin(G.t * 1.6) * 1.2;
-  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(Math.round(B.x / 2) - 4, Math.round(B.y / 2) - 1, 8, 2); // shadow on the ground
+  c.fillStyle = 'rgba(0,0,0,.25)'; fleck(c, B.x / 2 - 4, B.y / 2 - 1, 8, 2); // shadow on the ground
+  if (c === HD.c) { chuteBombFine(c, B.x / 2, (B.y - B.z) / 2, true); return; }
   for (const [dx] of [[-8], [-4], [0], [4], [8]]) pline(c, x + dx * .9 + sw, y - 13, x, y - 2, 'rgba(50,46,40,.8)');
   for (let i = -9; i <= 9; i++) { const h = Math.round(Math.sqrt(Math.max(0, 81 - i * i)) * .55); c.fillStyle = (Math.floor((i + 9) / 3) % 2) ? '#e8e2d2' : '#d0602a'; c.fillRect(x + i + Math.round(sw), y - 14 - h, 1, h + 2); }
   c.fillStyle = '#4a4a44'; c.fillRect(x - 2, y - 3, 5, 7); c.fillStyle = '#6a6a62'; c.fillRect(x - 1, y - 3, 2, 6); c.fillStyle = '#2a2a26'; c.fillRect(x - 3, y + 3, 7, 2);

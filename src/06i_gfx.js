@@ -38,7 +38,7 @@ function puffSheet(base, hotter, glow) {
   }
   return { cv: pm.canvas(), M, oy };
 }
-function drawPuff(c, col, r, v, x, y) { const B = BLOB[col], S = r * 2 + 2; c.drawImage(B.cv, v * B.M, B.oy[r], S, S, Math.round(x - r - 1), Math.round(y - r - 1), S, S); }
+function drawPuff(c, col, r, v, x, y) { if (c === HD.c) { hdPuff(c, col, r, v, x, y); return; } const B = BLOB[col], S = r * 2 + 2; c.drawImage(B.cv, v * B.M, B.oy[r], S, S, Math.round(x - r - 1), Math.round(y - r - 1), S, S); }
 // ------------------------------ the ground ------------------------------
 /* how far shadows reach on this map: long early and late in the day, short at noon */
 function sunReach() { const t = ENDLESS ? [10, 14] : LVLTOD[LV] || [10, 14], h = clamp((t[0] + t[1]) / 2, 6, 19); return .75 + clamp(Math.abs(h - 12.5) / 5.5, 0, 1) * .75; }
@@ -66,9 +66,9 @@ function polishGround(pm, roadD, rv, fid, TH) {
     if (TH.patch && lum(src[k]) > .7) continue;   // under a snowdrift
     const n = vnoise(x * .16, y * .16, 44);
     if (n < .36) { d[k] = cmix(d[k], src[k - PW - 1], .8); continue; }   // a gap, or only a grass bank
-    const h = hash2(x, y, 314); d[k] = h > .5 ? hedge[0] : hedge[1];
-    if (n > .5) { d[k - PW] = h > .4 ? hedge[0] : hedge[1]; if (h > .45) d[k - PW] = cmix(d[k - PW], leaf, .55); if (n > .66) d[k - PW - 1] = h > .55 ? leaf : hedge[0]; }
-    if (roadD[k + PW + 1] > 12) { const q = k + PW + 1; if (fid[q] >= 0 && fid[q + 1] === fid[q]) d[q] = cdark(d[q], SN ? .14 : .24); }
+    const h = hash2(x, y, 314); d[k] = h > .5 ? hedge[0] : hedge[1]; HD.hedge[k] = n > .5 ? 2 : 1;
+    if (n > .5) { HD.hedge[k - PW] = HD.hedge[k - PW] || 3; if (n > .66) HD.hedge[k - PW - 1] = HD.hedge[k - PW - 1] || 3; d[k - PW] = h > .4 ? hedge[0] : hedge[1]; if (h > .45) d[k - PW] = cmix(d[k - PW], leaf, .55); if (n > .66) d[k - PW - 1] = h > .55 ? leaf : hedge[0]; }
+    if (roadD[k + PW + 1] > 12) { const q = k + PW + 1; if (!HD.hedge[q]) HD.hedge[q] = 3; if (fid[q] >= 0 && fid[q + 1] === fid[q]) d[q] = cdark(d[q], SN ? .14 : .24); }
   }
 }
 /* trees: crowns made of clumps, lit from the north-west, each a slightly different green; firs are pointed stars.

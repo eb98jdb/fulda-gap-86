@@ -154,17 +154,17 @@ function updHipCsar(e, dt) {
 const pilotSet = p => p.side === 'nato' ? SPR.sol : SPR.vdv.hull;
 function pilotItems(items, c) {
   for (const p of G.pilots || []) if (p.z <= 0) items.push({ y: p.y, f: () => {
-    const n = Math.floor(p.walk / 5) % 2, x = p.x / 2, y = p.y / 2; for (let i = 0; i < p.crew; i++) { drawRotSh(c, pilotSet(p), x + i * 5 + 1, y + 1, p.ang); drawRot(c, pilotSet(p), x + i * 5, y, p.ang, n); }
+    const set = pilotSet(p), n = manFrame(animUnit(p, p.x, p.y, set), { kneel: true }), x = p.x / 2, y = p.y / 2; for (let i = 0; i < p.crew; i++) { drawRotSh(c, set, x + i * 5 + 1, y + 1, p.ang, n); drawRot(c, set, x + i * 5, y, p.ang, n); }
     if (p.t % 1 < .5) { c.fillStyle = p.side === 'nato' ? '#ffa030' : '#ff5a40'; c.fillRect(Math.round(x) - 1, Math.round(y) - 9, 2, 2); }
   } });
 }
 function drawPilotChutes(c) {
   for (const p of G.pilots || []) if (p.z > 0) {
     const f = p.z / 120, px = p.x / 2, py = (p.y - p.z) / 2;
-    c.fillStyle = `rgba(0,0,0,${(.35 - f * .2).toFixed(2)})`; c.fillRect(Math.round(px + 4 * f) - 2, Math.round(p.y / 2 + 6 * f), 5, 2);
+    c.fillStyle = `rgba(0,0,0,${(.35 - f * .2).toFixed(2)})`; fleck(c, px + 4 * f - 2, p.y / 2 + 6 * f, 5, 2);
     if (p.capsule) {   // the F-111's whole cockpit comes down under one big canopy
       if (p.st === 'chute') c.drawImage(SPR.canopy, Math.round(px - 11 + Math.sin(p.sway) * 1.5), Math.round(py - 23), 23, 23 * SPR.canopy.height / SPR.canopy.width | 0);
-      c.fillStyle = '#3c4430'; c.fillRect(Math.round(px) - 3, Math.round(py) - 1, 7, 4); c.fillStyle = '#9ac0d0'; c.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 1);
+      c.fillStyle = '#3c4430'; fleck(c, px - 3, py - 1, 7, 4); c.fillStyle = '#9ac0d0'; fleck(c, px - 1, py - 1, 3, 1);
     } else for (let i = 0; i < p.crew; i++) {
       const x = px + i * 14, y = py - i * 8;
       if (p.st === 'chute') c.drawImage(p.side === 'nato' ? SPR.canopy : SPR.canopyS, Math.round(x - 7.5 + Math.sin(p.sway + i) * 1.5), Math.round(y - 15));

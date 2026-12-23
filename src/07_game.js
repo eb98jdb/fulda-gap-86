@@ -102,7 +102,7 @@ function pickT(t, l) {
 const rg = (t, r) => G.thermT > 0 ? r : r * wxRangeMul(t.type, t.branch);
 function firstOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.len - e.d; if (r < s) { s = r; b = e; } } return b; }
 function armourOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.len - e.d - e.arm * 400; if (r < s) { s = r; b = e; } } return b; }
-function muzzle(t, len) { const v = SPR.veh[vehKey(t)], ox = (v && v.tox || 0) * 2, hx = t.x + Math.cos(t.hullAng) * ox, hy = t.y - 4 + Math.sin(t.hullAng) * ox; const L = len ?? (v ? v.barrel : 12); return [hx + Math.cos(t.ang) * L, hy + Math.sin(t.ang) * L]; }
+function muzzle(t, len) { const v = SPR.veh[vehKey(t)], ox = (v && (v.from ?? v.tox) || 0) * 2, hx = t.x + Math.cos(t.hullAng) * ox, hy = t.y - 4 + Math.sin(t.hullAng) * ox; const L = len ?? (v ? v.barrel : 12); return [hx + Math.cos(t.ang) * L, hy + Math.sin(t.ang) * L]; }
 function vehKey(t) {
   if (t.type === 'ce') return 'ace';
   if (t.type === 'arty') return t.branch === 'A' ? 'm110' : t.branch === 'B' ? 'mlrs' : 'm109';
@@ -979,7 +979,7 @@ function update(dt) {
   for (const e of G.enemies) e.aura = !e.air && sh.some(s => dist(s.x, s.y, e.x, e.y) <= 95);
   for (const e of G.enemies) if (e.alive) updEnemy(e, dt);
   for (const t of G.towers) if (!t.lifted) updTower(t, dt);
-  updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updBossExtras(dt); updNight(dt); updTutorial(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
+  updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updRamxCalls(dt); updBossExtras(dt); updNight(dt); updTutorial(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
   CHAT.update();
   if (G.countdown !== null && !G.spawning && !G.enemies.length && G.clearedWave !== G.wave && G.wave > 0) { G.clearedWave = G.wave; CHAT.waveClear(); if (G.wave < WAVES.length) AU.sting('clear'); }
   updProj(dt); updMines(dt); updFelling(dt); updObstLife(dt); updEvac(dt); updSnipers(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updPilots(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);
@@ -1006,9 +1006,11 @@ function update(dt) {
   // burnt-out hulks stay on the battlefield: once the fire is out they are baked into the ground and smoulder on
   const H = G.hulks || (G.hulks = []);
   for (const w of G.wrecks) if (w.t >= 18 && !(w.fall > 0) && !w.baked) {
-    w.baked = true; const c = FX.dctx; if (!c) continue; c.globalAlpha = .92;
-    drawRot(c, w.set, w.x / 2, w.y / 2, w.ang); if (w.tur && !(w.tur.z > 0)) drawRot(c, w.tur.set, (w.x + w.tur.ox) / 2, (w.y + w.tur.oy) / 2, w.tur.ang);
-    c.globalAlpha = 1; if (H.length < 60) H.push({ x: w.x, y: w.y, t: 0, big: w.big || 1 });
+    w.baked = true; if (!FX.dctx) continue; const T = w.tur && !(w.tur.z > 0) ? w.tur : null;
+    HD.mark(w.x / 2, w.y / 2, w.set.S / 2 + (T ? T.set.S / 2 + Math.hypot(T.ox, T.oy) / 2 : 0), c => { c.globalAlpha = .92;
+      drawRot(c, w.set, w.x / 2, w.y / 2, w.ang); if (T) drawRot(c, T.set, (w.x + T.ox) / 2, (w.y + T.oy) / 2, T.ang);
+      c.globalAlpha = 1; });
+    if (H.length < 60) H.push({ x: w.x, y: w.y, t: 0, big: w.big || 1 });
   }
   G.wrecks = G.wrecks.filter(w => !w.baked);
   // hulks smoulder for minutes, the smoke leaning with the wind; now and then a round inside cooks off

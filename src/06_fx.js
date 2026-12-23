@@ -32,7 +32,7 @@ function buildLights() {
         const a = (1 - d * d) ** 2.2 * .84;   /* falls away smoothly; a fine dither between steps keeps it pixel art */
         pm.d[y * S + x] = rgba(col[0], col[1], col[2], Math.min(255, Math.floor(a * 20 + bayer(x, y)) / 20 * 255));
       }
-      LIGHTSPR[name].push(pm.canvas());
+      const cv = pm.canvas(); cv.soft = true; LIGHTSPR[name].push(cv);   /* soft: smoothed, not stepped, when enlarged */
     }
   }
 }
@@ -55,7 +55,7 @@ const FX = {
      the terrain and then the decals over it (one full-size draw saved every frame). Craters, scorch marks, wrecks and burnt
      trees are drawn straight onto it as before */
   init() { this.decal = mkCanvas(PW, PH); this.dctx = this.decal.getContext('2d'); this.P = []; this.ground(); },
-  clear() { this.P.length = 0; this.L.length = 0; if (this.dctx) { this.dctx.clearRect(0, 0, PW, PH); this.ground(); } },
+  clear() { HD.clean(); this.P.length = 0; this.L.length = 0; if (this.dctx) { this.dctx.clearRect(0, 0, PW, PH); this.ground(); } },
   ground() {
     this.hasGround = false; const T = typeof TERRAIN !== 'undefined' && TERRAIN.canvas; if (!this.dctx || !T || T.width !== this.decal.width || T.height !== this.decal.height) return;
     const c = this.dctx; c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-over'; c.drawImage(T, 0, 0); c.restore(); this.hasGround = true;
@@ -78,7 +78,7 @@ const FX = {
     for (const l of this.L) {
       const f = l.t / l.life, r = clamp(Math.round(l.r / 2 / 2) * 2, 2, 56), img = LIGHTSPR[l.kind][r / 2 - 1];
       c.globalAlpha = clamp(l.a * Math.pow(1 - f, 1.4) * (.32 + boost * 1.9), 0, 1);
-      c.drawImage(img, Math.round(l.x / 2 - r), Math.round((l.y - l.z) / 2 - r));
+      if (c === HD.c) c.drawImage(img, hdSnap(l.x / 2 - r), hdSnap((l.y - l.z) / 2 - r)); else c.drawImage(img, Math.round(l.x / 2 - r), Math.round((l.y - l.z) / 2 - r));
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   },
@@ -108,27 +108,29 @@ const FX = {
   },
   draw(c, layer) {
     const vx0 = camX() / 2 - 40, vx1 = vx0 + vw() / 2 + 80, vy0 = camY() / 2 - 60, vy1 = vy0 + vh() / 2 + 100;
+    const fine = c === HD.c, V = HD.cur, at = fine ? hdSnap : Math.round;
     for (const p of this.P) {
       if (p.layer !== layer || p.delay > 0) continue;
       if (p.k !== 'ln' && (p.x / 2 < vx0 || p.x / 2 > vx1 || p.y / 2 < vy0 || p.y / 2 > vy1)) continue;
       const f = p.t / p.life, x = p.x / 2, y = (p.y - p.z) / 2;
       if (p.k === 'b') {
-        const ri = clamp(Math.round(lerp(p.r0, p.r1, Math.sqrt(f))), 1, 16);
+        const rf = lerp(p.r0, p.r1, Math.sqrt(f)), ri = fine ? clamp(rf, .75, 16) : clamp(Math.round(rf), 1, 16);
         const ci = Math.min(p.ramp.length - 1, Math.floor(f * p.ramp.length * (p.rs || 1)) + (p.ri || 0));
         let a = (p.a ?? 1) * (f > .55 ? 1 - (f - .55) / .45 : 1); if (p.fadeIn && f < .1) a *= f / .1;
         if (a <= .02) continue;
+        if (fine && (x + ri < V.x0 || x - ri > V.x0 + V.w || y + ri < V.y0 || y - ri > V.y0 + V.h)) continue;   // close up, a big puff is a big picture: skip what is out of view
         if (a !== c.globalAlpha) c.globalAlpha = a; drawPuff(c, p.ramp[Math.min(ci, p.ramp.length - 1)], ri, Math.floor(p.life * 997) % GFX.VAR, x, y);
       } else if (p.k === 'c') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const ramp = p.ramp, col = ramp[Math.min(ramp.length - 1, Math.floor(f * ramp.length))];
-        c.fillStyle = col; const s = p.s || 1; c.fillRect(Math.round(x), Math.round(y), s, s);
-        if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(p.x / 2), Math.round(p.y / 2), s, s); }
+        c.fillStyle = col; const s = p.s || 1; if (fine) hdDot(c, x, y, s); else c.fillRect(Math.round(x), Math.round(y), s, s);
+        if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(at(p.x / 2), at(p.y / 2), s, s); }
       } else if (p.k === 'deb') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const ca = Math.cos(p.rot), sa = Math.sin(p.rot), hl = (p.len - 1) / 2;
-        if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(p.x / 2 + ca * hl), Math.round(p.y / 2 + sa * hl), 1, 1); c.fillRect(Math.round(p.x / 2 - ca * hl), Math.round(p.y / 2 - sa * hl), 1, 1); }
-        if (p.wheel) { c.fillStyle = p.col; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); c.fillStyle = p.col2; c.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); }
-        else { const flick = (p.burn > 0 && p.t < p.burn && Math.random() < .4) || p.t < p.hot * .5, col = flick ? (p.t < p.hot * .25 ? '#ffe080' : '#ff9030') : p.col; if (p.big) pline(c, x - ca * hl + 1, y - sa * hl, x + ca * hl + 1, y + sa * hl, cdarkStr(col)); pline(c, x - ca * hl, y - sa * hl, x + ca * hl, y + sa * hl, col); c.fillStyle = p.col2; c.fillRect(Math.round(x - ca * hl), Math.round(y - sa * hl), 1, 1); }
+        if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(at(p.x / 2 + ca * hl), at(p.y / 2 + sa * hl), 1, 1); c.fillRect(at(p.x / 2 - ca * hl), at(p.y / 2 - sa * hl), 1, 1); }
+        if (p.wheel) { c.fillStyle = p.col; if (fine) hdDot(c, x - 1, y - 1, 2); else c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); c.fillStyle = p.col2; c.fillRect(at(x), at(y) - 1, 1, 1); }
+        else { const flick = (p.burn > 0 && p.t < p.burn && Math.random() < .4) || p.t < p.hot * .5, col = flick ? (p.t < p.hot * .25 ? '#ffe080' : '#ff9030') : p.col; if (p.big) pline(c, x - ca * hl + 1, y - sa * hl, x + ca * hl + 1, y + sa * hl, cdarkStr(col)); pline(c, x - ca * hl, y - sa * hl, x + ca * hl, y + sa * hl, col); c.fillStyle = p.col2; c.fillRect(at(x - ca * hl), at(y - sa * hl), 1, 1); }
       } else if (p.k === 'sp') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const col = p.ramp[Math.min(p.ramp.length - 1, Math.floor(f * p.ramp.length))];
@@ -136,14 +138,14 @@ const FX = {
       } else if (p.k === 'ln') {
         const st = Math.abs(p.x2 - p.x) < Math.abs(p.y2 - p.y) ? [1, 0] : [0, 1]; c.globalAlpha = (1 - f) * .28;   /* a soft glow either side of the streak */
         for (const s of [-1, 1]) pline(c, p.x / 2 + st[0] * s, p.y / 2 + st[1] * s, p.x2 / 2 + st[0] * s, p.y2 / 2 + st[1] * s, p.col);
-        c.globalAlpha = 1 - f; pline(c, p.x / 2, p.y / 2, p.x2 / 2, p.y2 / 2, p.col); c.fillStyle = '#fffbe0'; c.fillRect(Math.round(p.x2 / 2), Math.round(p.y2 / 2), 1, 1); c.globalAlpha = 1;
+        c.globalAlpha = 1 - f; pline(c, p.x / 2, p.y / 2, p.x2 / 2, p.y2 / 2, p.col); c.fillStyle = '#fffbe0'; c.fillRect(at(p.x2 / 2), at(p.y2 / 2), 1, 1); c.globalAlpha = 1;
       } else if (p.k === 'rg') {
-        const r = lerp(p.r0, p.r1, Math.sqrt(f)) / 2, n = Math.max(12, Math.floor(r * 4)); c.fillStyle = p.col; c.globalAlpha = (1 - f) * (p.a || .7);
-        for (let i = 0; i < n; i++) { const a = i / n * TAU; if ((i + Math.floor(p.t * 30)) % 3 === 0) continue; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .8), 1, 1); }
+        const r = lerp(p.r0, p.r1, Math.sqrt(f)) / 2, n = Math.max(12, Math.floor(r * 4)) * (fine ? 2 : 1), dot = fine ? .5 : 1; c.fillStyle = p.col; c.globalAlpha = (1 - f) * (p.a || .7);
+        for (let i = 0; i < n; i++) { const a = i / n * TAU; if ((i + Math.floor(p.t * 30)) % 3 === 0) continue; c.fillRect(at(x + Math.cos(a) * r), at(y + Math.sin(a) * r * .8), dot, dot); }
         c.globalAlpha = 1;
       } else if (p.k === 'fl') { // flash
         const r = clamp(Math.round(p.r0 / 2), 1, 16), R = Math.min(56, r * 2), img = LIGHTSPR.hot[R / 2 - 1];
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - f) * .8; c.drawImage(img, Math.round(x - R), Math.round(y - R)); c.globalCompositeOperation = 'source-over';
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - f) * .8; c.drawImage(img, at(x - R), at(y - R)); c.globalCompositeOperation = 'source-over';
         drawPuff(c, '#ffffff', Math.max(1, Math.round(r * .6)), 0, x, y); c.globalAlpha = 1;
       }
     }
@@ -192,6 +194,7 @@ const FX = {
   },
   puffDust(x, y, n = 4, s = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = rand(10, 40) * s; this.blob(x, y, RAMP.dust, 1, rand(2, 4) * s, rand(.4, .8), { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, vz: rand(5, 20), drag: 4, layer: 0, a: .8 }); } },
   muzzle(x, y, ang, s = 1, smoke = true) {
+    animShot(x, y, ang);   /* so that whoever fired is seen to (08f_anim.js) */
     this.light(x, y, 14 + 22 * s, .06 + .03 * s, 'hot', .8);
     this.blob(x, y, RAMP.fire, Math.max(1, Math.round(2 * s)), Math.max(1, Math.round(1.2 * s)), .06 + .03 * s, { ri: 0 });
     if (s >= 1) for (let i = 0; i < 3; i++) this.add({ k: 'sp', x, y, vx: Math.cos(ang + rand(-.4, .4)) * rand(200, 320), vy: Math.sin(ang + rand(-.4, .4)) * rand(200, 320), drag: 8, life: .08, ramp: RAMP.spark });
@@ -203,11 +206,12 @@ const FX = {
     else this.puffDust(x, y, 2, .6);
   },
   stampDeb(p) {
-    const c = this.dctx, x = p.x / 2, y = p.y / 2, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hl = (p.len - 1) / 2;
+    const x = p.x / 2, y = p.y / 2, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hl = (p.len - 1) / 2;
+    HD.mark(x, y, p.len + 2, c => {
     c.globalAlpha = .9;
-    if (p.wheel) { c.fillStyle = p.col; c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
+    if (p.wheel) { c.fillStyle = p.col; if (c === HD.c) hdDot(c, x - 1, y - 1, 2); else c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
     else { if (p.big) pline(c, x - ca * hl + 1, y - sa * hl, x + ca * hl + 1, y + sa * hl, '#1a1814'); pline(c, x - ca * hl, y - sa * hl, x + ca * hl, y + sa * hl, p.col); c.fillStyle = p.col2; c.fillRect(Math.round(x - ca * hl), Math.round(y - sa * hl), 1, 1); }
-    c.globalAlpha = 1;
+    c.globalAlpha = 1; });
   },
   debris(x, y, n, o = {}) {
     const metal = o.cols || ['#4a5432', '#5e6a3e', '#3a4228', '#6a6a58', '#2a2a24'];
@@ -222,32 +226,32 @@ const FX = {
   casing(x, y, ang) {
     const a = ang + Math.PI / 2 + rand(-.4, .4), sp = rand(40, 90);
     this.add({ k: 'c', x, y, z: 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rand(40, 90), g: 400, life: .55, ramp: ['#f0d060', '#c8a040', '#a8802c'], s: 1 });
-    if (Math.random() < .35) { const c = this.dctx; c.fillStyle = Math.random() < .5 ? 'rgba(220,180,80,.9)' : 'rgba(170,130,50,.9)'; c.fillRect(Math.floor((x + Math.cos(a) * sp * .45) / 2), Math.floor((y + Math.sin(a) * sp * .45) / 2), 1, 1); }
+    if (Math.random() < .35) { const col = Math.random() < .5 ? 'rgba(220,180,80,.9)' : 'rgba(170,130,50,.9)', X = (x + Math.cos(a) * sp * .45) / 2, Y = (y + Math.sin(a) * sp * .45) / 2; HD.mark(X, Y, 1, c => { c.fillStyle = col; if (c === HD.c) c.fillRect(hdSnap(X), hdSnap(Y), .75, .5); else c.fillRect(Math.floor(X), Math.floor(Y), 1, 1); }); }
   },
   // tread marks that build up over the mission: dark ruts in snow, churned mud in autumn and rain, flattened grass in summer.
   // Tracked vehicles leave two broad belts with grouser marks; wheeled ones (BRDM) leave thin tyre lines.
   tracks(x, y, ang, r, wheeled) {
-    const c = this.dctx, nx = -Math.sin(ang), ny = Math.cos(ang), RD = TERRAIN.roadD, px = Math.floor(x / 2), py = Math.floor(y / 2);
+    const nx = -Math.sin(ang), ny = Math.cos(ang), RD = TERRAIN.roadD, px = Math.floor(x / 2), py = Math.floor(y / 2);
     if (px < 0 || py < 0 || px >= PW || py >= PH) return;
     const onRoad = RD && RD[py * PW + px] < 10, snow = THEMES[TERRAIN.theme] && THEMES[TERRAIN.theme].snow, wet = clamp(WXV.rain, 0, 1) > .3 || TERRAIN.theme === 'autumn';
     let col = snow ? [58, 66, 84, .3] : wet ? [36, 28, 16, .24] : [44, 40, 22, .17];
     if (onRoad) col[3] *= snow ? .7 : .45;
     const w = wheeled ? 1 : r >= 7 ? 2 : 1, g = (this.trkN = (this.trkN || 0) + 1) & 1;
-    for (const sd of [-1, 1]) {
-      const tx = Math.floor((x + nx * r * sd) / 2), ty = Math.floor((y + ny * r * sd) / 2);
-      c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(col[3] * (wheeled ? .8 : g ? 1.25 : .85)).toFixed(3)})`; c.fillRect(tx, ty, w, w);
+    HD.mark(x / 2, y / 2, r / 2 + 4, c => { const fine = c === HD.c, at = fine ? hdSnap : Math.floor; for (const sd of [-1, 1]) {
+      const tx = at((x + nx * r * sd) / 2), ty = at((y + ny * r * sd) / 2);
+      c.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(col[3] * (wheeled ? .8 : g ? 1.25 : .85)).toFixed(3)})`; if (fine) hdTrack(c, tx, ty, w, ang, wheeled); else c.fillRect(tx, ty, w, w);
       if (snow && !onRoad && !wheeled) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(tx + Math.round(nx * sd * 2), ty + Math.round(ny * sd * 2), 1, 1); }  // ploughed snow banked at the edge of the rut
-    }
+    } });
   },
   /* frame-rate review (1 Dec): craters and scorch marks used to be painted one fillRect per pixel, up to 2,400 calls
      for one big crater, so a bomb run or a nuclear strike stalled the frame. Both are now worked out in a small
      buffer and stamped onto the ground in one draw, with the same pixels and the same blending as before. */
-  stamp(x0, y0, w, h, P) {   // P: premultiplied rgba floats (0-1), blended source-over onto the decal layer
+  stamp(x0, y0, w, h, P, c = this.dctx) {   // P: premultiplied rgba floats (0-1), blended source-over onto the decal layer (or, in fine pixels, onto a close-up sheet)
     if (w <= 0 || h <= 0) return;
     if (!this.stC || this.stC.width < w || this.stC.height < h) { this.stC = mkCanvas(Math.max(w, 64), Math.max(h, 64)); this.stX = this.stC.getContext('2d'); }
     const id = this.stX.createImageData(w, h), d = id.data;
     for (let i = 0, n = w * h; i < n; i++) { const a = P[i * 4 + 3]; if (a <= 0) continue; const o = i * 4; d[o] = Math.round(P[o] / a * 255); d[o + 1] = Math.round(P[o + 1] / a * 255); d[o + 2] = Math.round(P[o + 2] / a * 255); d[o + 3] = Math.round(a * 255); }
-    this.stX.putImageData(id, 0, 0); this.dctx.drawImage(this.stC, 0, 0, w, h, x0, y0, w, h);
+    this.stX.putImageData(id, 0, 0); if (c === this.dctx) c.drawImage(this.stC, 0, 0, w, h, x0, y0, w, h); else c.drawImage(this.stC, 0, 0, w, h, x0, y0, w / HD.d, h / HD.d);
   },
   crater(x, y, r) {
     const cx = x / 2, cy = y / 2, R = Math.ceil(r * 1.8), bx = Math.floor(cx - R), by = Math.floor(cy - R), W = Math.floor(cx + R) - bx + 1, H = Math.floor(cy + R) - by + 1, P = new Float32Array(W * H * 4);
@@ -263,14 +267,14 @@ const FX = {
       else if (d < 1.8) { const ang = Math.atan2(j, i), ray = Math.sin(ang * 7 + x) * .5 + .5; if (h < (1.8 - d) * .5 * (ray + .3)) col = K[4]; }
       if (col) put(px, py, col);
     }
-    this.stamp(bx, by, W, H, P);
+    this.stamp(bx, by, W, H, P); hdCrater(cx, cy, r, x);
   },
   scorch(x, y, r) {
     const cx = x / 2, cy = y / 2, bx = Math.floor(cx - r) - 1, by = Math.floor(cy - r) - 1, W = Math.ceil(r * 2) + 3, H = W, P = new Float32Array(W * H * 4), K = SCORCH_C;
     for (let k = 0; k < r * r * 3; k++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r, col = Math.random() < .5 ? K[0] : K[1];
       const px = Math.floor(cx + Math.cos(a) * d) - bx, py = Math.floor(cy + Math.sin(a) * d * .8) - by; if (px < 0 || py < 0 || px >= W || py >= H) continue;
       const o = (py * W + px) * 4, al = col[3]; P[o] = col[0] * al + P[o] * (1 - al); P[o + 1] = col[1] * al + P[o + 1] * (1 - al); P[o + 2] = col[2] * al + P[o + 2] * (1 - al); P[o + 3] = al + P[o + 3] * (1 - al); }
-    this.stamp(bx, by, W, H, P);
+    this.stamp(bx, by, W, H, P); hdScorch(cx, cy, r);
   },
-  holes(x, y) { AMB.strafe(x, y); const c = this.dctx; c.fillStyle = 'rgba(20,16,12,.6)'; c.fillRect(Math.floor(x / 2), Math.floor(y / 2), 1, 1); },
+  holes(x, y) { AMB.strafe(x, y); HD.mark(x / 2, y / 2, 1, c => { c.fillStyle = 'rgba(20,16,12,.6)'; if (c === HD.c) hdDot(c, x / 2, y / 2, .75); else c.fillRect(Math.floor(x / 2), Math.floor(y / 2), 1, 1); }); },
 };

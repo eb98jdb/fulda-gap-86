@@ -116,6 +116,7 @@ function napalmBand(f) {
 function drawNapalm(c) {
   for (const n of G.nape || []) {
     if (!n.c) continue;
+    if (c === HD.c) { hdRod(c, n.x / 2 + 1, n.y / 2 + .5, n.spin, 2.6, .75, 'rgba(0,0,0,.25)'); shotFine(c, n.x / 2 + .5, (n.y - n.z) / 2 + .5, n.spin, 3.4, 1, ['#c8c4b8', '#f0ece0', '#8a8678'], 0); continue; }
     const x = Math.round(n.x / 2), y = Math.round((n.y - n.z) / 2), cs = Math.cos(n.spin) > 0;
     c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(Math.round(n.x / 2), Math.round(n.y / 2), 2, 1);
     c.fillStyle = '#c8c4b8'; c.fillRect(x, y, cs ? 3 : 1, cs ? 1 : 2);

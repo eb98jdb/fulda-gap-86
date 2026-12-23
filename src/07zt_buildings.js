@@ -67,8 +67,9 @@ const BLD = {
     const nr = nearestRoad(b.x, b.y); if (!nr || nr.d - Math.max(b.W, b.D) > 40) return;
     const r = 16 + Math.min(b.W, b.D) * .5, z = { x: nr.x + (b.x - nr.x) * .15, y: nr.y + (b.y - nr.y) * .15, r };
     (G.rubble = G.rubble || []).push(z);
-    if (FX.dctx) { const c = FX.dctx, base = b.c || hexc('#8a3a2a'), cols = ['#6a625a', '#4a443c', '#8a8478', '#5a3a22', '#2a2520'];   /* painted on the ground once */
-      for (let k = 0; k < r * 3; k++) { const a = hash2(k, 1, b.x | 0) * TAU, d = Math.sqrt(hash2(k, 2, b.y | 0)) * r / 2; c.fillStyle = cols[k % cols.length]; c.fillRect(Math.round(z.x / 2 + Math.cos(a) * d), Math.round(z.y / 2 + Math.sin(a) * d * .8), 1 + (k % 3 === 0), 1); } }
+    HD.mark(z.x / 2, z.y / 2, r / 2 + 2, c => { const base = b.c || hexc('#8a3a2a'), cols = ['#6a625a', '#4a443c', '#8a8478', '#5a3a22', '#2a2520'];   /* painted on the ground once */
+      if (c === HD.c) { spillFine(c, z, r, cols.concat('#8a4a38', '#a05a44')); return; }
+      for (let k = 0; k < r * 3; k++) { const a = hash2(k, 1, b.x | 0) * TAU, d = Math.sqrt(hash2(k, 2, b.y | 0)) * r / 2; c.fillStyle = cols[k % cols.length]; c.fillRect(Math.round(z.x / 2 + Math.cos(a) * d), Math.round(z.y / 2 + Math.sin(a) * d * .8), 1 + (k % 3 === 0), 1); } });
     if (!G.rubbleSaid) { G.rubbleSaid = true; RADIO.say('scout', pick(['A house came down across the road. Rubble everywhere, their armour will have to crawl through it.', 'Road is blocked with rubble by the village. That will slow them.']), { pri: 0 }); }
   },
   /* every explosion: s is FX.explode's size */
@@ -234,8 +235,10 @@ const BLD = {
   items(items, c) {
     for (const b of this.list()) items.push({ y: b.y + b.D, f: () => {
       const img = this.sprite(b), x = Math.round(b.x / 2 - img.width / 2), y = Math.round(b.y / 2 - (img.height - 5) / 2);
-      if (b.st !== 'rubble') { c.fillStyle = 'rgba(8,10,6,.32)'; c.fillRect(x + 4, y + 4, img.width, img.height - 2); }
-      c.drawImage(img, x, y);
+      if (b.st !== 'rubble') { c.fillStyle = 'rgba(8,10,6,.32)'; const W = img.width, H = img.height - 2;
+        if (b.kind === 'mill' || b.kind === 'silo') { const e = c === HD.c ? 1 / HD.d : 1; for (let q = e / 2; q < H; q += e) { const w = Math.round(W / 2 * Math.sqrt(1 - (q / H * 2 - 1) ** 2) / e) * e; c.fillRect(x + 4 + W / 2 - w, y + 4 + q - e / 2, w * 2, e); } }   // round ones throw a round shadow
+        else c.fillRect(x + 4, y + 4, W, H); }
+      c.drawImage(img, x, y); drawCollapse(c, b, img, x, y);
     } });
   },
 };

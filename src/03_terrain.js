@@ -95,7 +95,7 @@ const THEMES = {
 const TERRAIN = { canvas: null, water: [], roadD: null, riverD: null, chimneys: [], puddles: [], pastures: [], perches: [], windmill: null };
 const railY = px => Math.round(PH - 14 + 3 * Math.sin(px / 37));
 function buildTerrain() {
-  const rng = mulberry(1985 + MAPSEED);
+  const rng = mulberry(1985 + MAPSEED); HD.begin();
   const TH = THEMES[MAP.theme] || THEMES.autumn, SN = TH.snow, ICE = SN || TH.ice, PATCH = TH.patch || 0, snowP1 = hexc('#e6eaec'), snowP2 = hexc('#d2d9de'), slush = hexc('#a8aca0');
   Object.assign(TERRAIN, { water: [], chimneys: [], puddles: [], pastures: [], perches: [], windmill: null, lighthouse: null, theme: MAP.theme });
   const roadD = new Float32Array(PW * PH).fill(1e9), roadS = new Float32Array(PW * PH);
@@ -203,6 +203,7 @@ function buildTerrain() {
         pm.d[k] = c;
       }
     }
+    HD.snap(pm);
     // coastal furniture: timber groynes into the surf, old bunkers in the dunes, dune grass, a harbour pier with
     // boats and a lighthouse. Kept clear of roads and of any river mouth.
     const clearAt = (lx, r) => { const px = Math.floor(lx / 2), py = Math.floor((coastY(lx) + 14) / 2); for (let dy = -6; dy <= 10; dy++) { const k = (py + dy) * PW + px; if (k >= 0 && k < roadD.length && roadD[k] * 2 < r) return false; } return !RIVERP || riverD(lx, coastY(lx)) > r + 30; };
@@ -211,17 +212,19 @@ function buildTerrain() {
     const harbourX = clamp(MAP.places.length ? MAP.places[0][1] : WW * .25, 160, WW - 160), lightX = WW * (harbourX < WW / 2 ? .8 : .22);
     for (let lx = 90 + rng() * 60; lx < WW - 60; lx += 130 + rng() * 60) {   // groynes
       if (Math.abs(lx - harbourX) < 120 || Math.abs(lx - lightX) < 60 || !clearAt(lx, 40)) continue;
-      const [px, py] = at(lx); for (let d = -12; d <= 4; d++) { const k = (py + d) * PW + px; if (k < 0) continue; pm.d[k] = d % 3 === 0 ? timberL : timber; if (d < -2 && hash2(px, py + d, 7) > .5) pm.d[k + 1] = hexc('#e8eef0'); }
+      const [px, py] = at(lx); coastPut(px - 2, py - 12, 6, 17, groyneFine); for (let d = -12; d <= 4; d++) { const k = (py + d) * PW + px; if (k < 0) continue; pm.d[k] = d % 3 === 0 ? timberL : timber; if (d < -2 && hash2(px, py + d, 7) > .5) pm.d[k + 1] = hexc('#e8eef0'); }
     }
     for (let i = 0, n = 0; i < 30 && n < 3; i++) {   // bunkers left over from 1945, half sunk in the dunes
       const lx = 120 + rng() * (WW - 240); if (Math.abs(lx - harbourX) < 140 || !clearAt(lx, 50)) continue; n++;
       const px = Math.floor(lx / 2), py = Math.floor((coastY(lx) + 30) / 2);
       for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) { const k = (py + y + 1) * PW + px + x + 1; pm.d[k] = cdark(pm.d[k], .3); }
-      pm.rect(px, py, 8, 5, conc); pm.rect(px, py, 8, 1, clight(conc, .12)); pm.rect(px + 2, py + 4, 4, 1, concD); if (SN) pm.rect(px + 1, py, 5, 1, hexc('#eef2f4'));
+      pm.rect(px, py, 8, 5, conc); pm.rect(px, py, 8, 1, clight(conc, .12)); pm.rect(px + 2, py + 4, 4, 1, concD); if (SN) pm.rect(px + 1, py, 5, 1, hexc('#eef2f4')); coastPut(px, py, 10, 8, R => bunkerFine(R, SN));
     }
+    HD.keep(pm);
     for (let i = 0; i < WW * 1.2; i++) { const lx = rng() * WW, d = 18 + rng() * 12, px = Math.floor(lx / 2), py = Math.floor((coastY(lx) + d) / 2), k = py * PW + px; if (roadD[k] * 2 > 24 && rv[k] > 9) pm.d[k] = rng() < .5 ? hexc(SN ? '#8e8e74' : '#9a9a5a') : hexc(SN ? '#6e705c' : '#6e7440'); }   // dune grass
+    HD.snap(pm);
     if (clearAt(harbourX, 60)) {   // harbour: a timber pier running out into the bay, boats alongside
-      const [px, py] = at(harbourX);
+      const [px, py] = at(harbourX); coastPut(px - 14, py - 34, 30, 42, R => harbourFine(R, SN));
       for (let d = -30; d <= 3; d++) { pm.rect(px - 2, py + d, 5, 1, d % 4 === 0 ? timberL : hexc('#7a6a52')); pm.set(px - 3, py + d, timber); pm.set(px + 3, py + d, timber); if (SN && hash2(px, py + d, 3) > .5) pm.set(px, py + d, hexc('#e8ecee')); }
       pm.rect(px - 7, py - 32, 15, 3, hexc('#7a6a52')); pm.rect(px - 7, py - 32, 15, 1, timberL);
       const boats = [[-9, -12, '#e8e4d8'], [5, -18, '#c8382a'], [-9, -24, '#3a6ab0'], [5, -8, '#e8e4d8'], [5, -27, '#2a6a4a']];
@@ -237,8 +240,9 @@ function buildTerrain() {
       pm.ell(px, py, 7, 7, hexc('#b8b4a8')); pm.ell(px, py, 5.5, 5.5, hexc('#f0ece4'));                                                                        // white base and tower
       for (const r of [4.5, 2.5]) pm.ell(px, py, r, r, hexc('#c8382a')); pm.ell(px, py, 3.5, 3.5, hexc('#f0ece4')); pm.ell(px, py, 1.6, 1.6, hexc('#1e1e1e'));       // red bands, black gallery
       pm.set(px, py, hexc('#fff0b0')); pm.set(px - 2, py - 3, hexc('#ffffff'));
-      TERRAIN.lighthouse = [px * 2, py * 2];
+      TERRAIN.lighthouse = [px * 2, py * 2]; coastPut(px - 8, py - 8, 34, 22, R => lightFine(R, SN));
     }
+    HD.keep(pm);
   }
   // ----- relief: hills and ridges, with the roads and the river running along the valley floors --------
   { const RL = MAP.relief ?? .6, H = new Float32Array(PW * PH);
@@ -265,7 +269,7 @@ function buildTerrain() {
   // bridge shadow on water
   for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const k = y * PW + x; if (rv[k] < 7.5 && roadD[k] >= 10.5 && roadD[k] < 13.5) { const k2 = (y - 2) * PW + x; if (y > 2 && roadD[k2] < 10.5) pm.d[k] = cdark(pm.d[k], .35); } }
   // border strip along the right edge
-  const BX = PW - 23;
+  const BX = PW - 23; HD.snap(pm);
   if (MAP.border) {
   for (let y = 0; y < PH; y++) for (let x = BX; x < PW; x++) {
     const k = y * PW + x; if (roadD[k] < 10) continue; const h = hash2(x, y, 13);
@@ -361,10 +365,12 @@ function buildTerrain() {
   for (let i = 0; i < 2000 && TH.cows && TERRAIN.pastures.length < 5; i++) { const lx = rng() * (WW - 120) + 40, ly = rng() * (WH - 80) + 40, f = fid[Math.floor(ly / 2) * PW + Math.floor(lx / 2)]; if (f < 0 || fields[f].ploughed || !okSpot(lx, ly, 70, 50, 70) || TERRAIN.pastures.some(p => dist(p[0], p[1], lx, ly) < 300)) continue; TERRAIN.pastures.push([lx, ly]); }
   for (let i = 0; i < 2000 && TERRAIN.perches.length < 7; i++) { const lx = rng() * (WW - 120) + 40, ly = rng() * (WH - 80) + 40; if (!okSpot(lx, ly, 60, 40, 60) || TERRAIN.perches.some(p => dist(p[0], p[1], lx, ly) < 220)) continue; TERRAIN.perches.push([lx, ly]); }
   TERRAIN.houses = houses.map(h => [h.x, h.y]);   /* the old small footprints, for placing the things below; replaced after the trees */
+  HD.keep(pm); HD.snap(pm);
   // telegraph poles + wires along the north road
   { const P = PATHS[0], poles = [];
     for (let d = 160; d < P.len - 80; d += 46) { const q = pathAt(P, d), lx = q.x + q.nx * 32, ly = q.y + q.ny * 32; if (okSpot(lx, ly, 24, 22, 42) && !houses.some(h => dist(h.x, h.y, lx, ly) < 16)) poles.push([Math.round(lx / 2), Math.round(ly / 2)]); else poles.push(null); }
     const wire = hexc('#2a2a26');
+    HD.poles = poles.filter(q => q); for (let i = 0; i < poles.length - 1; i++) if (poles[i] && poles[i + 1]) HD.wires.push([poles[i], poles[i + 1]]);
     for (let i = 0; i < poles.length - 1; i++) { const a = poles[i], b = poles[i + 1]; if (!a || !b) continue; const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let k = 0; k <= n; k++) { const x = Math.round(lerp(a[0], b[0], k / n)), y = Math.round(lerp(a[1], b[1], k / n)) - 3 + Math.round(Math.sin(k / n * Math.PI) * 1.2); const kk = y * PW + x; if (kk > 0 && kk < pm.d.length) pm.d[kk] = cmix(pm.d[kk], wire, .55); } }
     for (const q of poles) if (q) { const [x, y] = q; for (let k = 1; k <= 4; k++) { const kk = (y + k) * PW + x + k; if (kk < pm.d.length) pm.d[kk] = cdark(pm.d[kk], .35); } pm.set(x, y, hexc('#4a3420')); pm.set(x, y - 1, hexc('#5a4028')); pm.set(x, y - 2, hexc('#5a4028')); pm.set(x - 1, y - 3, hexc('#3a2a18')); pm.set(x, y - 3, hexc('#3a2a18')); pm.set(x + 1, y - 3, hexc('#3a2a18')); }
   }
@@ -372,8 +378,9 @@ function buildTerrain() {
   for (let i = 0, n = 0; TH.hay && i < 700 && n < 56; i++) {
     const lx = rng() * (WW - 60), ly = rng() * WH, px = Math.floor(lx / 2), py = Math.floor(ly / 2), f = fid[py * PW + px];
     if (f < 0 || !fields[f].stub || !okSpot(lx, ly, 34, 24, 44)) continue; n++;
-    for (let k = 0; k < 3; k++) { const x = px + k * 4 + (k % 2), y = py + (k % 2) * 3; pm.ell(x + 2.5, y + 2.5, 2, 1.6, (xx, yy) => cdark(pm.get(xx, yy), .35)); pm.ell(x + 1.5, y + 1.5, 1.8, 1.8, hexc('#c8a85a')); pm.set(x + 1, y + 1, hexc('#e6cc84')); pm.set(x + 2, y + 2, hexc('#8a7038')); }
+    for (let k = 0; k < 3; k++) { const x = px + k * 4 + (k % 2), y = py + (k % 2) * 3; HD.bales.push([x + 1.5, y + 1.5]); pm.ell(x + 2.5, y + 2.5, 2, 1.6, (xx, yy) => cdark(pm.get(xx, yy), .35)); pm.ell(x + 1.5, y + 1.5, 1.8, 1.8, hexc('#c8a85a')); pm.set(x + 1, y + 1, hexc('#e6cc84')); pm.set(x + 2, y + 2, hexc('#8a7038')); }
   }
+  HD.veil(pm);
   // abandoned civilian cars on the verges: live objects now (CIV.P in src/07j_civ.js) so a shell, a bomb or a tank can
   // wreck them (James, 20 Dec). Same placement and the same random numbers drawn as when they were painted on, so every
   // map's layout is unchanged; full size, the same car the refugees drive.
@@ -402,7 +409,7 @@ function buildTerrain() {
   trees.sort((a, b) => a.y - b.y);
   TERRAIN.trees = trees.map(t => ({ x: t.x * 2, y: t.y * 2, r: t.r * 2, burn: 0, bt: 0, burnt: false, emit: 0, pal: t.pal, conifer: t.conifer, bare: t.bare }));   /* the look, for a tree the partisans fell */
   TERRAIN.treeGrid = new Map(); for (const t of TERRAIN.trees) { const k = Math.floor(t.x / 64) + ',' + Math.floor(t.y / 64); if (!TERRAIN.treeGrid.has(k)) TERRAIN.treeGrid.set(k, []); TERRAIN.treeGrid.get(k).push(t); }
-  polishGround(pm, roadD, rv, fid, TH); paintTrees(pm, trees, SN);   /* 06i_gfx.js */
+  polishGround(pm, roadD, rv, fid, TH); HD.terrain(pm, TERRAIN.trees, TH, { fid, fields, roadS }); paintTrees(pm, trees, SN);   /* 06i_gfx.js */
   layoutBuildings(bldRaw, villages, trees, roadD, rv);   /* its own function: inside this one it pushed buildTerrain past what the JIT will optimise, and maps took twice as long to make */
   // "TO FRANKFURT" sign post at left exit
   const sg = new PM(32, 11); TERRAIN.signText = MAP.exitLabel; sg.rect(1, 0, 30, 8, hexc('#e8e4d8')); sg.rect(2, 1, 28, 6, hexc('#2a5a9a')); sg.rect(10, 8, 2, 3, hexc('#5a5a50')); sg.rect(20, 8, 2, 3, hexc('#5a5a50')); finish(sg, .15, .25);
@@ -412,8 +419,9 @@ function buildTerrain() {
     // beside the road a little before it leaves, kept clear of the HUD corners (top-left panels, bottom-left call-ins)
     const P = PATHS[e.path], q = pathAt(P, P.len - (e.end[0] < 60 ? 120 : 300)), side = q.ny > 0 ? 1 : -1;
     const sx = clamp(Math.round(q.x / 2 + q.nx * side * 12) - 16, 4, PW - 34), sy = clamp(Math.round(q.y / 2 + q.ny * side * 12), Math.round(PH * .2), Math.round(PH * .8));
-    pm.blit(sg, sx, sy); TERRAIN.signs.push({ text: e.label, x: (sx + 16) * 2, y: (sy + 4) * 2 });
+    pm.blit(sg, sx, sy); HD.over.push({ pm: sg, x: sx, y: sy }); TERRAIN.signs.push({ text: e.label, x: (sx + 16) * 2, y: (sy + 4) * 2 });
   }
+  TERRAIN.water = TERRAIN.water.filter(k => { const x = k % PW, y = (k / PW) | 0; return roadD[k] >= 10.5 && !(COAST && y * 2 + 1 > coastY(x * 2 + 1) && !(RIVERP && riverD(x * 2 + 1, y * 2 + 1) < 15)); });   // no glints on a bridge or on the sand
   const cv = pm.canvas();
   TERRAIN.canvas = cv; TERRAIN.pm = pm;
   if (typeof FX !== 'undefined' && FX.dctx) { FX.dctx.clearRect(0, 0, FX.decal.width, FX.decal.height); FX.ground(); }   // a new map: fresh ground, no old craters   // the pixels are kept, so a lost canvas comes back in milliseconds instead of a full rebuild

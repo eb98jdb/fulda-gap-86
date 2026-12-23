@@ -48,7 +48,7 @@ function updJeepSpotting(dt) {
 }
 HINT_TXT.jeepCAS = ['Spotted!', 'When Soviet infantry see one of your jeeps they call an air strike onto it. Keep the jeep moving when the radio warns you, or get Air Defence over it.'];
 function updSovJet(a, dt) {
-  if (a.k === 'mig25') return updFoxbat(a, dt);
+  if (a.k === 'mig25') return updFoxbat(a, dt); if (a.k === 'ramx') return updRamx(a, dt);
   if (a.down) return updPlaneCrash(a, dt);
   a.p += a.spd * dt; a.x = a.sx + a.ux * a.p; a.y = a.sy + a.uy * a.p; a.ang = Math.atan2(a.uy, a.ux);
   planeAA(a, dt); if (a.down) return true;
@@ -67,7 +67,7 @@ function updSovJet(a, dt) {
   return a.p < dist(a.sx, a.sy, t.x, t.y) + 900;
 }
 // ------------------------------- F-15 Eagles ---------------------------------
-function airThreats() { return G.enemies.filter(e => e.alive && ROTOR_E[e.type] && e.vis !== false).concat(G.air.filter(a => a.enemy && !a.down && a.x > -40 && a.x < WW + 40)); }
+function airThreats() { return G.enemies.filter(e => e.alive && ROTOR_E[e.type] && e.vis !== false).concat(G.air.filter(a => a.enemy && !a.down && a.k !== 'ramx' && a.x > -40 && a.x < WW + 40)); }
 function updF15Calls(dt) {
   if (!feat('f15')) return;
   G.f15cd = Math.max(0, (G.f15cd || 0) - dt); if (G.f15cd > 0 || G.air.some(a => a.k === 'f15')) return;
@@ -117,36 +117,6 @@ function f15Sprite() { // F-15C: big boxy intakes beside the cockpit, 45-degree 
   pm.set(2, cy - 1, PAL.blk); pm.set(2, cy + 1, PAL.blk); // nozzles
   for (const sd of [-1, 1]) pm.rect(17, cy + sd * 9, 4, 1, hexc('#e8e8e0'));
   return finish(pm, .2, .3);
-}
-// The Eagle seen close: the F-15 art upscaled four times (scale2x, so the edges stay crisp) and then given
-// the detail that only shows when it fills the screen on the ASAT zoom climb: panel lines, a framed bubble
-// canopy, intake ramps, fin caps, the nozzle petals, formation lights and a proper star-and-bar
-function f15Hi() {
-  const b = f15Sprite(), W = b.w * 4, H = b.h * 4; let d = scale2x(b.d, b.w, b.h); d = scale2x(d, b.w * 2, b.h * 2);
-  const pm = new PM(W, H); pm.d.set(d); const cy = 80, X = v => v * 4;
-  const pl = hexc('#5e6770'), plL = hexc('#98a2ac'), dk = hexc('#2a3038');
-  const on = (x, y) => cA(pm.get(x, y)) > 0 && pm.get(x, y) !== OUTLINE_C;
-  const line = (x0, y0, x1, y1, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); if (on(x, y) && on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1)) pm.set(x, y, c); } };
-  for (const sd of [-1, 1]) {
-    line(X(27), cy + sd * X(4.3), X(13), cy + sd * X(14.6), plL);   /* leading-edge highlight */
-    line(X(12), cy + sd * X(4.5), X(14), cy + sd * X(14), pl);   /* flap and aileron hinge */
-    line(X(16), cy + sd * X(4.6), X(18), cy + sd * X(13.5), pl); line(X(21), cy + sd * X(4.6), X(17.5), cy + sd * X(10), pl);   /* wing panels */
-    line(X(8), cy + sd * X(3), X(4), cy + sd * X(9.5), pl);   /* stabilator hinge */
-    line(X(31), cy + sd * X(4.2), X(10), cy + sd * X(3.6), pl);   /* nacelle seam */
-    pm.rect(X(30), cy + sd * X(4) - (sd < 0 ? 6 : 0), 5, 6, dk); pm.rect(X(30) - 3, cy + sd * X(4) - (sd < 0 ? 6 : 0), 3, 6, hexc('#4a525a'));   /* intake ramp */
-    pm.rect(X(3), cy + sd * X(3) - 1, X(8), 3, hexc('#30363e')); pm.rect(X(3), cy + sd * X(3) - (sd < 0 ? 2 : -2), X(3), 1, hexc('#c8c8c0'));   /* fins with light caps */
-    for (let k = 0; k < 5; k++) pm.rect(X(1.6), cy + sd * X(1) - 3 + k * 2 - (sd < 0 ? 2 : 0), 3, 1, k % 2 ? hexc('#3a3632') : hexc('#6a6058'));   /* nozzle petals */
-    pm.rect(X(17), cy + sd * X(9) - 1, 12, 3, hexc('#c8ffd0'));   /* formation light strip */
-    const ix = X(18.5), iy = cy + sd * X(11.8);   /* star and bar */
-    pm.ell(ix, iy, 6, 6, hexc('#24345e')); pm.rect(ix - 11, iy - 2, 22, 5, hexc('#24345e')); pm.rect(ix - 10, iy - 1, 20, 3, hexc('#e8e8e0')); pm.rect(ix - 9, iy, 18, 1, hexc('#b03a32'));
-    pm.ell(ix, iy, 4, 4, hexc('#24345e')); pm.poly([[ix, iy - 4], [ix + 1.2, iy - 1.2], [ix + 4, iy - 1], [ix + 1.8, iy + 1], [ix + 2.6, iy + 4], [ix, iy + 2], [ix - 2.6, iy + 4], [ix - 1.8, iy + 1], [ix - 4, iy - 1], [ix - 1.2, iy - 1.2]], hexc('#e8e8e0'));
-  }
-  line(X(30), cy, X(9), cy, pl); line(X(22), cy - 2, X(22), cy + 2, pl); pm.rect(X(19), cy - 6, X(4), 12, hexc('#727b84')); line(X(19), cy - 6, X(23), cy - 6, pl); line(X(19), cy + 6, X(23), cy + 6, pl);   /* spine and airbrake */
-  pm.ell(X(34), cy, X(2.6), X(1.3), hexc('#1a2a32')); pm.ell(X(34) - 1, cy - 1, X(2.3), X(1.0), PAL.glass);   /* bubble canopy */
-  pm.rect(X(33), cy - X(1.2), 2, X(2.4), dk); pm.ell(X(35), cy - 2, 3, 1.4, PAL.glassL); pm.rect(X(32), cy - 3, 4, 1, hexc('#e0f4f8'));   /* frame and glints */
-  pm.ell(X(32.5), cy, 2, 2, hexc('#3a3a30'));   /* the pilot's helmet */
-  pm.rect(X(39), cy - 1, X(4), 3, hexc('#8e98a2')); pm.rect(X(42), cy, 4, 1, dk);   /* radome and pitot */
-  return pm.canvas();
 }
 // US national insignia from above: blue disc, white star centre
 function usIns(pm, x, y) { pm.rect(x - 1, y - 1, 3, 3, hexc('#2a3a6a')); pm.set(x, y, hexc('#e8e8e0')); }

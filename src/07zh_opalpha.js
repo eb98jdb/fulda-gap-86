@@ -117,16 +117,22 @@ HINT_TXT.opa = ['Observation Post Alpha', 'The tower sees most of the valley and
 function drawOpaTower(c) {
   const O = G.opa; if (!O) return; const x = Math.round(O.x / 2), y = Math.round(O.y / 2), W = MAP.theme === 'winter';
   // compound: sandbag ring, a hut, the fence
+  const fine = opaFine(c, x, y, W, O.dead);
+  if (!fine) {
   c.fillStyle = W ? 'rgba(200,205,200,.7)' : 'rgba(120,110,80,.7)'; c.beginPath(); c.ellipse(x, y + 2, 17, 11, 0, 0, TAU); c.fill();
   for (let k = 0; k < 22; k++) { const a = k / 22 * TAU, sx = Math.round(x + Math.cos(a) * 16), sy = Math.round(y + 2 + Math.sin(a) * 10); c.fillStyle = k % 2 ? '#b8a878' : '#a08e60'; c.fillRect(sx - 1, sy - 1, 3, 2); }
   c.fillStyle = '#5a6248'; c.fillRect(x + 6, y + 2, 8, 5); c.fillStyle = '#3e4632'; c.fillRect(x + 6, y + 2, 8, 1); c.fillStyle = '#2a2e22'; c.fillRect(x + 8, y + 5, 2, 2);
+  }
   if (O.dead) {   // a burnt stump and wreckage
+    if (!fine) {
     c.fillStyle = '#2a2622'; c.fillRect(x - 3, y - 10, 7, 12); c.fillStyle = '#4a443c'; c.fillRect(x - 3, y - 10, 2, 12);
     for (const [dx, dy] of [[-9, -2], [6, -4], [-5, 4], [9, 3]]) { c.fillStyle = '#3a342c'; c.fillRect(x + dx, y + dy, 4, 2); }
+    }
     if (Math.random() < .3) FX.blob(O.x + rand(-6, 6), O.y - 16, RAMP.smoke, 1, rand(4, 7), rand(1.4, 2.2), { a: .6 });
     return;
   }
-  const H = 44, f = O.hp / O.max;
+  const H = 44, f = O.hp / O.max, cy = y - H - 9;
+  if (!fine) {
   // long shadow toward the bottom right
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.moveTo(x - 3, y + 1); c.lineTo(x + 3, y + 1); c.lineTo(x + 3 + H * .55, y + 1 + H * .28); c.lineTo(x - 5 + H * .55, y + 1 + H * .28); c.fill();
   // the shaft: steel lattice, cross braces
@@ -135,11 +141,12 @@ function drawOpaTower(c) {
   c.fillStyle = dk; for (let k = 0; k < H - 6; k += 6) { pline(c, x - 2, y - k, x + 2, y - k - 5, dk); pline(c, x + 2, y - k, x - 2, y - k - 5, dk); }
   c.fillStyle = '#c8c0a8'; for (let k = 4; k < H - 6; k += 3) c.fillRect(x + 5, y - k, 2, 1);   // the ladder up the side
   // the cabin: wider than the shaft, windows all round
-  const cy = y - H - 9; c.fillStyle = dk; c.fillRect(x - 9, cy - 1, 19, 12); c.fillStyle = st; c.fillRect(x - 8, cy, 17, 10);
+  c.fillStyle = dk; c.fillRect(x - 9, cy - 1, 19, 12); c.fillStyle = st; c.fillRect(x - 8, cy, 17, 10);
   c.fillStyle = '#1a2228'; c.fillRect(x - 7, cy + 2, 15, 4); c.fillStyle = '#6a8aa0'; for (let k = -7; k < 8; k += 4) c.fillRect(x + k, cy + 2, 1, 1);   // glass with a glint
+  }
   if (f < .5) { c.fillStyle = '#1a1612'; c.fillRect(x - 6, cy + 1, 5, 6); c.fillStyle = '#e8702a'; if (Math.random() < .5) c.fillRect(x - 4, cy + 4, 1, 1); }
-  c.fillStyle = '#4a5040'; c.fillRect(x - 10, cy - 3, 21, 3); c.fillStyle = lt; c.fillRect(x - 10, cy - 3, 21, 1);   // roof
-  pline(c, x - 6, cy - 3, x - 6, cy - 13, '#c8c8b8'); pline(c, x + 7, cy - 3, x + 7, cy - 9, '#c8c8b8');   // whip antennas
+  if (!fine) { c.fillStyle = '#4a5040'; c.fillRect(x - 10, cy - 3, 21, 3); c.fillStyle = '#8e9682'; c.fillRect(x - 10, cy - 3, 21, 1);   // roof
+  pline(c, x - 6, cy - 3, x - 6, cy - 13, '#c8c8b8'); pline(c, x + 7, cy - 3, x + 7, cy - 9, '#c8c8b8'); }   // whip antennas
   const sw = Math.round(Math.sin(G.t * 2) * 1); c.fillStyle = '#c8281e'; c.fillRect(x + 8, cy - 9 + sw, 4, 1); c.fillStyle = '#f0e6c8'; c.fillRect(x + 8, cy - 8 + sw, 4, 1); c.fillStyle = '#2a3a8a'; c.fillRect(x + 8, cy - 9 + sw, 2, 2);
   if (f < .35 && Math.random() < .25) FX.blob(O.x + rand(-8, 8), O.y - (H + 6) * 2, RAMP.smoke, 1, rand(3, 6), rand(1.2, 2), { a: .55 });
 }
@@ -169,6 +176,7 @@ function crtRowOpa() {
 // facing east toward the enemy and a radio whip. Easy to see once you know where to look.
 function drawHide(c, o) {
   const x = Math.round(o.site.x / 2), y = Math.round(o.site.y / 2), W = MAP.theme === 'winter', dry = MAP.theme === 'autumn';
+  if (hideFine(c, o, x, y, W, dry)) return;
   const net = W ? ['#d8dcd8', '#b8bcb4', '#c8ccc4'] : dry ? ['#6a5a32', '#4e5a2c', '#7a6a3a'] : ['#3e4a28', '#55622f', '#2e3820'], hi = W ? '#f4f8f4' : dry ? '#a08a4a' : '#7a8a40';
   c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + 1, y + 2, 10, 4.5, 0, 0, TAU); c.fill();   // it sits proud of the ground, just
   c.fillStyle = W ? '#9ca098' : '#3a3020'; c.beginPath(); c.ellipse(x, y + 1, 10, 5, 0, 0, TAU); c.fill();   // the rim of the scrape

@@ -38,6 +38,7 @@ function drawFlares(c) {
   for (const f of G.cmFl) {
     const t = G.t - f.t0; if (t < 0) continue; const k = 1 - t / f.life, x = f.x0 + f.vx * t * (1 - t * .3), y = f.y0 + f.vy * t * (1 - t * .3) + 22 * t * t;
     if (Math.random() < .5) FX.blob(x, y, RAMP.smokeL, 1, rand(2, 4), rand(1, 1.8), { a: .55 });
+    if (c === HD.c) { glowPoint(c, x / 2, y / 2, 3, k); continue; }
     const px = Math.round(x / 2), py = Math.round(y / 2);
     c.fillStyle = `rgba(255,214,120,${(.45 * k).toFixed(2)})`; c.fillRect(px - 2, py - 2, 4, 4);
     c.fillStyle = `rgba(255,252,236,${Math.min(1, .4 + k).toFixed(2)})`; c.fillRect(px - 1, py - 1, 2, 2);

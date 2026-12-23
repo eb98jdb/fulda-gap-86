@@ -1,0 +1,70 @@
+// ---------------------------------------------------------------------------
+// BLOCK MODELS, ships (23 Dec 2026), with the tools of 02z_air.js: art pixels, bow to the right, middle at 0, 0. The
+// gun houses are models of their own that train; their barrels are drawn live (drawMount) so they recoil.
+// ---------------------------------------------------------------------------
+const SHC = { hull: rgba(126, 134, 140), deck: rgba(86, 93, 98), deckD: rgba(74, 81, 86), sup: rgba(180, 188, 194), supD: rgba(126, 134, 140), dk: rgba(42, 46, 50), black: rgba(20, 22, 24), white: rgba(228, 230, 226), yel: rgba(216, 192, 64), win: rgba(30, 42, 52), raft: rgba(222, 222, 212), teak: rgba(134, 116, 86), box: rgba(92, 100, 106), od: rgba(78, 90, 60), rust: rgba(120, 82, 58) };
+/* a hull: pointed bow with a little flare, square stern; deck colour inside a bulwark */
+function shipHull(A, x0, x1, hw, bow, z, hull, deck) {
+  const w = x => hw * (x < bow ? 1 - Math.max(0, (x0 + 6 - x) / 6) * .12 : Math.pow(Math.max(0, 1 - ((x - bow) / (x1 - bow)) ** 1.7), .8)), sh = x => z + Math.max(0, x - bow) / (x1 - bow) * 1.3;   // sheer: the bow rides higher
+  A.fill(x0, x1, -hw, hw, 0, z + 1.6, (x, y, k) => Math.abs(y) <= w(x) && k <= sh(x) + (Math.abs(y) > w(x) - .45 ? .35 : 0), (x, y, k) => Math.abs(y) > w(x) - .45 ? hull : deck(x, y)); return A;
+}
+const shipDeck = (c, sd) => (x, y) => { const h = hash2(Math.floor((x + 200) * 1.2), Math.floor((y + 50) * 1.2), sd); return Math.abs((x + 200) % 7) < .3 ? cdark(c, .08) : h > .92 ? cdark(c, .07) : h < .05 ? clight(c, .06) : c; };
+/* a deckhouse with a lit forward edge, portholes along the sides and a doorway or two */
+function shipHouse(A, x0, x1, y0, y1, z0, z1, c = SHC.sup) { A.box(x0, x1, y0, y1, z0, z1, c); A.paint(x0, x1, y0, y1, (x, y, k) => Math.min(x - x0, x1 - x, y - y0, y1 - y) < .35 ? cdark(k, .16) : (Math.floor((x - x0) / 3.2) % 2 === 0 && Math.abs((x - x0) % 3.2) < .3) ? cdark(k, .1) : 0); return A; }
+function shipFunnel(A, x, y, rx, ry, z0, z1) { A.fill(x - rx, x + rx, y - ry, y + ry, z0, z1, (a, b) => ((a - x) / rx) ** 2 + ((b - y) / ry) ** 2 <= 1, SHC.supD).fill(x - rx, x + rx, y - ry, y + ry, z1, z1 + .4, (a, b) => { const q = ((a - x) / rx) ** 2 + ((b - y) / ry) ** 2; return q <= 1; }, (a, b) => { const q = ((a - x) / rx) ** 2 + ((b - y) / ry) ** 2; return q > .72 ? SHC.dk : Math.abs((a - x) % 1.3) < .3 ? SHC.dk : SHC.black; }); return A; }
+/* a lattice mast with its yard, and a flat search radar on it */
+function shipMast(A, x, y, z, yard, rad) { A.box(x - .5, x + .5, y - .5, y + .5, z - 6, z, SHC.dk); for (const o of [-1.4, 1.4]) A.box(x + o - .2, x + o + .2, y - .3, y + .3, z - 6, z - 1.6, SHC.dk); A.box(x - .2, x + .2, y - yard, y + yard, z - 1, z - .4, SHC.dk); if (rad) A.box(x - .9, x + .3, y - rad, y + rad, z, z + 1.4, (a, b) => Math.abs((b + 50) % 1) < .35 ? SHC.dk : SHC.box); return A; }
+const shipCIWS = (A, x, y, z) => A.box(x - 1, x + 1, y - 1, y + 1, z, z + .8, SHC.box).dome(x, y, .95, .95, z + .8, z + 2.6, SHC.white).box(x + .6, x + 2, y - .2, y + .2, z + 1, z + 1.4, SHC.dk);
+const shipRafts = (A, x0, x1, y, z) => { for (let x = x0; x < x1; x += 1.7) A.box(x, x + 1.2, y - .45, y + .45, z, z + .9, SHC.raft); return A; };
+function shipCaron() {   // Spruance class: two offset funnels, hangar and flight deck aft
+  const A = new Air(90, 16, 16), D = shipDeck(SHC.deck, 81); shipHull(A, -44, 44.6, 6.5, 14, 3, SHC.hull, D);
+  A.paint(-32, -19, -5.2, 5.2, (x, y) => { const r = Math.hypot(x + 26, y); return Math.abs(Math.abs(y) - 4.7) < .28 || Math.abs(x + 31.6) < .28 || Math.abs(r - 2.8) < .35 || (r < 1.4 && (Math.abs(y) > .7 || Math.abs(x + 26) < .35)) ? (r < 3.4 ? SHC.yel : SHC.white) : SHC.deckD; });   // landing circle and H
+  shipHouse(A, -19, -11, -4.2, 4.2, 3, 7); A.box(-19.2, -18.8, -3, 3, 3, 6.4, SHC.dk); shipHouse(A, -11, 15, -4.4, 4.4, 3, 6.4); shipHouse(A, -6, 14, -3.4, 3.4, 6.4, 8.6);
+  shipFunnel(A, -8, -2, 2.4, 1.8, 6, 10.4); shipFunnel(A, 2, 2, 2.4, 1.8, 8, 11.4); shipMast(A, -3, 0, 13.6, 5, 1.8); shipMast(A, 8.4, 0, 13, 5.4);
+  A.box(12.6, 16, -4, 4, 8, 10.6, clight(SHC.sup, .08)).box(15.6, 16.1, -3.6, 3.6, 9, 10.2, SHC.win).dome(12, 0, 1.4, 1.4, 10.6, 12.6, SHC.white); shipCIWS(A, -15, -3, 7); shipCIWS(A, 11.6, 3.2, 8.6);
+  for (const s of [-1, 1]) { shipRafts(A, -2, 6, s * 5.2, 3.2); for (let i = 0; i < 4; i++) A.box(-10 + i * .1, -5.6, s * 5 + i * .5 - 1, s * 5 + i * .5 - .66, 3.6, 4.8, i % 2 ? SHC.box : SHC.supD); A.box(8, 12.6, s * 5.3 - .7, s * 5.3 + .7, 3.2, 4.6, SHC.white).box(8.6, 12, s * 5.3 - .3, s * 5.3 + .3, 4.6, 4.9, SHC.box); }   // rafts, Harpoon, boats
+  A.box(19, 23.4, -2.2, 2.2, 3, 6, (x, y) => Math.abs(y) < .25 || Math.abs((x + 1) % 1.1) < .25 ? SHC.dk : SHC.box).box(33.4, 34.2, -2.6, 2.6, 3.4, 4.4, SHC.dk);   // ASROC; breakwater
+  for (const s of [-1, 1]) A.box(35, 40, s * 1 - .2, s * 1 + .2, 4, 4.5, SHC.dk).box(38.6, 40.4, s * 2 - .4, s * 2 + .4, 3.8, 5, SHC.dk); A.dome(35, 0, .8, .8, 4, 5.4, SHC.supD).box(-43.6, -43.2, -.2, .2, 3, 6, SHC.dk); return A.V;
+}
+function shipIowa() {
+  const A = new Air(142, 26, 24), T = (x, y) => Math.abs((y + 40) % 1.05) < .3 ? cdark(SHC.teak, .16) : hash2(Math.floor((x + 90) / 5), Math.floor((y + 40) / 1.05), 7) > .8 ? cdark(SHC.teak, .08) : SHC.teak, H = rgba(110, 119, 126), S = rgba(148, 156, 164), Sd = rgba(112, 121, 128);
+  shipHull(A, -70, 70.6, 11.5, 14, 4, H, T); for (const s of [-1, 1]) A.box(-34, 32, s * 9 - .3, s * 9 + .3, 4, 5, H);
+  shipHouse(A, -36, -24, -6, 6, 4, 8, S); shipHouse(A, -14, 22, -6.4, 6.4, 4, 8.4, S); shipHouse(A, -10, 20, -4.4, 4.4, 8.4, 12, S); shipFunnel(A, -9, 0, 3.6, 3, 11, 15.6); shipFunnel(A, 2, 0, 3.6, 3, 12, 16.6);
+  A.dome(-31, 0, 2.6, 2.6, 8, 11.6, Sd).box(-32, -31, -3.4, 3.4, 10, 11, SHC.dk); shipMast(A, -3.4, 0, 20, 7.4, 2.6);
+  A.fill(10.6, 19.4, -4.2, 4.2, 12, 17, (x, y) => ((x - 15) / 4.3) ** 2 + (y / 3.9) ** 2 <= 1, S).fill(11.6, 18.4, -3.2, 3.2, 17, 20, (x, y) => ((x - 15) / 3.3) ** 2 + (y / 2.9) ** 2 <= 1, clight(S, .08)).box(13.6, 14.8, -4.6, 4.6, 20, 21, SHC.dk).dome(14.4, 0, 1.6, 1.6, 20, 22, Sd).box(18.6, 19.2, -2.6, 2.6, 13.6, 14.8, SHC.win);   // tower, windows, main director
+  for (const s of [-1, 1]) { for (const x of [-25, -18]) A.box(x, x + 6, s * 8 - 1.6, s * 8 + 1.6, 4, 6.6, (a, b) => Math.abs(b - s * 8) < .25 || a < x + .5 ? SHC.dk : SHC.box); for (let i = 0; i < 3; i++) A.box(-41 + i * 2, -40 + i * 2, s * 7.4 - 1.4, s * 7.4 + 1.4, 4, 5.8, Sd); shipCIWS(A, -33, s * 7.2, 4); shipCIWS(A, 19, s * 7.2, 8);
+    shipRafts(A, -12, 0, s * 5.6, 8.4); A.box(4, 10, s * 5.6 - .8, s * 5.6 + .8, 8.4, 9.8, SHC.white).box(4.6, 9.4, s * 5.6 - .35, s * 5.6 + .35, 9.8, 10.1, SHC.box); A.box(56, 65, s * 1.6 - .25, s * 1.6 + .25, 5, 5.6, SHC.dk).box(64, 66, s * 2.4 - .5, s * 2.4 + .5, 5, 6, SHC.dk); }
+  A.fill(51, 57, -7.4, 7.4, 4.4, 6, (x, y) => Math.abs(x - 56.6 + Math.abs(y) * .62) < .5, rgba(96, 88, 78)).dome(59, -1.6, .9, .9, 5, 6.6, Sd).dome(59, 1.6, .9, .9, 5, 6.6, Sd);   // breakwater, capstans
+  A.paint(-67, -56, -7, 7, (x, y) => { const r = Math.hypot(x + 61.6, y); return Math.abs(r - 4.4) < .35 || (r < 1.8 && (Math.abs(y) > .9 && Math.abs(x + 61.6) < 1.4 || Math.abs(x + 61.6) < .35)) ? SHC.white : 0; }); return A.V;   // helicopter spot on the fantail
+}
+function shipNassau() {
+  const A = new Air(100, 26, 20), F = shipDeck(SHC.deck, 44), I = SHC.sup;
+  A.fill(-48, 49.6, -10, 8, 0, 4, (x, y) => Math.abs(y + 1) <= (x < 43 ? 9 : 9 - ((x - 43) / 6.6) ** 2 * 6), (x, y) => Math.abs(Math.abs(y + 1) - (x < 43 ? 9 : 9 - ((x - 43) / 6.6) ** 2 * 6)) < .5 ? SHC.hull : F(x, y));
+  for (const [x, w, s] of [[-44, 6, 1], [36, 5, -1], [-22, 5, -1]]) { const y = s > 0 ? 9 : -11; A.box(x, x + w, y - 1.2, y + 1.2, 1.4, 3, SHC.supD); shipCIWS(A, x + w / 2, y, 2.4); }
+  A.box(-40, -31, -12.4, -10, 3, 4, SHC.box).paint(-40, -31, -12.4, -10, (x, y, c) => Math.abs(y + 10.1) < .3 ? SHC.yel : Math.abs((x + 50) % 2.2) < .3 ? cdark(c, .14) : 0);
+  const P = (x, y) => Math.abs(y + 1.5) < .32 && ((x + 50) % 5) < 3 ? SHC.white : Math.abs(y - 2.4) < .22 && (x < -10 || x > 22) ? SHC.yel : 0; A.paint(-46, 46, -3, 4, P);
+  for (const [n, x] of [[1, -34], [2, -20], [3, -6], [4, 8], [5, 22], [6, 36]]) A.paint(x - 3, x + 3, -9, -3, (a, b) => { const r = Math.hypot(a - x, b + 6); return Math.abs(r - 2.4) < .32 ? SHC.yel : r < 1.3 && (Math.abs(a - x) < .3 || (n % 2 ? Math.abs(b + 6) < .3 : Math.abs(b + 6.9) < .3)) ? SHC.white : 0; });   // landing spots
+  A.paint(28, 36, 1, 6, (x, y) => Math.min(x - 28, 36 - x, y - 1, 6 - y) < .4 ? SHC.dk : 0);
+  shipHouse(A, -8, 22, 1.2, 9.6, 4, 9, I); shipHouse(A, -4, 21, 2, 8.8, 9, 12, clight(I, .06)); for (const x of [2, 10]) shipFunnel(A, x, 5.4, 2.2, 2, 12, 15); shipHouse(A, 15, 21, 2, 8.6, 12, 14, clight(I, .1)); A.box(20.8, 21.3, 2.4, 8.2, 12.4, 13.4, SHC.win).box(15.4, 20.6, 1.8, 2.2, 12.4, 13.4, SHC.win);
+  shipMast(A, 13.6, 5.4, 18.6, 4.4, 1.9); A.dome(-4.6, 5.4, 2, 2, 9, 12.6, SHC.white).dome(6, 7.8, .9, .9, 12, 14, SHC.white); shipRafts(A, -6, 20, 10, 3.4);
+  const kit = (x, y, l, c) => A.box(x, x + l, y - .9, y + .9, 4.2, 5.4, c).box(x + l - 1.2, x + l - .4, y - .7, y + .7, 5.4, 6, SHC.win); kit(36, -1, 3, rgba(200, 176, 64)); kit(-14, 5, 3, rgba(200, 176, 64)); kit(-26, 5, 3.4, rgba(200, 74, 58)); kit(-20, 5, 3.6, SHC.od);
+  A.box(-49.4, -48, -7, 5, 1, 3.4, SHC.dk); for (let i = 0; i < 26; i++) A.box(-46 + i * 3.6, -45.6 + i * 3.6, -10.4, -10, 3, 3.8, SHC.supD); return A.V;   // stern gate; safety nets
+}
+function shipBarnstable() {
+  const A = new Air(82, 18, 15), D = shipDeck(rgba(96, 104, 110), 31); shipHull(A, -40, 35, 7.4, 12, 3, SHC.hull, D);
+  A.paint(-38, -25.4, -5.4, 5.4, (x, y) => Math.abs(Math.abs(y) - 4.8) < .28 || (Math.abs(Math.abs(x + 32) - 2) < .3 && Math.abs(y) < 2.2) || (Math.abs(y) < .3 && Math.abs(x + 32) < 2) ? SHC.white : SHC.deckD);
+  shipHouse(A, -25, -7, -6, 6, 3, 7); shipHouse(A, -21, -7.6, -4.6, 4.6, 7, 9.6); shipFunnel(A, -19.6, -2.6, 1.6, 1.4, 9, 12); shipFunnel(A, -19.6, 2.6, 1.6, 1.4, 9, 12); shipFunnel(A, -14.6, -2.8, 1.6, 1.4, 9, 12);
+  A.box(-11, -7, -4.4, 4.4, 9.6, 11.4, clight(SHC.sup, .08)).box(-7.3, -6.8, -4, 4, 10, 11, SHC.win); shipMast(A, -13, .6, 13.6, 5.6, 1.7); shipCIWS(A, -23, -5, 7); shipCIWS(A, -23, 5, 7); for (const s of [-1, 1]) A.box(-17, -11, s * 6.4 - .7, s * 6.4 + .7, 4, 5.6, SHC.white).box(-16.4, -11.6, s * 6.4 - .3, s * 6.4 + .3, 5.6, 5.9, SHC.box);
+  A.box(-5, 21, -1.3, 1.3, 3, 4.4, (x, y) => Math.abs((x + 30) % 1.6) < .4 ? SHC.supD : rgba(84, 90, 96)); const truck = (x, y) => A.box(x, x + 4.8, y - 1.2, y + 1.2, 3.4, 5, SHC.od).box(x + .3, x + 3, y - 1, y + 1, 5, 6, rgba(98, 104, 74)).box(x + 3.4, x + 4, y - 1, y + 1, 5, 5.6, SHC.win); truck(-3, -4); truck(5, 3.6); truck(13, -4); truck(1, 3.6);
+  for (const s of [-1, 1]) { A.fill(18, 40.4, s > 0 ? 0 : -6.8, s > 0 ? 6.8 : 0, 4, 7, (x, y, z) => Math.abs(Math.abs(y) - (6 - (x - 18) * .185)) < .55 && Math.abs(z - 4.6 - (x - 18) * .08) < .7, (x) => Math.abs((x + 30) % 2) < .5 ? SHC.dk : rgba(106, 112, 118)); A.box(28, 30, s * 4 - .4, s * 4 + .4, 4, 5.2, SHC.dk); }
+  A.box(39.4, 40.4, -2.2, 2.2, 6, 7.2, SHC.dk).box(36.6, 39.4, -1.3, 1.3, 5.4, 6.2, rgba(84, 90, 96)); return A.V;
+}
+const shipGunHouse = (l, w, h, c, big) => () => {
+  const A = new Air(l + 2, w + 2, h + 2), x0 = -l / 2, x1 = l / 2, q = l * .3; A.fill(x0, x1, -w / 2, w / 2, 0, h, (x, y, z) => Math.abs(y) <= w / 2 - Math.max(0, x - (x1 - q)) * (big ? .7 : .8) && z <= h - Math.max(0, x - (x1 - q)) * .7, c);
+  A.paint(x0, x1, -w / 2, w / 2, (x, y, k) => x < x0 + .5 ? cdark(k, .24) : Math.abs(x - (x1 - q)) < .18 ? cdark(k, .2) : 0);
+  if (big) { for (const s of [-1, 1]) A.box(x0 + 1.4, x0 + 4, s * (w / 2) - .8, s * (w / 2) + .8, 1, h * .8, cdark(c, .1)).dome(-1, s * 2.6, .8, .8, h, h + .8, cdark(c, .2)); A.box(x0 + 2.4, x0 + 3.6, -1, 1, h, h + .5, cdark(c, .25)).paint(x1 - 3, x1, -w / 2, w / 2, (x, y) => [-2.6, 0, 2.6].some(b => Math.abs(y - b) < .7) ? SHC.dk : 0); for (let i = 0; i < 4; i++) A.box(x0 + 1 + i * 1.7, x0 + 1.3 + i * 1.7, 3.8, 4.2, h, h + .3, cdark(c, .3)); }
+  else if (l > 8) A.dome(-1.4, 0, .9, .9, h, h + .8, cdark(c, .18)).box(.6, 1.8, -1.6, -.8, h, h + .5, SHC.dk).paint(x1 - 2, x1, -.8, .8, () => SHC.dk); else A.paint(x1 - 1.4, x1, -1.2, 1.2, (x, y) => Math.abs(Math.abs(y) - .7) < .4 ? SHC.dk : 0); return A.V;
+};
+function shipInstall() {
+  const set = (m, a) => vxSet(m, 1, { n: 64, shadowA: a, soft: 1 }); Object.assign(SPR, { dd: set(shipCaron, 60), bb: set(shipIowa, 60), lha: set(shipNassau, 60), lst: set(shipBarnstable, 60), ddT: set(shipGunHouse(10, 8, 3.4, rgba(136, 145, 152)), 50), bbT: set(shipGunHouse(15, 12, 4, rgba(118, 127, 134), true), 60), bb5T: set(shipGunHouse(5, 4, 2.4, rgba(130, 138, 148)), 50) });
+}

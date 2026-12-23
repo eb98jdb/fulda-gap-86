@@ -8,12 +8,15 @@ const CAM = { x: 192, y: 108 };
 let WINTER = false;
 // ZOOM: screen pixels per world pixel. 1 = native; below 1 shows more of the battlefield, above 1 closes in
 let ZOOM = 1;
-const zMin = () => Math.max(LW / WW, LH / WH), zMax = () => 2;
+const zMin = () => Math.max(LW / WW, LH / WH), zMax = () => 4;
+/* drawing detail when zoomed in: the working parts are in 08b_detail.js. D is how many pixels stand where the ordinary picture has one */
+const HD = { on: true, D: 1, c: null, d: 1 };
 const vw = () => LW / ZOOM, vh = () => LH / ZOOM;
 // "1 kill", "2 kills": a count with its noun in the right number
 const plu = (n, w, p = w + 's') => `${n} ${n === 1 ? w : p}`;
 function camClamp() { CAM.x = clamp(CAM.x, 0, Math.max(0, WW - vw())); CAM.y = clamp(CAM.y, 0, Math.max(0, WH - vh())); }
-const camX = () => Math.round(clamp(CAM.x, 0, Math.max(0, WW - vw())) / 2) * 2, camY = () => Math.round(clamp(CAM.y, 0, Math.max(0, WH - vh())) / 2) * 2;
+/* the camera moves in whole pixels of the level of detail in use: 2 world units, then 1, then half */
+const camX = () => Math.round(clamp(CAM.x, 0, Math.max(0, WW - vw())) * HD.D / 2) * 2 / HD.D, camY = () => Math.round(clamp(CAM.y, 0, Math.max(0, WH - vh())) * HD.D / 2) * 2 / HD.D;
 function camCentre(x, y) { CAM.x = x - vw() / 2; CAM.y = y - vh() / 2; camClamp(); }
 // world <-> screen (logical 1280x720) conversions
 const sX = x => (x - camX()) * ZOOM, sY = y => (y - camY()) * ZOOM, wX = x => x / ZOOM + camX(), wY = y => y / ZOOM + camY();
@@ -157,6 +160,8 @@ function rotSet(pms, n = 32, shadowA = 95) {
   return { n, S, lazy: true, w, h, src, up: [], rim: RIM_LIGHT, shc: rgba(8, 10, 6, shadowA), fr: pms.map(() => []), sh: pms.map(() => []) };
 }
 function rotFrame(set, ph, k) {
+  if (set.men && (set.made = (set.made || 0) + 1) > 320) { set.made = 1; for (const L of [set.fr, set.sh]) for (const q of L) q.length = 0; }   // soldiers have many poses: keep the ones in use, not all 600
+  if (set.vox) { const f = vxFrame(vxBaked(set, ph), k / set.n * TAU, set.S, VX_PPM, set.shc); set.fr[ph][k] = f[0].canvas(); set.sh[ph][k] = f[1].canvas(); return; }
   const { S, w, h, n, shc } = set, W = w * 4, H = h * 4;
   let d = set.up[ph]; if (!d) { d = scale2x(set.src[ph], w, h); d = set.up[ph] = scale2x(d, w * 2, h * 2); }
   const atlas = new PM(S, S), sat = new PM(S, S), a = k / n * TAU, ca = Math.cos(a), sa = Math.sin(a);
@@ -230,12 +235,14 @@ function rotIndex(set, a) { let k = Math.round(a / TAU * set.n) % set.n; if (k <
 // sets made the old way (the voxel trial) keep their frames in one strip
 const rotXY = (set, k) => set.cols ? [(k % set.cols) * set.S, Math.floor(k / set.cols) * set.S] : [k * set.S, 0];
 function drawRot(c, set, x, y, a, ph = 0) {
+  if (c === HD.c) return hdRot(c, set, x, y, a, ph, 0);
   const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.fr.length) + set.fr.length) % set.fr.length;
   if (set.lazy) { if (!set.fr[p][k]) rotFrame(set, p, k); c.drawImage(set.fr[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
   const img = set.fr[p];
   const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 function drawRotSh(c, set, x, y, a, ph = 0) {
+  if (c === HD.c) return hdRot(c, set, x, y, a, ph, 1);
   const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.sh.length) + set.sh.length) % set.sh.length;
   if (set.lazy) { if (!set.sh[p][k]) rotFrame(set, p, k); c.drawImage(set.sh[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
   const img = set.sh[p];
@@ -244,6 +251,7 @@ function drawRotSh(c, set, x, y, a, ph = 0) {
 // pixel-perfect line onto a 2D context (pixel buffer coords)
 function pline(c, x0, y0, x1, y1, col) {
   /* same Bresenham pixels as before, but each straight run is one fillRect instead of one per pixel (frame-rate review, 1 Dec) */
+  if (c === HD.c) { hdLine(c, x0, y0, x1, y1, col); return; }
   c.fillStyle = col;
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, horiz = dx >= -dy; let e = dx + dy, n = 0;

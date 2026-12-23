@@ -549,7 +549,8 @@ CHECKS['tracers start at the barrel tip'] = r"""() => { const F = [];
 # are live objects now, not paint on the map: a shell wrecks them (no life lost, nobody inside), a tank flattens them,
 # and a car with a family in it is never crushed.
 CHECKS['civilian cars: true size and destructible'] = r"""() => { const F = [];
-  const len = set => { const d = set.src[0]; let a = 1e9, b = -1; for (let y = 0; y < set.h; y++) for (let x = 0; x < set.w; x++) if (cA(d[y * set.w + x]) > 8) { a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
+  const len = set => { if (set.vox) { const B = vxBaked(set, 0); let a = 1e9, b = -1; B.Hm.forEach((h, i) => { if (h >= 0) { a = Math.min(a, i % B.nx); b = Math.max(b, i % B.nx); } }); return (b - a + 1) * VX_RES * VX_PPM; }   /* a block model */
+    const d = set.src[0]; let a = 1e9, b = -1; for (let y = 0; y < set.h; y++) for (let x = 0; x < set.w; x++) if (cA(d[y * set.w + x]) > 8) { a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
   const S = CIV.sprites(), car = len(S.car[0]), tr = len(S.tr[0]), bmp = len(SPR.bmp.hull), t72 = len(SPR.t72.hull);
   /* a saloon about 4.5 m, a tractor about 4 m, a BMP-1 6.7 m, a T-72 hull 6.9 m */
   if (car / t72 < .55 || car / t72 > .8) F.push('car ' + car + ' px against a T-72 ' + t72 + ' px');
@@ -567,7 +568,8 @@ CHECKS['civilian cars: true size and destructible'] = r"""() => { const F = [];
 # Buildings (James, 20 Dec): true scale beside the armour, laid out clear of roads and positions, and wrecked by
 # blasts: damaged, then rubble, counted for the newspaper. Neither side aims at them.
 CHECKS['buildings: true scale and destructible'] = r"""() => { const F = [];
-  const len = set => { const d = set.src[0]; let a = 1e9, b = -1; for (let y = 0; y < set.h; y++) for (let x = 0; x < set.w; x++) if (cA(d[y * set.w + x]) > 8) { a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
+  const len = set => { if (set.vox) { const B = vxBaked(set, 0); let a = 1e9, b = -1; B.Hm.forEach((h, i) => { if (h >= 0) { a = Math.min(a, i % B.nx); b = Math.max(b, i % B.nx); } }); return (b - a + 1) * VX_RES * VX_PPM; }   /* a block model */
+    const d = set.src[0]; let a = 1e9, b = -1; for (let y = 0; y < set.h; y++) for (let x = 0; x < set.w; x++) if (cA(d[y * set.w + x]) > 8) { a = Math.min(a, x); b = Math.max(b, x); } return b - a + 1; };
   const t72 = len(SPR.t72.hull);
   for (const li of [0, 3, 5, 12, 20, 23, 29]) {   /* country, railway industry and town maps (the full sweep of 30 is too slow for the fast gate) */
     loadLevel(li, 11);

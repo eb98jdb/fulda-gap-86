@@ -181,7 +181,7 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 21 */ { enemies: ['bmd'] },
   /* 22 */ { feat: ['spectre'] },
   /* 23 */ { feat: ['f104'] },                // Nuremberg: the FAC can get the last Luftwaffe Starfighters, from Memmingen just down the road
-  /* 24 */ {},
+  /* 24 */ { feat: ['ramx'] },                // the unidentified Soviet stealth fighter (07zz_ramx.js)
   /* 25 */ { feat: ['navy'] },                   // the northern flank (and Scuds replace the FROGs)
   /* 26 */ {},
   /* 27 */ { feat: ['marines', 'hover'] },

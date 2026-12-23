@@ -51,7 +51,8 @@ function an2Field(T, from) {
     const a = i / 16 * TAU, r = rand(95, 140), x = T.x + Math.cos(a) * r, y = T.y + Math.sin(a) * r; if (x < 60 || x > WW - 60 || y < 60 || y > WH - 60) continue;
     const nr = nearestRoad(x, y), clear = Math.min(60, nr.d) - G.towers.filter(o => dist(o.x, o.y, x, y) < 50).length * 40;
     const la = Math.atan2(y - from.y, x - from.x); let lg = 1e9; for (let d = 0; d <= 80; d += 10) lg = Math.min(lg, an2Gap(x - Math.cos(la) * d, y - Math.sin(la) * d));   /* the landing run */
-    const sc = clear - (lg < AN2.gap ? 200 : 0) - dist(x, y, from.x, from.y) * .05; if (sc > bs) { bs = sc; best = { x, y }; }
+    const sg = SLOTS.reduce((m, q) => Math.min(m, dist(q[0], q[1], x, y)), 1e9);   /* and not beside an empty site: a position built there while it waits would be on top of it */
+    const sc = clear - (lg < AN2.gap ? 200 : 0) - (sg < AN2.gap ? 100 : 0) - dist(x, y, from.x, from.y) * .05; if (sc > bs) { bs = sc; best = { x, y }; }
   }
   return best;
 }

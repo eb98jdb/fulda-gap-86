@@ -182,6 +182,7 @@ function updSAM(e, dt) {
   if (!G.samSaid) { G.samSaid = true; RADIO.say('cmd', 'They have SAMs with that column. Kill the launchers before you call in more air.', { pri: 1 }); }
 }
 function updSamMissile(p, dt) {
+  if (p.post) return updRamxShot(p, dt);   // aimed at a position, not an aircraft
   const a = p.tg, live = G.air.includes(a); p.life -= dt; p.spd = Math.min(p.max, p.spd + p.acc * dt);
   const q = live ? airPos(a) : { x: p.x + Math.cos(p.ang) * 100, y: p.y + Math.sin(p.ang) * 100 };
   if (!p.decoy) p.ang = turnTo(p.ang, Math.atan2(q.y - p.y, q.x - p.x), 5 * dt); p.x += Math.cos(p.ang) * p.spd * dt; p.y += Math.sin(p.ang) * p.spd * dt;
@@ -194,7 +195,7 @@ function updSamMissile(p, dt) {
   if (p.decoy) { const d = dist(p.x, p.y, p.decoy.x, p.decoy.y); p.ang = Math.atan2(p.decoy.y - p.y, p.decoy.x - p.x); if (d > 10) return true; FX.explode(p.x, p.y, .5, { air: true, z: 0, noCrater: true, noShake: true }); return false; }
   if (dq > 10) return true;
   FX.explode(q.x + rand(-10, 10), q.y + rand(-10, 10), .6, { air: true, z: 0, noCrater: true });
-  a.samHit = (a.samHit || 0) + 1; a.smoking = true;
+  a.samHit = (a.samHit || 0) + 1; a.smoking = true; if (p.from === 'ramx') ramxHit(a);
   if (a.k === 'a10' || a.k === 'f111' || a.k === 'f104') { a.dmg = Math.round(a.dmg * .5); if (a.r) a.r *= 1.3; }
   if (a.k === 'ac130') a.dur = Math.min(a.dur, 3);
   if (a.k === 'apache' || a.k === 'harrier' || a.k === 'gazelle') a.hp = (a.hp ?? 1) - .6;

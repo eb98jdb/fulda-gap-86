@@ -103,6 +103,9 @@ SCEN['small things are drawn close up where the ordinary ones are'] = r"""() => 
     const b = r[4], a = r[1]; if (!b.n || b.cols < 3) F.push(k + ' has no finer picture'); if (b.out) F.push(k + ' is drawn in the wrong place'); if (a && (b.n < a.n * .4 || b.n > a.n * 2.6 || Math.hypot(a.x - b.x, a.y - b.y) > 2.2)) F.push(`${k}: covers ${b.n.toFixed(1)} against ${a.n.toFixed(1)}, ${Math.hypot(a.x - b.x, a.y - b.y).toFixed(1)} apart`); }
   return F.slice(0, 12); }"""
 
+SCEN['a windmill and a silo throw a round shadow, a house a square one'] = r"""() => { const F = []; S.setup(3); const L = BLD.list; for (const [kind, round] of [['mill', 1], ['silo', 1], ['house', 0]]) { const b = { kind, W: 30, D: 30, x: 100, y: 100, st: 'ok', art: {}, holes: [], c: hexc('#9a3a2a') }, it = [];
+  const v = mkCanvas(100, 100), c = v.getContext('2d'); BLD.list = () => [b]; it.length = 0; BLD.items(it, c); BLD.list = L; it[0].f(); const i = b.art.ok, x = Math.round(50 - i.width / 2) + 3 + i.width, y = Math.round(50 - (i.height - 5) / 2) + 1 + i.height, a = c.getImageData(x, y, 1, 1).data[3]; if (!a !== !!round) F.push(`${kind}: the corner of its shadow is ${a ? 'filled' : 'empty'}`); } return F; }"""
+
 # the newest drawing files hold nothing but drawing: no dice anywhere in them (comments aside)
 def dice(names):
     import re; from pathlib import Path; bad = []

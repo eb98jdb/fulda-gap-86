@@ -315,9 +315,10 @@ function airInstall() {
   const S = SPR, set = (make, a) => bankSet(make, { shadowA: a, soft: 3 }), put = (k, make, a) => { S[k] = set(make, a); };
   for (const [k, m, a] of [['a10', airA10, 70], ['f111', airF111, 70], ['f4', airF4(false), 70], ['phantom', airF4(true), 60], ['f104', airF104, 60], ['f15', airF15, 60], ['f19', airF19, 60], ['f14', airF14, 60], ['cf18', airCF18, 60], ['tornado', airTornado, 70], ['harrier', airHarrier, 85],
     ['b52', airB52, 60], ['b1', airB1, 70], ['c130', airHerc('c130'), 70], ['ac130', airHerc('ac130'), 70], ['mc130', airHerc('mc130'), 70], ['an12', airHerc('an12'), 70], ['c141', airC141, 60], ['e3', airE3, 50], ['sr71', airSR71, 40], ['tr1', airTR1, 30],
-    ['su25', airSu25, 60], ['mig23', airMig23, 60], ['su22', airSu22, 60], ['tu95', airTu95, 70], ['mig25', airMig25, 50],
+    ['su25', airSu25, 60], ['mig23', airMig23, 60], ['su22', airSu22, 60], ['tu95', airTu95, 70], ['mig25', airMig25, 50], ['ramx', airRamX, 60],
     ['huey', airHuey(false), 80], ['hueyMed', airHuey(true), 80], ['apache', airCobra, 80], ['ah64', airAH64, 80], ['uh60', airUH60, 80], ['mh6', airMH6(false), 80], ['mh6L', airMH6(true), 80], ['chinook', airChinook, 80], ['ch53', airCH53, 80], ['gazelle', airGazelle, 80]]) put(k, m, a);
   for (const [k, m] of [['hip', airHip], ['an2', airAn2], ['mi26', airMi26]]) Object.assign(S[k], { hull: set(m, 80), wreck: vxSet(m, 1, { char: true, soft: 1 }) });
   S.canopy.hd = () => canopyFine(false); S.canopyS.hd = () => canopyFine(true);
   for (const k in S.art) if (S[k] && S[k].vox) { const o = S.art[k]; S.art[k] = airArt(S[k], o.width, o.height); }
+  S.art.ramx = airArt(S.ramx, 66, 50);
 }

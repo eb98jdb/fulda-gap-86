@@ -228,6 +228,7 @@ function squadCard(q) {
 }
 function airCard(a) {
   const k = a.id || (a.k === 'huey' && a.med ? 'dustoff' : a.k), I = AIR_ID[k] || [a.k, ''];
+  if (a.k === 'ramx') return { title: I[0], sub: I[1], lines: [a.st === 'out' ? 'Going home' : 'Hunting'], desc: 'Not on any radar. Nothing you have can lock on to it.' };
   if (a.isPlane && a.k !== 'an12') return { title: I[0], sub: I[1], lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${a.k === 'su25' ? 'rocket and cannon attack run' : 'fast bombing run'} on ${a.tgt && G.towers.includes(a.tgt) ? towerCall(a.tgt) : 'your positions'}`], desc: 'Air Defence along its path will engage it, and your infantry will call F-15s.' };
   if (a.k === 'an12') return { title: 'An-12BK "Cub"', sub: 'Soviet Military Transport Aviation, carrying a VDV stick', lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${plu(a.n - a.dropped, 'paratrooper')} aboard`], desc: 'Air Defence positions it flies over will engage it. Shoot it down before the drop.' };
   const apDo = a.st === 'hover' ? `Hovering over ${a.q ? unitLabel(a.q) : 'the infantry'}, ${Math.max(0, Math.ceil(a.dur || 0))}s left on station` : a.st === 'in' ? 'Inbound to the infantry' : 'Heading home', nk = n => `${n || 0} kill${n === 1 ? '' : 's'}`;
@@ -265,7 +266,7 @@ function planeAA(a, dt) {
   }
 }
 function hurtPlane(a, amt) {
-  if (a.down) return;
+  if (a.down || a.k === 'ramx') return;   // nothing hurts the stealth fighter (07zz_ramx.js)
   if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
   a.hp -= amt; a.hitT = .06;
   if (a.hp > 0) return;

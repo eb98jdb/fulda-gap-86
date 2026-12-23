@@ -104,6 +104,11 @@ const BIRD = { crow: [1.4, .45, 1.9, '#1c1a18', '#34302c'], pigeon: [1.2, .45, 1
 function birdFine(c, b) {
   const K = BIRD[b.kind]; if (!K) return false; const x = b.x / 2, y = (b.y - b.z) / 2, a = Math.atan2(b.vy || 0, b.vx || .01), ca = Math.cos(a), sa = Math.sin(a), [L, w, W, col, hi] = K, dead = b.st === 'dead', sit = b.st === 'sit';
   if (b.z > 2) { c.fillStyle = 'rgba(0,0,0,.2)'; hdRod(c, (b.x + b.z * .3) / 2, (b.y + b.z * .4) / 2, a + Math.PI / 2, W * 1.2, .5, 'rgba(0,0,0,.2)'); }
+  if (sit && b.kind !== 'duck') {   /* on the ground: a round body, folded wings coming to a tail, and a head that pecks now and then; each faces its own way */
+    const h = hash2(b.x | 0, b.y | 0, 83), an = h * TAU, A = Math.cos(an), B = Math.sin(an), pk = Math.sin(G.t * (1.3 + h) + h * 40) > .8 ? .3 : 0; c.fillStyle = 'rgba(0,0,0,.26)'; hdDisc(c, x + .4, y + .45, L * .42);
+    hdRod(c, x - A * L * .55, y - B * L * .55, an, L * .7, .3, col); c.fillStyle = col; hdDisc(c, x, y, L * .34); hdDisc(c, x + A * (L * .4 + pk), y + B * (L * .4 + pk), .3); hdRod(c, x - A * .3 - .15, y - B * .3 - .2, an, L * .5, .25, hi);
+    c.fillStyle = b.kind === 'pigeon' ? '#e8a030' : '#4a4640'; c.fillRect(hdSnap(x + A * (L * .7 + pk)), hdSnap(y + B * (L * .7 + pk)), .25, .25); return true;
+  }
   const f = b.kind === 'buzzard' ? (Math.sin(b.ph * .1) > .9 ? .6 : .97) : sit || dead ? 0 : Math.sin(b.ph) * .35 + .62;
   if (f) for (const s of [-1, 1]) for (let i = 1; i <= W * 4; i++) { const t = i / (W * 4), q = i / 4 * f, bk = t * t * .7 + (1 - f) * t * .8, X = x - ca * bk - sa * s * q, Y = y - sa * bk + ca * s * q - (1 - f) * t * .6, th = lerp(.9, .3, t); hdRod(c, X, Y, a, th, .25, s < 0 ? hi : col); if (t > .75) c.fillRect(hdSnap(X - ca * th * .6), hdSnap(Y - sa * th * .6), .25, .25); }
   hdRod(c, x, y, a, L, sit || dead ? w * 2 : w + .25, col); hdRod(c, x - .25, y - .25, a, L * .6, .25, hi);

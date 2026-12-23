@@ -48,7 +48,7 @@ function updJeepSpotting(dt) {
 }
 HINT_TXT.jeepCAS = ['Spotted!', 'When Soviet infantry see one of your jeeps they call an air strike onto it. Keep the jeep moving when the radio warns you, or get Air Defence over it.'];
 function updSovJet(a, dt) {
-  if (a.k === 'mig25') return updFoxbat(a, dt);
+  if (a.k === 'mig25') return updFoxbat(a, dt); if (a.k === 'ramx') return updRamx(a, dt);
   if (a.down) return updPlaneCrash(a, dt);
   a.p += a.spd * dt; a.x = a.sx + a.ux * a.p; a.y = a.sy + a.uy * a.p; a.ang = Math.atan2(a.uy, a.ux);
   planeAA(a, dt); if (a.down) return true;
@@ -67,7 +67,7 @@ function updSovJet(a, dt) {
   return a.p < dist(a.sx, a.sy, t.x, t.y) + 900;
 }
 // ------------------------------- F-15 Eagles ---------------------------------
-function airThreats() { return G.enemies.filter(e => e.alive && ROTOR_E[e.type] && e.vis !== false).concat(G.air.filter(a => a.enemy && !a.down && a.x > -40 && a.x < WW + 40)); }
+function airThreats() { return G.enemies.filter(e => e.alive && ROTOR_E[e.type] && e.vis !== false).concat(G.air.filter(a => a.enemy && !a.down && a.k !== 'ramx' && a.x > -40 && a.x < WW + 40)); }
 function updF15Calls(dt) {
   if (!feat('f15')) return;
   G.f15cd = Math.max(0, (G.f15cd || 0) - dt); if (G.f15cd > 0 || G.air.some(a => a.k === 'f15')) return;

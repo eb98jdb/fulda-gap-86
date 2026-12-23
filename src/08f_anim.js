@@ -178,9 +178,9 @@ function animBank(a, x, y, ang, set) {
   const w = Math.abs(M.w); return w < .16 ? 0 : (w < .45 ? 1 : 2) + (M.w < 0 ? 2 : 0);
 }
 /* jets on reheat: a short flame from each pipe, with its bright knots; len by type, art pixels */
-const REHEAT = { f111: 8, phantom: 7, f4: 6, f15: 8, f14: 8, cf18: 6, tornado: 6, f104: 8, b1: 7, sr71: 13, mig23: 9, su22: 8, mig25: 12 };
+const REHEAT = { f111: 8, phantom: 7, f4: 6, f15: 8, f14: 8, cf18: 6, tornado: 6, f104: 8, b1: 7, sr71: 13, mig23: 9, su22: 8, mig25: 12, ramx: 15 };
 function drawReheat(c, a, set, k) {
-  const L = REHEAT[k]; if (!L || !set.pipes || a.down) return; const e = c === HD.c ? 1 / HD.d : 1, ca = Math.cos(a.ang), sa = Math.sin(a.ang), t = Math.floor(G.t * 30), n = Math.round(L / e * 1.5);
+  const L = REHEAT[k]; if (!L || !set.pipes || a.down || (k === 'ramx' && a.st === 'in' && a.spd < RAMX.in * .8)) return;   /* the stealth fighter turns in dry thrust */ const e = c === HD.c ? 1 / HD.d : 1, ca = Math.cos(a.ang), sa = Math.sin(a.ang), t = Math.floor(G.t * 30), n = Math.round(L / e * 1.5);
   for (const [px, py, r] of set.pipes) { const l = L * (.8 + hash2(t, py * 9 | 0, 4) * .35);
     for (let i = n - 1; i >= 0; i--) { const f = i / n, d = f * l, knot = .75 + .3 * Math.abs(Math.sin(f * 8 + 1)), w = Math.max(e, r * 1.5 * (1 - f ** 1.4 * .8) * knot), x = a.x / 2 + ca * (px - d) - sa * py, y = a.y / 2 + sa * (px - d) + ca * py; c.globalAlpha = (1 - f) ** .7; c.fillStyle = f < .18 ? '#fffbe8' : f < .4 ? '#ffe690' : f < .7 ? '#ffb040' : '#f0702a'; if (e < 1) hdDisc(c, x, y, w / 2); else c.fillRect(Math.round(x), Math.round(y), 1, 1); } }
   c.globalAlpha = 1;

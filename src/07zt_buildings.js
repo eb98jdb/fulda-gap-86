@@ -235,7 +235,9 @@ const BLD = {
   items(items, c) {
     for (const b of this.list()) items.push({ y: b.y + b.D, f: () => {
       const img = this.sprite(b), x = Math.round(b.x / 2 - img.width / 2), y = Math.round(b.y / 2 - (img.height - 5) / 2);
-      if (b.st !== 'rubble') { c.fillStyle = 'rgba(8,10,6,.32)'; c.fillRect(x + 4, y + 4, img.width, img.height - 2); }
+      if (b.st !== 'rubble') { c.fillStyle = 'rgba(8,10,6,.32)'; const W = img.width, H = img.height - 2;
+        if (b.kind === 'mill' || b.kind === 'silo') { const e = c === HD.c ? 1 / HD.d : 1; for (let q = e / 2; q < H; q += e) { const w = Math.round(W / 2 * Math.sqrt(1 - (q / H * 2 - 1) ** 2) / e) * e; c.fillRect(x + 4 + W / 2 - w, y + 4 + q - e / 2, w * 2, e); } }   // round ones throw a round shadow
+        else c.fillRect(x + 4, y + 4, W, H); }
       c.drawImage(img, x, y); drawCollapse(c, b, img, x, y);
     } });
   },

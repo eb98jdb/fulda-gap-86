@@ -109,6 +109,7 @@ function e3Hit(E) {
 function updE3Down(a, dt) { return updPlaneCrash(a, dt); }
 function drawFoxbatMissiles(c) {
   for (const a of G.air) if (a.k === 'mig25') for (const m of a.msl) {
+    if (c === HD.c) { for (const p of m.trail) trailPuff(c, p.x / 2, p.y / 2 + .5, .7 + (1 - p.a) * .6, p.a * .5); if (!m.done) glowPoint(c, m.x / 2, m.y / 2, 2.2, .95, '255,220,140'); continue; }
     for (const p of m.trail) { c.fillStyle = `rgba(236,232,224,${(p.a * .55).toFixed(3)})`; c.fillRect(Math.round(p.x / 2) - 1, Math.round(p.y / 2), 2, 2); }
     if (!m.done) { c.fillStyle = '#fff4c0'; c.fillRect(Math.round(m.x / 2) - 1, Math.round(m.y / 2) - 1, 2, 2); }
   }

@@ -116,6 +116,7 @@ function rosterSave() {
 function drawRank(c, t) {
   const r = t.rank || 0; if (!r) return;
   const x = Math.round(t.x / 2) - 16, y = Math.round(t.y / 2) + 10;
+  if (c === HD.c) { drawRankFine(c, x, y, r); return; }
   for (let i = 0; i < r; i++) { c.fillStyle = '#14130e'; c.fillRect(x - 1, y - i * 3 - 1, 6, 3); c.fillStyle = r === 3 ? '#ffd84a' : '#e8e0c8'; c.fillRect(x, y - i * 3, 4, 1); }
 }
 function drawRoster(x, y) {

@@ -103,6 +103,6 @@ function drawAn2Air(c) {
   }
 }
 function an2Prop(c, e, px, py) {
-  const nx = px + Math.cos(e.ang) * 9, ny = py + Math.sin(e.ang) * 9, s = Math.sin(e.ang), co = Math.cos(e.ang);
+  const nx = px + Math.cos(e.ang) * 15, ny = py + Math.sin(e.ang) * 15, s = Math.sin(e.ang), co = Math.cos(e.ang);
   c.strokeStyle = 'rgba(30,30,26,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(nx - s * 6, ny + co * 6); c.lineTo(nx + s * 6, ny - co * 6); c.stroke();
 }

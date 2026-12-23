@@ -259,10 +259,10 @@ function bossIntro(e) {
 }
 function drawEnemyExtra(c, e) {
   const x = e.x / 2, y = e.y / 2; drawNewUnitExtra(c, e, x, y);
-  if (e.type === 'bossCmd') { for (const [ox, oy, h] of [[-4, -2, 11], [-1, 3, 9], [3, -3, 13]]) { pline(c, x + ox, y + oy, x + ox + 1, y + oy - h, 'rgba(20,20,16,.9)'); c.fillStyle = '#c8281e'; c.fillRect(Math.round(x + ox + 1), Math.round(y + oy - h), 3, 2); } }
+  if (e.type === 'bossCmd') { for (const [ox, oy, h] of [[-4, -2, 11], [-1, 3, 9], [3, -3, 13]]) { pline(c, x + ox, y + oy, x + ox + 1, y + oy - h, 'rgba(20,20,16,.9)'); c.fillStyle = '#c8281e'; fleck(c, x + ox + 1, y + oy - h, 3, 2); } }
   if (e.type === 'bossSpot') { const a = G.t * 3, tx = x + Math.cos(e.ang) * 1, ty = y + Math.sin(e.ang) * 1 - 2; pline(c, tx - Math.cos(a) * 5, ty - Math.sin(a) * 2, tx + Math.cos(a) * 5, ty + Math.sin(a) * 2, '#c8ccc0'); pline(c, tx, ty, tx, ty - 5, 'rgba(20,20,16,.9)'); }
-  if (e.type === 'eng') { const a = e.ang; pline(c, x + Math.cos(a) * 2, y + Math.sin(a) * 2, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 'rgba(30,30,24,.9)'); c.fillStyle = '#8a8a70'; c.fillRect(Math.round(x + Math.cos(a) * 6), Math.round(y + Math.sin(a) * 6), 1, 1); }
-  if (e.rally && Math.floor(G.t * 3 + e.id) % 3 === 0) { c.fillStyle = '#ff5a3a'; c.fillRect(Math.round(x) - 1, Math.round(y - e.r / 2 - 6), 3, 1); c.fillRect(Math.round(x), Math.round(y - e.r / 2 - 7), 1, 1); }
+  if (e.type === 'eng') { const a = e.ang; pline(c, x + Math.cos(a) * 2, y + Math.sin(a) * 2, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 'rgba(30,30,24,.9)'); c.fillStyle = '#8a8a70'; fleck(c, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 1, 1); }
+  if (e.rally && Math.floor(G.t * 3 + e.id) % 3 === 0) { c.fillStyle = '#ff5a3a'; fleck(c, x - 1, y - e.r / 2 - 6, 3, 1); fleck(c, x, y - e.r / 2 - 7, 1, 1); }
 }
 function drawCmdRings() {
   for (const e of G.enemies) if (e.alive && e.type === 'bossCmd' && e.vis !== false) { ctx.save(); ctx.strokeStyle = 'rgba(255,70,40,.55)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.lineDashOffset = -performance.now() / 50; ctx.beginPath(); ctx.arc(e.x, e.y, 130, 0, TAU); ctx.stroke(); ctx.restore(); }

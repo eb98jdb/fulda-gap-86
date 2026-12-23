@@ -36,7 +36,7 @@ function drawVehicle(c, v, x, y, hullAng, turAng, ph = 0, recoil = 0) {
 // running down it and a sparkle where it touches. Kept to single pixels so it reads as part of the pixel art.
 function drawLaser(c, p) {
   const tg = p.tg; if (!tg || !tg.alive || p.t < 0) return;
-  const left = p.T - p.t; if (left > 1.1) { if (Math.floor(G.t * 6 + p.T * 7) % 3 === 0) { c.fillStyle = 'rgba(255,60,40,.55)'; c.fillRect(Math.round(tg.x / 2), Math.round(tg.y / 2) - 1, 1, 1); } return; }   // queued: a faint wink on the target
+  const left = p.T - p.t; if (left > 1.1) { if (Math.floor(G.t * 6 + p.T * 7) % 3 === 0) { c.fillStyle = 'rgba(255,60,40,.55)'; fleck(c, tg.x / 2, tg.y / 2 - 1, 1, 1); } return; }   // queued: a faint wink on the target
   const A = p.owner && p.owner.strike; let ax = A && A.x !== undefined ? A.x : p.lx, ay = A && A.y !== undefined ? A.y : p.ly;
   { const dd = Math.hypot(ax - tg.x, ay - tg.y); if (dd > 520) { ax = tg.x + (ax - tg.x) * 520 / dd; ay = tg.y + (ay - tg.y) * 520 / dd; } }   // the jet may be off the map by now: the beam comes in from its bearing
   const x0 = ax / 2, y0 = ay / 2 - 6, x1 = tg.x / 2, y1 = (tg.y - (tg.air ? tg.z : 0)) / 2, L = Math.hypot(x1 - x0, y1 - y0) || 1;
@@ -44,8 +44,8 @@ function drawLaser(c, p) {
   c.save(); c.globalAlpha = .22 * fade; pline(c, x0, y0, x1, y1, '#ff5a3a');   // the faint full beam
   c.globalAlpha = .9 * fade; c.fillStyle = '#ff6a4a';   // pulses running down it
   const ph = (G.t * 260) % 22;
-  for (let d = ph; d < L; d += 22) for (let k = 0; k < 5; k++) { const f = (d + k) / L; if (f > 1) break; c.fillRect(Math.round(x0 + (x1 - x0) * f), Math.round(y0 + (y1 - y0) * f), 1, 1); }
-  if (poor) { c.globalAlpha = .3 * fade; for (let k = 0; k < 6; k++) { const f = Math.random(), ox = rand(-3, 3), oy = rand(-2, 2); c.fillRect(Math.round(x0 + (x1 - x0) * f + ox), Math.round(y0 + (y1 - y0) * f + oy), 1, 1); } }   // scattered by cloud
+  for (let d = ph; d < L; d += 22) for (let k = 0; k < 5; k++) { const f = (d + k) / L; if (f > 1) break; fleck(c, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 1, 1); }
+  if (poor) { c.globalAlpha = .3 * fade; for (let k = 0; k < 6; k++) { const f = Math.random(), ox = rand(-3, 3), oy = rand(-2, 2); fleck(c, x0 + (x1 - x0) * f + ox, y0 + (y1 - y0) * f + oy, 1, 1); } }   // scattered by cloud
   // the sparkle on the target: a pulsing cross with a white heart
   const s = 1 + (Math.floor(G.t * 14) % 2), tx = Math.round(x1), ty = Math.round(y1);
   c.globalAlpha = fade; c.fillStyle = '#ff3a2a'; c.fillRect(tx - s - 1, ty, 2 * s + 3, 1); c.fillRect(tx, ty - s - 1, 1, 2 * s + 3);
@@ -94,9 +94,10 @@ function drawTower(c, t) {
   if (t.level <= 3) { for (let i = 0; i < t.level; i++) c.drawImage(SPR.chev, Math.round(t.x / 2 - 3.5 - (t.level - 1) * 4 + i * 8), by); }
   else for (let i = 0; i < t.level - 3; i++) c.drawImage(SPR.star, Math.round(t.x / 2 - 2.5 - (t.level - 4) * 3.5 + i * 7), by - 1);
   drawRank(c, t);
-  if (t.supT > 0 && Math.floor(G.t * 6) % 2 === 0) { c.fillStyle = '#ff3a2a'; c.fillRect(Math.round(t.x / 2) - 1, Math.round(t.y / 2) - 20, 2, 5); c.fillRect(Math.round(t.x / 2) - 1, Math.round(t.y / 2) - 14, 2, 2); }
+  if (t.supT > 0 && Math.floor(G.t * 6) % 2 === 0) { if (c === HD.c) { alarmFine(c, t.x / 2, t.y / 2 - 13); return; } c.fillStyle = '#ff3a2a'; c.fillRect(Math.round(t.x / 2) - 1, Math.round(t.y / 2) - 20, 2, 5); c.fillRect(Math.round(t.x / 2) - 1, Math.round(t.y / 2) - 14, 2, 2); }
 }
 function hpBar(c, x, y, w, f) {
+  if (c === HD.c) { hpBarFine(c, x, y, w, f); return; }
   x = Math.round(x - w / 2); y = Math.round(y);
   c.fillStyle = '#14130e'; c.fillRect(x - 1, y - 1, w + 2, 4);
   c.fillStyle = '#4a1a14'; c.fillRect(x, y, w, 2);
@@ -117,12 +118,12 @@ function paintWorld() {
     if (slotTower(i)) return;
     drawImgC(c, SPR.slot, s[0], s[1]);
     const hot = (UI.hoverSlot === i && !G.aim && !G.rally) || (G.menu && G.menu.kind === 'build' && G.menu.slot === i);
-    if (hot) { c.fillStyle = Math.floor(t * 4) % 2 ? '#f0d060' : '#c8a040'; for (let a = 0; a < TAU; a += TAU / 36) c.fillRect(Math.round(s[0] / 2 + Math.cos(a) * 16), Math.round(s[1] / 2 + Math.sin(a) * 14), 1, 1); }
+    if (hot) { c.fillStyle = Math.floor(t * 4) % 2 ? '#f0d060' : '#c8a040'; for (let a = 0; a < TAU; a += TAU / 36) fleck(c, s[0] / 2 + Math.cos(a) * 16, s[1] / 2 + Math.sin(a) * 14, 1, 1); }
   });
   AMB.drawGround(c); CIV.draw(c);
   drawBridgeSite(c); drawClaymores(c);
   drawSea(c); drawNavy(c); drawObstacles(c); drawWireMines(c); drawCeWork(c); drawOpPosts(c); drawHowitzer(c); drawSADM(c); drawFrog(c); drawFPF(c);
-  for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; c.drawImage(SPR.mine, Math.round(m.x / 2 - 3.5), Math.round(m.y / 2 - 3.5)); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; c.fillRect(Math.round(m.x / 2), Math.round(m.y / 2) - 1, 1, 1); } c.globalAlpha = 1; }
+  for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; c.drawImage(SPR.mine, Math.round(m.x / 2 - 3.5), Math.round(m.y / 2 - 3.5)); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; fleck(c, m.x / 2, m.y / 2 - 1, 1, 1); } c.globalAlpha = 1; }
   // wrecks
   for (const w of G.wrecks) {
     c.globalAlpha = 1;
@@ -155,20 +156,21 @@ function paintWorld() {
     if (it.f) it.f();
     else if (it.sol) { const so = it.sol; drawRot(c, so.gb ? SPR.solGB : SPR.sol, so.x / 2, so.y / 2, so.ang, Math.floor(so.walk / 5) % 2); }
     else { const e = it.e, S = e.empty ? SPR.gradE : SPR[e.type]; const nph = S.hull.fr.length; e.ph = ((Math.floor(e.d / (e.def.r <= 6 ? 5 : 2.5)) % nph) + nph) % nph; drawVehicle(c, S, e.x, e.y, e.ang, e.tang, e.ph); drawEnemyExtra(c, e);
-      if (e.def.r > 6) { const tx = e.x / 2 + Math.cos(e.ang) * (S.tox || 0), ty = e.y / 2 + Math.sin(e.ang) * (S.tox || 0); antenna(c, tx - Math.cos(e.tang) * 3 - Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 3 + Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 10 : 6, e.id, !e.stopped); if (e.type === 'boss' || e.type === 't80') antenna(c, tx - Math.cos(e.tang) * 4 + Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 4 - Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 12 : 5, e.id + 3, !e.stopped); } if (e.aura && e.type === 'shilka') { c.fillStyle = 'rgba(255,120,80,.5)'; const r = 95 / 2; for (let a = (t * .3) % (TAU / 40); a < TAU; a += TAU / 40) c.fillRect(Math.round(e.x / 2 + Math.cos(a) * r), Math.round(e.y / 2 + Math.sin(a) * r * .9), 1, 1); } }
+      if (e.def.r > 6) { const tx = e.x / 2 + Math.cos(e.ang) * (S.tox || 0), ty = e.y / 2 + Math.sin(e.ang) * (S.tox || 0); antenna(c, tx - Math.cos(e.tang) * 3 - Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 3 + Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 10 : 6, e.id, !e.stopped); if (e.type === 'boss' || e.type === 't80') antenna(c, tx - Math.cos(e.tang) * 4 + Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 4 - Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 12 : 5, e.id + 3, !e.stopped); } if (e.aura && e.type === 'shilka') { c.fillStyle = 'rgba(255,120,80,.5)'; const r = 95 / 2; for (let a = (t * .3) % (TAU / 40); a < TAU; a += TAU / 40) fleck(c, e.x / 2 + Math.cos(a) * r, e.y / 2 + Math.sin(a) * r * .9, 1, 1); } }
   }
   // projectiles
   for (const p of G.proj) {
     if (p.k === 'shell' || p.k === 'rocket' || p.k === 'bomb' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'sshell' || p.k === 'cbshell' || p.k === 'grad') {
-      if (p.t < 0) continue;
-      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(p.x / 2), Math.round(p.y / 2), 2, 1);
+      if (p.t < 0) continue; if (c === HD.c) { drawShotFine(c, p); continue; }
+      c.fillStyle = 'rgba(0,0,0,.35)'; fleck(c, p.x / 2, p.y / 2, 2, 1);
       const sx = Math.round(p.x / 2), sy = Math.round((p.y - p.z) / 2);
       if (p.k === 'rocket' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'grad') { c.fillStyle = '#e8e0c8'; c.fillRect(sx, sy, 2, 1); c.fillStyle = '#ffd84a'; c.fillRect(sx - 1, sy, 1, 1); }
       else { c.fillStyle = p.k === 'bomb' ? '#4a4a3a' : '#2a2a22'; c.fillRect(sx, sy, 2, 2); c.fillStyle = '#8a8a70'; c.fillRect(sx, sy, 1, 1); }
     } else if (p.k === 'missile' || p.k === 'shturm' || p.k === 'sam') {
       if (p.wire) { c.globalAlpha = .35; pline(c, p.ox / 2, p.oy / 2, p.x / 2, p.y / 2, '#d0d0c0'); c.globalAlpha = 1; }
-      const sx = p.x / 2, sy = p.y / 2; c.fillStyle = '#e8e4d0'; c.fillRect(Math.round(sx), Math.round(sy), 1, 1); c.fillRect(Math.round(sx - Math.cos(p.ang)), Math.round(sy - Math.sin(p.ang)), 1, 1);
-      c.fillStyle = Math.random() < .5 ? '#fff6c0' : '#ffaa30'; c.fillRect(Math.round(sx - Math.cos(p.ang) * 2), Math.round(sy - Math.sin(p.ang) * 2), 1, 1);
+      if (c === HD.c) { drawMissileFine(c, p, Math.random() < .5); continue; }
+      const sx = p.x / 2, sy = p.y / 2; c.fillStyle = '#e8e4d0'; fleck(c, sx, sy, 1, 1); fleck(c, sx - Math.cos(p.ang), sy - Math.sin(p.ang), 1, 1);
+      c.fillStyle = Math.random() < .5 ? '#fff6c0' : '#ffaa30'; fleck(c, sx - Math.cos(p.ang) * 2, sy - Math.sin(p.ang) * 2, 1, 1);
     }
   }
   FX.draw(c, 1);
@@ -177,7 +179,7 @@ function paintWorld() {
   // helicopters
   for (const e of G.enemies) if (e.para && e.vis !== false) {
     const gx = e.x / 2, gy = e.y / 2, f = e.z / 110;
-    c.fillStyle = `rgba(0,0,0,${(.35 - f * .2).toFixed(2)})`; c.fillRect(Math.round(gx + 4 * f) - 2, Math.round(gy + 6 * f), 5, 2);
+    c.fillStyle = `rgba(0,0,0,${(.35 - f * .2).toFixed(2)})`; fleck(c, gx + 4 * f - 2, gy + 6 * f, 5, 2);
     const px = gx, py = (e.y - e.z) / 2;
     if (e.type === 'bmd') { drawBMDChutes(c, e, px, py); continue; }
     c.drawImage(SPR.canopyS, Math.round(px - 7.5 + Math.sin(e.para.sway) * 1.5), Math.round(py - 15));
@@ -190,12 +192,12 @@ function paintWorld() {
     c.fillStyle = 'rgba(30,30,24,.16)'; c.beginPath(); c.arc(rx, ry, RR, 0, TAU); c.fill();
     const ra = G.t * (big ? 14 : 28), nb = big ? 8 : 5;   // the Halo's eight blades turn slower
     for (let i = 0; i < nb; i++) { const a = ra + i * TAU / nb; pline(c, rx, ry, rx + Math.cos(a) * RR, ry + Math.sin(a) * RR, 'rgba(24,22,18,.85)'); }
-    c.fillStyle = '#4a4a42'; c.fillRect(Math.round(rx) - 1, Math.round(ry) - 1, 2, 2);
+    if (c === HD.c) rotorFine(c, rx, ry, RR, nb, ra, 'rgba(24,22,18,.3)', big ? 1.6 : 1); else { c.fillStyle = '#4a4a42'; fleck(c, rx - 1, ry - 1, 2, 2); }
   }
   // descending paratroopers
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z > 0) {
     const gx = so.x / 2, gy = so.y / 2, f = so.z / 120;
-    c.fillStyle = `rgba(0,0,0,${(.35 - f * .2).toFixed(2)})`; c.fillRect(Math.round(gx + 4 * f) - 2, Math.round(gy + 6 * f), 5, 2);
+    c.fillStyle = `rgba(0,0,0,${(.35 - f * .2).toFixed(2)})`; fleck(c, gx + 4 * f - 2, gy + 6 * f, 5, 2);
     const px = gx, py = (so.y - so.z) / 2;
     c.drawImage(SPR.canopy, Math.round(px - 7.5 + Math.sin(so.sway) * 1.5), Math.round(py - 15));
     drawRot(c, SPR.sol, px, py, -Math.PI / 2);
@@ -216,14 +218,14 @@ function paintWorld() {
       if (a.k === 'chinook' && (a.cargo === 'how' || a.cargo === 'ammo')) drawSlingLoad(c, a, hx, hy);
       else if (a.k === 'chinook' && a.cargo) {
         const cx = a.x / 2, cy = (a.y + 14) / 2;
-        c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(Math.round(cx + 8), Math.round(cy + 14), 12, 6);
+        c.fillStyle = 'rgba(0,0,0,.22)'; fleck(c, cx + 8, cy + 14, 12, 6);
         drawRot(c, SPR.jeep.hull, cx + 6, cy + 2, a.ang);
-        { c.fillStyle = '#2a2418'; c.fillRect(Math.round(cx) - 6, Math.round(cy) - 4, 12, 9); c.fillStyle = '#6a5a36'; c.fillRect(Math.round(cx) - 5, Math.round(cy) - 3, 10, 7); c.fillStyle = '#4a4026'; for (let i = -4; i < 5; i += 3) c.fillRect(Math.round(cx) + i, Math.round(cy) - 3, 1, 7); c.fillRect(Math.round(cx) - 5, Math.round(cy), 10, 1); }
+        { c.fillStyle = '#2a2418'; fleck(c, cx - 6, cy - 4, 12, 9); c.fillStyle = '#6a5a36'; fleck(c, cx - 5, cy - 3, 10, 7); c.fillStyle = '#4a4026'; for (let i = -4; i < 5; i += 3) c.fillRect(Math.round(cx) + i, Math.round(cy) - 3, 1, 7); fleck(c, cx - 5, cy, 10, 1); }
         for (const sx of [-3, 3]) pline(c, hx, hy + 2, cx + sx, cy - 3, 'rgba(30,28,22,.9)');
       }
       drawRot(c, heS(a), hx, hy, a.ang);
       const rotors = a.k === 'harrier' ? [] : a.k === 'gazelle' ? [[3, 11]] : a.k === 'ch53' ? [[3, 21]] : a.k === 'chinook' ? [[17, 19], [-17, 19]] : a.k === 'apache' ? (a.ah64 ? [[3, 17]] : [[3, 15]]) : a.k === 'uh60' ? [[4, 16]] : a.k === 'mh6' ? [[3, 9]] : [[3, 14]], blade = a.k === 'huey' ? 'rgba(24,22,18,.8)' : 'rgba(150,150,138,.6)';
-      for (const [o, R] of rotors) { const rx = hx + Math.cos(a.ang) * o, ry = hy + Math.sin(a.ang) * o; c.fillStyle = 'rgba(30,30,24,.14)'; c.beginPath(); c.arc(rx, ry, R, 0, TAU); c.fill(); for (let i = 0, nb = a.k === 'ch53' ? 7 : a.k === 'gazelle' ? 3 : a.k === 'apache' && a.ah64 ? 4 : a.k === 'huey' || a.k === 'apache' ? 2 : a.k === 'uh60' ? 4 : a.k === 'mh6' ? 5 : 3; i < nb; i++) { const an = a.rot * (o < 0 ? -1 : 1) + i * TAU / nb; pline(c, rx - Math.cos(an) * R * (a.k === 'huey' ? 1 : 0), ry - Math.sin(an) * R * (a.k === 'huey' ? 1 : 0), rx + Math.cos(an) * R, ry + Math.sin(an) * R, blade); } }
+      for (const [o, R] of rotors) { const rx = hx + Math.cos(a.ang) * o, ry = hy + Math.sin(a.ang) * o; c.fillStyle = 'rgba(30,30,24,.14)'; c.beginPath(); c.arc(rx, ry, R, 0, TAU); c.fill(); for (let i = 0, nb = a.k === 'ch53' ? 7 : a.k === 'gazelle' ? 3 : a.k === 'apache' && a.ah64 ? 4 : a.k === 'huey' || a.k === 'apache' ? 2 : a.k === 'uh60' ? 4 : a.k === 'mh6' ? 5 : 3; i < nb; i++) { const an = a.rot * (o < 0 ? -1 : 1) + i * TAU / nb; pline(c, rx - Math.cos(an) * R * (a.k === 'huey' ? 1 : 0), ry - Math.sin(an) * R * (a.k === 'huey' ? 1 : 0), rx + Math.cos(an) * R, ry + Math.sin(an) * R, blade); } if (c === HD.c) rotorFine(c, rx, ry, R, ROTOR_N[a.ah64 ? 'ah64' : a.k] || 3, a.rot * (o < 0 ? -1 : 1), a.k === 'huey' ? 'rgba(24,22,18,.28)' : 'rgba(150,150,138,.22)', .8); }
       continue;
     }
     if (a.down && a.mode) { drawDowned(c, a, false); continue; }
@@ -235,11 +237,11 @@ function paintWorld() {
   if (!an2) drawAn2Air(c);
   AMB.drawAir(c);
   drawNukes(c); drawTsar(c);
-  for (const p of G.proj) if (p.k === 'nuke') { const x = Math.round(p.x / 2), y = Math.round((p.y - p.z) / 2); c.fillStyle = '#e8e4d8'; c.fillRect(x - 2, y - 5, 5, 2); c.fillStyle = '#c8281e'; c.fillRect(x, y - 5, 1, 2); pline(c, x - 2, y - 4, x, y, 'rgba(40,40,36,.8)'); pline(c, x + 2, y - 4, x, y, 'rgba(40,40,36,.8)'); c.fillStyle = '#4a4e44'; c.fillRect(x, y, 1, 2); }
-  for (const p of G.proj) if (p.k === 'lgb') { const x = Math.round(p.x / 2), y = Math.round((p.y - p.z) / 2); c.fillStyle = '#4a4e44'; c.fillRect(x, y, 1, 3); c.fillStyle = '#9aa090'; c.fillRect(x, y, 1, 1); drawLaser(c, p); }
+  for (const p of G.proj) if (p.k === 'nuke') { if (c === HD.c) { chuteBombFine(c, p.x / 2 + .5, (p.y - p.z) / 2); continue; } const x = Math.round(p.x / 2), y = Math.round((p.y - p.z) / 2); c.fillStyle = '#e8e4d8'; c.fillRect(x - 2, y - 5, 5, 2); c.fillStyle = '#c8281e'; c.fillRect(x, y - 5, 1, 2); pline(c, x - 2, y - 4, x, y, 'rgba(40,40,36,.8)'); pline(c, x + 2, y - 4, x, y, 'rgba(40,40,36,.8)'); c.fillStyle = '#4a4e44'; c.fillRect(x, y, 1, 2); }
+  for (const p of G.proj) if (p.k === 'lgb') { if (c === HD.c) { shotFine(c, p.x / 2 + .5, (p.y - p.z) / 2 + 1, Math.PI / 2, 3.4, .75, SHOTC.bomb, 1.75); drawLaser(c, p); continue; } const x = Math.round(p.x / 2), y = Math.round((p.y - p.z) / 2); c.fillStyle = '#4a4e44'; c.fillRect(x, y, 1, 3); c.fillStyle = '#9aa090'; c.fillRect(x, y, 1, 1); drawLaser(c, p); }
   // Spectre's shells: 105mm rounds glow white-hot in flight, 40mm are small orange sparks
-  for (const p of G.proj) if (p.k === 'bomb' && p.src === 'ac130') { const x = Math.round(p.x / 2), y = Math.round((p.y - (p.z || 0)) / 2); if (p.big) { c.fillStyle = 'rgba(255,240,190,.45)'; c.fillRect(x - 1, y - 1, 3, 3); c.fillStyle = '#fffbe0'; c.fillRect(x, y, 1, 1); } else { c.fillStyle = '#ffb040'; c.fillRect(x, y, 1, 1); } }
-  for (const p of G.proj) if (p.k === 'bomb' && (p.src === 'f111' || p.src === 'b52' || p.src === 'f104')) { c.fillStyle = '#3a3a2e'; c.fillRect(Math.round(p.x / 2), Math.round((p.y - p.z) / 2), 1, 2); }
+  for (const p of G.proj) if (p.k === 'bomb' && p.src === 'ac130') { if (c === HD.c) { glowPoint(c, p.x / 2 + .5, (p.y - (p.z || 0)) / 2 + .5, p.big ? 2.4 : 1.2, .9, p.big ? '255,240,190' : '255,176,64'); continue; } const x = Math.round(p.x / 2), y = Math.round((p.y - (p.z || 0)) / 2); if (p.big) { c.fillStyle = 'rgba(255,240,190,.45)'; c.fillRect(x - 1, y - 1, 3, 3); c.fillStyle = '#fffbe0'; c.fillRect(x, y, 1, 1); } else { c.fillStyle = '#ffb040'; c.fillRect(x, y, 1, 1); } }
+  for (const p of G.proj) if (p.k === 'bomb' && (p.src === 'f111' || p.src === 'b52' || p.src === 'f104') && c !== HD.c) { c.fillStyle = '#3a3a2e'; fleck(c, p.x / 2, (p.y - p.z) / 2, 1, 2); }
   // health bars
   for (const e of G.enemies) if (e.hp < e.max && e.vis !== false) { const w = e.def.boss ? 0 : Math.max(8, Math.round(e.r * .9)); if (w) hpBar(c, e.x / 2, (e.y - (e.air ? e.z : 0)) / 2 - e.r / 2 - 6, w, e.hp / e.max); }
   for (const a of G.air) if ((a.k === 'an12' || a.k === 'tu95') && !a.down && a.hp < a.max) hpBar(c, a.x / 2, a.y / 2 - (a.k === 'tu95' ? 34 : 24), a.k === 'tu95' ? 34 : 24, a.hp / a.max);
@@ -336,6 +338,15 @@ function thermalLUT(c, k) {
   c.putImageData(img, 0, 0);
 }
 
+const ROTOR_N = { ch53: 7, gazelle: 3, ah64: 4, huey: 2, apache: 2, uh60: 4, mh6: 5, chinook: 3 };
+/* close up, over the plain blades: the blur each leaves behind it, yellow tips, steel root cuffs and the hub */
+function rotorFine(c, x, y, R, n, ang, blur, hub) {
+  for (let i = 0; i < n; i++) {
+    const a = ang + i * TAU / n, ca = Math.cos(a), sa = Math.sin(a); for (const b of [.09, .18]) pline(c, x + Math.cos(a - b) * R * .35, y + Math.sin(a - b) * R * .35, x + Math.cos(a - b) * R, y + Math.sin(a - b) * R, blur);
+    pline(c, x + ca * R * .94, y + sa * R * .94, x + ca * R, y + sa * R, 'rgba(214,176,60,.8)'); pline(c, x, y, x + ca * (hub * 2), y + sa * (hub * 2), 'rgba(96,98,92,.95)');
+  }
+  c.fillStyle = '#2c2d29'; hdDot(c, x - hub + .5, y - hub + .5, hub * 2); c.fillStyle = '#7c7e74'; hdDot(c, x - hub * .5 + .25, y - hub * .5 + .25, hub);
+}
 // ------------------------- TURBOPROPS AND SHOOT-DOWNS -------------------------
 // four-bladed props on the Hercules / Spectre / Cub, seen edge-on from above
 function drawProps(c, a) {
@@ -344,11 +355,11 @@ function drawProps(c, a) {
     const px = X + ca * 11.5 - sa * lat, py = Y + sa * 11.5 + ca * lat;
     pline(c, px + sa * 4, py - ca * 4, px - sa * 4, py + ca * 4, 'rgba(190,190,178,.22)');
     for (let k = 0; k < 2; k++) { const L = 4.5 * Math.cos(ph + i * .9 + k * Math.PI / 2); pline(c, px, py, px - sa * L, py + ca * L, 'rgba(24,24,20,.85)'); pline(c, px, py, px + sa * L, py - ca * L, 'rgba(24,24,20,.85)'); }
-    c.fillStyle = '#1e1e1a'; c.fillRect(Math.round(px), Math.round(py), 1, 1);
+    if (c === HD.c) { for (const q of [-1, 1]) pline(c, px + sa * 4.2 * q, py - ca * 4.2 * q, px + sa * 4.6 * q, py - ca * 4.6 * q, 'rgba(214,176,60,.55)'); c.fillStyle = '#6c6e66'; hdDot(c, px, py, 1); } else { c.fillStyle = '#1e1e1a'; c.fillRect(Math.round(px), Math.round(py), 1, 1); }
   }
 }
 const SILH = {};
-function silhouette(art) { const k = art; if (SILH[k.width + 'x' + k.height + (art.__id || (art.__id = Math.random()))]) return SILH[k.width + 'x' + k.height + art.__id]; const cv = mkCanvas(art.width, art.height), x = cv.getContext('2d'); x.drawImage(art, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(8,10,6,.38)'; x.fillRect(0, 0, art.width, art.height); return SILH[k.width + 'x' + k.height + art.__id] = cv; }
+function silhouette(art) { const k = art; if (SILH[k.width + 'x' + k.height + (art.__id || (art.__id = Math.random()))]) return SILH[k.width + 'x' + k.height + art.__id]; const cv = mkCanvas(art.width, art.height), x = cv.getContext('2d'); x.drawImage(art, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(8,10,6,.38)'; x.fillRect(0, 0, art.width, art.height); if (art.hd) cv.hd = () => { const p = art.hd(), k = rgba(8, 10, 6, 97); for (let i = 0; i < p.d.length; i++) if (p.d[i]) p.d[i] = k; return p; }; return SILH[k.width + 'x' + k.height + art.__id] = cv; }
 // a crashing plane: rolls (squashed across its span) and spins, its shadow closing in as it loses height
 function drawDowned(c, a, shadow) {
   const art = SPR.art[a.spr] || SPR.art[a.k]; if (!art) return; const img = shadow ? silhouette(art) : art, W = art.width, H = art.height;

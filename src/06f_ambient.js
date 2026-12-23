@@ -184,6 +184,7 @@ const AMB = {
   },
   drawAir(c) {
     for (const b of this.birds) {
+      if (c === HD.c && birdFine(c, b)) continue;
       const P = FAUNA[b.kind], x = Math.round(b.x / 2), y = Math.round((b.y - b.z) / 2);
       if (b.st === 'dead') { c.fillStyle = P.cols[0]; c.fillRect(x, y, 2, 1); continue; }
       if (b.z > 2) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(Math.round(b.x / 2 + b.z * .15), Math.round(b.y / 2 + b.z * .2), b.kind === 'buzzard' ? 4 : 2, 1); }
@@ -194,7 +195,7 @@ const AMB = {
       else if (Math.sin(b.ph) > 0) { c.fillRect(x - 1, y - 1, 1, 1); c.fillRect(x, y, 1, 1); c.fillRect(x + 1, y - 1, 1, 1); }
       else { c.fillRect(x - 1, y, 3, 1); }
     }
-    for (const f of this.feathers) { c.globalAlpha = clamp(f.life, 0, 1); c.fillStyle = f.col; c.fillRect(Math.round(f.x / 2), Math.round((f.y - f.z) / 2), 1, 1); } c.globalAlpha = 1;
+    for (const f of this.feathers) { c.globalAlpha = clamp(f.life, 0, 1); c.fillStyle = f.col; fleck(c, f.x / 2, (f.y - f.z) / 2, 1, 1); } c.globalAlpha = 1;
   },
 };
 // ---------------------------------------------------------------------------
@@ -215,12 +216,10 @@ const FAUNA = {
   buzzard: { sz: 2, cols: ['#4a3a2a'] },
 };
 function drawAnimal(c, a) {
+  if (c === HD.c && beastFine(c, a, beastCoat(a))) return;
   const P = FAUNA[a.kind], x = Math.round(a.x / 2), y = Math.round((a.y - (a.z || 0)) / 2);
   const ca = Math.cos(a.ang), sa = Math.sin(a.ang), dx = Math.abs(ca) > .4 ? Math.sign(ca) : 0, dy = Math.abs(sa) > .4 ? Math.sign(sa) : 0;
-  const patch = a.kind === 'cow' && a.var < .65; let body = P.cols[0];
-  if (a.kind === 'cow' && a.var >= .65) body = a.var > .85 ? '#3a3028' : '#8a5a36';
-  if (a.kind === 'horse' && a.var > .7) body = a.var > .88 ? '#2a2420' : '#c8c0b0';
-  if (a.kind === 'chicken' && a.var > .6) body = '#9a5a2a';
+  const patch = a.kind === 'cow' && a.var < .65, body = beastCoat(a);
   if (!a.alive) {
     // lying on its side, legs up
     c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x - 1, y + 1, P.len + 1, 1);
@@ -242,6 +241,7 @@ function drawAnimal(c, a) {
   // legs flicker when moving
   if (leg && L >= 3) { c.fillStyle = 'rgba(30,24,20,.8)'; c.fillRect(x0 + (vert ? 0 : 1), y0 + bh, 1, 1); }
 }
+const beastCoat = a => a.kind === 'cow' && a.var >= .65 ? (a.var > .85 ? '#3a3028' : '#8a5a36') : a.kind === 'horse' && a.var > .7 ? (a.var > .88 ? '#2a2420' : '#c8c0b0') : a.kind === 'chicken' && a.var > .6 ? '#9a5a2a' : FAUNA[a.kind].cols[0];
 function cmixHex(a, b, t) { const p = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
 // waving pixel flag: pole top at (px, py) in pixel-buffer coordinates
 function drawFlag(c, px, py, kind, t) {

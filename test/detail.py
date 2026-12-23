@@ -71,8 +71,9 @@ SCEN['the store is capped, and comes back after a reset'] = r"""() => { const F 
 SCEN['block models draw at every heading'] = r"""() => { const F = [], sets = {}, V = SPR.veh; for (const k of ['t72', 'bmp', 'hind', 'brdm', 'at5', 'btr70', 'pt76', 't64', 't80', 'shilka', 'inf', 'svd', 'eng', 'vdv', 'spz', 'bmd', 'sa13', 'sa8', 'grad', 'r145', 'boss', 'bossCmd', 'bossSpot', 'aist', 'jeep']) for (const q of ['hull', 'tur', 'wreck', 'wreckTur']) if (SPR[k][q]) sets[k + ' ' + q] = SPR[k][q];
   for (const k of ['abrams', 'itv', 'm109', 'm163', 'm60', 'milan', 'stinger']) for (const q of ['hull', 'tur']) if (V[k][q]) sets[k + ' ' + q] = V[k][q]; sets.sol = SPR.sol; sets.solGB = SPR.solGB;
   for (const k of ['bradley', 'gepard', 'm110', 'mlrs']) for (const q of ['hull', 'tur']) sets[k + ' ' + q] = V[k][q]; const C = CIV.sprites(); Object.assign(sets, { ace: V.ace.hull, 'm198 car': SPR.m198C, 'm198 top': SPR.m198T, 'm198 towed': SPR.m198, 'm198 tube': SPR.m198B[0], 'm198 tube high': SPR.m198B[13], radar: SPR.gepRadar, loco: SPR.train.loco, boxcar: SPR.train.box, flatcar: SPR.train.flat, car: C.car[0], tractor: C.tr[0], refugee: C.p[0], partisan: pgSprites('wolv'), gunner: SPR.gunner[0], loader: SPR.gunner[1] });
+  for (const k of ['a10', 'f111', 'f4', 'phantom', 'f104', 'f15', 'f19', 'f14', 'cf18', 'tornado', 'harrier', 'b52', 'b1', 'c130', 'ac130', 'mc130', 'an12', 'c141', 'e3', 'sr71', 'tr1', 'su25', 'mig23', 'su22', 'tu95', 'mig25', 'huey', 'hueyMed', 'apache', 'ah64', 'uh60', 'mh6', 'mh6L', 'chinook', 'ch53', 'gazelle', 'dd', 'bb', 'lha', 'lst', 'ddT', 'bbT', 'bb5T']) sets[k] = SPR[k]; for (const k of ['hip', 'an2', 'mi26']) { sets[k] = SPR[k].hull; sets[k + ' wreck'] = SPR[k].wreck; }
   for (const k in sets) { const s = sets[k]; if (!s.vox) { F.push(k + ' is not a block model'); continue; } if (/tur$/.test(k) && !(artTip(s) && artTip(s).L > 1.5)) F.push(k + ': no gun tip found'); let lo = 1e9, hi = 0; for (let h = 0; h < s.n; h += 4) { const f = vxFrame(vxBaked(s, 0), h / s.n * TAU, s.S * 2, VX_PPM * 2, s.shc)[0]; let n = 0, edge = 0; for (let i = 0; i < f.d.length; i++) if (f.d[i]) { n++; const x = i % f.w, y = i / f.w | 0; if (!x || !y || x === f.w - 1 || y === f.h - 1) edge++; } lo = Math.min(lo, n); hi = Math.max(hi, n); if (edge) F.push(k + ' runs off its frame'); }
-    if (lo < (k === 'radar' ? 40 : 100) || lo < hi * .8) F.push(`${k}: ${lo} to ${hi} pixels round the headings`); }
+    if (lo < (k === 'radar' ? 40 : k === 'bb5T' ? 60 : 100) || lo < hi * .8) F.push(`${k}: ${lo} to ${hi} pixels round the headings`); }
   return F.slice(0, 6); }"""
 
 SCEN['positions, buildings and field works match their ordinary pictures'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0;
@@ -87,5 +88,29 @@ SCEN['positions, buildings and field works match their ordinary pictures'] = r""
     for (const D of [1, 4]) { const v = mkCanvas(200 * D, 200 * D), c = v.getContext('2d'); c.setTransform(D, 0, 0, D, 0, 0); const c0 = HD.c, d0 = HD.d; HD.c = D > 1 ? c : null; HD.d = D; HD.left = 1e9; const n0 = HD.pics.size; try { f(c); } finally { HD.c = c0; HD.d = d0; } if (D > 1 && k !== 'howitzer' && HD.pics.size === n0) F.push(k + ' has no finer picture'); st[D] = stat(v.getContext('2d').getImageData(0, 0, 200 * D, 200 * D).data, D * D); }
     check(k, st[1], st[4], .5, 2.1, 48); }
   Object.assign(G, W); return F.slice(0, 12); }"""
+
+SCEN['aircraft fill the frames of the old sprites'] = r"""() => { const F = [], old = { a10: a10Sprite, f111: f111Sprite, f15: f15Sprite, b52: b52Sprite, e3: e3Sprite, su25: su25Sprite, mig23: mig23Sprite, tu95: tu95Sprite, huey: hueySprite, ah64: ah64Sprite, chinook: chinookSprite, dd: ddSprite, bb: bbSprite, lha: lhaSprite };
+  const box = p => { let a = 1e9, b = -1, c = 1e9, d = -1; for (let i = 0; i < p.d.length; i++) if (cA(p.d[i])) { const x = i % p.w, y = i / p.w | 0; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [b - a + 1, d - c + 1]; };
+  for (const k in old) { const o = box(old[k]()), s = SPR[k], n = box(vxFrame(vxBaked(s, 0), 0, s.S, VX_PPM, s.shc)[0]); for (const q of [0, 1]) if (Math.abs(o[q] - n[q]) > 6) F.push(`${k} is ${n[q]} pixels ${q ? 'wide' : 'long'}, the old one ${o[q]}`); }
+  for (const k in SPR.art) { const a = SPR.art[k]; if (!SPR[k] || !SPR[k].vox) continue; const p = a.hd(); if (p.w !== a.width * 4 || p.h !== a.height * 4) F.push(k + ': the crashing picture is the wrong size'); }
+  return F; }"""
+
+SCEN['small things are drawn close up where the ordinary ones are'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; G.t = 5; const P = (k, o) => [c => { const q = G.proj; G.proj = [Object.assign({ k, x: 200, y: 200, z: 0, x0: 100, y0: 200, x1: 300, y1: 200, t: .5, T: 1, H: 0, ang: 0, dmg: 50 }, o)]; try { const p = G.proj[0]; if (p.k === 'missile' || p.k === 'sam') drawMissileFine(c, p); else drawShotFine(c, p); } finally { G.proj = q; } }, 1];
+  const T = { shell: P('shell'), bomb: P('bomb'), rocket: P('rocket'), missile: P('missile'), sam: P('sam'), bar: [c => hpBar(c, 100, 100, 12, .6)], badge: [c => c.drawImage(SPR.chev, 96, 96)], star: [c => c.drawImage(SPR.star, 97, 97)], rank: [c => drawRank(c, { rank: 2, x: 220, y: 180 })] };
+  for (const k in BEAST) T[k] = [c => drawAnimal(c, { kind: k, x: 200, y: 200, ang: .3, var: .3, alive: true, st: 'walk', walk: 2 })]; for (const k in BIRD) T[k] = [c => birdFine(c, { kind: k, x: 200, y: 200, z: 0, vx: 1, vy: 0, ph: 1, st: 'fly' }), 1];
+  for (const k in T) { const r = {}; for (const D of T[k][1] ? [4] : [1, 4]) { const v = mkCanvas(200 * D, 200 * D), c = v.getContext('2d'); c.setTransform(D, 0, 0, D, 0, 0); if (D > 1) { const di = c.drawImage; c.drawImage = function (i, ...a) { const w = a[2] || i.width, h = a[3] || i.height; return di.call(this, i.fine ? i : hdUp(i, 4), a[0], a[1], w, h); }; } const c0 = HD.c, d0 = HD.d; HD.c = D > 1 ? c : null; HD.d = D; HD.left = 1e9; try { T[k][0](c); } finally { HD.c = c0; HD.d = d0; }
+      const d = c.getImageData(0, 0, 200 * D, 200 * D).data; let n = 0, X = 0, Y = 0, out = 0; const cols = new Set(); for (let i = 3; i < d.length; i += 4) if (d[i] > 120) { const j = i >> 2, x = j % (200 * D) / D, y = (j / (200 * D) | 0) / D; n++; X += x; Y += y; cols.add(d[i - 1] << 16 | d[i - 2] << 8 | d[i - 3]); if (Math.abs(x - 100) > 14 || Math.abs(y - 100) > 14) out++; } r[D] = { n: n / D / D, x: X / n, y: Y / n, cols: cols.size, out }; }
+    const b = r[4], a = r[1]; if (!b.n || b.cols < 3) F.push(k + ' has no finer picture'); if (b.out) F.push(k + ' is drawn in the wrong place'); if (a && (b.n < a.n * .4 || b.n > a.n * 2.6 || Math.hypot(a.x - b.x, a.y - b.y) > 2.2)) F.push(`${k}: covers ${b.n.toFixed(1)} against ${a.n.toFixed(1)}, ${Math.hypot(a.x - b.x, a.y - b.y).toFixed(1)} apart`); }
+  return F.slice(0, 12); }"""
+
+# the newest drawing files hold nothing but drawing: no dice anywhere in them (comments aside)
+def dice(names):
+    import re; from pathlib import Path; bad = []
+    for n in names:
+        f = Path(__file__).resolve().parent.parent / 'src' / n; code = re.sub(r'/\*.*?\*/', '', f.read_text(), flags=re.S); code = re.sub(r'(^|\s)//.*', '', code)
+        bad += [f'{n} uses {m}' for m in set(re.findall(r'Math\.random|\bfxRand\(|\brand\(|\brandi\(|\bpick\(', code))]
+    return bad
+import json
+SCEN['the drawing files use no dice'] = '() => ' + json.dumps(dice(['02z_air.js', '02zb_ships.js', '08e_effects.js']))
 
 if __name__ == '__main__': run('detail', SCEN)

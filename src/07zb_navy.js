@@ -306,12 +306,12 @@ function drawNavy(c) {
   if (!G.ships || !G.ships.length) return;
   for (const S of G.ships) {
     const N = NAVY[S.k];
-    for (const p of S.trail) { const a = clamp(1 - p.t / 6, 0, 1) * clamp(p.v / 30, .25, 1) * .55, w = 3 + p.t * 7, nx = -Math.sin(p.ang), ny = Math.cos(p.ang); c.fillStyle = `rgba(232,240,242,${a.toFixed(3)})`;
-      for (const sd of [-1, 1]) c.fillRect(Math.round((p.x + nx * w * sd) / 2), Math.round((p.y + ny * w * sd) / 2), 2, 1); if (p.t < 1.5) c.fillRect(Math.round(p.x / 2) - 1, Math.round(p.y / 2), 2, 1); }
+    if (c === HD.c) wakeFine(c, S); else for (const p of S.trail) { const a = clamp(1 - p.t / 6, 0, 1) * clamp(p.v / 30, .25, 1) * .55, w = 3 + p.t * 7, nx = -Math.sin(p.ang), ny = Math.cos(p.ang); c.fillStyle = `rgba(232,240,242,${a.toFixed(3)})`;
+      for (const sd of [-1, 1]) fleck(c, (p.x + nx * w * sd) / 2, (p.y + ny * w * sd) / 2, 2, 1); if (p.t < 1.5) fleck(c, p.x / 2 - 1, p.y / 2, 2, 1); }
     // bow wave
-    if ((S.vNow || 0) > 6) { const [bx, by] = shipAt(S, N.len / 2, 0); c.fillStyle = 'rgba(236,242,244,.55)'; for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len / 2 - 8, sd * 9); c.fillRect(Math.round(px / 2), Math.round(py / 2), 2, 1); } c.fillRect(Math.round(bx / 2), Math.round(by / 2), 1, 1); }
+    if ((S.vNow || 0) > 6) { const [bx, by] = shipAt(S, N.len / 2, 0); c.fillStyle = 'rgba(236,242,244,.55)'; for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len / 2 - 8, sd * 9); fleck(c, px / 2, py / 2, 2, 1); } fleck(c, bx / 2, by / 2, 1, 1); }
     drawRotSh(c, SPR[N.spr], S.x / 2 + 2, S.y / 2 + 3, S.ang);
-    if ((S.vNow || 0) > 3) { const k = clamp(S.vNow / 40, .3, 1); c.fillStyle = `rgba(236,242,244,${(.5 * k).toFixed(2)})`; for (let f = -.45; f <= .35; f += .1) for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len * f, sd * (N.len > 150 ? 11 : 7)); if (Math.random() < .8) c.fillRect(Math.round(px / 2), Math.round(py / 2), 1, 1); } }
+    if ((S.vNow || 0) > 3) { const k = clamp(S.vNow / 40, .3, 1); c.fillStyle = `rgba(236,242,244,${(.5 * k).toFixed(2)})`; for (let f = -.45; f <= .35; f += .1) for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len * f, sd * (N.len > 150 ? 11 : 7)); if (Math.random() < .8) fleck(c, px / 2, py / 2, 1, 1); } }
     drawRot(c, SPR[N.spr], S.x / 2, S.y / 2, S.ang);
     for (const t of S.tur.slice().sort((a, b) => (a.k === 'bb5' ? 0 : 1) - (b.k === 'bb5' ? 0 : 1))) drawMount(c, S, t);
     if (S.k === 'lst' && S.rampT > 0) { const L = 18 * S.rampT; c.save(); c.translate(S.x / 2, S.y / 2); c.rotate(S.ang); c.fillStyle = '#6a7276'; c.fillRect(N.len / 4, -3, L / 2 + 1, 6); c.fillStyle = '#8a9298'; c.fillRect(N.len / 4, -3, L / 2 + 1, 1); c.restore(); }
@@ -319,12 +319,13 @@ function drawNavy(c) {
 }
 // one gun mount: barrels drawn live so they recoil and flash, the armoured housing over them
 function drawMount(c, S, t) {
-  const K = GUNK[t.k], [px, py] = shipAt(S, t.lx, t.ly), a = S.ang + t.rel;
+  const K = GUNK[t.k], [px, py] = shipAt(S, t.lx, t.ly), a = S.ang + t.rel, fire = [];
   c.save(); c.translate(px / 2, py / 2); c.rotate(a);
   for (let b = 0; b < K.n; b++) { const by = (b - (K.n - 1) / 2) * K.sp, rc = Math.max(t.recoil, t.bR ? t.bR[b] || 0 : 0), fl = Math.max(t.flash, t.bF ? t.bF[b] || 0 : 0), x0 = K.front - rc * (K.L * .35); c.fillStyle = '#3c4146'; c.fillRect(x0, by - K.w / 2, K.L, K.w); c.fillStyle = '#6e757c'; c.fillRect(x0, by - K.w / 2, K.L, Math.min(.6, K.w / 2)); c.fillStyle = '#16181a'; c.fillRect(x0 + K.L - .8, by - K.w / 2, .8, K.w);
-    if (fl > 0) { const r = K.flash * (.6 + fl * .8), fx = x0 + K.L + r * .6; c.fillStyle = `rgba(255,170,60,${(fl * .7).toFixed(2)})`; c.beginPath(); c.arc(fx, by, r, 0, TAU); c.fill(); c.fillStyle = `rgba(255,248,210,${fl.toFixed(2)})`; c.beginPath(); c.arc(fx - r * .2, by, r * .55, 0, TAU); c.fill(); } }
+    if (fl > 0 && c === HD.c) { const x1 = x0 + K.L; fire.push([px / 2 + Math.cos(a) * x1 - Math.sin(a) * by, py / 2 + Math.sin(a) * x1 + Math.cos(a) * by, K.flash * (.45 + fl * .5), fl]); }
+    else if (fl > 0) { const r = K.flash * (.6 + fl * .8), fx = x0 + K.L + r * .6; c.fillStyle = `rgba(255,170,60,${(fl * .7).toFixed(2)})`; c.beginPath(); c.arc(fx, by, r, 0, TAU); c.fill(); c.fillStyle = `rgba(255,248,210,${fl.toFixed(2)})`; c.beginPath(); c.arc(fx - r * .2, by, r * .55, 0, TAU); c.fill(); } }
   c.restore();
-  drawRot(c, SPR[K.spr], px / 2, py / 2, a);
+  drawRot(c, SPR[K.spr], px / 2, py / 2, a); for (const [x, y, r, k] of fire) gunFlashFine(c, x, y, a, r, k);
 }
 function drawNavyMinimap(x, y, k) { for (const S of G.ships || []) { const L = NAVY[S.k].len * k; ctx.save(); ctx.translate(x + S.x * k, y + S.y * k); ctx.rotate(S.ang); ctx.fillStyle = '#0c1014'; ctx.fillRect(-L / 2 - 1, -2, L + 2, 4); ctx.fillStyle = '#d0d8e0'; ctx.fillRect(-L / 2, -1, L, 2); ctx.restore(); } }
 function shipCard(S) {
@@ -337,7 +338,8 @@ const SEA = { pts: null };
 function drawSea(c) {
   if (!COAST) return;
   const t = G ? G.t : performance.now() / 1000, x0 = Math.max(0, Math.floor(camX() / 2) - 4), x1 = Math.min(PW, Math.ceil((camX() + vw()) / 2) + 4);
-  for (let px = x0; px < x1; px += 2) {
+  if (c === HD.c) surfFine(c, t);
+  else for (let px = x0; px < x1; px += 2) {
     const lx = px * 2 + 1, sy = coastY(lx) / 2, n = hash2(px >> 3, 0, 77);
     for (const off of [0, .5]) {
       const ph = (t * .28 + n + off) % 1, y = sy - (1 - ph) * 7, a = Math.sin(ph * Math.PI) * .55;
@@ -346,10 +348,10 @@ function drawSea(c) {
   }
   if (!SEA.pts || SEA.w !== WW) { SEA.w = WW; SEA.pts = []; const r = mulberry(55 + MAPSEED); for (let i = 0; i < WW / 5; i++) SEA.pts.push([r() * WW, r(), .5 + r()]); }
   c.fillStyle = 'rgba(220,236,244,.12)';
-  for (const [x, f, sp] of SEA.pts) { const lx = (x + t * 6 * sp) % WW, cy = coastY(lx), y = f * (cy - 30); if (y < 4) continue; c.fillRect(Math.round(lx / 2), Math.round(y / 2), 3, 1); }
+  for (const [x, f, sp] of SEA.pts) { const lx = (x + t * 6 * sp) % WW, cy = coastY(lx), y = f * (cy - 30); if (y < 4) continue; if (c === HD.c) foamFine(c, lx / 2, y / 2, 3, .22, '220,236,244'); else c.fillRect(Math.round(lx / 2), Math.round(y / 2), 3, 1); }
   // whitecaps when the weather is up: short white streaks that break and fade across the open water
   const rough = clamp(WXV.storm + WXV.rain * .6 + (WXV.snow || 0) * .4 + (G && (G.wx === 'overcast' || G.wx === 'blizzard') ? .3 : 0), 0, 1);
   if (rough > .05) for (let i = 0; i < SEA.pts.length; i++) { if (i % 3 && rough < .6) continue; const [x, f, sp] = SEA.pts[i], a = Math.sin(t * (1 + sp * .6) + i * 2.3); if (a < .55) continue;
-    const lx = (x * 1.7 + t * 10 * sp) % WW, cy = coastY(lx), y = ((f * 7.3) % 1) * (cy - 40); if (y < 6) continue; c.fillStyle = `rgba(240,246,248,${((a - .55) * 1.6 * rough).toFixed(2)})`; c.fillRect(Math.round(lx / 2), Math.round(y / 2), 2 + (i % 3), 1); }
+    const lx = (x * 1.7 + t * 10 * sp) % WW, cy = coastY(lx), y = ((f * 7.3) % 1) * (cy - 40); if (y < 6) continue; if (c === HD.c) { foamFine(c, lx / 2, y / 2, 2 + (i % 3), (a - .55) * 1.8 * rough); continue; } c.fillStyle = `rgba(240,246,248,${((a - .55) * 1.6 * rough).toFixed(2)})`; c.fillRect(Math.round(lx / 2), Math.round(y / 2), 2 + (i % 3), 1); }
   if (TERRAIN.lighthouse && (MAP.night || (typeof todGrade === 'function' && todGrade().dark > .3))) { const [lx, ly] = TERRAIN.lighthouse, a = t * .8; c.fillStyle = 'rgba(255,236,170,.10)'; c.beginPath(); c.moveTo(lx / 2, ly / 2); c.arc(lx / 2, ly / 2, 90, a, a + .25); c.fill(); }
 }

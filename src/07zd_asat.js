@@ -93,10 +93,13 @@ function drawAsat(c) {
   const S = G && G.asat; if (!S) return;
   const J = S.jet, M = S.msl;
   if (M) {   // the climbing missile: a white-hot point and a long smoke column straight up out of the picture
-    for (const p of M.trail) { c.fillStyle = `rgba(232,232,224,${(p.a * .55).toFixed(3)})`; const sz = p.s + (1 - p.a) * 2.5; c.fillRect(Math.round(p.x / 2 - sz / 2), Math.round((p.y - p.z) / 2), Math.ceil(sz), 2); }
-    if (!M.done) { const mx = Math.round(M.x / 2), my = Math.round((M.y - M.h) / 2), w = M.t < 3 ? 2 : 1; c.globalAlpha = clamp(1.3 - M.t / 7.5, .35, 1); c.fillStyle = '#fff6c0'; c.fillRect(mx - 1, my - 1, w, w + 1); c.fillStyle = 'rgba(255,190,90,.6)'; c.fillRect(mx - 1, my + w, w, 2); c.globalAlpha = 1; }
+    if (c === HD.c) for (const p of M.trail) trailPuff(c, p.x / 2, (p.y - p.z) / 2, (p.s + (1 - p.a) * 2.5) / 2, p.a * .5, '232,232,224');
+    else for (const p of M.trail) { c.fillStyle = `rgba(232,232,224,${(p.a * .55).toFixed(3)})`; const sz = p.s + (1 - p.a) * 2.5; c.fillRect(Math.round(p.x / 2 - sz / 2), Math.round((p.y - p.z) / 2), Math.ceil(sz), 2); }
+    if (!M.done && c === HD.c) { c.globalAlpha = clamp(1.3 - M.t / 7.5, .35, 1); glowPoint(c, M.x / 2, (M.y - M.h) / 2, M.t < 3 ? 2.6 : 1.6, 1, '255,190,90'); c.globalAlpha = 1; }
+    else if (!M.done) { const mx = Math.round(M.x / 2), my = Math.round((M.y - M.h) / 2), w = M.t < 3 ? 2 : 1; c.globalAlpha = clamp(1.3 - M.t / 7.5, .35, 1); c.fillStyle = '#fff6c0'; c.fillRect(mx - 1, my - 1, w, w + 1); c.fillStyle = 'rgba(255,190,90,.6)'; c.fillRect(mx - 1, my + w, w, 2); c.globalAlpha = 1; }
   }
-  if (S.sam) { const Q = S.sam; for (const p of Q.trail) { c.fillStyle = `rgba(236,232,220,${(p.a * .6).toFixed(3)})`; c.fillRect(Math.round(p.x / 2) - 1, Math.round(p.y / 2), 2, 2); } if (!(J && J.dead)) { c.fillStyle = '#fff4c0'; c.fillRect(Math.round(Q.x / 2) - 1, Math.round(Q.y / 2) - 1, 2, 2); } }
+  if (S.sam && c === HD.c) { const Q = S.sam; for (const p of Q.trail) trailPuff(c, p.x / 2, p.y / 2 + .5, .7 + (1 - p.a) * .5, p.a * .5); if (!(J && J.dead)) glowPoint(c, Q.x / 2, Q.y / 2, 2.2, .95, '255,220,140'); }
+  else if (S.sam) { const Q = S.sam; for (const p of Q.trail) { c.fillStyle = `rgba(236,232,220,${(p.a * .6).toFixed(3)})`; c.fillRect(Math.round(p.x / 2) - 1, Math.round(p.y / 2), 2, 2); } if (!(J && J.dead)) { c.fillStyle = '#fff4c0'; c.fillRect(Math.round(Q.x / 2) - 1, Math.round(Q.y / 2) - 1, 2, 2); } }
   if (J && !J.dead && J.x > -120 && J.x < WW + 120) {
     // the zoom climb seen from above: the jet pulls up toward the camera, so it grows, its planform foreshortens
     // as the nose comes round to point at us, the burners shrink to two blazing rings, and it sweeps past and out of frame

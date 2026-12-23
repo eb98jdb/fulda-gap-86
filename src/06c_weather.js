@@ -122,12 +122,14 @@ function wxDrawPixel(c) {
   }
   // blizzard: whiteout gusts sweeping across with the wind
   if (WXV.snow > 1.05 && WXV.fogTex2) { const o = Math.floor(WXV.gust) % PW; c.globalAlpha = clamp((WXV.snow - 1) * .9, 0, .55); c.drawImage(WXV.fogTex2, -o, 0); c.drawImage(WXV.fogTex2, PW - o, 0); c.globalAlpha = 1; }
-  if (WXV.flakes.length) {
+  if (WXV.flakes.length && c === HD.c) snowFine(c, snowy, WXV.storm > .25 ? 2 : 0);
+  else if (WXV.flakes.length) {
     const streak = WXV.storm > .25 ? 2 : 0;   // in a blizzard the flakes are driven into short streaks
     if (snowy) { c.fillStyle = 'rgba(46,54,72,.4)'; for (const f of WXV.flakes) c.fillRect(Math.round(f.x) + 1, Math.round(f.y) + 1, f.s + streak, f.s); }   // a faint shadow so flakes show on snow
     c.fillStyle = 'rgba(244,246,250,.9)'; for (const f of WXV.flakes) c.fillRect(Math.round(f.x), Math.round(f.y), f.s + streak, f.s);
   }
-  if (WXV.drops.length) {
+  if (WXV.drops.length && c === HD.c) rainFine(c);
+  else if (WXV.drops.length) {
     c.fillStyle = 'rgba(196,212,230,.75)'; const sl = .22 + WXV.storm * .3;
     for (const d of WXV.drops) { const x = Math.round(d.x), y = Math.round(d.y), l = d.l + Math.round(WXV.storm * 3); for (let i = 0; i < l; i++) c.fillRect(x + Math.round(i * sl), y - i, 1, 1); }
     c.fillStyle = 'rgba(200,214,228,.7)';

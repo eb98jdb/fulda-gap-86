@@ -49,13 +49,14 @@ function vxCamo(cols, sc, seed, wts) {
    make(phase) gives the model, phase 0 to 1 being how far the track links have moved along */
 function vxSet(make, ph = 1, opt = {}) {
   const V = make(0), ext = Math.hypot(Math.max(-V.x0, V.x0 + V.nx * VX_RES), Math.max(-V.y0, V.y0 + V.ny * VX_RES)), L = () => Array.from({ length: ph }, () => []);
-  return { n: opt.n || 32, S: Math.ceil(ext * 2 * VX_PPM) + 4, lazy: true, vox: true, make, char: !!opt.char, bk: [], shc: rgba(8, 10, 6, opt.shadowA ?? 95), fr: L(), sh: L() };
+  return { n: opt.n || 32, S: Math.ceil(ext * 2 * VX_PPM) + 4, lazy: true, vox: true, make, char: !!opt.char, soft: opt.soft || 0, bk: [], shc: rgba(8, 10, 6, opt.shadowA ?? 95), fr: L(), sh: L() };
 }
 /* the model boiled down to what is seen from above: height, colour and how sheltered each block is */
 function vxBaked(set, p) {
   if (set.bk[p]) return set.bk[p]; const V = set.make(p / set.fr.length), nx = V.nx, ny = V.ny, nz = V.nz, r = VX_RES, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = nz - 1; k >= 0; k--) { const c = V.c[(k * ny + j) * nx + i]; if (c) { Hm[j * nx + i] = (k + 1) * r; Cm[j * nx + i] = c; break; } }
   if (set.char) vxBurn(Hm, Cm, nx, ny);
+  for (let q = 0; q < set.soft; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 1.6) { s += g; m++; } } Hm[o] = s / m; } }   // aircraft skins: a curve one block high at a time is smoothed, so tapering bodies don't show terraces
   const hAt = (i, j) => (i < 0 || j < 0 || i >= nx || j >= ny) ? 0 : Math.max(0, Hm[j * nx + i]), AO = new Float32Array(nx * ny), GX = new Float32Array(nx * ny), GY = new Float32Array(nx * ny);   // AO: how far a block sits below its neighbourhood, so crevices and the foot of the turret darken
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0) continue; let s = 0, m = 0; for (let dj = -4; dj <= 4; dj += 2) for (let di = -4; di <= 4; di += 2) { s += Math.max(0, hAt(i + di, j + dj) - Hm[o]); m++; } AO[o] = clamp(1 - s / m * 1.6, .45, 1); GX[o] = (hAt(i + 1, j) - hAt(i - 1, j)) / (2 * r); GY[o] = (hAt(i, j + 1) - hAt(i, j - 1)) / (2 * r); }
   return (set.bk[p] = { nx, ny, x0: V.x0, y0: V.y0, Hm, Cm, AO, GX, GY });
@@ -289,5 +290,5 @@ function vxInstall() {
   N('ace', () => vxJoin(vxACEHull(), vxACETur(), ACE_TOX), vxACETur, 0).tur = null;   // the earthmover's cupola does not turn with the crew's work
   SPR.gepRadar = vxSet(vxGepardAerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
   V.m60.tur = vxSet(vxM60Tur); V.milan.tur = vxSet(vxDragonTur); V.stinger.tur = vxSet(vxStingerTur);
-  placesInstall();
+  placesInstall(); airInstall(); shipInstall(); effectsInstall();
 }

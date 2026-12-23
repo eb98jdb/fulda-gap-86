@@ -194,6 +194,7 @@ const FX = {
   },
   puffDust(x, y, n = 4, s = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = rand(10, 40) * s; this.blob(x, y, RAMP.dust, 1, rand(2, 4) * s, rand(.4, .8), { vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, vz: rand(5, 20), drag: 4, layer: 0, a: .8 }); } },
   muzzle(x, y, ang, s = 1, smoke = true) {
+    animShot(x, y, ang);   /* so that whoever fired is seen to (08f_anim.js) */
     this.light(x, y, 14 + 22 * s, .06 + .03 * s, 'hot', .8);
     this.blob(x, y, RAMP.fire, Math.max(1, Math.round(2 * s)), Math.max(1, Math.round(1.2 * s)), .06 + .03 * s, { ri: 0 });
     if (s >= 1) for (let i = 0; i < 3; i++) this.add({ k: 'sp', x, y, vx: Math.cos(ang + rand(-.4, .4)) * rand(200, 320), vy: Math.sin(ang + rand(-.4, .4)) * rand(200, 320), drag: 8, life: .08, ramp: RAMP.spark });

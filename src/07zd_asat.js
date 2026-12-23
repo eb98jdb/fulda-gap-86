@@ -91,11 +91,12 @@ function updAsat(dt) {
 }
 function drawAsat(c) {
   const S = G && G.asat; if (!S) return;
-  const J = S.jet, M = S.msl;
+  const J = S.jet, M = S.msl; if (S.st === 'warn' || J) eagleWarm();
   if (M) {   // the climbing missile: a white-hot point and a long smoke column straight up out of the picture
     if (c === HD.c) for (const p of M.trail) trailPuff(c, p.x / 2, (p.y - p.z) / 2, (p.s + (1 - p.a) * 2.5) / 2, p.a * .5, '232,232,224');
     else for (const p of M.trail) { c.fillStyle = `rgba(232,232,224,${(p.a * .55).toFixed(3)})`; const sz = p.s + (1 - p.a) * 2.5; c.fillRect(Math.round(p.x / 2 - sz / 2), Math.round((p.y - p.z) / 2), Math.ceil(sz), 2); }
-    if (!M.done && c === HD.c) { c.globalAlpha = clamp(1.3 - M.t / 7.5, .35, 1); glowPoint(c, M.x / 2, (M.y - M.h) / 2, M.t < 3 ? 2.6 : 1.6, 1, '255,190,90'); c.globalAlpha = 1; }
+    if (!M.done && eagleDrop(c, M)) { /* still close: the missile itself */ }
+    else if (!M.done && c === HD.c) { c.globalAlpha = clamp(1.3 - M.t / 7.5, .35, 1); glowPoint(c, M.x / 2, (M.y - M.h) / 2, M.t < 3 ? 2.6 : 1.6, 1, '255,190,90'); c.globalAlpha = 1; }
     else if (!M.done) { const mx = Math.round(M.x / 2), my = Math.round((M.y - M.h) / 2), w = M.t < 3 ? 2 : 1; c.globalAlpha = clamp(1.3 - M.t / 7.5, .35, 1); c.fillStyle = '#fff6c0'; c.fillRect(mx - 1, my - 1, w, w + 1); c.fillStyle = 'rgba(255,190,90,.6)'; c.fillRect(mx - 1, my + w, w, 2); c.globalAlpha = 1; }
   }
   if (S.sam && c === HD.c) { const Q = S.sam; for (const p of Q.trail) trailPuff(c, p.x / 2, p.y / 2 + .5, .7 + (1 - p.a) * .5, p.a * .5); if (!(J && J.dead)) glowPoint(c, Q.x / 2, Q.y / 2, 2.2, .95, '255,220,140'); }
@@ -103,36 +104,12 @@ function drawAsat(c) {
   if (J && !J.dead && J.x > -120 && J.x < WW + 120) {
     // the zoom climb seen from above: the jet pulls up toward the camera, so it grows, its planform foreshortens
     // as the nose comes round to point at us, the burners shrink to two blazing rings, and it sweeps past and out of frame
-    const k = clamp((J.t - 1.6) / 2.4, 0, 1), pitch = k * 1.2, head = J.ang ?? 0;
-    const s = 1 + 2.6 * k ** 1.7 + (k > .82 ? (k - .82) * 14 : 0), fore = Math.max(.42, Math.cos(pitch));
+    const k = clamp((J.t - 1.6) / 2.4, 0, 1), head = J.ang ?? 0;
+    const s = 1 + 2.6 * k ** 1.7 + (k > .82 ? (k - .82) * 14 : 0);
     const px = J.x / 2 + (k > .82 ? (k - .82) * 60 : 0), py = (J.y - J.z * .22) / 2;
     const al = k < .82 ? 1 : clamp(1 - (k - .82) / .18, 0, 1);
     if (J.z < 300) { c.save(); c.globalAlpha = clamp(1 - J.z / 300, 0, 1) * .9; drawRotSh(c, SPR.f15, J.x / 2 + J.z * .18, J.y / 2 + J.z * .26, head); c.restore(); }   // the shadow stays on the ground and falls away
-    c.save(); c.globalAlpha = al; c.translate(px, py); c.rotate(head); c.scale(s * fore, s);
-    if (J.t > 1.3) {   // twin afterburners: white-hot cores, pixel-block plumes that shorten as they point away from us, a glow that grows
-      const L = (34 + Math.sin(G.t * 47) * 4 + Math.random() * 5) * Math.max(.25, fore), burn = clamp((J.t - 1.3) * 3, 0, 1);
-      c.globalCompositeOperation = 'lighter';
-      const gr = 18 + 10 * k, gl = c.createRadialGradient(-20, 0, 0, -20, 0, gr); gl.addColorStop(0, `rgba(255,200,110,${(.65 + .3 * k) * burn})`); gl.addColorStop(1, 'rgba(255,120,40,0)');
-      c.fillStyle = gl; c.fillRect(-20 - gr, -gr, gr * 2, gr * 2); c.globalCompositeOperation = 'source-over';
-      const COL = ['#ffffff', '#fff4c0', '#ffe070', '#ffc040', '#ff9a30', '#ff7a28', '#e85a20', '#c04018'];
-      for (const sd of [-2.4, 2.4]) {
-        const n = Math.max(2, Math.round(L * burn / 2));
-        for (let q = 0; q < n; q++) {
-          const f = q / Math.max(1, n - 1), d = q * 2, w = Math.max(1, Math.round(4.2 * (1 - f * .75) + (q % 3 === 1 ? .8 : 0)));
-          c.fillStyle = COL[Math.min(COL.length - 1, Math.floor(f * COL.length))]; c.globalAlpha = al * (1 - f * .55);
-          c.fillRect(Math.round(-20 - d - w / 2), Math.round(sd - w / 2), w, w);
-        }
-        c.globalAlpha = al; c.fillStyle = '#ffffff'; c.fillRect(-21, Math.round(sd - 1), 2, 2);   // nozzle rings
-      }
-    }
-    if (k > .15 && J.t > 1.3) {   /* vapour off the wingtips as it hauls into the climb, and a brief cloud over the wings at peak g */
-      for (const sd of [-1, 1]) for (let q = 0; q < 6; q++) { c.globalAlpha = al * (.5 - q * .08) * clamp((k - .15) * 4, 0, 1); c.fillStyle = '#f4f6f8'; c.fillRect(Math.round(-7 - q * 5 - Math.random() * 2), Math.round(sd * 15 - .5), 5, 1); }
-      if (k > .3 && k < .75) { const v = Math.sin((k - .3) / .45 * Math.PI); c.globalAlpha = al * .28 * v; c.fillStyle = '#ffffff'; for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(-2, sd * 7, 9, 5, sd * .5, 0, TAU); c.fill(); } }
-      c.globalAlpha = al;
-    }
-    if (s * fore > 1.5 && SPR.f15hi) { const hi = SPR.f15hi; c.save(); c.scale(.25, .25); c.drawImage(hi, -hi.width / 2, -hi.height / 2); c.restore(); }   /* close up: the detailed Eagle */
-    else drawRot(c, SPR.f15, 0, 0, 0);
-    c.restore();
+    drawEagle(c, J, px, py, head, s, k, al);   /* the block model, really pitched up (02zc_eagle.js) */
     if (k > .82 && !J.passed) { J.passed = true; G.shake = Math.min(10, (G.shake || 0) + 4); }   // it goes over the top of us
   }
   if (S.flash > 0) {   // the kill, high above the battlefield: a small bright star and a ring of debris glints

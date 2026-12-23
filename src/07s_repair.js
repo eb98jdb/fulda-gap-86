@@ -36,14 +36,14 @@ function noteLost(t, why) {   /* for the after-action report: the timeline entry
 function blastTower(t, why, big) {
   noteLost(t, why);
   for (const so of t.soldiers) if (so.target && so.target.blocker === so) so.target.blocker = null;
-  G.towers = G.towers.filter(o => o !== t); G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: SPR.bmp.wreck, t: 0, big });
+  G.towers = G.towers.filter(o => o !== t); G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: towerWreck(t), t: 0, big });
   if (G.menu && G.menu.tower === t) G.menu = null; if (G.sel && G.sel.ref === t) G.sel = null; if (G.repPri === t) G.repPri = null;
 }
 function destroyTower(t, why) {
   noteLost(t);
   for (const s of t.soldiers) { if (s.target && s.target.blocker === s) s.target.blocker = null; }
   G.towers = G.towers.filter(x => x !== t);
-  G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: SPR.bmp.wreck, t: 0, big: 1.3 });
+  G.wrecks.push({ x: t.x, y: t.y, ang: t.hullAng || 0, set: towerWreck(t), t: 0, big: 1.3 });
   FX.explode(t.x, t.y, 1.6, { metal: true }); FX.scorch(t.x, t.y, 16); AU.explosion(t.x, 1.6, t.y, 'cookoff');
   floater(t.x, t.y - 30, 'POSITION DESTROYED', '#ff4a3a', 2.4, 22);
   if (G.menu && G.menu.tower === t) G.menu = null;

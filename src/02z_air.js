@@ -4,8 +4,8 @@
 // same frame as the sprite it replaces, and rotors, propellers, wing cuts and shadows still fit.
 // ---------------------------------------------------------------------------
 class Air {
-  constructor(w, h, top = 12, y0 = 99, k = 1) { this.Y = y => Math.abs(y) <= y0 ? y : Math.sign(y) * (y0 + (Math.abs(y) - y0) * k); this.V = new Vox(-w / 2 / VX_PPM, w / 2 / VX_PPM, -h / 2 / VX_PPM, h / 2 / VX_PPM, top / VX_PPM); }
-  fill(x0, x1, y0, y1, z0, z1, t, col) { const K = VX_PPM, f = typeof col === 'function'; this.V.fill(x0 / K, x1 / K, y0 / K, y1 / K, z0 / K, z1 / K, t && ((x, y, z) => t(x * K, y * K, z * K)), f ? (x, y, z) => col(x * K, y * K, z * K) : col); return this; }
+  constructor(w, h, top = 12, y0 = 99, k = 1, size = 1) { const K = this.K = VX_PPM / size; this.Y = y => Math.abs(y) <= y0 ? y : Math.sign(y) * (y0 + (Math.abs(y) - y0) * k); this.V = new Vox(-w / 2 / K, w / 2 / K, -h / 2 / K, h / 2 / K, top / K); }
+  fill(x0, x1, y0, y1, z0, z1, t, col) { const K = this.K, f = typeof col === 'function'; this.V.fill(x0 / K, x1 / K, y0 / K, y1 / K, z0 / K, z1 / K, t && ((x, y, z) => t(x * K, y * K, z * K)), f ? (x, y, z) => col(x * K, y * K, z * K) : col); return this; }
   box(x0, x1, y0, y1, z0, z1, col) { return this.fill(x0, x1, y0, y1, z0, z1, null, col); }
   /* y0 and k in the constructor pull everything beyond y0 inward, for the true span without redrawing the wing: Y() */
   /* a rounded body through stations [x, half width, bottom, top] */
@@ -27,7 +27,7 @@ class Air {
   glass(x0, x1, hw, z0, z1, f = 0, fr = AIRC.dk) { const m = (x0 + x1) / 2, l = (x1 - x0) / 2; return this.dome(m, 0, l, hw, z0, z1, (x, y) => f && ((x - x0) % f) < .4 ? fr : y < -hw * .15 && y > -hw * .6 && x > m - l * .4 && x < m + l * .55 ? AIRC.glint : AIRC.glass); }
   /* paint over whatever is on top there: f(x, y, colour now) gives the new colour or 0 */
   paint(x0, x1, y0, y1, f) {
-    const V = this.V, K = VX_PPM, r = VX_RES; for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) { const x = (V.x0 + (i + .5) * r) * K, y = (V.y0 + (j + .5) * r) * K; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    const V = this.V, K = this.K, r = VX_RES; for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) { const x = (V.x0 + (i + .5) * r) * K, y = (V.y0 + (j + .5) * r) * K; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
       for (let k = V.nz - 1; k >= 0; k--) { const o = (k * V.ny + j) * V.nx + i, c = V.c[o]; if (c) { const n = f(x, y, c); if (n) V.c[o] = n; break; } } } return this;
   }
   /* a seam on both sides, w wide */
@@ -48,7 +48,7 @@ const airCamo = (cols, w, sc, seed) => (x, y) => { const n = vnoise(x * sc + 50,
 const airGrey = (c, seed, px = 6, py = 4) => (x, y) => { const h = hash2(Math.floor((x + 90) / px), Math.floor((y + 90) / py), seed), n = vnoise(x * .3 + 9, y * .3 + 9, seed); return h > .78 ? cdark(c, .06) : h < .16 ? clight(c, .05) : n > .72 ? cdark(c, .05) : c; };
 const airEuro = () => airCamo([rgba(76, 90, 66), rgba(56, 74, 50), rgba(86, 92, 86)], [.36, .24, .4], .15, 4), airSea = s => airCamo([AIRC.seaD, AIRC.seaG, AIRC.tan], [.38, .2, .42], .14, s);
 /* an open jet pipe: a dark mouth in a ring of burnt metal, facing back */
-function airPipe(A, x, y, z, r, l = 2.4) { for (const s of y ? [-1, 1] : [1]) A.fill(x - l, x + .4, y * s - r, y * s + r, z - r, z + r, (a, b, c) => Math.hypot(b - y * s, c - z) <= r * (1 - (x - a) / l * .16), (a) => a < x - l + .5 ? AIRC.burnD : (Math.floor((x - a) * 1.6) & 1) ? AIRC.burn : AIRC.steel); return A; }
+function airPipe(A, x, y, z, r, l = 2.4) { for (const s of y ? [-1, 1] : [1]) (A.V.pipes = A.V.pipes || []).push([x - l, y * s, r]); for (const s of y ? [-1, 1] : [1]) A.fill(x - l, x + .4, y * s - r, y * s + r, z - r, z + r, (a, b, c) => Math.hypot(b - y * s, c - z) <= r * (1 - (x - a) / l * .16), (a) => a < x - l + .5 ? AIRC.burnD : (Math.floor((x - a) * 1.6) & 1) ? AIRC.burn : AIRC.steel); return A; }
 // ---- NATO strike aircraft ----
 function airA10() {
   const A = new Air(44, 48, 12), c = airEuro(), d = rgba(62, 68, 62);
@@ -308,8 +308,11 @@ function canopyFine(sov) {
   }
   p.outline(OUTLINE_C); return p;
 }
+/* An aircraft level, and leaning into a turn either way: frame 0 level, 1 and 2 the right wing down, 3 and 4 the left */
+const BANK = [0, .2, .42, -.2, -.42];
+function bankSet(make, opt) { let K = null; const s = vxSet(p => { const q = Math.round(p * 5); if (!q) return make(); if (!K) K = vxSkin(make()); return vxRoll(K, BANK[q], .05); }, 5, opt); s.bank = true; return s; }
 function airInstall() {
-  const S = SPR, set = (make, a) => vxSet(make, 1, { shadowA: a, soft: 3 }), put = (k, make, a) => { S[k] = set(make, a); };
+  const S = SPR, set = (make, a) => bankSet(make, { shadowA: a, soft: 3 }), put = (k, make, a) => { S[k] = set(make, a); };
   for (const [k, m, a] of [['a10', airA10, 70], ['f111', airF111, 70], ['f4', airF4(false), 70], ['phantom', airF4(true), 60], ['f104', airF104, 60], ['f15', airF15, 60], ['f19', airF19, 60], ['f14', airF14, 60], ['cf18', airCF18, 60], ['tornado', airTornado, 70], ['harrier', airHarrier, 85],
     ['b52', airB52, 60], ['b1', airB1, 70], ['c130', airHerc('c130'), 70], ['ac130', airHerc('ac130'), 70], ['mc130', airHerc('mc130'), 70], ['an12', airHerc('an12'), 70], ['c141', airC141, 60], ['e3', airE3, 50], ['sr71', airSR71, 40], ['tr1', airTR1, 30],
     ['su25', airSu25, 60], ['mig23', airMig23, 60], ['su22', airSu22, 60], ['tu95', airTu95, 70], ['mig25', airMig25, 50],

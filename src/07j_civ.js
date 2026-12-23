@@ -110,7 +110,7 @@ const CIV = {
   },
   kill(p, x, y, how) {
     if (p) { if (p.dead) return; p.dead = true; p.st = 'gone'; }
-    this.D.push({ x, y, t: 90, a: rand(0, TAU) });
+    this.D.push({ x, y, t: 90, a: rand(0, TAU), pal: p ? p.pal : undefined });
     G.civDead = (G.civDead || 0) + 1; G.lives = Math.max(0, G.lives - 1);
     floater(x, y - 14, 'CIVILIAN KILLED  −1', '#ffb0a0', 2.2, 18); AU.alarm && AU.alarm();
     RADIO.say('cmd', how === 'crushed' ? pick(['Their armour ran down civilians on the road!', 'Refugees caught under the tanks. God help them.']) : pick(['Civilians hit! We have civilian casualties!', 'Rounds landed among the refugees!', 'Check fire near the road, there are families out there!']), { col: '#ffb0a0', pri: 2, key: 'civk', gap: 6 });
@@ -123,21 +123,21 @@ const CIV = {
   sprites() {
     if (this.S) return this.S;
     const car = c => () => vxCar(hexc(c)), tr = c => () => vxTractor(hexc(c));   /* block models (02yb_others.js); a crushed one is the same thing pressed flat */
-    this.S = { p: this.PALS.map(P => vxSet(ph => vxCivilian(P, ph), 2, { shadowA: 80 })), car: this.CARS.map(c => vxSet(car(c))), carW: vxWreck(car('#8a8a90')), tr: ['#3a7a3a', '#c83a2a'].map(c => vxSet(tr(c))), trW: vxWreck(tr('#3a7a3a')), carF: vxFlat(car('#8a8a90')), trF: vxFlat(tr('#3a7a3a')) };
+    this.S = { p: this.PALS.map(P => vxSet(ph => vxCivilian(P, ph), 6, { shadowA: 80 })), dn: this.PALS.map(civDown), car: this.CARS.map(c => vxSet(car(c))), carW: vxWreck(car('#8a8a90')), tr: ['#3a7a3a', '#c83a2a'].map(c => vxSet(tr(c))), trW: vxWreck(tr('#3a7a3a')), carF: vxFlat(car('#8a8a90')), trF: vxFlat(tr('#3a7a3a')) };
     return this.S;
   },
   // the dead stay on the ground layer; people and vehicles are sorted in with the soldiers and vehicles
-  draw(c) { for (const d of this.D) { c.fillStyle = 'rgba(60,20,16,.7)'; c.fillRect(Math.round(d.x / 2) - 1, Math.round(d.y / 2), 3, 1); c.fillStyle = 'rgba(40,30,24,.9)'; c.fillRect(Math.round(d.x / 2) - 1, Math.round(d.y / 2) - 1, 3, 1); } },
+  draw(c) { for (const d of this.D) { if (c === HD.c) { drawRot(c, this.sprites().dn[d.pal ?? Math.floor(d.a * 9) & 3], d.x / 2, d.y / 2, d.a); continue; } c.fillStyle = 'rgba(60,20,16,.7)'; c.fillRect(Math.round(d.x / 2) - 1, Math.round(d.y / 2), 3, 1); c.fillStyle = 'rgba(40,30,24,.9)'; c.fillRect(Math.round(d.x / 2) - 1, Math.round(d.y / 2) - 1, 3, 1); } },
   items(items, c) {
     const S = this.sprites();
     for (const v of this.L) {
       if (v.d < 0 || v.st === 'gone' || v.x === undefined) continue;
       const set = v.k === 'walk' ? S.p[v.pal % S.p.length] : v.k === 'car' ? (v.st === 'wreck' ? S.carW : S.car[v.pal % S.car.length]) : (v.st === 'wreck' ? S.trW : S.tr[v.pal % S.tr.length]);
-      const ph = v.k === 'walk' && Math.sin(v.ph) > 0 ? 1 : 0; items.push({ y: v.y, f: () => { if (!v.flat) drawRotSh(c, set, v.x / 2 + 1, v.y / 2 + 1, v.ang, ph); drawRot(c, v.flat ? (v.k === 'car' ? S.carF : S.trF) : set, v.x / 2, v.y / 2, v.ang, ph); } });
+      const ph = v.k === 'walk' ? civStep(v.ph) : 0; items.push({ y: v.y, f: () => { if (!v.flat) drawRotSh(c, set, v.x / 2 + 1, v.y / 2 + 1, v.ang, ph); drawRot(c, v.flat ? (v.k === 'car' ? S.carF : S.trF) : set, v.x / 2, v.y / 2, v.ang, ph); } });
     }
     for (const v of this.parked()) { const set = v.flat ? S.carF : v.st === 'wreck' ? S.carW : S.car[v.pal % S.car.length]; items.push({ y: v.y, f: () => { if (!v.flat) drawRotSh(c, set, v.x / 2 + 1, v.y / 2 + 1, v.ang); drawRot(c, set, v.x / 2, v.y / 2, v.ang); } }); }
-    for (const p of this.V) { const set = S.p[p.pal % S.p.length], ph = Math.sin(p.ph) > 0 ? 1 : 0, fade = clamp((p.life - p.t) / .6, 0, 1); items.push({ y: p.y, f: () => { c.globalAlpha = fade; drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); c.globalAlpha = 1; } }); }   /* gone to ground */
-    for (const p of this.R) { const set = S.p[p.pal % S.p.length], ph = Math.sin(p.ph) > 0 ? 1 : 0; items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); } }); }
+    for (const p of this.V) { const set = S.p[p.pal % S.p.length], ph = civStep(p.ph), fade = clamp((p.life - p.t) / .6, 0, 1); items.push({ y: p.y, f: () => { c.globalAlpha = fade; drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); c.globalAlpha = 1; } }); }   /* gone to ground */
+    for (const p of this.R) { const set = S.p[p.pal % S.p.length], ph = civStep(p.ph); items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); } }); }
   },
 };
 HINT_TXT.civilians = ['Civilians on the roads', 'Refugees are still getting out west. Nobody aims at them, but shells, bombs, rockets, mines and tanks do not choose. Every civilian killed costs you a life. The aim circle turns amber when civilians are inside it.'];

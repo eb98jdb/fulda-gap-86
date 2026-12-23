@@ -44,7 +44,7 @@ const pgOf = o => PGROUP[o.pg || 'wolv'];
 function pgSprites(k) {
   const g = PGROUP[k]; if (g.spr) return g.spr;
   const o = { b: hexc(g.body), h: hexc(g.hat), hat: 'cap', pack: [.4, .28, cdark(hexc(g.body), .25)], web: MAN.boot, wood: MAN.wood, len: 1.8 };
-  return (g.spr = vxSet(ph => vxMan(o, ph), 2, { shadowA: 80 }));
+  return (g.spr = menSet(o));
 }
 // a partisan's weapons: the group's rifle, then the group's anti-tank weapon if it has one
 function pgFight(o, p, dt) {

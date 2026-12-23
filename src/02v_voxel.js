@@ -53,13 +53,19 @@ function vxSet(make, ph = 1, opt = {}) {
 }
 /* the model boiled down to what is seen from above: height, colour and how sheltered each block is */
 function vxBaked(set, p) {
-  if (set.bk[p]) return set.bk[p]; const V = set.make(p / set.fr.length), nx = V.nx, ny = V.ny, nz = V.nz, r = VX_RES, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny);
+  if (set.bk[p]) return set.bk[p]; const V = set.make(p / set.fr.length); if (V.Hm) return (set.bk[p] = V);   /* tipped models come as a height map already */
+  if (V.pipes) set.pipes = V.pipes;
+  const nx = V.nx, ny = V.ny, nz = V.nz, r = VX_RES, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = nz - 1; k >= 0; k--) { const c = V.c[(k * ny + j) * nx + i]; if (c) { Hm[j * nx + i] = (k + 1) * r; Cm[j * nx + i] = c; break; } }
   if (set.char) vxBurn(Hm, Cm, nx, ny);
   for (let q = 0; q < set.soft; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 1.6) { s += g; m++; } } Hm[o] = s / m; } }   // aircraft skins: a curve one block high at a time is smoothed, so tapering bodies don't show terraces
-  const hAt = (i, j) => (i < 0 || j < 0 || i >= nx || j >= ny) ? 0 : Math.max(0, Hm[j * nx + i]), AO = new Float32Array(nx * ny), GX = new Float32Array(nx * ny), GY = new Float32Array(nx * ny);   // AO: how far a block sits below its neighbourhood, so crevices and the foot of the turret darken
+  return (set.bk[p] = vxField(Hm, Cm, nx, ny, V.x0, V.y0));
+}
+/* the slopes and the sheltered places, worked out from the height map */
+function vxField(Hm, Cm, nx, ny, x0, y0) {
+  const r = VX_RES, hAt = (i, j) => (i < 0 || j < 0 || i >= nx || j >= ny) ? 0 : Math.max(0, Hm[j * nx + i]), AO = new Float32Array(nx * ny), GX = new Float32Array(nx * ny), GY = new Float32Array(nx * ny);   // AO: how far a block sits below its neighbourhood, so crevices and the foot of the turret darken
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0) continue; let s = 0, m = 0; for (let dj = -4; dj <= 4; dj += 2) for (let di = -4; di <= 4; di += 2) { s += Math.max(0, hAt(i + di, j + dj) - Hm[o]); m++; } AO[o] = clamp(1 - s / m * 1.6, .45, 1); GX[o] = (hAt(i + 1, j) - hAt(i - 1, j)) / (2 * r); GY[o] = (hAt(i, j + 1) - hAt(i, j - 1)) / (2 * r); }
-  return (set.bk[p] = { nx, ny, x0: V.x0, y0: V.y0, Hm, Cm, AO, GX, GY });
+  return { nx, ny, x0, y0, Hm, Cm, AO, GX, GY };
 }
 /* burnt out: soot over everything, rust and bare metal showing through, paint left in a few places, the thin plates sagging */
 function vxBurn(Hm, Cm, nx, ny) {
@@ -67,10 +73,34 @@ function vxBurn(Hm, Cm, nx, ny) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0) continue; const n = vnoise(i * .16, j * .16, 141), m = vnoise(i * .5, j * .5, 142), h = hash2(i, j, 143);
     let c = cmix(soot, metal, clamp(lum(Cm[o]) * 1.5 * (.5 + n), 0, 1)); if (n > .6) c = cmix(c, ash, (n - .6) * 1.8); if (m > .66) c = cmix(c, rust, .55); if (h > .93) c = clight(c, .12); Cm[o] = c; Hm[o] = Math.max(.1, Hm[o] - (m > .74 ? .2 : 0)); }
 }
+// ---- a model tipped nose-up ----
+/* only the outside of the model matters: its blocks with an open side, as x, y, z, colour */
+function vxSkin(V) {
+  const { nx, ny, nz, c } = V, X = [], N = [], C = []; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (k * ny + j) * nx + i; if (!c[o]) continue; if (i && j && k && i < nx - 1 && j < ny - 1 && k < nz - 1 && c[o - 1] && c[o + 1] && c[o - nx] && c[o + nx] && c[o - nx * ny] && c[o + nx * ny]) continue; 
+    let a = 0, b = 0, d = 0; for (let w = -2; w <= 2; w++) for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const I = i + u, J = j + v, Q = k + w; if (I < 0 || J < 0 || Q < 0 || I >= nx || J >= ny || Q >= nz || !c[o + (w * ny + v) * nx + u]) { a += u; b += v; d += w; } }   /* which way the surface faces: toward the empty blocks around it */
+    const l = Math.hypot(a, b, d) || 1; X.push(i, j, k); N.push(a / l, b / l, d / l); C.push(c[o]); }
+  return { X: Int16Array.from(X), N: Float32Array.from(N), C: Uint32Array.from(C), nx, ny, nz, V };
+}
+/* the skin tipped nose-up by p about the middle, as a height map vxFrame can light */
+function vxTip(K, p, hk = .05) {
+  const { X, N, C, V } = K, r = VX_RES, nx = K.nx + 8, ny = K.ny, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny), W = new Int32Array(nx * ny), cp = Math.cos(p), sp = Math.sin(p), cx = -V.x0 / r, cz = K.cz ?? 9;
+  let lo = 1e9; for (let i = 0; i < C.length; i++) lo = Math.min(lo, (X[i * 3] - cx) * sp + (X[i * 3 + 2] - cz) * cp);
+  for (let i = 0; i < C.length; i++) { const dx = X[i * 3] - cx, dz = X[i * 3 + 2] - cz, x = dx * cp - dz * sp + cx + 4, z = (dx * sp + dz * cp - lo + 1) * r; for (const q of [-.35, .35]) for (const [a, b] of [[q, q * sp], [-q * sp, q]]) { const u = Math.round(x + a), o = X[i * 3 + 1] * nx + u; if (u >= 0 && u < nx && z > Hm[o]) { Hm[o] = z; Cm[o] = C[i]; W[o] = i; } if (!b) break; } }
+  for (let q = 0; q < 2; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 2.6) { s += g; m++; } } Hm[o] = s / m; } }
+  const B = vxField(Hm, Cm, nx, ny, V.x0 - 4 * r, V.y0);
+  for (let o = 0; o < nx * ny; o++) if (Hm[o] >= 0) { const i = W[o] * 3, a = N[i] * cp - N[i + 2] * sp, z = Math.max(.12, N[i] * sp + N[i + 2] * cp); B.GX[o] = -a / z; B.GY[o] = -N[i + 1] / z; if (p > .5) B.AO[o] = Math.min(1, .55 + B.AO[o] * .5); }   // lit by the way each block faces, not by the steps between blocks
+  B.hk = hk; B.lift = Math.abs(p) > .5 ? .35 : .12; return B;
+}
+/* the same tipped over sideways: the skin with its axes swapped, tipped, and swapped back. a above 0 puts the right wing down */
+function vxRoll(K, a, hk) {
+  const S = K.side || (K.side = (() => { const X = K.X.slice(), N = K.N.slice(); for (let i = 0; i < X.length; i += 3) { const x = X[i], n = N[i]; X[i] = X[i + 1]; X[i + 1] = x; N[i] = N[i + 1]; N[i + 1] = n; } return { X, N, C: K.C, nx: K.ny, ny: K.nx, nz: K.nz, cz: K.cz, V: { x0: K.V.y0, y0: K.V.x0 } }; })()), B = vxTip(S, -a, hk), w = B.nx, h = B.ny;
+  const T = (A, M) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) M[i * h + j] = A[j * w + i]; return M; }, n = w * h;
+  return { nx: h, ny: w, x0: B.y0, y0: B.x0, Hm: T(B.Hm, new Float32Array(n)), Cm: T(B.Cm, new Uint32Array(n)), AO: T(B.AO, new Float32Array(n)), GX: T(B.GY, new Float32Array(n)), GY: T(B.GX, new Float32Array(n)), hk: B.hk, lift: B.lift };
+}
 const VX_SUN = (() => { const L = [-.55, -.62, .56], n = Math.hypot(...L), h = Math.hypot(L[0], L[1]) / n; return { x: L[0] / n, y: L[1] / n, z: L[2] / n, hx: L[0] / n / h, hy: L[1] / n / h, hz: L[2] / n / h }; })();   // from the upper left, as the hand-drawn art
 /* one heading: S pixels square at ppm pixels a metre, each pixel averaged over several points, lit in the world's light and shading itself */
 function vxFrame(B, a, S, ppm, shc) {
-  const { nx, ny, Hm, Cm, AO, GX, GY } = B, r = VX_RES, SS = ppm > 9 ? 2 : ppm > 4 ? 3 : 4, fr = new PM(S, S), sh = new PM(S, S), ca = Math.cos(a), sa = Math.sin(a), U = VX_SUN, need = SS * SS / 2, step = .15 / r;
+  const { nx, ny, Hm, Cm, AO, GX, GY, hk = .05, lift = .04 } = B, r = VX_RES, SS = ppm > 9 ? 2 : ppm > 4 ? 3 : 4, fr = new PM(S, S), sh = new PM(S, S), ca = Math.cos(a), sa = Math.sin(a), U = VX_SUN, need = SS * SS / 2, step = .15 / r;
   /* steps in blocks: across the screen, and from a block toward the sun */
   const ux = ca / r, uy = -sa / r, vx = sa / r, vy = ca / r, qx = (U.hx * ca + U.hy * sa) * step, qy = (-U.hx * sa + U.hy * ca) * step, ox = -B.x0 / r, oy = -B.y0 / r;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -79,8 +109,8 @@ function vxFrame(B, a, S, ppm, shc) {
       const wx = (x + (sx + .5) / SS - S / 2) / ppm, wy = (y + (sy + .5) / SS - S / 2) / ppm, mx = wx * ux + wy * vx + ox, my = wx * uy + wy * vy + oy; if (mx < 0 || my < 0 || mx >= nx || my >= ny) continue;
       const o = (my | 0) * nx + (mx | 0), h = Hm[o]; if (h < 0) continue;
       const nmx = -GX[o], nmy = -GY[o], lam = Math.max(0, ((nmx * ca - nmy * sa) * U.x + (nmx * sa + nmy * ca) * U.y + U.z) / Math.sqrt(nmx * nmx + nmy * nmy + 1));
-      let sd = 1, px = mx, py = my, z = h + .04; for (let t = 1; t < 18; t++) { px += qx; py += qy; z += .15 * U.hz; if (px < 0 || py < 0 || px >= nx || py >= ny) break; if (Hm[(py | 0) * nx + (px | 0)] > z) { sd = .62; break; } }   // walk toward the sun over the model
-      const k = clamp((.58 + .8 * lam * sd) * AO[o] * (.92 + h * .05), 0, 1.45), c = Cm[o]; R += Math.min(255, (c & 255) * k); G += Math.min(255, ((c >>> 8) & 255) * k); Bl += Math.min(255, ((c >>> 16) & 255) * k); hit++;
+      let sd = 1, px = mx, py = my, z = h + lift; for (let t = 1; t < 18; t++) { px += qx; py += qy; z += .15 * U.hz; if (px < 0 || py < 0 || px >= nx || py >= ny) break; if (Hm[(py | 0) * nx + (px | 0)] > z) { sd = .62; break; } }   // walk toward the sun over the model
+      const k = clamp((.58 + .8 * lam * sd) * AO[o] * (.92 + h * hk), 0, 1.45), c = Cm[o]; R += Math.min(255, (c & 255) * k); G += Math.min(255, ((c >>> 8) & 255) * k); Bl += Math.min(255, ((c >>> 16) & 255) * k); hit++;
     }
     if (hit < need) continue; fr.d[y * S + x] = rgba(R / hit, G / hit, Bl / hit, 255); sh.d[y * S + x] = shc;
   }
@@ -263,7 +293,7 @@ function vxJoin(A, B, dx) {
 function vxInstall() {
   /* hull and turret, the turret dx metres forward of the hull's middle. A unit whose wreck never throws its turret (the battle's
      dice depend on it) has the two joined in its wreck */
-  const T = (hull, tur, dx = 0, n = 3, toss = true) => ({ hull: vxSet(hull, n), tur: vxSet(tur), tox: dx * VX_PPM, wreck: vxSet(toss ? hull : () => vxJoin(hull(), tur(), dx), 1, { char: true }), ...(toss ? { wreckTur: vxSet(tur, 1, { char: true }) } : {}) });
+  const T = (hull, tur, dx = 0, n = 3, toss = true) => ({ hull: vxSet(hull, n), tur: gunSet(tur), tox: dx * VX_PPM, wreck: vxSet(toss ? hull : () => vxJoin(hull(), tur(), dx), 1, { char: true }), ...(toss ? { wreckTur: vxSet(tur, 1, { char: true }) } : {}) });
   const one = (hull, tur, dx, n) => { const M = ph => vxJoin(hull(ph), tur(), dx); return { hull: vxSet(M, n), wreck: vxSet(M, 1, { char: true }) }; };   // a turret the game does not turn
   Object.assign(SPR.t72, T(vxT72Hull, vxT72Tur));
   const bmp = T(vxBMP2Hull, vxBMP2Tur, BMP_TOX, 3, false), old = SPR.bmp.hull; Object.assign(SPR.bmp, bmp);
@@ -277,18 +307,19 @@ function vxInstall() {
   Object.assign(SPR.r145, solo(vxR145Hull, 2)); Object.assign(SPR.boss, T(vxBOSSHull, vxBOSSTur, T80_TOX * BOSS_K)); Object.assign(SPR.bossCmd, solo(vxBMPKSh, 3), { tox: BMP_TOX * VX_PPM });
   Object.assign(SPR.bossSpot, T(vxBMP2Hull, vxPRP3Tur, BMP_TOX, 3, false)); Object.assign(SPR.aist, solo(vxAist, 2, { n: 48 })); Object.assign(SPR.jeep, solo(vxJeep, 2));
   SPR.m198 = vxSet(vxM198Tow); SPR.m198W = vxWreck(vxM198Tow); SPR.m198C = vxSet(vxM198Car, 1, { n: 48 }); SPR.m198T = vxSet(vxM198Top, 1, { n: 48 }); SPR.train = { loco: vxSet(vxLoco), box: vxSet(vxBoxcar), flat: vxSet(vxFlatcar) };
-  Object.assign(SPR.hind, { hull: vxSet(vxHind), wreck: vxSet(vxHind, 1, { char: true }) });
+  Object.assign(SPR.hind, { hull: bankSet(vxHind), wreck: vxSet(vxHind, 1, { char: true }) });
   /* soldiers: two halves of a stride */
-  const men = o => vxSet(ph => vxMan(o, ph), 2, { shadowA: 80 }); for (const k of ['inf', 'svd', 'eng', 'vdv', 'spz']) SPR[k] = { hull: men(MEN[k]), r: 5 };
-  SPR.sol = men(MEN.sol); SPR.solGB = men(MEN.gb);
-  const V = SPR.veh; Object.assign(V.abrams, { hull: vxSet(vxM1Hull, 3), tur: vxSet(vxM1Tur), tox: -1 });
+  const men = menSet; for (const k of ['inf', 'svd', 'eng', 'vdv', 'spz']) SPR[k] = { hull: men(MEN[k]), r: 5 };
+  SPR.sol = men(MEN.sol); SPR.solGB = men(MEN.gb); SPR.crewS = men(MEN.crewS); SPR.crewN = men(MEN.crewN);
+  const V = SPR.veh; Object.assign(V.abrams, { hull: vxSet(vxM1Hull, 3), tur: gunSet(vxM1Tur), tox: -1, wreck: vxSet(() => vxJoin(vxM1Hull(), vxM1Tur(), -1 / VX_PPM), 1, { char: true }) });
   /* shells and missiles are still launched from where the old picture had the turret (from, art pixels, and barrel, world units: muzzle() in
      07_game.js), so battles run exactly as they did; flashes and tracers leave the barrel that is drawn (07zs_guntip.js) */
-  const N = (k, hull, tur, dx) => Object.assign(V[k], { hull: vxSet(hull), tur: vxSet(tur), from: V[k].tox, tox: dx * VX_PPM });
+  const N = (k, hull, tur, dx) => Object.assign(V[k], { hull: vxSet(hull), tur: k === 'mlrs' ? tipSet(tur, .8) : gunSet(tur), from: V[k].tox, tox: dx * VX_PPM, wreck: vxSet(() => vxJoin(hull(), tur(), dx), 1, { char: true }) });
   N('itv', vxM901Hull, vxM901Tur, M901_TOX); N('m163', vxM163Hull, vxM163Tur, M163_TOX); N('m109', vxM109Hull, vxM109Tur, M109_TOX);
   N('bradley', vxBRADLEYHull, vxBRADLEYTur, BRADLEY_TOX); N('gepard', vxGEPARDHull, vxGEPARDTur, GEPARD_TOX); N('m110', vxM110Hull, vxM110Tur, M110_TOX); N('mlrs', vxMLRSHull, vxMLRSTur, MLRS_TOX);
   N('ace', () => vxJoin(vxACEHull(), vxACETur(), ACE_TOX), vxACETur, 0).tur = null;   // the earthmover's cupola does not turn with the crew's work
   SPR.gepRadar = vxSet(vxGepardAerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
+  SPR.campW = vxSet(vxCampWreck, 1, { char: true });
   V.m60.tur = vxSet(vxM60Tur); V.milan.tur = vxSet(vxDragonTur); V.stinger.tur = vxSet(vxStingerTur);
   placesInstall(); airInstall(); shipInstall(); effectsInstall();
 }

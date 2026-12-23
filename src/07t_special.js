@@ -366,7 +366,7 @@ function drawOpPosts(c) {
 const ACT_SHOW = 8;
 const opActive = v => G.t - (v.actT ?? -99) < ACT_SHOW;
 const opShown = o => opActive(o) || o.st === 'out' || /^x/.test(o.st || '') || (G.sel && G.sel.ref === o) || G.t - (o.hitT ?? -99) < 4;
-function opItems(items, c) { for (const o of G.ops || []) { if (!o.alive) continue; if (!opGone(o) && opShown(o)) items.push({ y: o.y, sol: o }); for (const p of o.partisans) if (p.alive && !p.hidden && opActive(p)) { const set = pgSprites(p.pg || 'wolv'); items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang); drawRot(c, set, p.x / 2, p.y / 2, p.ang, p.walk | 0); } }); } } }
+function opItems(items, c) { for (const o of G.ops || []) { if (!o.alive) continue; if (!opGone(o) && opShown(o)) items.push({ y: o.y, sol: o }); for (const p of o.partisans) if (p.alive && !p.hidden && opActive(p)) { const set = pgSprites(p.pg || 'wolv'); items.push({ y: p.y, f: () => { drawManSh(c, set, p, p.x, p.y, p.ang); drawMan(c, set, p, p.x, p.y, p.ang); } }); } } }
 const ACT_TXT = { navy: 'NAVAL GUNFIRE', arty: 'FIRE MISSION', air: 'CALLING AIR STRIKE', smoke: 'CALLING SMOKE', fire: 'ENGAGING' };
 // what an active specialist is doing, drawn in world space: a pulse on him, a dashed line to what he is working on, and a tag
 function drawOpActivity() {

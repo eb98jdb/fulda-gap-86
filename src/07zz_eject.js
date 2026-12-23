@@ -154,7 +154,7 @@ function updHipCsar(e, dt) {
 const pilotSet = p => p.side === 'nato' ? SPR.sol : SPR.vdv.hull;
 function pilotItems(items, c) {
   for (const p of G.pilots || []) if (p.z <= 0) items.push({ y: p.y, f: () => {
-    const n = Math.floor(p.walk / 5) % 2, x = p.x / 2, y = p.y / 2; for (let i = 0; i < p.crew; i++) { drawRotSh(c, pilotSet(p), x + i * 5 + 1, y + 1, p.ang); drawRot(c, pilotSet(p), x + i * 5, y, p.ang, n); }
+    const set = pilotSet(p), n = manFrame(animUnit(p, p.x, p.y, set), { kneel: true }), x = p.x / 2, y = p.y / 2; for (let i = 0; i < p.crew; i++) { drawRotSh(c, set, x + i * 5 + 1, y + 1, p.ang, n); drawRot(c, set, x + i * 5, y, p.ang, n); }
     if (p.t % 1 < .5) { c.fillStyle = p.side === 'nato' ? '#ffa030' : '#ff5a40'; c.fillRect(Math.round(x) - 1, Math.round(y) - 9, 2, 2); }
   } });
 }

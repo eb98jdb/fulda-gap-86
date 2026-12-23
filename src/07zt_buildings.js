@@ -236,7 +236,7 @@ const BLD = {
     for (const b of this.list()) items.push({ y: b.y + b.D, f: () => {
       const img = this.sprite(b), x = Math.round(b.x / 2 - img.width / 2), y = Math.round(b.y / 2 - (img.height - 5) / 2);
       if (b.st !== 'rubble') { c.fillStyle = 'rgba(8,10,6,.32)'; c.fillRect(x + 4, y + 4, img.width, img.height - 2); }
-      c.drawImage(img, x, y);
+      c.drawImage(img, x, y); drawCollapse(c, b, img, x, y);
     } });
   },
 };

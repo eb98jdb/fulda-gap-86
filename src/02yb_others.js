@@ -139,12 +139,14 @@ function vxTractor(col) {
   return V;
 }
 function vxCivilian([coat, hair], ph = 0) {
-  const V = new Vox(-1.3, 1.2, -1.2, 1.2, 3.0), st = ph < .25 ? 1 : -1, b = clight(hexc(coat), .22);
+  const V = new Vox(-1.3, 1.2, -1.2, 1.2, 3.0), st = Math.sin(ph * TAU) * 1.5, b = clight(hexc(coat), .22);
   vxBody(V, 0, 0, { b, h: hexc(hair) }, st, false);
   for (const s of [-1, 1]) { const f = -s * st * .4; V.fill(Math.min(0, f) - .2, Math.max(0, f) + .25, s * .85 - .2, s * .85 + .2, 1.0, 1.9, null, cdark(b, .15)); V.box(f - .1, f + .15, s * .85 - .1, s * .85 + .1, 1.3, 1.95, MAN.hand); }   // arms swinging
   V.box(.32, .55, -.2, .2, 1.9, 2.4, MAN.hand); if ((coat.charCodeAt(1) & 1) === 0) V.box(-.7, .1, .9, 1.2, .5, 1.3, rgba(110, 72, 44));   // a face; some carry a suitcase
   return V;
 }
+/* one who did not get away */
+const civDown = P => vxSet(() => vxFallen({ b: clight(hexc(P[0]), .22), h: hexc(P[1]), len: 0 }, 2), 1, { shadowA: 70 });
 // ---- the military train: M62 diesel, boxcars for the riflemen, flatcars for the armour. Shortened, as it always was, to fit its spacing ----
 function vxLoco() {
   const V = new Vox(-3.9, 3.9, -1.3, 1.3, 3.3), G = rgba(62, 82, 58), L = rgba(82, 104, 76), R = rgba(184, 46, 32), Y = rgba(224, 186, 62);

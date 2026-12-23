@@ -912,6 +912,15 @@ CHECKS['routes: an upgraded position makes its road look stronger'] = r"""() => 
   loadLevel(25, 4); newGame(); const q = pathAt(PATHS[0], PATHS[0].len / 2, {}), t = { x: q.x, y: q.y, st: { range: 200 }, level: 1 }; G.towers = [t];
   const a = pathStrength(0); t.level = 4; const b = pathStrength(0); if (!(a > 0)) F.push('no strength at level 1'); if (Math.abs(b - 4 * a) > 1e-6) F.push('level 1 gives ' + a.toFixed(2) + ', level 4 ' + b.toFixed(2)); newGame(); return F; }"""
 
+CHECKS['medals: twenty, and Good Shepherd goes on the tenth civilian flown out'] = r"""() => { const F = [], old = PROGRESS.medals;
+  /* James, 23 Dec: "Create an extra medal so there is 20" */
+  if (MEDALS.length !== 20) F.push(MEDALS.length + ' medals'); if (new Set(MEDALS.map(m => m.id)).size !== MEDALS.length) F.push('two medals share an id');
+  if (new Set(MEDALS.map(m => m.rib.join())).size !== MEDALS.length) F.push('two medals share a ribbon');
+  try { loadLevel(5, 11); newGame(); SCREEN = 'play'; PROGRESS.medals = {}; const has10 = n => { G.civSaved = n; awardMedals('live'); return !!PROGRESS.medals.shepherd; };
+    if (has10(0)) F.push('awarded for nobody'); if (has10(9)) F.push('awarded at 9'); if (!has10(10)) F.push('not awarded at 10');
+  } finally { PROGRESS.medals = old; newGame(); }
+  return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

@@ -128,7 +128,23 @@ function drawStatusCRT() {
   ctx.fillStyle = G.breachT > 0 && blink ? '#ff3a2a' : '#3cdc5a'; ctx.fillRect(x + 12, y + h - 5, 4, 3);   // power light
   UI.crtR = [x, y, x + w, y + h];
 }
+/* the red markers on the roads that send the next wave. Drawn before the controls, so where the view puts one under a control the
+   control wins the tap: over the sound button in mission 21, pressing it sent the first wave (23 Dec) */
+function drawWaveCalls() {
+  if (waveReady()) {
+    const paths = nextWavePaths(), pulse = 1 + Math.sin(performance.now() / 180) * .08;
+    for (const pi of paths) {
+      const q = pathAt(PATHS[pi], 150), x = sX(q.x), y = sY(q.y), hv = isHover('wave' + pi);
+      if (x < -30 || x > LW + 30 || y < -30 || y > LH + 30) continue;
+      ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse); icon(hv ? UI.btn.r10h : UI.btn.r10, 0, 0, 2); icon(ICONS.wave, 0, 0, 2); ctx.restore();
+      if (G.countdown !== null) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * (G.countdown / 22)); ctx.stroke(); }
+      const sum = waveSummary(G.wave);
+      hitC(x, y, 26, () => startWave(), null, { id: 'wave' + pi, wave: { lines: sum, pi, x, y } });
+    }
+  }
+}
 function drawHUD() {
+  drawWaveCalls();
   drawStatusCRT(); drawIgbHits();
   // top-right buttons
   const BW = 64, bx = LW - 12 - BW, items = [['sound', AU.on ? ICONS.snd : ICONS.mute, () => AU.setOn(!AU.on)], ['speed', ICONS.ff, () => G.speed = G.speed === 1 ? 2 : 1], ['pause', ICONS.pause, () => G.paused = !G.paused]];   /* restart lives in the pause menu (and R twice), not on the top bar */
@@ -180,18 +196,6 @@ function drawHUD() {
     icon(ICONS.wave, bx + 22, by + 20, 2); T(`WAVE ${G.wave + 1}`, bx + 42, by + 21, 20, '#ffd84a', 'left', FH, 1); if (G.wave === 0) T('START', bx + WB - 10, by + 21, 16, '#e8e0c8', 'right');
     if (G.countdown !== null) T(Math.ceil(G.countdown) + 's', bx + WB - 10, by + 21, 18, '#e8e0c8', 'right');
     hitR(bx, by, WB, 40, () => startWave(), null, { id: 'waveBtn', wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
-  }
-  // wave call icons
-  if (waveReady()) {
-    const paths = nextWavePaths(), pulse = 1 + Math.sin(performance.now() / 180) * .08;
-    for (const pi of paths) {
-      const q = pathAt(PATHS[pi], 150), x = sX(q.x), y = sY(q.y), hv = isHover('wave' + pi);
-      if (x < -30 || x > LW + 30 || y < -30 || y > LH + 30) continue;
-      ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse); icon(hv ? UI.btn.r10h : UI.btn.r10, 0, 0, 2); icon(ICONS.wave, 0, 0, 2); ctx.restore();
-      if (G.countdown !== null) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * (G.countdown / 22)); ctx.stroke(); }
-      const sum = waveSummary(G.wave);
-      hitC(x, y, 26, () => startWave(), null, { id: 'wave' + pi, wave: { lines: sum, pi, x, y } });
-    }
   }
 }
 const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'pt76', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'bossSpot', 'bossCmd', 'boss'];

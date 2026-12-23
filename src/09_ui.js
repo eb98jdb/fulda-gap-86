@@ -46,7 +46,7 @@ function T(s, x, y, size, col = '#e8e0c8', align = 'left', font = FU, sh = 2) {
 }
 function wrap(s, maxW, size, font = FU) { ctx.font = `${size}px ${font}`; const w = s.split(' '), L = []; let cur = ''; for (const x of w) { const t = cur ? cur + ' ' + x : x; if (ctx.measureText(t).width > maxW && cur) { L.push(cur); cur = x; } else cur = t; } if (cur) L.push(cur); return L; }
 function panel(x, y, w, h, a = .9) {
-  x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2;
+  x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2; LAB.add(x - 2, y - 2, x + w + 2, y + h + 2);
   ctx.fillStyle = '#0a0b07'; ctx.fillRect(x - 2, y, w + 4, h); ctx.fillRect(x, y - 2, w, h + 4);
   ctx.fillStyle = `rgba(30,34,22,${a})`; ctx.fillRect(x, y, w, h);
   /* the faint scanlines: one patterned fill instead of a fillRect per line (frame-rate review, 1 Dec) */
@@ -126,9 +126,25 @@ function drawStatusCRT() {
   ctx.restore();
   ctx.fillStyle = '#7a8264'; ctx.font = `10px ${FU}`; ctx.textAlign = 'right'; ctx.fillText('FIELD STATUS  TS-86', x + w - 12, y + h - 1.5); ctx.textAlign = 'left';   // the stencilled plate
   ctx.fillStyle = G.breachT > 0 && blink ? '#ff3a2a' : '#3cdc5a'; ctx.fillRect(x + 12, y + h - 5, 4, 3);   // power light
-  UI.crtR = [x, y, x + w, y + h];
+  UI.crtR = [x, y, x + w, y + h]; LAB.add(...UI.crtR);
+}
+/* the red markers on the roads that send the next wave. Drawn before the controls, so where the view puts one under a control the
+   control wins the tap: over the sound button in mission 21, pressing it sent the first wave (23 Dec) */
+function drawWaveCalls() {
+  if (waveReady()) {
+    const paths = nextWavePaths(), pulse = 1 + Math.sin(performance.now() / 180) * .08;
+    for (const pi of paths) {
+      const q = pathAt(PATHS[pi], 150), x = sX(q.x), y = sY(q.y), hv = isHover('wave' + pi);
+      if (x < -30 || x > LW + 30 || y < -30 || y > LH + 30) continue;
+      ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse); icon(hv ? UI.btn.r10h : UI.btn.r10, 0, 0, 2); icon(ICONS.wave, 0, 0, 2); ctx.restore();
+      if (G.countdown !== null) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * (G.countdown / 22)); ctx.stroke(); }
+      const sum = waveSummary(G.wave);
+      hitC(x, y, 26, () => startWave(), null, { id: 'wave' + pi, wave: { lines: sum, pi, x, y } });
+    }
+  }
 }
 function drawHUD() {
+  drawWaveCalls();
   drawStatusCRT(); drawIgbHits();
   // top-right buttons
   const BW = 64, bx = LW - 12 - BW, items = [['sound', AU.on ? ICONS.snd : ICONS.mute, () => AU.setOn(!AU.on)], ['speed', ICONS.ff, () => G.speed = G.speed === 1 ? 2 : 1], ['pause', ICONS.pause, () => G.paused = !G.paused]];   /* restart lives in the pause menu (and R twice), not on the top bar */
@@ -143,9 +159,10 @@ function drawHUD() {
   const abList = ABIL_ORDER.filter(id => has('abil', id) && !ABIL[id].auto); UI.abR = abList.length ? 50 + (Math.min(3, abList.length) - 1) * 76 + 40 : 0;
   /* call-ins in two rows of three, 1-3 on top and 4-6 below (James, 2 Dec); with three or fewer they stay a single row. The radio
      messages sit higher when there are two rows (UI.hudLift) */
-  const two = abList.length > 3; UI.hudLift = two ? 76 : 0;
+  const two = abList.length > 3; UI.hudLift = two ? 76 : 0; if (abList.length) LAB.add(12, two ? 556 : 632, UI.abR, LH);
   abList.forEach((id, i) => {
     const x = 50 + (i % 3) * 76, y = two && i < 3 ? 590 : 666, A = ABIL[id], AS = abil(id), lv = G.abilLv[id], cd = G.abil[id], hv = isHover('ab_' + id), act = G.aim === id;
+    if (boxHit([x - 38, y - 34, x + 34, y + 40], UI.infoB)) return;   // the info panel is over this one: no half-covered button
     const grounded = (id === 'a10' && !AS.arclight && !wx().a10) || ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) || (id === 'f111' && lv === 1 && false);
     icon(act ? UI.btn.r15a : hv ? UI.btn.r15h : UI.btn.r15, x, y, 2);
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, 25, 0, TAU); ctx.clip();
@@ -177,21 +194,9 @@ function drawHUD() {
   if (waveReady()) {
     const WB = MM.w, bx = LW - 12 - WB, by = 68, hv = isHover('waveBtn'), pulse = Math.floor(performance.now() / 400) % 2;
     panel(bx, by, WB, 40, hv ? 1 : .92); if (pulse || hv) { ctx.fillStyle = 'rgba(200,40,30,.25)'; ctx.fillRect(bx + 2, by + 2, WB - 4, 36); }
-    icon(ICONS.wave, bx + 22, by + 20, 2); T(`WAVE ${G.wave + 1}`, bx + 42, by + 21, 20, '#ffd84a', 'left', FH, 1); if (G.wave === 0) T('START', bx + WB - 10, by + 21, 16, '#e8e0c8', 'right');
+    icon(ICONS.wave, bx + 22, by + 20, 2); T(`WAVE ${G.wave + 1}`, bx + 42, by + 21, 20, '#ffd84a', 'left', FH, 1); if (G.wave === 0 && G.countdown === null) T('START', bx + WB - 10, by + 21, 16, '#e8e0c8', 'right');
     if (G.countdown !== null) T(Math.ceil(G.countdown) + 's', bx + WB - 10, by + 21, 18, '#e8e0c8', 'right');
     hitR(bx, by, WB, 40, () => startWave(), null, { id: 'waveBtn', wave: { lines: waveSummary(G.wave), x: bx, y: by + 20 } });
-  }
-  // wave call icons
-  if (waveReady()) {
-    const paths = nextWavePaths(), pulse = 1 + Math.sin(performance.now() / 180) * .08;
-    for (const pi of paths) {
-      const q = pathAt(PATHS[pi], 150), x = sX(q.x), y = sY(q.y), hv = isHover('wave' + pi);
-      if (x < -30 || x > LW + 30 || y < -30 || y > LH + 30) continue;
-      ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse); icon(hv ? UI.btn.r10h : UI.btn.r10, 0, 0, 2); icon(ICONS.wave, 0, 0, 2); ctx.restore();
-      if (G.countdown !== null) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * (G.countdown / 22)); ctx.stroke(); }
-      const sum = waveSummary(G.wave);
-      hitC(x, y, 26, () => startWave(), null, { id: 'wave' + pi, wave: { lines: sum, pi, x, y } });
-    }
   }
 }
 const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'pt76', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'bossSpot', 'bossCmd', 'boss'];
@@ -263,14 +268,14 @@ function menuItems() {
     const nm = nl <= 3 ? D.names[nl - 1] : D.br[t.branch].name5;
     items.push({ dx: 0, dy: -64, img: ICONS.up, isc: 3, cost, ok: G.supply >= cost, fn: () => upgrade(t, t.branch), gain: headGain(t, nl, t.branch), info: { title: 'Upgrade: ' + nm, sub: `Level ${t.level} → ${nl}`, lines: towerGains(t.type, t.level, t.branch, nl, t.branch).concat(['WITH THIS UPGRADE:']).concat(statLines(t.type, nl, t.branch)), desc: nl === 5 ? D.br[t.branch].desc : D.desc, cost, range: towerRange(t.type, nl, t.branch), wxm: t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch) }, id: 'up' });
   } else if (t.level === 3) {
-    for (const [b, dx] of [['A', -46], ['B', 46]]) { const B = D.br[b], cost = B.cost; if (!has('branches', t.type + b)) { items.push(lockItem(dx, -72, 'br' + b, B.name, 'Specialisation  ·  Level 4', firstLevelWith('branches', t.type + b), B.desc)); continue; } items.push({ dx, dy: -72, img: UI.icon[t.type + b], cost, ok: G.supply >= cost, fn: () => upgrade(t, b), gain: headGain(t, 4, b), info: { title: B.name, sub: 'Specialisation  ·  Level 3 → 4', lines: towerGains(t.type, 3, null, 4, b).concat(['WITH THIS UPGRADE:']).concat(statLines(t.type, 4, b)), desc: B.desc, cost, range: towerRange(t.type, 4, b), wxm: t.type === 'trench' ? 1 : wxRangeMul(t.type, b) }, id: 'br' + b }); }
+    for (const [b, dx] of [['A', -46], ['B', 46]]) { const B = D.br[b], cost = B.cost; if (!has('branches', t.type + b)) { items.push(Object.assign(lockItem(dx, -72, 'br' + b, B.name, 'Specialisation  ·  Level 4', firstLevelWith('branches', t.type + b), B.desc), { label: LOCK_SHORT[t.type + b] || B.name })); continue; } items.push({ dx, dy: -72, img: UI.icon[t.type + b], cost, ok: G.supply >= cost, fn: () => upgrade(t, b), gain: headGain(t, 4, b), info: { title: B.name, sub: 'Specialisation  ·  Level 3 → 4', lines: towerGains(t.type, 3, null, 4, b).concat(['WITH THIS UPGRADE:']).concat(statLines(t.type, 4, b)), desc: B.desc, cost, range: towerRange(t.type, 4, b), wxm: t.type === 'trench' ? 1 : wxRangeMul(t.type, b) }, id: 'br' + b }); }
   } else items.push({ dx: 0, dy: -64, img: ICONS.star, isc: 3, label: 'MAX', ok: false, fn: () => { }, info: { title: towerName(t), sub: 'Fully upgraded', lines: statLines(t.type, 5, t.branch), desc: D.br[t.branch].desc }, id: 'max', max: true });
   if (canSmoke(t)) { const sc = t.smokeCd || 0; items.push({ dx: -64, dy: 0, img: ICONS.smoke, isc: 3, label: sc > 0 ? Math.ceil(sc) + 's' : 'SMOKE', ok: sc <= 0, max: sc > 0, fn: () => popSmoke(t), info: { title: 'Smoke dischargers', sub: 'Level 4+ vehicles', lines: ['Screens the road in front: enemies inside move 35% slower', 'The command tank\'s 125mm misses through smoke', 'Fires by itself if the command tank lays its gun on this tower', 'Recharges in 30s'] }, id: 'smoke' }); }
   if (hasTargeting(t)) { const m = tmode(t); items.push({ dx: 64, dy: 0, img: ICONS.target, isc: 3, label: TMODE_NAME[m], ok: true, fn: () => { t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); }, info: { title: 'Targeting: ' + TMODE_NAME[m], sub: 'Click or press T to cycle', lines: TMODES.map(k => (k === m ? '▶ ' : '   ') + TMODE_NAME[k] + ' — ' + TMODE_DESC[k]) }, id: 'tgt' }); }
   const refund = sellValue(t);
   items.push({ dx: 0, dy: 74, img: ICONS.sell, isc: 3, cost: refund, sell: true, ok: true, fn: () => sell(t), info: { title: 'Sell', sub: 'Refund 60% of everything spent, less for damage', lines: sellLines(t) }, id: 'sell' });
   if (t.tmax && t.thp < t.tmax - .5) { const n = (G.engs || []).length, sent = G.repPri === t; items.push({ dx: 72, dy: 78, img: ICONS.wrench, isc: 3, label: sent ? 'COMING' : 'REPAIR', ok: !sent, max: sent, fn: () => sendEngineers(t), info: { title: 'Send engineers', sub: `Condition ${Math.ceil(t.thp)} / ${t.tmax}`, lines: [n ? `All ${n} engineers move here until it is repaired` : feat('huey') ? 'No engineers on the map: a Huey flies a team in' : 'No engineers available yet', 'More engineers on one position repair it faster'] }, id: 'repair' }); }
-  if (t.type === 'ce') items.push({ dx: -64, dy: 0, img: ICONS.flag, isc: 3, label: 'SITE', ok: true, fn: () => { G.ceSel = { t, k: 'teeth' }; G.menu = null; G.aim = null; G.rally = null; }, info: { title: 'Site obstacles', sub: 'Choose where the belt goes', lines: ['AP mines, wire and dragon\'s teeth, laid together', 'Click a road in reach; free, about 11 s to lay', 'At the limit, your oldest belt is moved'] }, id: 'cesite' });
+  if (t.type === 'ce') items.push({ dx: canSmoke(t) ? -72 : -64, dy: canSmoke(t) ? 78 : 0, /* the smoke button has the left-hand place from level 4: SITE sat on top of it (23 Dec) */ img: ICONS.flag, isc: 3, label: 'SITE', ok: true, fn: () => { G.ceSel = { t, k: 'teeth' }; G.menu = null; G.aim = null; G.rally = null; }, info: { title: 'Site obstacles', sub: 'Choose where the belt goes', lines: ['AP mines, wire and dragon\'s teeth, laid together', 'Click a road in reach; free, about 11 s to lay', 'At the limit, your oldest belt is moved'] }, id: 'cesite' });
   if (t.type === 'trench') items.push({ dx: -64, dy: 0, img: ICONS.rally, isc: 3, ok: true, fn: () => { G.rally = t; G.menu = null; }, info: { title: 'Set rally point', sub: 'Move the squad', lines: [`${UI.touch ? 'Tap' : 'Click'} a road point near the trench`] }, id: 'rally' });
   return { cx: t.x, cy: t.y, items };
 }
@@ -301,7 +306,8 @@ function abilGains(id, lv) {
   return out;
 }
 function lvlFor(nl) { for (let i = 0; i < UNLOCKS.length; i++) if ((UNLOCKS[i].maxLv || 0) >= nl) return i; return 99; }
-const LOCK_SHORT = { dz: 'Drop Zone', trench: 'Trench', arty: 'M109', aa: 'Vulcan', ce: 'Engineers', th: 'ITV' };
+const LOCK_SHORT = { dz: 'Drop Zone', trench: 'Trench', arty: 'M109', aa: 'Vulcan', ce: 'Engineers', th: 'ITV',
+  /* the two branches sit side by side: their full names ran into each other */ trenchA: 'Dragon', trenchB: 'M60', artyA: 'M110', artyB: 'MLRS', aaA: 'Stinger', aaB: 'Gepard', thA: 'Abrams', thB: 'Bradley', ceA: 'Demo', ceB: 'GEMSS' };
 function lockLabel(id, title) { if (id.startsWith('b_')) return LOCK_SHORT[id.slice(2)] || title; if (id === 'up') { const m = /level (\d)/.exec(title); return m ? 'Level ' + m[1] : 'Branch'; } return title; }
 function lockItem(dx, dy, id, title, sub, li, desc) { return { dx, dy, img: ICONS.lock, isc: 3, label: lockLabel(id, title), lmax: 84, ok: false, max: true, fn: () => { }, info: { title, sub: sub + '  ·  LOCKED', lines: [`Unlocks in mission ${li + 1}: ${LEVELS[li] ? LEVELS[li].name : ''}`], desc }, id }; }
 const BUILD_R = 86;   // radius of the build ring
@@ -309,7 +315,7 @@ function menuPos(M) {
   if (M.build) { // the build ring surrounds the slot: buttons reach BUILD_R + 26 px each way, their cost labels ~22 px lower
     const RE = BUILD_R + 28, DN = BUILD_R + 50;
     let cx = clamp(sX(M.cx), RE + 4, LW - RE - 4), cy = clamp(sY(M.cy), RE + 100, LH - DN);
-    if (cx - RE < 480) cy = Math.max(cy, 140 + RE);       // lives/supply/weather panels, top-left
+    if (cx - RE < 480) cy = Math.max(cy, Math.max(140, UI.crtR ? UI.crtR[3] + 6 : 0) + RE);       // lives/supply/weather panels, top-left
     if (cx + RE > 1080) cy = Math.max(cy, 134 + RE);      // top-right buttons and wave button
     { /* call-in buttons and radio tabs, bottom-left: one row or two (UI.hudLift), so measure the block rather than assume one row (iPad review, 19 Dec).
          Move the ring up or right, whichever moves it less, so it stays near its slot */
@@ -329,21 +335,26 @@ function menuPos(M) {
   if (cx > 990) cy = Math.min(cy, MM.y - 126);          // minimap, bottom-right
   if (cx < 560) cy = Math.max(cy, 204);                 // lives/supply/weather panels, top-left
   if (cx > 1000) cy = Math.max(cy, 208);                // top-right buttons and wave button
-  if (rightCol() && cx > 860) cx = Math.min(cx, LW - 12 - 330 - 90); // threat cards
+  /* the status panel and the call-in buttons grow with the mission, so measure them (23 Dec) */
+  if (cx < 446 && UI.crtR) cy = Math.max(cy, UI.crtR[3] + 120);
+  { const top = 606 - (UI.hudLift || 0), right = Math.max(UI.abR2 || UI.abR || 0, 170) + 8; if (cx - 100 < right && cy + 124 > top) { if (cy + 124 - top <= right + 100 - cx && top - 124 >= (UI.crtR ? UI.crtR[3] : 160) + 120) cy = top - 124; else cx = right + 100; } }
+  if (rightCol() && cx > 846) cx = Math.min(cx, LW - 12 - 330 - 104); // threat cards
   return [cx, cy];
 }
 function drawMenu() {
   const M = menuItems(); if (!M) return;
   const mx0 = sX(M.cx), my0 = sY(M.cy); const [cx, cy] = menuPos(M);
+  UI.menuR = [1e9, 1e9, -1e9, -1e9]; for (const it of M.items) { const x = cx + it.dx, y = cy + it.dy, R = UI.menuR; UI.menuR = [Math.min(R[0], x - 46), Math.min(R[1], y - 42), Math.max(R[2], x + 46), Math.max(R[3], y + 46)]; LAB.add(x - 28, y - 42, x + 28, y + 46); }
   ctx.strokeStyle = 'rgba(240,210,120,.4)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(mx0, my0, 40, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
   for (const it of M.items) {
     const x = cx + it.dx, y = cy + it.dy, hv = isHover(it.id);
     icon(!it.ok && !it.sell ? UI.btn.r13d : hv ? UI.btn.r13h : UI.btn.r13, x, y, 2);
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, 22, 0, TAU); ctx.clip(); if (!it.ok && (!it.max || it.grey)) ctx.globalAlpha = it.grey ? .3 : .45; icon(it.img, x, y, it.isc || 2); ctx.restore();
     if (it.cost !== undefined) { const s = String(it.cost); ctx.font = `20px ${FU}`; const w = Math.max(30, ctx.measureText(s).width + 14); panel(x - w / 2, y + 22, w, 20, 1); T(s, x, y + 32, 20, it.sell ? '#a8e070' : it.ok ? '#ffd84a' : '#ff5a3a', 'center', FU, 0); }
+    const armed = UI.touch && UI.armed === it.id;
     if (it.gain) { ctx.font = `15px ${FH}`; const gw = ctx.measureText(it.gain).width + 10; ctx.fillStyle = 'rgba(10,14,6,.85)'; ctx.fillRect(x - gw / 2, y - 40, gw, 16); T(it.gain, x, y - 32, 15, '#a8e070', 'center', FH, 0); }
     if (it.label) { let fs = 18; ctx.font = `${fs}px ${FH}`; while (it.lmax && fs > 12 && ctx.measureText(it.label).width > it.lmax) { fs--; ctx.font = `${fs}px ${FH}`; } const lw = ctx.measureText(it.label).width + 14; panel(x - lw / 2, y + 22, lw, 22, 1); T(it.label, x, y + 33, fs, '#ffd84a', 'center', FH, 0); }
-    if (UI.touch && UI.armed === it.id) { ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 30 + Math.sin(performance.now() / 120) * 2, 0, TAU); ctx.stroke(); T('TAP AGAIN', x, y - 36, 15, '#ffe08a', 'center', FH, 1); }
+    if (armed) { ctx.fillStyle = 'rgba(10,12,8,.8)'; ctx.beginPath(); ctx.arc(x, y, 22, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 30 + Math.sin(performance.now() / 120) * 2, 0, TAU); ctx.stroke(); T('TAP', x, y - 7, 13, '#ffe08a', 'center', FH, 1); T('AGAIN', x, y + 7, 12, '#ffe08a', 'center', FH, 1); }   /* inside the button: above it, it ran into the gain and the label of the button over it */
     hitC(x, y, 26, () => { if (UI.touch && UI.armed !== it.id) { UI.armed = it.id; return; } UI.armed = null; if (it.ok) it.fn(); else if (!it.max) { floater(wX(x), wY(y) - 30, 'Not enough supply', '#ff6a4a', 1, 18); } }, it.info, { id: it.id });
   }
   // keep the menu itself "solid" so clicks between buttons don't close it
@@ -367,15 +378,15 @@ function drawInfo(info, avoid) {
   /* build 124 (James): the info panel always sits along the bottom of the screen, between the call-in bar and the minimap,
      sliding left or right to keep clear of the open menu; it never jumps into the middle of the map */
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
-  const L0 = Math.max(476, (UI.abR2 || UI.abR || 0) + 12), R0 = Math.max(L0 + w, Math.min(LW - 8, MM.x - 12)), yy = LH - 8 - h;
+  const L0 = Math.max(476, (UI.abR2 || UI.abR || 0) + 12), R0 = Math.max(L0 + w, Math.min(LW - 8, MM.x - 12)), yy = info.above ? info.above - h : LH - 8 - h;
   /* keep clear of the menu's actual buttons and labels, not its whole bounding area, so it only slides when it would really cover one */
   if (avoid && G.menu) { const M = menuItems(); if (M && M.items.length) { const [mx, my] = menuPos(M); avoid = [1e9, 1e9, -1e9, -1e9]; for (const it of M.items) { const bx = mx + it.dx, by = my + it.dy; avoid = [Math.min(avoid[0], bx - 60), Math.min(avoid[1], by - 44), Math.max(avoid[2], bx + 60), Math.max(avoid[3], by + 48)]; } } }
   const fit = x0 => clamp(x0, L0, R0 - w), cands = [fit((L0 + R0) / 2 - w / 2)];
   if (avoid) cands.push(fit(avoid[2] + 16), fit(avoid[0] - 16 - w), clamp(avoid[2] + 16, 8, LW - 8 - w), clamp(avoid[0] - 16 - w, 8, LW - 8 - w));
   const ovr = (r, q) => Math.max(0, Math.min(r[2], q[2]) - Math.max(r[0], q[0])) * Math.max(0, Math.min(r[3], q[3]) - Math.max(r[1], q[1]));
   let x = cands[0], best = 1e12;
-  for (const cx0 of cands) { const r = [cx0, yy, cx0 + w, yy + h], o = (avoid ? ovr(r, avoid) * 8 : 0) + ovr(r, [0, LH - 92, L0 - 12, LH]) + ovr(r, [MM.x - 4, MM.y - 4, LW, LH]); if (o < best - .5) { best = o; x = cx0; } }
-  panel(x, yy, w, h, 1);
+  for (const cx0 of cands) { const r = [cx0, yy, cx0 + w, yy + h], o = (avoid ? ovr(r, avoid) * 40 : 0) + ovr(r, [0, LH - 92, L0 - 12, LH]) + ovr(r, [MM.x - 4, MM.y - 4, LW, LH]); if (o < best - .5) { best = o; x = cx0; } }
+  panel(x, yy, w, h, 1); if (!info.above) UI.infoR = [x, yy, x + w, yy + h];
   let cy = yy + 19;
   T(title, x + pad, cy, ts, '#ffd84a', 'left', FH, 1);
   if (hasCost) { icon(ICONS.crate, x + w - 24, cy, 2); T(String(info.cost), x + w - 38, cy, 22, G.supply >= info.cost ? '#ffd84a' : '#ff5a3a', 'right'); }
@@ -396,6 +407,7 @@ function drawCards() {
     c.hov = isHover('card' + i) || isHover('cardx' + i); if (c.hov) c.t = Math.max(c.t, NOTE.fade);
     const fold = !c.hov && (c.age || 0) > 4.5, w = 330, x = LW - 12 - w, txt = wrap(THREAT[c.type], w - 104, 18), h = fold ? 34 : 52 + Math.max(2, txt.length) * 18, a = Math.min(1, c.t / NOTE.fade);   // after the first read it folds to a title bar; hover opens it
     if (y + h > MM.y - 14) return; // no room above the minimap: shows once earlier cards clear
+    { const R = [x, y, x + w, y + h]; if (boxHit(R, UI.infoB) || boxHit(R, UI.menuB)) { y += h + 8; return; } }   // an open menu or info panel is over it: wait
     ctx.globalAlpha = a; panel(x, y, w, h, .95);
     ctx.fillStyle = '#c8281e'; ctx.fillRect(x + 2, y + 2, 4, h - 4);
     T('NEW THREAT', x + 16, y + 16, 15, '#ff7a5a', 'left', FH, 1);
@@ -433,29 +445,18 @@ function drawBoss() {
   hitR(x, y, w, 40, () => camCentre(e.x, e.y), { title: EDEF[e.type].name, sub: 'Click to view', lines: [`Last seen ${placeName(e.x, e.y)}`] }, { id: 'bossbar' });
 }
 /* touch aiming (James, 20 Dec): on a touch screen a tap places the strike instead of firing it; the preview stays
-   there to be dragged, the line strikes get a handle to turn them, and a second tap on the marker fires it (James, 21 Dec:
-   no separate CALL IN button). A tap elsewhere moves the marker. A mouse still clicks to fire;
-   Q and E turn a line strike */
-const lineAim = () => G.aim === 'a10';
+   there to be dragged, and a second tap on the marker fires it (James, 21 Dec:
+   no separate CALL IN button). A tap elsewhere moves the marker. A mouse still clicks to fire.
+   Runs follow the road by themselves: the turn handle and the Q / E keys went on 23 Dec (James) */
 const AIM_TAP = 34;   // logical pixels round the placed marker that count as tapping it again
 function aimPoint() { return UI.touch && G.aimAt ? G.aimAt : UI.mx < 0 ? null : { x: wX(UI.mx), y: wY(UI.my) }; }
-function aimTurnHandle(hx, hy, cx, cy) {
-  G.aimH = { x: hx, y: hy, cx, cy };
-  if (!UI.touch) return;
-  const p = .6 + .4 * Math.sin(performance.now() / 200);
-  ctx.fillStyle = 'rgba(20,24,16,.7)'; ctx.beginPath(); ctx.arc(hx, hy, 22, 0, TAU); ctx.fill();
-  ctx.strokeStyle = `rgba(255,216,74,${p})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, 14, -2.4, 1.6); ctx.stroke();
-  const ax = hx + Math.cos(1.6) * 14, ay = hy + Math.sin(1.6) * 14; ctx.beginPath(); ctx.moveTo(ax - 7, ay - 2); ctx.lineTo(ax, ay); ctx.lineTo(ax + 2, ay - 8); ctx.stroke();
-  T('TURN', hx, hy + 36, 14, '#ffd84a', 'center', FH, 1);
-}
-function aimTurnBy(da) { if (!G.aimH) return; const cur = G.aimAng != null ? G.aimAng : Math.atan2(G.aimH.y - G.aimH.cy, G.aimH.x - G.aimH.cx); G.aimAng = cur + da; AU.click(); }
 function aimFire() { const id = G.aim, a = G.aimAt; if (!id || !a) return; if (cast(id, a.x, a.y)) { G.aim = null; aimClear(); } else if (G.abil[id] > 0) { G.aim = null; aimClear(); } }
-function aimClear() { if (G) { G.aimAt = null; G.aimAng = null; G.aimH = null; } }
+function aimClear() { if (G) { G.aimAt = null; } }
 function drawAim() {
-  const ap = aimPoint(); if (!ap) { if (UI.touch) T('Tap the map to place the strike', LW / 2, 560, 20, '#ffd0a0', 'center', FU, 2); return; } const x = ap.x, y = ap.y; G.aimH = null;
-  if (CIV.near(x, y, 80)) { const p = .5 + .5 * Math.sin(performance.now() / 140); ctx.strokeStyle = `rgba(255,176,64,${.6 + p * .4})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.arc(x, y, 80, 0, TAU); ctx.stroke(); ctx.setLineDash([]); T('CIVILIANS', x, y - 92, 15, '#ffb040', 'center', FH, 1); }   /* refugees in the strike area (build 120) */
+  const ap = aimPoint(); if (!ap) return; const x = ap.x, y = ap.y;
+  if (CIV.near(x, y, 80)) { const p = .5 + .5 * Math.sin(performance.now() / 140); ctx.strokeStyle = `rgba(255,176,64,${.6 + p * .4})`; ctx.lineWidth = 3; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.arc(x, y, 80, 0, TAU); ctx.stroke(); ctx.setLineDash([]); LAB.aim('CIVILIANS', x, y - 92, 15, '#ffb040', FH); }   /* refugees in the strike area (build 120) */
   if (G.aim === 'a10' && !abil('a10').arclight) {
-    const hl = abil('a10').len / 2, { cx, cy, ux, uy } = strikeLine(x, y, 45); aimTurnHandle(cx + ux * hl, cy + uy * hl, cx, cy);
+    const hl = abil('a10').len / 2, { cx, cy, ux, uy } = strikeLine(x, y, 45);
     const nx = -uy, ny = ux, x0 = cx - ux * hl, y0 = cy - uy * hl, x1 = cx + ux * hl, y1 = cy + uy * hl;
     ctx.fillStyle = 'rgba(255,90,40,.18)'; ctx.beginPath(); ctx.moveTo(x0 + nx * 22, y0 + ny * 22); ctx.lineTo(x1 + nx * 22, y1 + ny * 22); ctx.lineTo(x1 - nx * 22, y1 - ny * 22); ctx.lineTo(x0 - nx * 22, y0 - ny * 22); ctx.fill();
     ctx.strokeStyle = 'rgba(255,140,80,.85)'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); ctx.stroke(); ctx.setLineDash([]);
@@ -466,43 +467,43 @@ function drawAim() {
     const A = abil('f111'), tg = f19Targets(A.bombs);
     rangeCircle(x, y, A.r, '200,60,60');
     for (const e of tg) { const ex = e.x, ey = e.y - (e.air ? e.z : 0); ctx.strokeStyle = 'rgba(255,60,40,.95)'; ctx.lineWidth = 2; ctx.strokeRect(ex - 12, ey - 12, 24, 24); ctx.beginPath(); ctx.moveTo(ex - 18, ey); ctx.lineTo(ex - 8, ey); ctx.moveTo(ex + 8, ey); ctx.lineTo(ex + 18, ey); ctx.moveTo(ex, ey - 18); ctx.lineTo(ex, ey - 8); ctx.moveTo(ex, ey + 8); ctx.lineTo(ex, ey + 18); ctx.stroke(); }
-    T(tg.length ? `${tg.length} target${tg.length > 1 ? 's' : ''} designated` : 'No targets in the circle', x, y - A.r - 14, 18, '#ff8a6a', 'center');
+    LAB.aim(tg.length ? `${tg.length} target${tg.length > 1 ? 's' : ''} designated` : 'No targets in the circle', x, y - A.r - 14, 18, '#ff8a6a');
   } else if (G.aim === 'a10' && abil('a10').arclight) {
-    const A = abil('a10'), S = stripAt(x, y, A.len), hl = S.len / 2, hw = A.w / 2 + 22, bad = friendliesInStrip(S, A.w).length; aimTurnHandle(S.cx + S.ux * hl, S.cy + S.uy * hl, S.cx, S.cy);
+    const A = abil('a10'), S = stripAt(x, y, A.len), hl = S.len / 2, hw = A.w / 2 + 22, bad = friendliesInStrip(S, A.w).length;
     ctx.fillStyle = bad ? 'rgba(255,60,40,.22)' : 'rgba(255,150,60,.16)'; ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.lineTo(S.cx + S.ux * hl * a + S.nx * hw * b, S.cy + S.uy * hl * a + S.ny * hw * b); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = bad ? 'rgba(255,90,60,.95)' : 'rgba(255,170,90,.9)'; ctx.lineWidth = 2; ctx.setLineDash([12, 6]); ctx.stroke(); ctx.setLineDash([]);
-    if (bad) T(`DANGER CLOSE: ${bad} position${bad > 1 ? 's' : ''} in the box`, x, y - 60, 20, '#ff7a5a', 'center');
+    if (bad) LAB.aim(`DANGER CLOSE: ${bad} position${bad > 1 ? 's' : ''} in the box`, x, y - 60, 20, '#ff7a5a');
   } else if (G.aim === 'f111' && abil('f111').nuke) {
     const A = abil('f111'), lost = G.towers.filter(t => dist(t.x, t.y, x, y) < 120).length, sup = G.towers.filter(t => { const d = dist(t.x, t.y, x, y); return d >= 120 && d < A.r2; }).length;
     rangeCircle(x, y, A.r2, '255,200,80'); rangeCircle(x, y, A.r, '255,70,40'); rangeCircle(x, y, 120, '255,255,255');
-    T('B61', x, y, 22, '#ffe0a0', 'center', FH, 2);
-    if (lost || sup) T(`${lost ? lost + ' position' + (lost > 1 ? 's' : '') + ' LOST' : ''}${lost && sup ? '  ·  ' : ''}${sup ? sup + ' knocked out for 18s' : ''}`, x, y - A.r2 - 14, 20, '#ff7a5a', 'center');
+    LAB.map('B61', x, y, 22, '#ffe0a0', FH, 2, 0);
+    if (lost || sup) LAB.aim(`${lost ? lost + ' position' + (lost > 1 ? 's' : '') + ' LOST' : ''}${lost && sup ? '  ·  ' : ''}${sup ? sup + ' knocked out for 18s' : ''}`, x, y - A.r2 - 14, 20, '#ff7a5a');
   } else if (G.aim === 'para' && abLv('para') === 3) {
     const A = abil('para'); rangeCircle(x, y, A.r, '255,150,60'); ctx.strokeStyle = 'rgba(200,210,220,.6)'; ctx.setLineDash([6, 8]); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, A.orbit, A.orbit * .8, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    T('SPECTRE ORBIT', x, y - A.r - 12, 18, '#d0d8e0', 'center');
+    LAB.aim('SPECTRE ORBIT', x, y - A.r - 12, 18, '#d0d8e0');
   } else if (G.aim === 'para') {
     const nr = nearestRoad(x, y), ok = nr.d <= 70, col = ok ? '220,160,255' : '255,80,60';
     rangeCircle(ok ? nr.x : x, ok ? nr.y : y, 24 * wx().paraScatter + 14, col);
-    if (ok) { rangeCircle(nr.x, nr.y, 95, '220,160,255'); icon(ICONS.para, nr.x, nr.y - 6, 3); } else T('Drop zone must be near a road', x, y - 42, 20, '#ff7a5a', 'center');
+    if (ok) { rangeCircle(nr.x, nr.y, 95, '220,160,255'); icon(ICONS.para, nr.x, nr.y - 6, 3); } else LAB.aim('Drop zone must be near a road', x, y - 42, 20, '#ff7a5a');
   } else if (G.aim === 'apache') {
     const q = infantryAt(x, y); for (const t of G.towers) if (t.type === 'trench') rangeCircle(t.x, t.y, 30, t === q ? '150,200,255' : '200,230,140'); for (const s of G.squads) if (s.landed && !s.gone) rangeCircle(s.rx, s.ry, 30, '220,160,255');
     if (q) { rangeCircle(q.rx, q.ry, 320, '150,200,255'); icon(UI.icon.apache, q.rx, q.ry - 30, 1); }
-    if (!G.towers.some(t => t.type === 'trench') && !G.squads.length) T('Build a trench first: only infantry can call the Cobras', x, y - 40, 20, '#ff7a5a', 'center');
+    if (!G.towers.some(t => t.type === 'trench') && !G.squads.length) LAB.aim('Build a trench first: only infantry can call the Cobras', x, y - 40, 20, '#ff7a5a');
   } else if (G.aim === 'chinook') {
     const q = infantryAt(x, y); for (const t of G.towers) if (t.type === 'trench') rangeCircle(t.x, t.y, 30, t === q ? '255,220,120' : '200,230,140'); for (const s of G.squads) if (s.landed && !s.gone) rangeCircle(s.rx, s.ry, 30, s === q ? '255,220,120' : '220,160,255');
-    if (!G.towers.some(t => t.type === 'trench') && !G.squads.length) T('Build a trench first: only infantry can call the Chinook', x, y - 40, 20, '#ff7a5a', 'center');
+    if (!G.towers.some(t => t.type === 'trench') && !G.squads.length) LAB.aim('Build a trench first: only infantry can call the Chinook', x, y - 40, 20, '#ff7a5a');
   } else if (G.aim === 'mines' && abil('mines').sadm) {
     // one atomic demolition: a little mushroom cloud on the road, with its kill zone and blast ring
     const nr = nearestRoad(x, y), ok = nr.d <= 90, A = abil('mines'), px = ok ? nr.x : x, py = ok ? nr.y : y, col = ok ? '255,200,70' : '255,80,60';
     rangeCircle(px, py, A.r, col); if (ok) { ctx.save(); ctx.globalAlpha = .45; rangeCircle(px, py, A.r2, '255,140,60'); ctx.restore(); }
     // the device marker: a little pixel-art mushroom, in the same chunky style as the rest of the map
     ctx.save(); if (!ok) ctx.globalAlpha = .5; icon(ICONS.mushroom, px, py - 20, 3); ctx.restore();
-    if (!ok) T('The device goes on a road', x, y - 50, 20, '#ff7a5a', 'center'); else T('SADM', px, py + 26, 16, '#ffd84a', 'center', FH, 1);
+    if (!ok) LAB.aim('The device goes on a road', x, y - 50, 20, '#ff7a5a'); else LAB.aim('SADM', px, py + 26, 16, '#ffd84a', FH);
   } else if (G.aim === 'mines') {
     const nr = nearestRoad(x, y), ok = nr.d <= 30, col = ok ? '120,230,110' : '255,80,60';
     rangeCircle(x, y, 30, col);
     if (ok) { const P = PATHS[nr.path], n = abil('mines').n; for (let k = 0; k < n; k++) { const q = pathAt(P, nr.s + (k - (n - 1) / 2) * 28); ctx.fillStyle = `rgba(${col},.9)`; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, TAU); ctx.fill(); } }
-    else T('Must be on a road', x, y - 42, 20, '#ff7a5a', 'center');
+    else LAB.aim('Must be on a road', x, y - 42, 20, '#ff7a5a');
   }
 }
 function drawRally() {
@@ -510,13 +511,13 @@ function drawRally() {
   /* a lifted finger points at nothing: show where the squad's flag is now, not a verdict on the last tap */
   if (UI.touch && (!DRAG.down || DRAG.moved)) { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); return; }
   const nr = nearestRoad(wX(UI.mx), wY(UI.my)), ok = dist(nr.x, nr.y, t.x, t.y) <= 170 && nr.d < 60;
-  if (UI.mx >= 0) { icon(ICONS.rally, nr.x + 6, nr.y - 14, 2); if (!ok) T('Out of range', nr.x, nr.y + 20, 20, '#ff7a5a', 'center'); }
+  if (UI.mx >= 0) { icon(ICONS.rally, nr.x + 6, nr.y - 14, 2); if (!ok) LAB.aim('Out of range', nr.x, nr.y + 20, 20, '#ff7a5a'); }
 }
 // ------------------------------ SCREENS -----------------------------------
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about';
 function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 170;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 173;
 function drawTitle() {
   if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas Day (08b_xmas.js)
   dim();
@@ -557,7 +558,7 @@ function drawSelect() {
   dim(); panel(110, 26, 1060, 680, .95);
   T('CAMPAIGN', 140, 60, 40, '#ffd84a', 'left', FH, 3); T('11th ACR  ·  1986', 380, 62, 20, '#a8a088', 'left');
   button(540, 38, 138, 44, 'ENTER CODE', () => enterCode(), 's_code', 17);
-  if (UI.codeMsg && performance.now() - UI.codeMsg.t < 4000) T(UI.codeMsg.txt, 640, 622, 18, '#ff8a6a', 'center');
+  if (UI.codeMsg && !UI.sp && performance.now() - UI.codeMsg.t < 4000) T(UI.codeMsg.txt, 640, 622, 18, '#ff8a6a', 'center');
   { const tot = PROGRESS.stars.reduce((a, b) => a + b, 0), s = `${tot} / ${LEVELS.length * 3}`; ctx.font = `22px ${FU}`; const tw = ctx.measureText(s).width; T(s, 1152, 60, 22, '#e8e0c8', 'right'); icon(ICONS.star, 1152 - tw - 16, 60, 3); }
   { const fresh = !PROGRESS.stars.some(s => s > 0), pulse = fresh && Math.floor(performance.now() / 500) % 2; button(686, 38, 124, 44, 'TRAINING', () => { AU.init(); startTutorial(); }, 's_tut', 18, pulse ? '#ffd84a' : '#f0e6c8'); }
   button(818, 38, 108, 44, 'ROSTER', () => { UI.sp = UI.sp === 'roster' ? null : 'roster'; }, 's_roster', 18, UI.sp === 'roster' ? '#ffd84a' : '#f0e6c8');
@@ -584,8 +585,8 @@ function drawSelect() {
   }
   button(126, 640, 200, 52, 'BACK', () => { SCREEN = 'title'; }, 's_back', 26);
   button(900, 640, 254, 52, PROGRESS.all ? 'LOCK MISSIONS' : 'UNLOCK ALL', () => { PROGRESS.all = !PROGRESS.all; saveProgress(PROGRESS); }, 's_all', 24);
-  if (UI.sp === 'roster') { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(110, 90, 1060, 530); drawRoster(380, 110); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); }
-  if (UI.sp === 'endless') { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(110, 90, 1060, 530); drawEndlessScores(430, 120); T('Fulda Gap map · everything unlocked · waves never stop · boss every 10th wave', LW / 2, 430, 20, '#e8e0c8', 'center'); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); button(540, 460, 200, 60, 'DEPLOY', () => { UI.sp = null; AU.init(); startEndless(); }, 'sp_go', 30, '#ffe9a0'); }
+  if (UI.sp === 'roster') { ctx.fillStyle = 'rgba(8,10,6,.88)'; ctx.fillRect(110, 90, 1060, 530); drawRoster(380, 110); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); }
+  if (UI.sp === 'endless') { ctx.fillStyle = 'rgba(8,10,6,.88)'; ctx.fillRect(110, 90, 1060, 530); drawEndlessScores(430, 120); panel(300, 408, 680, 128, .96); T('Fulda Gap map · everything unlocked · waves never stop · boss every 10th wave', LW / 2, 430, 20, '#e8e0c8', 'center'); hitR(110, 90, 1060, 530, () => { UI.sp = null; }, null, { id: 'sp_close' }); button(540, 460, 200, 60, 'DEPLOY', () => { UI.sp = null; AU.init(); startEndless(); }, 'sp_go', 30, '#ffe9a0'); }
   T(PROGRESS.all ? 'All missions open. Unlocks still follow each mission.' : 'Win a mission to open the next.', 1154, 622, 18, '#8a8a74', 'right');
   T('DIFFICULTY', 346, 622, 16, '#a8a088', 'left', FH, 1);
   Object.entries(DIFFS).forEach(([k, D], i) => { const on = (PROGRESS.diff || 'regular') === k, x = 346 + i * 180, id = 'df_' + k; button(x, 640, 170, 52, D.name.toUpperCase(), () => { PROGRESS.diff = k; saveProgress(PROGRESS); loadLevel(LV); }, id, 22, on ? '#ffd84a' : '#8a8a74'); if (on) { ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 2; ctx.strokeRect(x + 3, 643, 164, 46); } UI.hits[UI.hits.length - 1].info = { title: D.name, sub: 'Difficulty', lines: [D.desc, `Enemy strength ×${D.hp} · supply ×${D.supply}`] }; });
@@ -714,7 +715,7 @@ function drawGraphics(x, y) {
 function drawEnd(win) {
   ctx.fillStyle = win ? 'rgba(6,10,4,.55)' : 'rgba(20,4,2,.6)'; ctx.fillRect(0, 0, LW, LH);
   panel(340, 140, 600, 440, .96);
-  T(win ? 'VICTORY' : 'DEFEAT', LW / 2, 188, 64, win ? '#ffd84a' : '#ff5a3a', 'center', FH, 4);
+  T(win ? 'VICTORY' : 'DEFEAT', LW / 2, UI.aar ? 168 : 188, UI.aar ? 34 : 64, win ? '#ffd84a' : '#ff5a3a', 'center', FH, UI.aar ? 2 : 4);   /* above the report when it is open, not behind it */
   const sub = win ? (G.tut ? 'Training complete. You are ready for Point Alpha.' : LV === LAST ? 'The Federal Republic holds. Campaign complete.' : `${LEVELS[LV].name} holds.`) : G.nukeDeath ? "It's been a miserable freakin' war. Delta Six out." : 'The line is broken.';
   T(sub, LW / 2, 238, fitFont(sub, 540, 32, FU), '#e8e0c8', 'center');
   if (win) { for (let i = 0; i < 3; i++) icon(i < G.stars ? ICONS.star : ICONS.starO, LW / 2 - 70 + i * 70, 296, 6); T(`${G.lives} of 20 lives remaining  ·  ${plu(G.kills, 'kill')}`, LW / 2, 350, 24, '#a8b090', 'center'); }
@@ -732,33 +733,34 @@ function drawEnd(win) {
   if (UI.aar) drawAAR();
 }
 function drawAAR() {
-  const x = 150, y = 190, w = 980, h = 490; panel(x, y, w, h, .98);
-  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${G.kills} kills  ·  ${Math.round(G.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + w - 20, y + 27, 18, '#a8a088', 'right');
+  const x = 150, w = 980, D = REP.dmg; let y = 190, h = 518; panel(x, y, w, h, .98);
+  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${D ? fmtDmg(G.dmgAll || 0) + ' damage' : plu(G.kills, 'kill')}  ·  ${Math.round(G.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + 20, y + 54, 18, '#a8a088');
+  repToggle(x + w - 264, y + 10, 244, 40); y += 28; h -= 28;   /* the heading takes two lines, with the switch beside it */
   // positions
-  const pos = G.towers.concat(G.sold || [], G.lostPos || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => (b.kills || 0) - (a.kills || 0)).slice(0, 11);
-  T('POSITION', x + 20, y + 62, 15, '#8a8a74', 'left', FH, 1); T('KILLS', x + 380, y + 62, 15, '#8a8a74', 'right', FH, 1); T('RANK', x + 400, y + 62, 15, '#8a8a74', 'left', FH, 1);
-  const mx = Math.max(1, ...pos.map(t => t.kills || 0));
-  pos.forEach((t, i) => { const yy = y + 88 + i * 28; T(towerCall(t) + (G.towers.includes(t) ? '' : (G.lostPos || []).includes(t) ? ' (lost)' : ' (sold)'), x + 20, yy, 18, '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), 150, 17, FU), '#a8a088'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 320, yy - 5, 30, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 320, yy - 5, 30 * (t.kills || 0) / mx, 10); T(String(t.kills || 0), x + 380, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
+  const val = t => (D ? t.dealt : t.kills) || 0, pos = G.towers.concat(G.sold || [], G.lostPos || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => val(b) - val(a)).slice(0, 11);
+  T('POSITION', x + 20, y + 62, 15, '#8a8a74', 'left', FH, 1); T(D ? 'DAMAGE' : 'KILLS', x + 386, y + 62, 15, '#8a8a74', 'right', FH, 1); T('RANK', x + 400, y + 62, 15, '#8a8a74', 'left', FH, 1);
+  const mx = Math.max(1, ...pos.map(val));
+  pos.forEach((t, i) => { const yy = y + 88 + i * 28; const gone = G.towers.includes(t) ? '' : (G.lostPos || []).includes(t) ? 'lost' : 'sold', nw = gone ? 112 : 150; T(towerCall(t), x + 20, yy, fitFont(towerCall(t), 134, 18, FH), '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), nw, 17, FU, 11), '#a8a088'); if (gone) T(gone, x + 312, yy, 15, gone === 'lost' ? '#ff7a5a' : '#c8a850', 'right'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 318, yy - 5, 24, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 318, yy - 5, 24 * val(t) / mx, 10); T(D ? fmtDmg(val(t)) : String(val(t)), x + 386, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
   if (!pos.length) T('No positions built.', x + 20, y + 90, 18, '#a8a088');
   // waves
   const cx = x + 500, cw = w - 520, cy = y + 80, ch = 196, L = G.waveLog, n = L.length;
   T('WAVE BY WAVE', cx, y + 62, 15, '#8a8a74', 'left', FH, 1);
-  const rows = L.map((r, i) => { const nx = L[i + 1]; return { k: (nx ? nx.killsStart : G.kills) - (r.killsStart || 0), l: r.livesStart - (nx ? nx.livesStart : G.lives) }; });
-  const km = Math.max(5, ...rows.map(r => r.k)), bw = Math.min(30, cw / Math.max(1, n) - 4);
+  const rows = L.map((r, i) => { const nx = L[i + 1]; return { k: (nx ? nx.killsStart : G.kills) - (r.killsStart || 0), d: (nx ? nx.dmgStart || 0 : G.dmgAll || 0) - (r.dmgStart || 0), l: r.livesStart - (nx ? nx.livesStart : G.lives) }; });
+  const rv = r => D ? r.d : r.k, km = Math.max(5, ...rows.map(rv)), bw = Math.min(30, cw / Math.max(1, n) - 4);
   ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let g = 0; g <= 4; g++) ctx.fillRect(cx, cy + ch - g * ch / 4, cw, 1);
   rows.forEach((r, i) => {
-    const bx = cx + i * (cw / Math.max(1, n)) + 2, bh = ch * r.k / km;
+    const bx = cx + i * (cw / Math.max(1, n)) + 2, bh = ch * rv(r) / km;
     ctx.fillStyle = '#7a9a4a'; ctx.fillRect(bx, cy + ch - bh, bw, bh); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx, cy + ch - bh, bw, 2);
     if (r.l > 0) { ctx.fillStyle = '#d8301e'; ctx.fillRect(bx, cy + ch + 4, bw, Math.min(30, r.l * 4)); T('-' + r.l, bx + bw / 2, cy + ch + 44, 15, '#ff7a5a', 'center'); }
     if (n <= 16 || i % 2 === 0) T(String(i + 1), bx + bw / 2, cy + ch + 14, 14, '#a8a088', 'center');
   });
-  T(String(km), cx - 6, cy, 14, '#6a6a58', 'right'); T('0', cx - 6, cy + ch, 14, '#6a6a58', 'right');
+  T(D ? fmtDmg(km) : String(km), cx - 6, cy, 14, '#6a6a58', 'right'); T('0', cx - 6, cy + ch, 14, '#6a6a58', 'right');
   aarTimeline(rows, cx, cw, cy, ch, n, bw);
   /* the turning point, across the bottom of the report */
   const tp = aarTurn(); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x + 20, y + 414, w - 40, 1);
   T('TURNING POINT', x + 20, y + 436, 15, tp ? '#ffb050' : '#8a8a74', 'left', FH, 1);
   T(tp ? tp.text : 'No single wave cost more than two lives.', x + 160, y + 436, fitFont(tp ? tp.text : '', w - 190, 19, FU), tp ? '#f0e6c8' : '#a8a088');
-  T('green: kills  ·  red: lives lost  ·  ✕ positions destroyed  ·  ● call-ins  ·  ↻ enemy re-tasked the wave  ·  hover a wave for its story', x + 20, y + h - 22, 15, '#8a8a74');
+  T((D ? 'green: damage done' : 'green: kills') + '  ·  red: lives lost  ·  ✕ positions destroyed  ·  ● call-ins  ·  ↻ enemy re-tasked the wave  ·  hover a wave for its story', x + 20, y + h - 22, 15, '#8a8a74');
 }
 /* the per-wave markers and hover cards on the report's chart (battle log, 20 Dec) */
 function aarTimeline(rows, cx, cw, cy, ch, n, bw) {
@@ -775,10 +777,10 @@ function aarTimeline(rows, cx, cw, cy, ch, n, bw) {
   });
   if (hov < 0) return;
   /* the hover card: what happened in that wave, in plain lines */
-  const w = hov + 1, L = evWave(w), r = rows[hov], head = `WAVE ${w}  ·  ${plu(r.k, 'kill')}${r.l > 0 ? '  ·  -' + plu(r.l, 'life', 'lives') : ''}`;
-  const cwid = 470, hh = 44 + L.length * 22, px = clamp(cx + hov * (cw / Math.max(1, n)) - cwid / 2, 170, 1120 - cwid), py = cy + 30;
+  const w = hov + 1, L = evWave(w), r = rows[hov], head = `WAVE ${w}  ·  ${plu(r.k, 'kill')}${REP.dmg ? '  ·  ' + fmtDmg(r.d) + ' damage' : ''}${r.l > 0 ? '  ·  -' + plu(r.l, 'life', 'lives') : ''}`;
+  const cwid = 470, LL = L.flatMap(s => wrap(s, cwid - 28, 17).map(l => [l, s])), hh = 44 + LL.length * 22, px = clamp(cx + hov * (cw / Math.max(1, n)) - cwid / 2, 648, 1120 - cwid)   /* over the chart, clear of the list of positions */, py = cy + 30;
   panel(px, py, cwid, hh, .98); T(head, px + 14, py + 22, 17, '#ffd84a', 'left', FH, 1);
-  L.forEach((s, k) => T(s, px + 14, py + 46 + k * 22, fitFont(s, cwid - 28, 17, FU), s.startsWith('Re-tasked') ? '#90d0ff' : /broke through/.test(s) ? '#ff9a7a' : '#e8e0c8'));
+  LL.forEach(([l, s], k) => T(l, px + 14, py + 46 + k * 22, 17, s.startsWith('Re-tasked') ? '#90d0ff' : /broke through/.test(s) ? '#ff9a7a' : '#e8e0c8'));
 }
 // ------------------------------ UNIT SELECTION ----------------------------
 function pickEntity(x, y) {
@@ -885,7 +887,7 @@ function drawSelBrackets() {
 }
 // ------------------------------ DRAW --------------------------------------
 function draw() {
-  UI.hits = [];
+  UI.hits = []; UI.infoB = UI.infoR; UI.infoR = null; UI.menuB = UI.menuR; UI.menuR = null;   /* where the info panel and the open menu were last frame */
   if (FAULTS.dirty) { FAULTS.dirty = false; try { if (ctx.reset) ctx.reset(); } catch (e) { } }   // a part that failed last frame may have left a clip or transform behind
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#080906'; ctx.fillRect(0, 0, cvs.width, cvs.height);
   const xm = XMAS.scr(SCREEN); if (!xm) renderWorld();   // the Christmas scene covers the map
@@ -898,14 +900,16 @@ function draw() {
   if (!xm && !(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) safeDraw('weather', wxDrawMain);
   ctx.drawImage(UI.vign, 0, 0);
   ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.translate(-VX, -VY);
-  // world text labels
-  if (MAP.border) { ctx.save(); ctx.translate(WW - 14, WH * .6); ctx.rotate(-Math.PI / 2); T('INNER GERMAN BORDER', 0, 0, 18, 'rgba(60,40,20,.85)', 'center', FU, 0); ctx.restore(); }
-  { ctx.font = `15px ${FU}`; const wref = ctx.measureText('TO FRANKFURT').width; const MM0 = G && G.menu && SCREEN === 'play' ? menuItems() : null, mc = MM0 ? menuPos(MM0) : null; for (const sg of TERRAIN.signs || [{ text: TERRAIN.signText || 'TO FRANKFURT', x: TERRAIN.sign[0], y: TERRAIN.sign[1] }]) if (!mc || Math.hypot(sX(sg.x) - mc[0], sY(sg.y) - mc[1]) > 160) T(sg.text, sg.x, sg.y - 2, fitFont(sg.text, wref, 15, FU, 9), '#f0f0e8', 'center', FU, 0); }
+  // world text labels: the floating messages take their places first, then the rest fit round them and the panels (08g_labels.js)
+  LAB.start(); if (G && (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose')) LAB.floats();
+  if (MAP.border) { ctx.font = `18px ${FU}`; const bl = ctx.measureText('INNER GERMAN BORDER').width / 2 + 4, bb = k => [sX(WW - 24), sY(WH * k - bl), sX(WW - 4), sY(WH * k + bl)], bk = [.6, .45, .3, .75, .15].find(k => !LAB.hit(LAB.box, bb(k)) && !LAB.hit(LAB.put, bb(k)));   /* it slides along the border to a stretch with no panel over it */
+    if (bk) { LAB.put.push(bb(bk)); ctx.save(); ctx.translate(WW - 14, WH * bk); ctx.rotate(-Math.PI / 2); T('INNER GERMAN BORDER', 0, 0, 18, 'rgba(60,40,20,.85)', 'center', FU, 0); ctx.restore(); } }
+  { ctx.font = `15px ${FU}`; const wref = ctx.measureText('TO FRANKFURT').width; const MM0 = G && G.menu && SCREEN === 'play' ? menuItems() : null, mc = MM0 ? menuPos(MM0) : null; for (const sg of TERRAIN.signs || [{ text: TERRAIN.signText || 'TO FRANKFURT', x: TERRAIN.sign[0], y: TERRAIN.sign[1] }]) if (!mc || Math.hypot(sX(sg.x) - mc[0], sY(sg.y) - mc[1]) > 160) LAB.map(sg.text, sg.x, sg.y - 2, fitFont(sg.text, wref, 15, FU, 9), '#f0f0e8', FU, 0, 0); }
   if (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose') {
     // range circle
     const hv = UI.hover && UI.hover.info && UI.hover.info.range;
     if (G.menu && SCREEN === 'play') { const c = G.menu.kind === 'build' ? SLOTS[G.menu.slot] : [G.menu.tower.x, G.menu.tower.y]; if (hv) rangeCircle(c[0], c[1], UI.hover.info.range * (UI.hover.info.wxm ?? 1)); else if (G.menu.kind === 'tower') { const t = G.menu.tower; rangeCircle(t.x, t.y, towerRange(t.type, t.level, t.branch) * (t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch))); if (t.type === 'trench') { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); } } }
-    if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt || G.aimAng != null) aimClear();
+    if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt) aimClear();
     if (G.sel && SCREEN === 'play') drawSelBrackets();
     safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
     if (G.rally) drawRally();
@@ -914,34 +918,44 @@ function draw() {
     safeDraw('overlays', () => { drawFlankRoutes(); drawSpectreOverlay(); drawIntel(); if (SCREEN === 'play') drawOpActivity(); });
   }
   ctx.restore();
-  safeDraw('floaters', () => { if (G && (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose')) for (const f of G.floaters) { const a = f.t > f.life * .6 ? 1 - (f.t - f.life * .6) / (f.life * .4) : 1; ctx.globalAlpha = clamp(a, 0, 1); T(f.text, sX(f.x), sY(f.y), f.size, f.col, 'center', FU, 2); ctx.globalAlpha = 1; } });
+  safeDraw('floaters', () => { if (G && (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose')) for (const f of G.floaters) { if (!f.at) continue; const a = f.t > f.life * .6 ? 1 - (f.t - f.life * .6) / (f.life * .4) : 1; ctx.globalAlpha = clamp(a, 0, 1); T(f.text, f.at[0], f.at[1], f.size, f.col, 'center', FU, 2); ctx.globalAlpha = 1; } });
+  LAB.hud = true;
   if (G && G.flash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(CALM ? Math.min(G.flash, .18) : G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
-  if (SCREEN === 'play' && G.thermT > 0) { const k = thermK(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(230,230,210,.55)'; ctx.lineWidth = 2; const cx = LW / 2, cy = LH / 2; ctx.beginPath(); ctx.moveTo(cx - 60, cy); ctx.lineTo(cx - 18, cy); ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 60, cy); ctx.moveTo(cx, cy - 60); ctx.lineTo(cx, cy - 18); ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 60); ctx.stroke(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x0 = cx + sx * 420, y0 = cy + sy * 230; ctx.beginPath(); ctx.moveTo(x0, y0 - sy * 30); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * 30, y0); ctx.stroke(); } T('WHT HOT  ·  TIS  ·  ' + Math.ceil(G.thermT) + 's', cx, cy + 262, 20, 'rgba(230,230,210,.8)', 'center', FU, 0); ctx.globalAlpha = 1; }
+  if (SCREEN === 'play' && G.thermT > 0) { const k = thermK(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(230,230,210,.55)'; ctx.lineWidth = 2; const cx = LW / 2, cy = LH / 2; ctx.beginPath(); ctx.moveTo(cx - 60, cy); ctx.lineTo(cx - 18, cy); ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 60, cy); ctx.moveTo(cx, cy - 60); ctx.lineTo(cx, cy - 18); ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 60); ctx.stroke(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x0 = cx + sx * 420, y0 = cy + sy * 230; ctx.beginPath(); ctx.moveTo(x0, y0 - sy * 30); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * 30, y0); ctx.stroke(); } const tb = [cx - 100, cy + 248, cx + 100, cy + 276]; if (!LAB.hit(LAB.box, tb) && !LAB.hit(LAB.put, tb)) T('WHT HOT  ·  TIS  ·  ' + Math.ceil(G.thermT) + 's', cx, cy + 262, 20, 'rgba(230,230,210,.8)', 'center', FU, 0); ctx.globalAlpha = 1; }
   if (SCREEN === 'play' && G.satT > 0 && abLv('sat') > 1) { const p = (G.satT * 40) % (LW + 60) - 30; ctx.save(); ctx.translate(LW - p, 112); icon(ICONS.sat, 0, 0, 3); ctx.restore(); }
-  if (SCREEN === 'play' && G.aim) { const msg = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP: click an infantry position · right-click to cancel' : G.aim === 'apache' ? 'COBRA SUPPORT: click an infantry position · right-click to cancel' : abName(G.aim).toUpperCase() + (UI.touch ? ' — tap to place, drag to move' + (lineAim() ? ', TURN to turn' : '') + ', tap it again to call in' : ' — click to strike' + (lineAim() ? ' · Q / E to turn' : '') + ' · right-click to cancel'); T(UI.touch ? msg.replace('click an infantry position · right-click to cancel', 'tap an infantry position, then CALL IN') : msg, LW / 2, 590, 22, '#ffd0a0', 'center', FU, 2); }
-  if (false) T(`${CALLNAME.jeep} ${G.jeepSel.num}: click the map to drive · right-click to release`, LW / 2, 590, 22, '#ffe08a', 'center');
-  if (SCREEN === 'play' && G.rally) T(UI.touch ? 'SET RALLY POINT — tap a road point in the circle' : 'SET RALLY POINT — click a road point · right-click to cancel', LW / 2, 590, 22, '#b0d8ff', 'center');
-  if (SCREEN === 'play' && G.ceSel && !G.paused) drawCeBar();
-  if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) { const two = G.aim && UI.touch && G.aimAt; button(LW / 2 - 64, 608, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; aimClear(); }, 'aim_cancel', 18); if (two) T('Tap the marker again to call it in', LW / 2, 590, 18, '#ffd0a0', 'center', FU, 2); }
+  /* what to do next while aiming, setting a rally point or siting obstacles, with its CANCEL button. One line, on a plate, narrow enough to
+     clear the specialists' lights, and above the info panel when that is open (23 Dec: on a touch screen two lines were printed over each other) */
+  if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) {
+    const up = UI.infoB && UI.infoB[0] < 964 && UI.infoB[2] > 316 ? Math.min(0, UI.infoB[1] - 652) : 0, maxW = 2 * Math.min(LW / 2 - Math.max(UI.abR2 || UI.abR || 0, 344) - 14, MM.x - 24 - LW / 2);   /* 344: the right edge of the radio messages */
+    if (G.ceSel) drawCeBar(up);
+    else {
+      const inf = G.aim === 'chinook' || G.aim === 'apache', nm = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP' : G.aim === 'apache' ? 'COBRA SUPPORT' : G.aim ? abName(G.aim).toUpperCase() : 'SET RALLY POINT';
+      const how = G.rally ? (UI.touch ? 'tap a road point in the circle' : 'click a road point · right-click to cancel') : !UI.touch ? (inf ? 'click an infantry position' : 'click to strike') + ' · right-click to cancel'
+        : G.aimAt ? 'drag to move' + ', tap the marker to call it in' : inf ? 'tap an infantry position' : 'tap the map to place it';
+      const msg = `${nm} — ${how}`; tagT(msg, LW / 2, 590 + up, fitFont(msg, maxW, 22, FU), G.rally ? '#b0d8ff' : '#ffd0a0');
+    }
+    button(LW / 2 - 64, 608 + up, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; aimClear(); }, 'aim_cancel', 18);
+  }
   ctx.restore();
   if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'about') drawAbout(); else if (SCREEN === 'report') drawCampaignReport();
   else {
     const mi0 = SCREEN === 'play' && G.menu && menuItems(), mp0 = mi0 && menuPos(mi0);
-    UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300);
-    safeDraw('underfire', drawUnderFire); safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('ops', drawOpStrip); safeDraw('minimap', drawMinimap); safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel);
-    if (SCREEN === 'play') {
+    UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300) || boxHit(UI.infoB, [12, 330, 344, 632 - (UI.hudLift || 0)]) || !!(G.paused && UI.gfxOpen);
+    const full = SCREEN !== 'play' && (UI.aar || (G.paper && !G.paper.closed));   /* the newspaper and the report take the whole screen: nothing half hidden behind them */
+    if (!full) { safeDraw('underfire', drawUnderFire); safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('ops', drawOpStrip); safeDraw('minimap', drawMinimap); if (!G.paused) safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel); }
+    if (SCREEN === 'play' && G.paused) { UI.late = null; drawPause(); }   /* the pause menu lies over the cards, the open menu and the messages: they come back with the battle */
+    else if (SCREEN === 'play') {
       safeDraw('hints', () => HINTS.draw()); if (G.tut) safeDraw('tutorial', drawTutorial); safeDraw('menu', drawMenu); safeDraw('banner', drawBanner);
+      { const h = UI.hover; if (!UI.radioLog && !G.aim && !G.rally && !G.ceSel && !(h && h.wave) && !boxHit(UI.menuR, [340, 106, 940, 226])) drawMedalPop(); }   /* a decoration waits while something is open where it goes */
       const h = UI.hover;
       const mi = G.menu && menuItems(), mp = mi && menuPos(mi), mbox = mp && (mi.build ? [mp[0] - BUILD_R - 30, mp[1] - BUILD_R - 30, mp[0] + BUILD_R + 30, mp[1] + BUILD_R + 52] : [mp[0] - 110, mp[1] - 100, mp[0] + 110, mp[1] + 122]);
-      if (h && h.wave && !G.paused) drawWaveTip(h);
-      else if (h && h.info && !G.paused) drawInfo(h.info, mbox);
+      if (h && h.wave) drawWaveTip(h);
+      else if (h && h.info) drawInfo(h.info, mbox);
       else if (G.menu && G.menu.kind === 'tower') drawInfo(towerInfo(G.menu.tower), mbox);
       else if (G.sel && selPos(G.sel)) drawInfo(selCard(G.sel), null);
-      safeDraw('opmsgs', drawOpMsgs);
+      safeDraw('opmsgs', drawOpMsgs); safeDraw('callnote', drawCallNote); safeDraw('aimtext', () => LAB.drawAim());
       if (UI.late) { for (const f of UI.late) f(); UI.late = null; }   /* labels that must sit above menus and panels (build 122) */
-      if (G.speed === 2) T('FAST FORWARD ×2', LW - 196, 88, 20, '#ffd84a', 'right');
-      if (G.paused) drawPause();
-      drawMedalPop();
+      if (G.speed === 2) tagT('FAST FORWARD ×2', 984, 36, 18, '#ffd84a');   /* left of the top buttons: it used to run into the WAVE button */
     } else if (G.paper && !G.paper.closed) { drawNewspaper(); } else { drawEnd(SCREEN === 'win'); drawMedalPop(); const h = UI.hover; if (!UI.aar && h && h.info && h.id && String(h.id).startsWith('kr_')) drawInfo(h.info); }
   }
   UI.prev = UI.hits;
@@ -957,16 +971,24 @@ function refreshHover() {
   UI.hoverSlot = -1;
   if (!UI.hover && G && SCREEN === 'play') UI.hoverSlot = SLOTS.findIndex(s => dist(s[0], s[1], wX(UI.mx), wY(UI.my)) < 32);
 }
+/* why a call-in did not go: on a plate beside the buttons, clear of the radio messages above them. As a floating message it was drawn on the map, behind them (James, 23 Dec) */
+function callNote(text, col) { G.callNote = { text, col, t0: performance.now() }; }
+function drawCallNote() {
+  const N = G.callNote; if (!N) return; if (performance.now() - N.t0 > 2600) { G.callNote = null; return; }
+  /* the button's own card opens to the right of the buttons when a mouse is on them: in the gap before it, on two lines if need be */
+  const x0 = (UI.abR || 0) + 8, I = UI.infoB, x1 = I && I[0] > x0 + 120 && I[3] > 630 ? I[0] - 8 : LW, L = wrap(N.text, Math.min(420, x1 - x0 - 16), 18);
+  L.forEach((l, i) => { ctx.font = `18px ${FU}`; LAB.aim(l, wX(x0 + 8 + ctx.measureText(l).width / 2), wY(666 + i * 25), 18, N.col); });
+}
 function toggleAim(id) {
   if (!G || SCREEN !== 'play' || G.paused) return;
   if (!has('abil', id)) return;
   G.chinSel = null;
-  if (ABIL[id].auto) { floater(wX(UI.mx > 0 ? UI.mx : 400), wY((UI.my > 0 ? UI.my : 620) - 24), 'Your infantry call this in themselves', '#cfe0f0', 1.4, 18); return; }
+  if (ABIL[id].auto) { callNote('Your infantry call this in themselves', '#cfe0f0'); return; }
   if (ABIL[id].instant && G.abil[id] <= 0) { cast(id); AU.click(); return; }
-  if (G.abil[id] > 0) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), `${abName(id)}: ${Math.ceil(G.abil[id])}s`, '#ffb070', 1, 18); return; }
-  if (id === 'f111' && abil('f111').nuke && G.nukeUsed) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'Nuclear release already used this mission', '#ff8a6a', 1.6, 18); return; }
-  if (id === 'mines' && abil('mines').sadm && (G.sf || G.sadmDev)) { floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'Green Light team is already in the field', '#ffb070', 1.4, 18); return; }
-  if (id === 'f111' && abil('f111').stealth) { if (cast('f111', 0, 0)) AU.click(); else floater(wX(UI.mx > 0 ? UI.mx : 200), wY((UI.my > 0 ? UI.my : 620) - 20), 'No targets for Ghost One yet', '#ffb070', 1.2, 18); return; }
+  if (G.abil[id] > 0) { callNote(`${abName(id)}: ${Math.ceil(G.abil[id])}s`, '#ffb070'); return; }
+  if (id === 'f111' && abil('f111').nuke && G.nukeUsed) { callNote('Nuclear release already used this mission', '#ff8a6a'); return; }
+  if (id === 'mines' && abil('mines').sadm && (G.sf || G.sadmDev)) { callNote('Green Light team is already in the field', '#ffb070'); return; }
+  if (id === 'f111' && abil('f111').stealth) { if (cast('f111', 0, 0)) AU.click(); else callNote('F-19 Ghostrider: no ground targets in sight', '#ffb070'); return; }
   if (id === 'a10' && !abil('a10').arclight && !wx().a10) { cast('a10', 0, 0); return; }
   if ((id === 'para' || id === 'apache' || id === 'chinook') && !wx().para) { if (id === 'para' && abLv('para') === 3) castSpectre(0, 0); else cast(id, 0, 0); return; }
   G.aim = G.aim === id ? null : id; G.menu = null; G.rally = null; G.ceSel = null; aimClear(); AU.click();
@@ -1039,7 +1061,7 @@ cvs.addEventListener('pointermove', e => {
   UI.mx = p.x; UI.my = p.y;
   if (DRAG.down) {
     if (DRAG.mm) mmMove(p);
-    else if (DRAG.aim && G && G.aimAt) { DRAG.moved = true; const wx = wX(p.x), wy = wY(p.y); if (DRAG.aim === 'move') { G.aimAt.x = clamp(wx + DRAG.ox, 10, WW - 10); G.aimAt.y = clamp(wy + DRAG.oy, 10, WH - 10); } else if (G.aimH) G.aimAng = Math.atan2(wy - G.aimH.cy, wx - G.aimH.cx); }
+    else if (DRAG.aim && G && G.aimAt) { DRAG.moved = true; const wx = wX(p.x), wy = wY(p.y); G.aimAt.x = clamp(wx + DRAG.ox, 10, WW - 10); G.aimAt.y = clamp(wy + DRAG.oy, 10, WH - 10); }
     else if (DRAG.pan) { if (!DRAG.moved && dist(p.x, p.y, DRAG.sx, DRAG.sy) > 7) DRAG.moved = true; if (DRAG.moved) { CAM.x = DRAG.cx - (p.x - DRAG.sx) / ZOOM; CAM.y = DRAG.cy - (p.y - DRAG.sy) / ZOOM; camClamp(); } }
   }
   refreshHover();
@@ -1069,10 +1091,9 @@ cvs.addEventListener('pointerdown', e => {
   const playing = SCREEN === 'play' && G && !G.paused;
   if (playing && inMM(p)) { Object.assign(DRAG, { down: true, mm: true, pan: false, moved: true }); mmMove(p); return; }
   Object.assign(DRAG, { down: true, mm: false, btn: e.button, sx: p.x, sy: p.y, cx: CAM.x, cy: CAM.y, moved: false, pan: !MENU_SCR(SCREEN) && !hitAt(p.x, p.y), aim: null });
-  if (playing && UI.touch && G.aim && G.aimAt && !hitAt(p.x, p.y)) {   /* touch aiming: grab the turn handle or the marker */
+  if (playing && UI.touch && G.aim && G.aimAt && !hitAt(p.x, p.y)) {   /* touch aiming: grab the marker */
     const wx = wX(p.x), wy = wY(p.y);
-    if (G.aimH && lineAim() && dist(wx, wy, G.aimH.x, G.aimH.y) < 34 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'turn' });
-    else if (dist(wx, wy, G.aimAt.x, G.aimAt.y) < 56 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'move', ox: G.aimAt.x - wx, oy: G.aimAt.y - wy });
+    if (dist(wx, wy, G.aimAt.x, G.aimAt.y) < 56 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'move', ox: G.aimAt.x - wx, oy: G.aimAt.y - wy });
   }
 });
 cvs.addEventListener('pointerup', e => {
@@ -1146,7 +1167,6 @@ window.addEventListener('keydown', e => {
   else if (k === 't' && G.menu && G.menu.kind === 'tower' && hasTargeting(G.menu.tower)) { const t = G.menu.tower, m = tmode(t); t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); AU.click(); }
   else if (k === ' ') { G.paused = !G.paused; e.preventDefault(); }
   else if (k === 'f') G.speed = G.speed === 1 ? 2 : 1;
-  else if ((k === 'q' || k === 'e') && G && G.aim && lineAim()) aimTurnBy(k === 'q' ? -Math.PI / 12 : Math.PI / 12);   /* turn a strike line, 15 degrees a press */
   else if (k === 'r') askRestart();
   else if (k === 'm') { UI.radioMin = !UI.radioMin; }
   else if (k === 'l' && SCREEN === 'play') { UI.radioLog = !UI.radioLog; }

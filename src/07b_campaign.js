@@ -42,7 +42,7 @@ const HINT_TXT = {
   blizzard: ['Blizzard', 'Blizzards ground the A-10, the C-130 and all helicopters, and cut visibility badly. Lean on artillery and mines.'],
   divert: ['They switch roads', 'The Soviets watch where your firepower is. If one road is much better defended, later columns divert to the weaker one. Keep both roads covered.'],
   flank: ['Armour off the road', 'Tracked vehicles can cut across the fields on the amber dashed routes, round a bend or over to another road, more often when you have stacked one road. Cover the routes with Tank-Hunters or artillery, not just the road.'],
-  touch: ['On a touchscreen', 'Drag to move the map and pinch to zoom. Press and hold a unit to inspect it. Tap a build or upgrade button once to see its cost and range, and again to buy it. With a call-in selected, tap the map to place the strike, drag it to move it, turn an A-10 run with its TURN handle, then tap the marker again to call it in. Tap a call-in again to cancel it.'],
+  touch: ['On a touchscreen', 'Drag to move the map and pinch to zoom. Press and hold a unit to inspect it. Tap a build or upgrade button once to see its cost and range, and again to buy it. With a call-in selected, tap the map to place the strike, drag it to move it, then tap the marker again to call it in. An A-10 run follows the road by itself. Tap a call-in again to cancel it.'],
   pontoon: ['Pontoon bridge', 'Soviet sappers can bridge the river away from your defended crossings: a track to the bank, then pontoons across. Kill the sappers on the bank before they finish, or cover the new crossing.'],
   noAA: ['Hinds inbound', 'Hinds fly over trenches and ignore the road. Build Air Defence on their route.'],
   breach: ['Breakthrough', 'Each enemy that reaches the exit costs lives; tanks and the command tank cost more. Block the road with infantry close to the exit as a last line.'],
@@ -69,7 +69,7 @@ const HINTS = {
     if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
   },
   /* the manual sits at the top of the right-hand column, above the NEW THREAT cards, in the same card style with its blue stripe (James, 3 Dec) */
-  box() { const h = !HINTS_OFF && G && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const w = 330, x = LW - 12 - w, y = 118, lines = wrap(h.text, w - 32, 18), tl = wrap(h.title.toUpperCase(), w - 32, 20); return { h, x, y, w, lines, tl, hh: 40 + tl.length * 22 + lines.length * 18 + 10 }; },
+  box() { const h = !HINTS_OFF && G && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const w = 330, x = LW - 12 - w, y = 118, lines = wrap(h.text, w - 32, 18), tl = wrap(h.title.toUpperCase(), w - 32, 20, FH) /* measured in the wide font it is drawn in, or a long title runs out of the box */; return { h, x, y, w, lines, tl, hh: 40 + tl.length * 22 + lines.length * 18 + 10 }; },
   rect() { if (G && G.tut && TUT_STEPS[G.tut.step]) return [340, 62, 940, 62 + 92 + wrap(TUT_STEPS[G.tut.step].text, 560, 21).length * 22]; const b = this.box(); return b ? [b.x, b.y, b.x + b.w, b.y + b.hh] : null; },
   draw() {
     const b = this.box(); if (!b) return; const { h, x, y, w, lines, tl, hh } = b;
@@ -91,7 +91,7 @@ const HINTS = {
     for (const t of u.towers || []) this.add(t, 1);
     for (const b of u.branches || []) this.add(b, 1);
     for (const a of u.abil || []) this.add(a, 1);
-    for (const f of u.feat || []) this.add(f, 1);
+    for (const f of u.feat || []) if (f !== 'ramx') this.add(f, 1);   // the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
     if (u.maxLv && LV > 0) this.add('maxLv' + u.maxLv, 1);
   },
 };
@@ -268,7 +268,7 @@ function planeAA(a, dt) {
 function hurtPlane(a, amt) {
   if (a.down || a.k === 'ramx') return;   // nothing hurts the stealth fighter (07zz_ramx.js)
   if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
-  a.hp -= amt; a.hitT = .06;
+  statDamage(LASTBY, a.k, Math.min(a.hp, amt)); a.hp -= amt; a.hitT = .06;
   if (a.hp > 0) return;
   planeBreakUp(a); pilotEject(a);
   const bty = a.k === 'an12' ? 60 : a.k === 'tu95' ? BEAR.bounty : SOVJET[a.k] ? SOVJET[a.k].bounty : 50; G.supply += bty; G.kills++; G.killsBy[a.k] = (G.killsBy[a.k] || 0) + 1;

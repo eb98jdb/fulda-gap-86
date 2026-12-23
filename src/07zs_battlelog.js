@@ -11,7 +11,9 @@ function evNear(x, y, r = 230) {
   return Object.keys(m).sort((a, b) => m[b] - m[a]).slice(0, 2);
 }
 const evName = (type, n = 1) => { const d = EDEF[type]; const s = d ? d.name : type; return n === 1 ? s : /man$/.test(s) ? s.slice(0, -3) + 'men' : /s$|ry$/.test(s) ? s : s + 's'; };
-const CALL_NAME = { a10: 'A-10', f111: 'F-111', mines: 'mines', para: 'paratroopers', sat: 'satellite', therm: 'thermal', apache: 'Apache', chinook: 'Chinook' };
+/* by call-in and level */
+const CALL_NAME = { a10: ['A-10', 'A-10 pair', 'B-52'], f111: ['F-111', 'F-19', 'B-1B'], mines: ['mines', 'mines', 'Green Light team'], para: ['paratroopers', 'paratroopers', 'AC-130 Spectre'], sat: ['SR-71', 'KH-11 satellite', 'KH-11 satellite'], therm: ['thermal sights'], apache: ['Cobra team'], chinook: ['Chinook'] };
+const callName = id => { const N = CALL_NAME[id]; return N ? N[Math.min(N.length, abLv(id)) - 1] : id; };
 /* one wave's story in short lines, for the hover card on the timeline */
 function evWave(w) {
   const E = (G.ev || []).filter(e => e.w === w), out = [];
@@ -19,8 +21,8 @@ function evWave(w) {
   const lost = E.filter(e => e.k === 'lost'); for (const l of lost) out.push(`${l.call} lost ${l.place}${l.why ? ` (${l.why})` : l.by.length ? ' (' + l.by.map(t => evName(t, 2)).join(', ') + ')' : ''}`);
   const lk = {}; for (const e of E) if (e.k === 'leak') { const q = lk[e.type] || (lk[e.type] = { n: 0, l: 0 }); q.n++; q.l += e.lives; }
   for (const t of Object.keys(lk).sort((a, b) => lk[b].l - lk[a].l)) out.push(`${lk[t].n} ${evName(t, lk[t].n)} broke through: -${lk[t].l}`);
-  const cl = {}; for (const e of E) if (e.k === 'call') cl[e.id] = (cl[e.id] || 0) + 1;
-  const cs = Object.keys(cl).map(k => (CALL_NAME[k] || k) + (cl[k] > 1 ? ' x' + cl[k] : '')); if (cs.length) out.push('Called in: ' + cs.join(', '));
+  const cl = {}; for (const e of E) if (e.k === 'call') { const n = e.nm || callName(e.id); cl[n] = (cl[n] || 0) + 1; }
+  const cs = Object.keys(cl).map(k => k + (cl[k] > 1 ? ' x' + cl[k] : '')); if (cs.length) out.push('Called in: ' + cs.join(', '));
   if (!out.length) out.push('Nothing got through and no position was lost.');
   return out;
 }

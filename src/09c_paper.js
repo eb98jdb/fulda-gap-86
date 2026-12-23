@@ -29,6 +29,7 @@ const MEDALS = [
   { id: 'night', name: 'Night Owl', desc: 'Win a mission that had a night attack', why: 'winning through a night attack', rib: ['#1a1a3a', '#8a8ac8', '#1a1a3a'], test: (r) => r === 'win' && (G.wxSeen || []).includes('night') },
   { id: 'veteran', name: 'Old Hands', desc: 'A position reaches the top veterancy rank', why: 'raising a position to the top veterancy rank', rib: ['#5a3a6a', '#ffd84a', '#5a3a6a'], test: () => G.towers.some(t => (t.rank || 0) >= RANKS.length - 1) },
   { id: 'clean', name: 'Clean Hands', desc: 'Win a mission from 12 onwards without nuclear release', why: 'winning without a nuclear release', rib: ['#e8e8e8', '#3a8a4a', '#e8e8e8'], test: (r) => r === 'win' && LV >= 11 && !G.atomUsed },
+  { id: 'shepherd', name: 'Good Shepherd', desc: 'Fly 10 civilians out by helicopter in one mission', why: 'flying 10 civilians out in one mission', rib: ['#ffc8a0', '#2a5a8a', '#ffc8a0'], test: () => (G.civSaved || 0) >= 10 },
   { id: 'mushroom', name: 'Broken Arrow', desc: 'Authorise a nuclear release', why: 'authorising a nuclear release', rib: ['#ffd84a', '#1a1a1a', '#ffd84a'], test: () => !!G.atomUsed },
   { id: 'engineer', name: 'Sapper', desc: 'Ditch two cross-country routes in one mission', why: 'ditching two cross-country routes in one mission', rib: ['#7a5a2a', '#c8a030', '#7a5a2a'], test: () => FLANKS.filter(f => f.ditched).length >= 2 },
   { id: 'code', name: 'Comrade in Arms', desc: 'Win a mission played from a mission code', why: 'winning a mission played from a mission code', rib: ['#2a8a8a', '#e8e8e8', '#2a8a8a'], test: (r) => r === 'win' && G.fromCode },
@@ -47,7 +48,7 @@ function ribbon(x, y, M, w = 54, h = 16, on = true) {
   ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, y + .5, w - 1, h - 1); ctx.restore();
 }
 function drawMedalCabinet() {
-  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, LW, LH); panel(120, 50, 1040, 620, .98);
+  ctx.fillStyle = 'rgba(4,6,3,.94)'; ctx.fillRect(0, 0, LW, LH); panel(120, 50, 1040, 620, .98);
   T('DECORATIONS', 150, 84, 32, '#ffd84a', 'left', FH, 2); const won = MEDALS.filter(M => PROGRESS.medals && PROGRESS.medals[M.id]).length; T(`${won} of ${MEDALS.length} awarded`, 1130, 86, 20, '#a8a088', 'right');
   const rows = Math.ceil(MEDALS.length / 2), RS = Math.min(58, Math.floor(530 / rows));   // ten rows must fit inside the panel
   MEDALS.forEach((M, i) => { const c = i % 2, r = Math.floor(i / 2), x = 150 + c * 500, y = 122 + r * RS, g = PROGRESS.medals && PROGRESS.medals[M.id];
@@ -169,7 +170,7 @@ function drawMedalPop() {
   const Q = G && G.medalPop; if (!Q || !Q.length) return;
   const now = performance.now() / 1000, p = Q[0]; if (p.last === undefined) p.last = now; p.t += Math.min(.1, now - p.last); p.last = now;
   if (p.t > MEDAL_POP.dur) { Q.shift(); return; }
-  const M = p.M, w = MEDAL_POP.w, h = MEDAL_POP.h + (wrap('Awarded for ' + (M.why || M.desc), w - 130, 17).length > 1 ? 19 : 0), a = clamp(Math.min(p.t / .35, (MEDAL_POP.dur - p.t) / .5), 0, 1), x = SCREEN === 'play' ? (LW - w) / 2 : 388, y = (SCREEN === 'play' ? 112 : 4) - (1 - a) * 20;   // on the end screens it sits above the results panel, clear of the HUD at top left   // on the end screens it sits above the results panel
+  const M = p.M, w = MEDAL_POP.w, h = MEDAL_POP.h + (wrap('Awarded for ' + (M.why || M.desc), w - 130, 17).length > 1 ? 19 : 0), a = clamp(Math.min(p.t / .35, (MEDAL_POP.dur - p.t) / .5), 0, 1), x = SCREEN === 'play' ? (LW - w) / 2 : 388, y = (SCREEN === 'play' ? (G.banner && G.boss && G.boss.alive ? 130 : 112) : 4) - (1 - a) * 20;   // on the end screens it sits above the results panel, clear of the HUD at top left   // on the end screens it sits above the results panel
   ctx.save(); ctx.globalAlpha = a;
   panel(x, y, w, h, 1);
   const fl = clamp(1 - p.t / .8, 0, 1); if (fl > 0) { ctx.fillStyle = `rgba(255,216,74,${(fl * .35).toFixed(2)})`; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }   // the flash as it arrives

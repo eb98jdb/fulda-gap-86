@@ -802,8 +802,8 @@ CHECKS['the after-action report lists lost positions'] = r"""() => { const F = [
   G.towers = [a, b, c]; b.x = a.x + 2000; destroyTower(a, false); detonateNuke(c.x, c.y);
   const lost = (G.ev || []).filter(e => e.k === 'lost').map(e => e.call); for (const t of [a, c]) if (!lost.includes(towerCall(t))) F.push(towerCall(t) + ' is missing from the battle log');
   if (!evWave(1).some(l => /our own nuclear strike/.test(l))) F.push('timeline does not name the nuclear strike: ' + evWave(1).join(' | '));
-  try { T = s => { txt.push(String(s)); return 0; }; drawAAR(); } finally { T = T0; }
-  for (const t of [a, c]) if (!txt.includes(towerCall(t) + ' (lost)')) F.push(towerCall(t) + ' not listed as lost');
+  try { T = (s, x, y) => { txt.push([String(s), y]); return 0; }; drawAAR(); } finally { T = T0; }
+  for (const t of [a, c]) { const r = txt.find(q => q[0] === towerCall(t)); if (!r || !txt.some(q => q[0] === 'lost' && q[1] === r[1])) F.push(towerCall(t) + ' not listed as lost'); }   /* 23 Dec: "lost" is its own word on the row now, clear of the name */
   newGame(); return F; }"""
 
 
@@ -817,9 +817,10 @@ CHECKS['endless follows the difficulty and RETRY keeps its map'] = r"""() => { c
 
 
 CHECKS['the civilians warning is drawn round the aim point'] = r"""() => { const F = [], T0 = T, near = CIV.near, mx = UI.mx, my = UI.my; let at = null;
-  /* 21 Dec: it used the pointer's screen position on the world layer, so on a scrolled map the ring was nowhere near the strike */
+  /* 21 Dec: it used the pointer's screen position on the world layer, so on a scrolled map the ring was nowhere near the strike.
+     23 Dec: the word is now drawn after the panels, in screen units, so it is turned back into a map position here */
   loadLevel(4, 1); newGame(); camCentre(WW - 300, WH - 300); UI.mx = 640; UI.my = 360; G.aim = 'a10';
-  try { CIV.near = () => true; T = (s, x, y) => { if (s === 'CIVILIANS') at = [x, y]; return 0; }; drawAim(); } finally { CIV.near = near; T = T0; G.aim = null; }
+  try { CIV.near = () => true; T = (s, x, y) => { if (s === 'CIVILIANS') at = [wX(x), wY(y)]; return 0; }; LAB.start(); drawAim(); LAB.drawAim(); } finally { CIV.near = near; T = T0; G.aim = null; }
   const x = wX(640), y = wY(360); if (!at) F.push('no warning drawn'); else if (Math.abs(at[0] - x) > 1 || Math.abs(at[1] - y) > 100) F.push('warning at ' + at.map(Math.round) + ', strike at ' + Math.round(x) + ',' + Math.round(y));
   UI.mx = mx; UI.my = my; return F; }"""
 
@@ -911,6 +912,15 @@ CHECKS['routes: an upgraded position makes its road look stronger'] = r"""() => 
   loadLevel(25, 4); newGame(); const q = pathAt(PATHS[0], PATHS[0].len / 2, {}), t = { x: q.x, y: q.y, st: { range: 200 }, level: 1 }; G.towers = [t];
   const a = pathStrength(0); t.level = 4; const b = pathStrength(0); if (!(a > 0)) F.push('no strength at level 1'); if (Math.abs(b - 4 * a) > 1e-6) F.push('level 1 gives ' + a.toFixed(2) + ', level 4 ' + b.toFixed(2)); newGame(); return F; }"""
 
+CHECKS['medals: twenty, and Good Shepherd goes on the tenth civilian flown out'] = r"""() => { const F = [], old = PROGRESS.medals;
+  /* James, 23 Dec: "Create an extra medal so there is 20" */
+  if (MEDALS.length !== 20) F.push(MEDALS.length + ' medals'); if (new Set(MEDALS.map(m => m.id)).size !== MEDALS.length) F.push('two medals share an id');
+  if (new Set(MEDALS.map(m => m.rib.join())).size !== MEDALS.length) F.push('two medals share a ribbon');
+  try { loadLevel(5, 11); newGame(); SCREEN = 'play'; PROGRESS.medals = {}; const has10 = n => { G.civSaved = n; awardMedals('live'); return !!PROGRESS.medals.shepherd; };
+    if (has10(0)) F.push('awarded for nobody'); if (has10(9)) F.push('awarded at 9'); if (!has10(10)) F.push('not awarded at 10');
+  } finally { PROGRESS.medals = old; newGame(); }
+  return F; }"""
+
 # James, 23 Dec: "the game is sometimes hanging when you come in and select a mission". The map maker asked every pixel about every
 # field (tens of millions of sines and cosines), and every aircraft and ship was made again when the season changed.
 CHECKS['a mission opens without needless work'] = r"""() => { const F = [], cos = Math.cos; let n = 0;
@@ -929,6 +939,51 @@ CHECKS['fields cover the right ground'] = r"""() => { const F = [], rng = mulber
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const dx = x * 2 + 1 - f.x, dy = y * 2 + 1 - f.y, inside = Math.abs(dx * ca + dy * sa) < f.w / 2 && Math.abs(-dx * sa + dy * ca) < f.h / 2; if (inside !== (fid[y * PW + x] === 3)) bad++; }
     if (bad) F.push('field ' + q + ': ' + bad + ' pixels wrong'); }
   return F; }"""
+
+CHECKS['field manual and NEW THREAT text stays inside its box'] = r"""() => { const F = [], T0 = T, P0 = panel; let B = null, L = [];
+  /* James, 23 Dec: "there's a big overhang": long titles were wrapped by the width of the narrow font and drawn in the wide one */
+  loadLevel(23, 5); newGame(); SCREEN = 'play'; HINTS_OFF = false; UI.infoB = UI.menuB = null;
+  try {
+    panel = (x, y, w, h, a) => { B = [x, y, x + w, y + h]; }; T = (s, x, y, size, col, al = 'left', font = FU) => { ctx.font = `${size}px ${font}`; const w = ctx.measureText(String(s)).width; L.push([s, al === 'right' ? x - w : x, al === 'right' ? x : x + w, y - size / 2, y + size / 2]); return w; };
+    const look = (what, f) => { B = null; L = []; f(); if (!B) return F.push(what + ': not drawn'); for (const [s, x0, x1, y0, y1] of L) if (x0 < B[0] + 4 || x1 > B[2] - 4 || y0 < B[1] || y1 > B[3]) F.push(what + ': "' + s + '" sticks out by ' + Math.round(Math.max(B[0] + 4 - x0, x1 - B[2] + 4, B[1] - y0, y1 - B[3]))); if (B[3] > LH - 8) F.push(what + ': runs off the bottom'); };
+    G.cards = []; for (const k in HINT_TXT) look('manual ' + k, () => { G.hintSeen = {}; G.hintQ = []; HINTS.add(k); G.hintQ[0].held = true; G.hintQ[0].t = 1; HINTS.draw(); });
+    G.hintQ = []; for (const k in THREAT) if (EDEF[k]) look('threat ' + k, () => { G.cards = [{ type: k, t: 9, age: 0 }]; drawCards(); });
+  } finally { T = T0; panel = P0; newGame(); }
+  return F; }"""
+
+CHECKS['the stealth fighter note waits until the fighter has been seen'] = r"""() => { const F = [], has = () => !!(G.hintSeen && G.hintSeen.ramx);
+  /* James, 23 Dec: "That box should only appear after the fighter appears"; it came up as mission 24 opened */
+  loadLevel(23, 5); newGame(); SCREEN = 'play'; HINTS_OFF = false; G.enemies = []; G.spawnQ = [];
+  HINTS.missionStart(); if (has()) F.push('shown as the mission opens'); build(0, 'aa'); const t = G.towers[0]; camCentre(t.x, t.y);
+  launchRamx(t); const a = G.air.find(q => q.k === 'ramx'); if (has()) F.push('shown while it is still off the map');
+  let seen = false; for (let i = 0; i < 900 && G.air.includes(a); i++) { const before = has(); G.enemies = []; update(1 / 30); if (has() && !before) { seen = true; if (!a.shots && (a.x > WW || sX(a.x) < 0 || sX(a.x) > LW || sY(a.y) < 0 || sY(a.y) > LH)) F.push('shown before it was on the screen'); } }
+  if (!seen) F.push('never shown'); newGame(); return F; }"""
+
+CHECKS['the battle log names the aircraft that really came'] = r"""() => { const F = [], cast0_ = cast0, rnd = Math.random;
+  /* James, 23 Dec: "sometimes it's saying f111 when I think it's f19": every level of a button had the first level's name */
+  loadLevel(LAST, 5); newGame(); SCREEN = 'play'; G.wx = 'clear'; G.supply = 1e6; const want = { a10: ['A-10', 'A-10 pair', 'B-52'], f111: ['F-111', 'F-19', 'B-1B'], mines: ['mines', 'mines', 'Green Light team'], para: ['paratroopers', 'paratroopers', 'AC-130 Spectre'], sat: ['SR-71', 'KH-11 satellite', 'KH-11 satellite'], apache: ['Cobra team', 'Cobra team', 'Cobra team'] };
+  try { cast0 = () => true; for (const id in want) for (let l = 1; l <= 3; l++) { G.ev = []; G.wave = 1; G.abilLv[id] = l; cast(id, 500, 400); G.abilLv[id] = 1; const s = evWave(1).find(x => /^Called in/.test(x)); if (s !== 'Called in: ' + want[id][l - 1]) F.push(id + ' ' + l + ': ' + s); } } finally { cast0 = cast0_; }
+  G.ev = []; G.abilLv.f111 = 1; G.abil.f111 = 0; try { Math.random = () => .1; cast('f111', 500, 400); } finally { Math.random = rnd; } if (!evWave(1).some(x => /RAF Tornado/.test(x))) F.push('a Tornado is called ' + evWave(1).join());
+  spawnEnemy('t72', 0, 300); G.ev = []; G.abilLv.f111 = 2; G.abil.f111 = 0; if (!cast('f111', 0, 0)) F.push('the F-19 did not fly'); else { if (!evWave(1).some(x => /F-19/.test(x))) F.push('the F-19 is called ' + evWave(1).join()); G.killsW = {}; for (let k = 0; k < 300 && !Object.keys(G.killsW).length; k++) update(1 / 30); if (!G.killsW['F-19 Ghostrider']) F.push('F-19 kills went to ' + Object.keys(G.killsW).join()); }
+  newGame(); return F; }"""
+
+CHECKS['damage is counted by weapon, position and enemy'] = r"""() => { const F = [];
+  /* James, 23 Dec: "a toggle to switch between total kills and total damage" */
+  loadLevel(9, 5); newGame(); G.supply = 1e4; const t = build(0, 'th'), e = spawnEnemy('t72', 0, 300), hp = e.hp; t.dzB = null; t.rank = 0;
+  LASTBY = t; hurt(e, 10, 'AT', 'th'); const d1 = hp - e.hp; if (!(d1 > 0) || Math.abs((t.dealt || 0) - d1) > 1e-6 || Math.abs(G.dmgAll - d1) > 1e-6) F.push('first hit took ' + d1 + ', counted ' + t.dealt + ' and ' + G.dmgAll);
+  hurt(e, 1e6, 'AT', 'th'); LASTBY = null; if (Math.abs(G.dmgAll - hp) > 1e-6 || Math.abs(t.dealt - hp) > 1e-6) F.push('killing it counted ' + G.dmgAll + ', it had ' + hp); if (Math.abs((G.dmgBy.t72 || 0) - hp) > 1e-6) F.push('T-72 damage ' + G.dmgBy.t72);
+  const p = { k: 'su25', x: 500, y: 300, hp: 100, max: 100, isPlane: true, enemy: true, ang: 0 }; LASTBY = { strike: { k: 'f15' } }; hurtPlane(p, 40); LASTBY = null; if (G.dmgW['Fighter cover'] !== 40) F.push('Eagle damage ' + JSON.stringify(G.dmgW));
+  const cs = PROGRESS.cs, sv = saveProgress; try { saveProgress = () => {}; PROGRESS.cs = { played: 1, won: 1, lost: 0, kills: 5, killsBy: {}, killsW: {}, built: {}, abil: {}, combos: 0, comboKills: 0, best: null, livesLost: 0, secs: 0, nukes: 0, fav: [], missions: {} }; statRecord('win'); const C = PROGRESS.cs; if (C.dmg !== Math.round(hp + 40) || C.dmgN !== 1 || C.favD.length !== 1) F.push('an older save took ' + C.dmg + ', ' + C.dmgN + ', ' + C.favD.length); } finally { PROGRESS.cs = cs; saveProgress = sv; }
+  newGame(); return F; }"""
+
+CHECKS['a call-in that cannot go says why beside the buttons, not behind them'] = r"""() => { const F = [];
+  /* James, 23 Dec: "When trying to select stealth fighter red text appears behind that I couldn't read" */
+  loadLevel(LAST, 5); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.hintQ = []; G.wx = 'clear'; G.enemies = []; UI.touch = false; UI.mx = -1; UI.radioLog = false; for (let i = 0; i < 4; i++) RADIO.say('cmd', 'Message ' + i + ' that is long enough to need the whole width of the radio panel.', { pri: 2 }); for (let i = 0; i < 60; i++) update(1 / 30); G.enemies = []; for (let i = 0; i < 3; i++) draw();
+  const h = UI.prev.find(q => q.id === 'ab_f111'); if (!h) return ['no F-111 button']; const T0 = T; let at = null;
+  for (const why of ['no targets', 'not ready', 'no targets, pointing at it']) { G.floaters = []; G.callNote = null; G.abilLv.f111 = 2; G.abil.f111 = why === 'not ready' ? 30 : 0; UI.mx = h.cx; UI.my = h.cy; toggleAim('f111'); if (G.floaters.length) F.push(why + ': still a message on the map behind the buttons');
+    at = null; try { T = (s, x, y, size, c, al, font) => { if (/F-19/.test(s) && size === 18) { ctx.font = `${size}px ${font || FU}`; const w = ctx.measureText(s).width / 2; at = [x - w, y - 9, x + w, y + 9]; } return T0(s, x, y, size, c, al, font); }; if (!/pointing/.test(why)) UI.mx = -1; for (let i = 0; i < 3; i++) { if (UI.mx >= 0) refreshHover(); at = null; draw(); } } finally { T = T0; }
+    if (!at) F.push(why + ': no message'); else for (const q of UI.prev) if (/^ab_/.test(q.id || '') && at[0] < q.cx + q.r && at[2] > q.cx - q.r && at[1] < q.cy + q.r && at[3] > q.cy - q.r) { F.push(why + ': the message is on top of ' + q.id); break; } }
+  newGame(); return F; }"""
 
 
 # 23 Dec (James: "the game sometimes speeds up midway"): a frame counted for at most 50 ms, so under 20 fps the battle ran in

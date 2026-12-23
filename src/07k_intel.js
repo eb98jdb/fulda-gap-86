@@ -23,15 +23,12 @@ function drawIntel() {
   if (G.tr1T > 0) {
     const fade = Math.min(1, G.tr1T / 2, (26 - G.tr1T) / .6), now = performance.now() / 1000;
     ctx.save(); ctx.globalAlpha = clamp(fade, 0, 1); ctx.strokeStyle = '#9ad0ff'; ctx.lineWidth = 2;
-    const placed = []; // label boxes already drawn: a label that would collide moves up clear of them
     for (const e of G.enemies.filter(e => e.alive && !e.air && e.def.r > 6).sort((a, b) => b.y - a.y)) {
       const h = e.r + 5 + Math.sin(now * 4 + e.id) * 1, x0 = e.x - h, y0 = e.y - h, s = h * 2, k = Math.max(4, h * .5);
       ctx.beginPath();
       for (const [cx, cy, dx, dy] of [[x0, y0, 1, 1], [x0 + s, y0, -1, 1], [x0, y0 + s, 1, -1], [x0 + s, y0 + s, -1, -1]]) { ctx.moveTo(cx + dx * k, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * k); }
       ctx.stroke();
-      const lab = INTEL_SHORT[e.type] || (NAME1[e.type] || e.type).toUpperCase(); ctx.font = `13px ${FH}`; const lw = ctx.measureText(lab).width / 2 + 3; let ly = y0 - 8;
-      for (let k = 0; k < 6 && placed.some(p => Math.abs(p.x - e.x) < p.w + lw && Math.abs(p.y - ly) < 14); k++) ly -= 14;
-      placed.push({ x: e.x, y: ly, w: lw });
+      const lab = INTEL_SHORT[e.type] || (NAME1[e.type] || e.type).toUpperCase(); ctx.font = `13px ${FH}`; const ly = LAB.spot(e.x, y0 - 8, ctx.measureText(lab).width, 13, 6); if (ly === null) continue; // a label that would land on another moves up clear of it
       if (ly < y0 - 10) { ctx.beginPath(); ctx.moveTo(e.x, y0 - 2); ctx.lineTo(e.x, ly + 4); ctx.stroke(); } // a leader line to a label that had to move
       T(lab, e.x, ly, 13, EDEF[e.type].boss ? '#ff8a6a' : '#b8dcff', 'center', FH, 2);
     }
@@ -39,12 +36,12 @@ function drawIntel() {
   }
   const S = G.satT > 0 ? abil('sat') : null, Th = G.thermT > 0 ? abil('therm') : null, t = performance.now() / 1000;
   if (S && S.labels) for (const e of G.enemies) {
-    if (!e.alive) continue; const y = e.y - (e.air ? e.z : 0) - e.r - 10, d = dangerous(e);
-    T(INTEL_SHORT[e.type] || e.type.toUpperCase(), e.x, y, 13, d ? '#ff8a6a' : '#b8f0c0', 'center', FH, 2);
+    if (!e.alive || (G.tr1T > 0 && !e.air && e.def.r > 6)) continue; /* the TR-1 has named it already */ const y = e.y - (e.air ? e.z : 0) - e.r - 10, d = dangerous(e);
+    LAB.map(INTEL_SHORT[e.type] || e.type.toUpperCase(), e.x, y, 13, d ? '#ff8a6a' : '#b8f0c0', FH, 2);
   }
   if (S && S.sigint) {
     for (const e of G.enemies) if (e.alive && (e.def.boss || e.type === 'shilka')) { const y = e.y - (e.air ? e.z : 0), k = 10 + Math.sin(t * 6) * 2; ctx.save(); ctx.strokeStyle = '#ff3a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(e.x, y - e.r - k - 16); ctx.lineTo(e.x + 6, y - e.r - k - 10); ctx.lineTo(e.x, y - e.r - k - 4); ctx.lineTo(e.x - 6, y - e.r - k - 10); ctx.closePath(); ctx.stroke(); ctx.restore(); }
-    for (const f of FLANKS) if (f.locked && !f.cutting) { const [mx, my] = qb(f.a, f.b, f.c, .5); ctx.save(); ctx.globalAlpha = .7; ctx.strokeStyle = '#90ffb0'; ctx.setLineDash([4, 8]); ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k <= 20; k++) { const [x, y] = qb(f.a, f.b, f.c, k / 20); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); ctx.restore(); T(`ENGINEER ROUTE · WAVE ${f.openWave}`, mx, my - 14, 13, '#90ffb0', 'center', FH, 2); }
+    for (const f of FLANKS) if (f.locked && !f.cutting) { const [mx, my] = qb(f.a, f.b, f.c, .5); ctx.save(); ctx.globalAlpha = .7; ctx.strokeStyle = '#90ffb0'; ctx.setLineDash([4, 8]); ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k <= 20; k++) { const [x, y] = qb(f.a, f.b, f.c, k / 20); if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); ctx.restore(); LAB.map(`ENGINEER ROUTE · WAVE ${f.openWave}`, mx, my - 14, 13, '#90ffb0', FH, 2); }
   }
   if (Th && Th.cue) for (const e of G.enemies) {
     if (!e.alive || !dangerous(e) || e.vis === false) continue;
@@ -57,7 +54,7 @@ function drawIntel() {
 }
 // screen-space panel: counts on each road (photo interpreters) and the intercepted forecast (sigint)
 function drawIntelPanel() {
-  if (SCREEN !== 'play' || !G || G.paused) return;
+  UI.intelB = 0; if (SCREEN !== 'play' || !G || G.paused || UI.radioLog) return;   /* the open radio log takes the whole left side */
   const S = G.satT > 0 ? abil('sat') : null; let lines = [];
   if (S && S.labels) {
     const by = {}; for (const e of G.enemies) if (e.alive) { const p = e.path ?? 0, o = by[p] = by[p] || {}; o[e.type] = (o[e.type] || 0) + 1; }
@@ -66,8 +63,8 @@ function drawIntelPanel() {
   }
   if (G.sigint && G.sigint.wave === G.wave + 1 && !G.spawning) lines = lines.concat([`NEXT: WAVE ${G.sigint.wave}`], G.sigint.lines);
   if (!lines.length) return;
-  const x = 12, y = 186, w = 300, wr = lines.flatMap(l => wrap(l, w - 20, 16)), h = 28 + wr.length * 17;
-  panel(x, y, w, h, .9); ctx.fillStyle = '#3aa060'; ctx.fillRect(x + 2, y + 2, 3, h - 4);
+  const x = 12, y = (UI.crtR ? UI.crtR[3] : 178) + 8 /* under the status panel, however tall it is */, w = 300, wr = lines.flatMap(l => wrap(l, w - 20, 16)), h = 28 + wr.length * 17;
+  UI.intelB = y + h; panel(x, y, w, h, .9); ctx.fillStyle = '#3aa060'; ctx.fillRect(x + 2, y + 2, 3, h - 4);
   T('KH-11 INTELLIGENCE', x + 12, y + 14, 14, '#90ffb0', 'left', FH, 1);
   wr.forEach((l, i) => T(l, x + 12, y + 32 + i * 17, 16, l.startsWith('NEXT') ? '#ffd84a' : '#d8f0d8'));
 }

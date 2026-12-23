@@ -238,32 +238,32 @@ function drawCeSel() {
   const K = CE_KIND[S.k];
   // what is already down, and what is waiting to be dug
   for (const k of Object.keys(CE_KIND)) for (const o of ceHave(t, k)) { const sx = o.x, sy = o.y; ctx.strokeStyle = k === S.k ? 'rgba(255,224,138,.9)' : 'rgba(200,190,160,.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, (o.r || 30) * .75, 0, TAU); ctx.stroke(); }
-  for (const o of t.userQ || []) { const sx = o.x, sy = o.y; ctx.save(); ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(160,220,140,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, o.r * .75, 0, TAU); ctx.stroke(); ctx.restore(); T(CE_KIND[o.k].short, sx, sy - o.r * .75 - 8, 15, '#b8e0a0', 'center'); }
+  for (const o of t.userQ || []) { const sx = o.x, sy = o.y; ctx.save(); ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(160,220,140,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx, sy, o.r * .75, 0, TAU); ctx.stroke(); ctx.restore(); LAB.map(CE_KIND[o.k].short, sx, sy - o.r * .75 - 8, 15, '#b8e0a0', FU, 2); }
   if (UI.mx >= 0 && UI.my < 600) {
     const B = ceBelt(t, wX(UI.mx), wY(UI.my)), ok = B.ok;
     for (const pt of B.parts) {
       const R = CE_KIND[pt.k].r * .75, x = pt.p.x, y = pt.p.y;
       ctx.fillStyle = ok ? 'rgba(120,220,120,.18)' : 'rgba(255,90,60,.18)'; ctx.strokeStyle = ok ? 'rgba(150,240,140,.95)' : 'rgba(255,110,80,.95)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill(); ctx.stroke();
-      T(CE_KIND[pt.k].short, x, y - R - 9, 13, ok ? '#d8f0c8' : '#ffb0a0', 'center', FH, 1);
+      LAB.map(CE_KIND[pt.k].short, x, y - R - 9, 13, ok ? '#d8f0c8' : '#ffb0a0');
     }
     const a = B.at, n = ceHave(t, 'teeth').length + (t.userQ || []).filter(o => o.k === 'teeth').length, full = n >= ceBelts(t), dig = CE_BELT.reduce((s, [k]) => s + CE_KIND[k].dig, 0);
-    if (ok) { tagT(`OBSTACLE BELT  ·  ${dig} s to lay`, a.x, a.y + 44, 17, '#d8f0c8'); if (full) tagT('moves your oldest belt here', a.x, a.y + 66, 15, '#ffd890'); }
-    else tagT(B.why, a.x, a.y + 44, 17, '#ff8a6a');
+    if (ok) { LAB.aim(`OBSTACLE BELT  ·  ${dig} s to lay`, a.x, a.y + 44, 17, '#d8f0c8'); if (full) LAB.aim('moves your oldest belt here', a.x, a.y + 66, 15, '#ffd890'); }
+    else LAB.aim(B.why, a.x, a.y + 44, 17, '#ff8a6a');
   }
 }
 // the kind selector along the bottom while siting
-function drawCeBar() {
+function drawCeBar(up = 0) {
   const S = G.ceSel, t = S.t, caps = ceCaps(t), w = 420, x = LW / 2 - w / 2, cnt = k => ceHave(t, k).length + (t.userQ || []).filter(o => o.k === k).length;
-  tagT(UI.touch ? 'SITE OBSTACLES  ·  tap a road in reach' : 'SITE OBSTACLES  ·  click a road in reach', LW / 2, 540, 19, '#e8d8a8', FH);
-  panel(x, 562, w, 40, .95);
-  T('OBSTACLE BELT', x + 14, 582, 18, '#ffe08a', 'left', FH, 1);
-  T(`mines ${cnt('apm')}/${caps.apm}   wire ${cnt('wire')}/${caps.wire}   teeth ${cnt('teeth')}/${caps.teeth}`, x + w - 14, 582, 16, '#c8e0b0', 'right');
-  hitR(x, 562, w, 40, () => { }, { title: 'Obstacle belt', sub: 'AP mines, then wire, then a ditch and dragon\'s teeth', lines: ['Laid together along the road where you click', 'Free; the engineers work through it in order', 'At the limit, your oldest belt is moved'] }, { id: 'ce_bar' });
+  tagT(UI.touch ? 'SITE OBSTACLES  ·  tap a road in reach' : 'SITE OBSTACLES  ·  click a road in reach', LW / 2, 540 + up, 19, '#e8d8a8', FH);
+  panel(x, 562 + up, w, 40, .95);
+  T('OBSTACLE BELT', x + 14, 582 + up, 18, '#ffe08a', 'left', FH, 1);
+  T(`mines ${cnt('apm')}/${caps.apm}   wire ${cnt('wire')}/${caps.wire}   teeth ${cnt('teeth')}/${caps.teeth}`, x + w - 14, 582 + up, 16, '#c8e0b0', 'right');
+  hitR(x, 562 + up, w, 40, () => { }, { above: 522, title: 'Obstacle belt', sub: 'AP mines, then wire, then a ditch and dragon\'s teeth', lines: ['Laid together along the road where you click', 'Free; the engineers work through it in order', 'At the limit, your oldest belt is moved'] }, { id: 'ce_bar' });
 }
 // a line of text on a dark plate, for labels that sit over the map
 function tagT(txt, x, y, size, col, font = FU) {
-  ctx.font = `${size}px ${font}`; const w = ctx.measureText(txt).width + size * .9, h = size + 6;
+  ctx.font = `${size}px ${font}`; const w = ctx.measureText(txt).width + size * .9, h = size + 6; LAB.add(x - w / 2, y - h / 2 - 1, x + w / 2, y + h / 2);
   ctx.fillStyle = 'rgba(10,12,8,.78)'; ctx.fillRect(x - w / 2, y - h / 2 - 1, w, h); T(txt, x, y, size, col, 'center', font);
 }
 HINT_TXT.cesite = ['Siting obstacles', 'Click the engineers and choose SITE, then click a road in reach: they lay a whole obstacle belt there, AP mines, wire and dragon\'s teeth together. Until you do, they choose for themselves.'];

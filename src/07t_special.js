@@ -383,18 +383,19 @@ function drawOpActivity() {
   // where a specialist fell: a red cross and his callsign for 20 seconds
   if (G.kia) { G.kia = G.kia.filter(k => G.t - k.t < 20); for (const k of G.kia) { const a = clamp((20 - (G.t - k.t)) / 5, 0, 1); ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#ff4a3a'; ctx.lineWidth = 3 * z; const r = 6 * z;
     ctx.beginPath(); ctx.moveTo(k.x - r, k.y - r); ctx.lineTo(k.x + r, k.y + r); ctx.moveTo(k.x + r, k.y - r); ctx.lineTo(k.x - r, k.y + r); ctx.stroke();
-    const f = 12 * z; ctx.font = `${f}px ${FH}`; const s = k.call + ' KIA', w = ctx.measureText(s).width + 8 * z; ctx.fillStyle = 'rgba(10,12,8,.78)'; ctx.fillRect(k.x - w / 2, k.y - r - 20 * z, w, 15 * z);
+    const f = 12 * z; ctx.font = `${f}px ${FH}`; const s = k.call + ' KIA', w = ctx.measureText(s).width + 8 * z; if (LAB.spot(k.x, k.y - r - 12.5 * z, w, 15 * z, 0) === null) { ctx.restore(); continue; } ctx.fillStyle = 'rgba(10,12,8,.78)'; ctx.fillRect(k.x - w / 2, k.y - r - 20 * z, w, 15 * z);
     ctx.fillStyle = '#ff6a4a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, k.x, k.y - r - 12.5 * z); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.restore(); } }
   // tags that would sit on top of each other are stacked upwards instead
-  const fs = 13 * z; ctx.font = `${fs}px ${FH}`; const placed = [];
+  const fs = 13 * z; ctx.font = `${fs}px ${FH}`;
   tags.sort((p, q) => q.y - p.y);
-  for (const g of tags) { g.w = ctx.measureText(g.txt).width + 10 * z; g.ty = g.y - 26 * z; for (let k = 0; k < 6; k++) { const hit = placed.find(q => Math.abs(q.x - g.x) < (q.w + g.w) / 2 + 2 * z && Math.abs(q.ty - g.ty) < 19 * z); if (!hit) break; g.ty = hit.ty - 19 * z; } placed.push(g); }
+  for (const g of tags) { g.w = ctx.measureText(g.txt).width + 10 * z; g.ty = LAB.spot(g.x, g.y - 26 * z, g.w, 17 * z, 6); }
   {
     for (const g of tags) {
       const c = g.col; ctx.save(); ctx.globalAlpha = g.a;
       ctx.strokeStyle = c; ctx.lineWidth = 1.5 * z; ctx.beginPath(); ctx.arc(g.x, g.y - 4, (8 + pulse * 10) * z * 1.2, 0, TAU); ctx.globalAlpha = g.a * (1 - pulse) * .9; ctx.stroke(); ctx.globalAlpha = g.a;
       if (g.at && g.long) { ctx.setLineDash([5 * z, 4 * z]); ctx.lineWidth = 1.5 * z; ctx.beginPath(); ctx.moveTo(g.x, g.y - 4); ctx.lineTo(g.at[0], g.at[1]); ctx.stroke(); ctx.setLineDash([]);
         const r = 9 * z; ctx.beginPath(); ctx.arc(g.at[0], g.at[1], r, 0, TAU); ctx.moveTo(g.at[0] - r * 1.5, g.at[1]); ctx.lineTo(g.at[0] + r * 1.5, g.at[1]); ctx.moveTo(g.at[0], g.at[1] - r * 1.5); ctx.lineTo(g.at[0], g.at[1] + r * 1.5); ctx.stroke(); }
+      if (g.ty === null) { ctx.restore(); continue; }   /* a panel is over it */
       ctx.font = `${fs}px ${FH}`; const w = g.w, ty = g.ty;
       ctx.fillStyle = 'rgba(10,12,8,.78)'; ctx.fillRect(g.x - w / 2, ty - 9 * z, w, 17 * z); ctx.fillStyle = c; ctx.fillRect(g.x - w / 2, ty - 9 * z, 2 * z, 17 * z);
       ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(g.txt, g.x, ty + .5 * z); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -432,6 +433,7 @@ function drawOpStrip() {
   const x0 = (UI.abR || 10) + 30, yTop = UI.hudLift ? 586 : 628, gap = UI.hudLift ? 44 : 30, r = UI.hudLift ? 16 : 12, blink = Math.floor(performance.now() / 250) % 2;
   L.forEach((it, i) => {
     const x = x0 + Math.floor(i / 3) * (r * 2 + 12), y = yTop + (i % 3) * gap, k = it.o ? it.o.kind : it.d.kind, D = OPS[k], col = D.col, id = 'ops' + i, hv = isHover(id);
+    if (boxHit([x - r - 4, y - r - 4, x + r + 8, y + r + 4], UI.infoB)) return;   // the info panel is over this one
     ctx.fillStyle = 'rgba(10,12,8,.85)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
     if (it.o) {
       const o = it.o, f = clamp(o.hp / o.max, 0, 1), fire = opUnderFire(o);

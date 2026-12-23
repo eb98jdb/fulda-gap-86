@@ -1221,6 +1221,14 @@ const PERF = { on: false, iv: [], up: [], dr: [], show: null, t: 0,
     ctx.restore();
   } };
 const FAULTS = {};
+/* The battle keeps to the clock however slow the frames are (James, 23 Dec: "sometimes speeds up midway"). Each frame used to
+   count for at most 50 ms, so under 20 fps the battle ran in slow motion, then jumped back to full speed when the frame rate
+   recovered. A late frame is now played as several short steps, up to a quarter of a second; a longer freeze is not caught up. */
+const STEP = { max: .05, catchUp: .25 };
+function playSteps(real) {
+  const t = clamp(real, 0, STEP.catchUp), n = Math.max(1, Math.ceil(t / STEP.max - 1e-6)), dt = t / n;
+  for (let i = 0; i < n * G.speed && SCREEN === 'play' && !G.paused; i++) update(dt);
+}
 function frame(now) {
   const iv = now - lastT, w0 = performance.now(); let dt = (now - lastT) / 1000; lastT = now; dt = Math.min(Math.max(dt, 0), 0.05);
   try {
@@ -1229,7 +1237,7 @@ function frame(now) {
     camUpdate(dt); AU.buzzTick(SCREEN === 'play' && G && G.paused ? 1 : dt); AU.loopTick(dt);
     // update and draw are guarded separately: a fault in the simulation must not also stop the screen redrawing
     const u0 = performance.now();
-    try { if (MENU_SCR(SCREEN)) titleUpdate(dt); else if (SCREEN === 'play') { if (!G.paused) for (let i = 0; i < G.speed; i++) update(dt); } else update(dt); }
+    try { if (MENU_SCR(SCREEN)) titleUpdate(dt); else if (SCREEN === 'play') playSteps(iv / 1000); else update(dt); }
     catch (err) { if ((FAULTS.n = (FAULTS.n || 0) + 1) <= 5) console.error('update', err); FAULTS.last = 'update: ' + String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 150); }
     const d0 = performance.now();
     try { draw(); } catch (err) {

@@ -174,5 +174,5 @@ function drawSadmRing() {
   const D = G && G.sadmDev; if (!D) return; const A = ABIL_LV.mines.st.find(s => s.sadm), S = D.score;
   ctx.save(); ctx.strokeStyle = D.mode === 'wait' ? 'rgba(255,210,60,.5)' : 'rgba(255,70,40,.8)'; ctx.lineWidth = 2; ctx.setLineDash([5, 7]); ctx.lineDashOffset = performance.now() / 70;
   ctx.beginPath(); ctx.arc(D.x, D.y, A.r, 0, TAU); ctx.stroke(); ctx.restore();
-  if (D.mode === 'wait' && S) T(`SADM ${Math.round(Math.min(S.inR, S.need))}/${S.need}`, D.x, D.y - A.r - 10, 16, '#ffd84a', 'center', FH, 1);
+  if (D.mode === 'wait' && S) LAB.map(`SADM ${Math.round(Math.min(S.inR, S.need))}/${S.need}`, D.x, D.y - A.r - 10, 16, '#ffd84a');
 }

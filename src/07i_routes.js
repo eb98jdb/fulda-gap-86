@@ -245,5 +245,5 @@ function drawFlankRoutes() {
     ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.cos(an - .5) * 16, ey - Math.sin(an - .5) * 16); ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.cos(an + .5) * 16, ey - Math.sin(an + .5) * 16); ctx.stroke(); ctx.setLineDash([10, 9]);
   }
   ctx.setLineDash([]); ctx.restore();
-  if (!live && !G.menu && !G.sel && !(UI.hover && UI.hover.info)) { ctx.save(); ctx.globalAlpha = .8; for (const f of FLANKS) { if (f.locked && !f.cutting) continue; const [lx, ly] = qb(f.a, f.b, f.c, .5); T(f.locked ? 'LANE BEING CUT' : 'CROSS-COUNTRY', lx, ly - 14, 14, '#ffc060', 'center', FH, 1); } ctx.restore(); }
+  if (!live && !G.menu && !G.sel && !(UI.hover && UI.hover.info)) { ctx.save(); ctx.globalAlpha = .8; for (const f of FLANKS) { if (f.locked && !f.cutting) continue; const [lx, ly] = qb(f.a, f.b, f.c, .5); LAB.map(f.locked ? 'LANE BEING CUT' : 'CROSS-COUNTRY', lx, ly - 14, 14, '#ffc060'); } ctx.restore(); }
 }

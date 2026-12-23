@@ -157,7 +157,7 @@ function drawOpaOverlay() {
     ctx.save(); ctx.setLineDash([3 * z, 10 * z]); ctx.strokeStyle = 'rgba(170,210,255,.22)'; ctx.lineWidth = 1.5 * z; ctx.beginPath(); ctx.arc(O.x, O.y, OPA.vis, 0, TAU); ctx.stroke(); ctx.restore();
     const w = 64 * z, h = 6 * z, bx = O.x - w / 2, by = O.y - 128 - 14 * z, f = clamp(O.hp / O.max, 0, 1);
     ctx.fillStyle = 'rgba(10,12,8,.8)'; ctx.fillRect(bx - z, by - z, w + 2 * z, h + 2 * z); ctx.fillStyle = f > .5 ? '#a8e070' : f > .25 ? '#ffd84a' : '#ff6a4a'; ctx.fillRect(bx, by, w * f, h);
-    T('OP ALPHA', O.x, by - 10 * z, 14 * z, G.t - O.hitT < .4 ? '#ff8a6a' : '#c8e0ff', 'center', FH, 1);
+    LAB.map('OP ALPHA', O.x, by - 10 * z, 14 * z, G.t - O.hitT < .4 ? '#ff8a6a' : '#c8e0ff');
     if (O.fmT && G.t - O.fmT < 4 && O.fmAt) { ctx.save(); ctx.globalAlpha = clamp(4 - (G.t - O.fmT), 0, 1) * .8; ctx.strokeStyle = '#c8e0ff'; ctx.setLineDash([5 * z, 4 * z]); ctx.lineWidth = 1.5 * z; ctx.beginPath(); ctx.moveTo(O.x, O.y - 100); ctx.lineTo(O.fmAt[0], O.fmAt[1]); ctx.stroke(); ctx.restore(); }
   }
   for (const o of G.ops || []) if (o.alive && o.para) {   // replacements under canopy

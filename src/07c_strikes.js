@@ -2,12 +2,10 @@
 // HEAVY STRIKES: B-52 Arc Light carpet bombing, B-1B tactical nuclear strike,
 // AC-130H Spectre gunship orbit
 // ---------------------------------------------------------------------------
-/* a strike line: down the nearest road when one is within snapD, unless the player has turned it (G.aimAng, set by
-   the turn handle on a touch screen or Q / E on a keyboard: James, 20 Dec) */
+/* a strike line: down the nearest road when one is within snapD, otherwise straight across the map, west to east */
 function strikeLine(x, y, snapD) {
   const nr = nearestRoad(x, y); let cx = x, cy = y, ux = 1, uy = 0;
   if (nr.d <= snapD) { cx = nr.x; cy = nr.y; ux = Math.cos(nr.ang + Math.PI); uy = Math.sin(nr.ang + Math.PI); }
-  if (typeof G !== 'undefined' && G && G.aimAng != null) { ux = Math.cos(G.aimAng); uy = Math.sin(G.aimAng); }
   return { cx, cy, ux, uy };
 }
 function stripAt(x, y, len) {
@@ -131,7 +129,7 @@ function drawSpectreOverlay() {
     ctx.save(); ctx.globalAlpha = on ? .9 : .5; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 30;
     ctx.strokeStyle = 'rgba(0,20,0,.55)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(a.cx, a.cy, a.r, a.r, 0, 0, TAU); ctx.stroke();
     ctx.strokeStyle = '#b8ffc8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(a.cx, a.cy, a.r, a.r, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    if (on) T('SPECTRE', a.cx, a.cy - a.r - 12, 15, '#c8ffd0', 'center', FH, 2);
+    if (on) LAB.map('SPECTRE', a.cx, a.cy - a.r - 12, 15, '#c8ffd0', FH, 2);
     const src = G.towers.length ? G.towers.reduce((b, q) => dist(q.x, q.y, a.cx, a.cy) < dist(b.x, b.y, a.cx, a.cy) ? q : b) : null, tg = a.lastTg && a.lastTg.alive ? a.lastTg : null;
     if (src && on && Math.floor(t * 12) % 3) { const tx = tg ? tg.x : a.cx, ty = tg ? tg.y : a.cy; ctx.globalAlpha = .45; ctx.strokeStyle = '#b0ffc0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(src.x, src.y - 8); ctx.lineTo(tx, ty); ctx.stroke(); ctx.fillStyle = '#e0ffe8'; ctx.fillRect(tx - 2, ty - 2, 4, 4); }
     if (tg && on) { const k = 14 + Math.sin(t * 8) * 2; ctx.globalAlpha = .8; ctx.strokeStyle = '#9affb0'; ctx.lineWidth = 2; for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.beginPath(); ctx.moveTo(tg.x + sx * k, tg.y + sy * (k - 6)); ctx.lineTo(tg.x + sx * k, tg.y + sy * k); ctx.lineTo(tg.x + sx * (k - 6), tg.y + sy * k); ctx.stroke(); } }

@@ -130,7 +130,7 @@ const FX = {
         const ca = Math.cos(p.rot), sa = Math.sin(p.rot), hl = (p.len - 1) / 2;
         if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(at(p.x / 2 + ca * hl), at(p.y / 2 + sa * hl), 1, 1); c.fillRect(at(p.x / 2 - ca * hl), at(p.y / 2 - sa * hl), 1, 1); }
         if (p.wheel) { c.fillStyle = p.col; if (fine) hdDot(c, x - 1, y - 1, 2); else c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); c.fillStyle = p.col2; c.fillRect(at(x), at(y) - 1, 1, 1); }
-        else { const flick = (p.burn > 0 && p.t < p.burn && Math.random() < .4) || p.t < p.hot * .5, col = flick ? (p.t < p.hot * .25 ? '#ffe080' : '#ff9030') : p.col; if (p.big) pline(c, x - ca * hl + 1, y - sa * hl, x + ca * hl + 1, y + sa * hl, cdarkStr(col)); pline(c, x - ca * hl, y - sa * hl, x + ca * hl, y + sa * hl, col); c.fillStyle = p.col2; c.fillRect(at(x - ca * hl), at(y - sa * hl), 1, 1); }
+        else { const flick = (p.burn > 0 && p.t < p.burn && hash2(Math.floor(p.t * 30), Math.round(p.spin * 9), 88) < .4) || p.t < p.hot * .5, col = flick ? (p.t < p.hot * .25 ? '#ffe080' : '#ff9030') : p.col; if (p.big) pline(c, x - ca * hl + 1, y - sa * hl, x + ca * hl + 1, y + sa * hl, cdarkStr(col)); pline(c, x - ca * hl, y - sa * hl, x + ca * hl, y + sa * hl, col); c.fillStyle = p.col2; c.fillRect(at(x - ca * hl), at(y - sa * hl), 1, 1); }
       } else if (p.k === 'sp') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const col = p.ramp[Math.min(p.ramp.length - 1, Math.floor(f * p.ramp.length))];

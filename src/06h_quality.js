@@ -91,6 +91,8 @@ const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false, pending: n
       if (typeof SILH !== 'undefined') for (const k in SILH) delete SILH[k];
       if (typeof FX !== 'undefined') FX.stC = null;
       HD.forget();
+      for (const k in LIGHT_SPR) delete LIGHT_SPR[k];
+      EAGLE.pix.clear(); for (const k in DOORS) DOORS[k].set = null; if (G) for (const a of G.air) FALLS.delete(a);
       if (typeof NIGHT_CV !== 'undefined') NIGHT_CV = null;
       if (typeof MM !== 'undefined') MM.img = null;
       if (typeof FOW !== 'undefined' && FOW.reset) FOW.reset();

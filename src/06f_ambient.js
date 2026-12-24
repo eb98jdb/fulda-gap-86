@@ -1,6 +1,13 @@
 // ---------------------------------------------------------------------------
 // AMBIENT LIFE: cattle, crows, windmill, troop trains, flags, wet roads
 // ---------------------------------------------------------------------------
+/* THE TRAIN IN ART PIXELS. The battle still keeps time by the old short train, 46 a wagon, so nothing in it changes; the real one
+   is longer, so it is drawn running a little faster, and its last wagon leaves the map just as the old one did */
+const TRAIN = { loco: 51, car: 43 };
+const carX = (X, i) => X + (i ? (TRAIN.loco + TRAIN.car) / 2 + (i - 1) * TRAIN.car : 0), railF = x => PH - 13.5 + 3 * Math.sin(clamp(x, 0, PW) / 37);
+function trainX(T) { const n = T.load.length, go = WW + 260 - T.x, all = WW + 260 + n * 46 + 60, real = PW + 130 + (n + 1) * TRAIN.car + 20; return PW + 130 - go / all * real; }
+const TRAIN_L = {};
+function trainLen(k) { if (TRAIN_L[k]) return TRAIN_L[k]; const S = SPR[k].hull; if (!S.vox) return 7; const B = vxBaked(S, 0); return TRAIN_L[k] = B.nx * VX_RES; }
 const AMB = {
   cows: [], animals: [], birds: [], feathers: [], train: null, trainT: 25, mill: 0, chatT: 0,
   init() {
@@ -138,7 +145,7 @@ const AMB = {
     // occasional Soviet military train along the southern line, westbound from the border, carrying the
     // vehicles this mission's waves will throw at you
     if (!this.train) { if (!TERRAIN.rail) return; this.trainT -= dt; if (this.trainT <= 0) { this.train = { x: WW + 260, v: rand(55, 75), load: this.trainLoad() }; this.trainT = rand(40, 70); this.trainSay(this.train); } }
-    else { this.train.x -= this.train.v * dt; if (this.train.x < -this.train.load.length * 46 - 60) this.train = null; else if (Math.random() < dt * 8) FX.blob(this.train.x - 6, railY(clamp(Math.floor((this.train.x - 6) / 2), 0, PW - 1)) * 2, RAMP.smoke, 1, 3, 1.4, { vz: 14, vx: 10, a: .5 }); }
+    else { this.train.x -= this.train.v * dt; if (this.train.x < -this.train.load.length * 46 - 60) this.train = null; else if (Math.random() < dt * 8) FX.blob(trainX(this.train) * 2 + 4, railY(clamp(Math.floor(trainX(this.train)), 0, PW - 1)) * 2, RAMP.smoke, 1, 3, 1.4, { vz: 14, vx: 10, a: .5 }); }
   },
   // what's on the train: the mission's own ground vehicles, in proportion, plus boxcars if riflemen are coming
   trainLoad() {
@@ -174,11 +181,13 @@ const AMB = {
     }
     // Soviet military train: locomotive at the west end, flatcars with this mission's armour, boxcars for the riflemen
     if (this.train) {
-      const T = this.train, L = T.load;
-      for (let i = 0; i <= L.length; i++) {
-        const lx = T.x + i * 46, px = Math.floor(lx / 2); if (px < -20 || px > PW + 20) continue; const y = railY(clamp(px, 0, PW - 1));
-        const k = i && L[i - 1], car = SPR.train[!i ? 'loco' : k === 'troops' ? 'box' : 'flat'], cy = y + .5; drawRotSh(c, car, px + 1, cy + 1, Math.PI); drawRot(c, car, px, cy, Math.PI); if (!i || k === 'troops') continue;
-        const S = SPR[k]; if (!S) continue; drawRotSh(c, S.hull, px + 1, y + 1, Math.PI); drawRot(c, S.hull, px, y, Math.PI); if (S.tur) drawRot(c, S.tur, px + (S.tox ? -S.tox : 0), y, Math.PI);
+      const T = this.train, L = T.load, X = trainX(T), n = L.length;
+      for (let i = 0; i <= n; i++) {   /* the shadows first, then the wagons, so none falls across its neighbour */
+        const x = carX(X, i), y = railF(x), a = Math.atan2(railF(x - 14) - railF(x + 14), -28), k = i && L[i - 1]; if (x < -40 || x > PW + 40) continue;
+        const car = SPR.train[!i ? 'loco' : k === 'troops' ? 'box' : 'flat']; drawRotSh(c, car, x + 1, y + 1.5, a); drawRot(c, car, x, y + .5, a);
+        const S = SPR[k]; if (!i || k === 'troops' || !S) continue; const len = trainLen(k), two = len < 6.2;   /* one tank fills most of a wagon; two of the smaller ones ride nose to tail */
+        for (const o of two ? [-9.2, 9.2] : [0]) { const vx = x + o, vy = railF(vx) - .5; drawRotSh(c, S.hull, vx + 1, vy + 1, a); drawRot(c, S.hull, vx, vy, a); if (S.tur) drawRot(c, S.tur, vx + Math.cos(a) * (S.tox || 0), vy + Math.sin(a) * (S.tox || 0), a);
+          const h = len * 1.45 + .8; if (c === HD.c) for (const q of [-1, 1]) for (const w of [-3, 3]) { hdRod(c, vx + q * h, vy + w, Math.PI / 2, 1.6, 1, '#6a5236'); hdLineThin(c, vx + q * (h - 1.6), vy + w * .8, vx + q * (h + 2), vy + w * 1.3, 'rgba(30,28,24,.8)'); } }   /* chocks and chains */
       }
     }
   },

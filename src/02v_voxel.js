@@ -57,7 +57,7 @@ function vxBaked(set, p) {
   if (V.pipes) set.pipes = V.pipes;
   const nx = V.nx, ny = V.ny, nz = V.nz, r = VX_RES, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = nz - 1; k >= 0; k--) { const c = V.c[(k * ny + j) * nx + i]; if (c) { Hm[j * nx + i] = (k + 1) * r; Cm[j * nx + i] = c; break; } }
-  if (set.char) vxBurn(Hm, Cm, nx, ny);
+  if (set.char) vxBurn(Hm, Cm, nx, ny, set.ruin ? p : 0);
   for (let q = 0; q < set.soft; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 1.6) { s += g; m++; } } Hm[o] = s / m; } }   // aircraft skins: a curve one block high at a time is smoothed, so tapering bodies don't show terraces
   return (set.bk[p] = vxField(Hm, Cm, nx, ny, V.x0, V.y0));
 }
@@ -68,10 +68,10 @@ function vxField(Hm, Cm, nx, ny, x0, y0) {
   return { nx, ny, x0, y0, Hm, Cm, AO, GX, GY };
 }
 /* burnt out: soot over everything, rust and bare metal showing through, paint left in a few places, the thin plates sagging */
-function vxBurn(Hm, Cm, nx, ny) {
+function vxBurn(Hm, Cm, nx, ny, v = 0) {   // v: which look. 0 sooty, 1 burnt from the back with paint left in front, 2 burnt right through to rust and ash
   const soot = rgba(36, 31, 27), metal = rgba(112, 100, 88), ash = rgba(134, 126, 116), rust = rgba(126, 76, 46);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0) continue; const n = vnoise(i * .16, j * .16, 141), m = vnoise(i * .5, j * .5, 142), h = hash2(i, j, 143);
-    let c = cmix(soot, metal, clamp(lum(Cm[o]) * 1.5 * (.5 + n), 0, 1)); if (n > .6) c = cmix(c, ash, (n - .6) * 1.8); if (m > .66) c = cmix(c, rust, .55); if (h > .93) c = clight(c, .12); Cm[o] = c; Hm[o] = Math.max(.1, Hm[o] - (m > .74 ? .2 : 0)); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0 || Cm[o] === HOLE) continue; const n = vnoise(i * .16 + v * 30, j * .16, 141), m = vnoise(i * .5, j * .5 + v * 30, 142) + (v === 2 ? .1 : 0), h = hash2(i, j, 143);
+    let c = cmix(soot, metal, clamp(lum(Cm[o]) * 1.5 * (.5 + n), 0, 1)); if (n > .6) c = cmix(c, ash, (n - .6) * 1.8); if (m > .66) c = cmix(c, rust, .55); if (v === 2 && n > .45) c = cmix(c, ash, .25); if (v === 1) { const k = clamp((i / nx - .42) * 2.2 + (n - .5) * 1.4, 0, .75); c = cmix(c, cdark(Cm[o], .3), k); } if (h > .93) c = clight(c, .12); Cm[o] = c; Hm[o] = Math.max(.1, Hm[o] - (m > .74 ? .2 : 0)); }
 }
 // ---- a model tipped nose-up ----
 /* only the outside of the model matters: its blocks with an open side, as x, y, z, colour */
@@ -223,7 +223,7 @@ function vxHind() {
   V.fill(-9.3, -2.5, -.45, .45, .6, 2.1, (x, y, z) => { const t = (-2.5 - x) / 6.8, hw = .45 - t * .27, zt = 2.1 - t * .55, zb = .6 + t * .9; return Math.abs(y) <= hw && z >= zb && z <= zt; }, cam);   // tail boom
   V.plate([[-7.9, -.15], [-9.3, -.15], [-9.4, .15], [-7.6, .15]], 1.6, 3.4, cam);   // fin
   V.plate([[-6.9, -.3], [-7.6, -1.6], [-7.95, -1.6], [-7.6, -.3]], 1.4, 1.52, cam); V.plate([[-6.9, .3], [-7.6, 1.6], [-7.95, 1.6], [-7.6, .3]], 1.4, 1.52, cam);   // tailplane
-  V.cyl('y', -8.8, 0, 3.0, .12, -.7, -.2, VXC.metal);   // tail rotor hub on the port side
+  V.cyl('y', -8.8, 0, 3.0, .12, -.45, -.1, VXC.metal);   // tail rotor hub on the port side; the blades are drawn turning
   V.box(-7.4, -7.0, -.12, .12, 2.0, 2.06, VXC.white); V.box(-7.6, -7.0, -.04, .04, 2.0, 2.07, rgba(200, 40, 34));   // red star, white edge, on the boom
   return V;
 }
@@ -293,8 +293,8 @@ function vxJoin(A, B, dx) {
 function vxInstall() {
   /* hull and turret, the turret dx metres forward of the hull's middle. A unit whose wreck never throws its turret (the battle's
      dice depend on it) has the two joined in its wreck */
-  const T = (hull, tur, dx = 0, n = 3, toss = true) => ({ hull: vxSet(hull, n), tur: gunSet(tur), tox: dx * VX_PPM, wreck: vxSet(toss ? hull : () => vxJoin(hull(), tur(), dx), 1, { char: true }), ...(toss ? { wreckTur: vxSet(tur, 1, { char: true }) } : {}) });
-  const one = (hull, tur, dx, n) => { const M = ph => vxJoin(hull(ph), tur(), dx); return { hull: vxSet(M, n), wreck: vxSet(M, 1, { char: true }) }; };   // a turret the game does not turn
+  const T = (hull, tur, dx = 0, n = 3, toss = true, wheels = n === 2) => ({ hull: vxSet(hull, n), tur: gunSet(tur), tox: dx * VX_PPM, wreck: ruinSet(toss ? hull : () => vxJoin(hull(), tur(), dx), { kind: wheels ? 'wheel' : 'track', [toss ? 'ring' : 'dx']: dx }), ...(toss ? { wreckTur: ruinSet(tur, { kind: 'tur' }) } : {}) });
+  const one = (hull, tur, dx, n) => { const M = ph => vxJoin(hull(ph), tur(), dx); return { hull: vxSet(M, n), wreck: ruinSet(M, { kind: 'wheel', dx }) }; };   // a turret the game does not turn
   Object.assign(SPR.t72, T(vxT72Hull, vxT72Tur));
   const bmp = T(vxBMP2Hull, vxBMP2Tur, BMP_TOX, 3, false), old = SPR.bmp.hull; Object.assign(SPR.bmp, bmp);
   for (const k in SPR) if (SPR[k] && SPR[k].hull === old) Object.assign(SPR[k], bmp); SPR.bossCmd.wreck = bmp.wreck;
@@ -303,23 +303,24 @@ function vxInstall() {
   Object.assign(SPR.t64, T(vxT64Hull, vxT64Tur, T64_TOX)); Object.assign(SPR.t80, T(vxT80Hull, vxT80Tur, T80_TOX)); Object.assign(SPR.shilka, T(vxSHILKAHull, vxSHILKATur, SHILKA_TOX, 3, false));
   Object.assign(SPR.bmd, T(vxBMDHull, vxBMDTur, BMD_TOX)); Object.assign(SPR.sa13, T(vxSA13Hull, vxSA13Tur, SA13_TOX, 3, false)); Object.assign(SPR.sa8, T(vxSA8Hull, vxSA8Tur, SA8_TOX, 2, false));
   Object.assign(SPR.grad, T(vxGRADHull, vxGRADTur, GRAD_TOX, 2, false), { turE: vxSet(() => vxGRADTur(0, true)) }); Object.assign(SPR.gradE, SPR.grad, { tur: SPR.grad.turE });
-  const solo = (make, n = 1, opt) => ({ hull: vxSet(make, n, opt), wreck: vxSet(make, 1, { ...opt, char: true }) });   // one piece
-  Object.assign(SPR.r145, solo(vxR145Hull, 2)); Object.assign(SPR.boss, T(vxBOSSHull, vxBOSSTur, T80_TOX * BOSS_K)); Object.assign(SPR.bossCmd, solo(vxBMPKSh, 3), { tox: BMP_TOX * VX_PPM });
-  Object.assign(SPR.bossSpot, T(vxBMP2Hull, vxPRP3Tur, BMP_TOX, 3, false)); Object.assign(SPR.aist, solo(vxAist, 2, { n: 48 })); Object.assign(SPR.jeep, solo(vxJeep, 2));
-  SPR.m198 = vxSet(vxM198Tow); SPR.m198W = vxWreck(vxM198Tow); SPR.m198C = vxSet(vxM198Car, 1, { n: 48 }); SPR.m198T = vxSet(vxM198Top, 1, { n: 48 }); SPR.train = { loco: vxSet(vxLoco), box: vxSet(vxBoxcar), flat: vxSet(vxFlatcar) };
-  Object.assign(SPR.hind, { hull: bankSet(vxHind), wreck: vxSet(vxHind, 1, { char: true }) });
+  const solo = (make, n = 1, opt, ruin = 'wheel') => ({ hull: vxSet(make, n, opt), wreck: ruinSet(make, { kind: ruin }, opt) });   // one piece
+  Object.assign(SPR.r145, solo(vxR145Hull, 2)); Object.assign(SPR.boss, T(vxBOSSHull, vxBOSSTur, T80_TOX * BOSS_K)); Object.assign(SPR.bossCmd, solo(vxBMPKSh, 3, undefined, 'track'), { tox: BMP_TOX * VX_PPM });
+  Object.assign(SPR.bossSpot, T(vxBMP2Hull, vxPRP3Tur, BMP_TOX, 3, false)); Object.assign(SPR.aist, solo(vxAist, 2, { n: 48 }, 'none')); Object.assign(SPR.jeep, solo(vxJeep, 2, undefined, 'car'));
+  SPR.m198 = vxSet(vxM198Tow); SPR.m198W = vxWreck(vxM198Tow, 'none'); SPR.m198C = vxSet(vxM198Car, 1, { n: 48 }); SPR.m198T = vxSet(vxM198Top, 1, { n: 48 }); SPR.train = { loco: vxSet(vxLoco, 1, { n: 96 }), box: vxSet(vxBoxcar, 1, { n: 96 }), flat: vxSet(vxFlatcar, 1, { n: 96 }) };
+  Object.assign(SPR.hind, { hull: bankSet(vxHind), wreck: ruinSet(vxHind, { kind: 'heli' }) });
   /* soldiers: two halves of a stride */
   const men = menSet; for (const k of ['inf', 'svd', 'eng', 'vdv', 'spz']) SPR[k] = { hull: men(MEN[k]), r: 5 };
-  SPR.sol = men(MEN.sol); SPR.solGB = men(MEN.gb); SPR.crewS = men(MEN.crewS); SPR.crewN = men(MEN.crewN);
-  const V = SPR.veh; Object.assign(V.abrams, { hull: vxSet(vxM1Hull, 3), tur: gunSet(vxM1Tur), tox: -1, wreck: vxSet(() => vxJoin(vxM1Hull(), vxM1Tur(), -1 / VX_PPM), 1, { char: true }) });
+  SPR.sol = men(MEN.sol); SPR.solGB = men(MEN.gb); SPR.crewS = men(MEN.crewS); SPR.crewN = men(MEN.crewN); SPR.sapN = men({ ...MEN.sol, len: 0, pack: null, tool: true }); SPR.sapWork = workSet({ ...MEN.sol, pack: null }); SPR.pilotN = men(MEN.pilotN); SPR.pilotS = men(MEN.pilotS);
+  SPR.balloon = vxSet(p => vxBalloon(p * 4 / 3), 4, { n: 64, shadowA: 60, soft: 2 }); SPR.capsule = vxSet(vxCapsule, 1, { n: 64 }); SPR.netLoad = vxSet(vxNetLoad);
+  const V = SPR.veh; Object.assign(V.abrams, { hull: vxSet(vxM1Hull, 3), tur: gunSet(vxM1Tur), tox: -1, wreck: ruinSet(() => vxJoin(vxM1Hull(), vxM1Tur(), -1 / VX_PPM), { kind: 'track', dx: -1 / VX_PPM }) });
   /* shells and missiles are still launched from where the old picture had the turret (from, art pixels, and barrel, world units: muzzle() in
      07_game.js), so battles run exactly as they did; flashes and tracers leave the barrel that is drawn (07zs_guntip.js) */
-  const N = (k, hull, tur, dx) => Object.assign(V[k], { hull: vxSet(hull), tur: k === 'mlrs' ? tipSet(tur, .8) : gunSet(tur), from: V[k].tox, tox: dx * VX_PPM, wreck: vxSet(() => vxJoin(hull(), tur(), dx), 1, { char: true }) });
+  const N = (k, hull, tur, dx) => Object.assign(V[k], { hull: vxSet(hull, 3), tur: k === 'mlrs' ? tipSet(tur, .8) : k === 'gepard' ? rapidSet(tur, 1.3, 1) : k === 'm163' || k === 'itv' ? stepSet(tur, 3) : gunSet(tur), from: V[k].tox, tox: dx * VX_PPM, wreck: ruinSet(() => vxJoin(hull(), tur(), dx), { kind: 'track', dx }) });
   N('itv', vxM901Hull, vxM901Tur, M901_TOX); N('m163', vxM163Hull, vxM163Tur, M163_TOX); N('m109', vxM109Hull, vxM109Tur, M109_TOX);
   N('bradley', vxBRADLEYHull, vxBRADLEYTur, BRADLEY_TOX); N('gepard', vxGEPARDHull, vxGEPARDTur, GEPARD_TOX); N('m110', vxM110Hull, vxM110Tur, M110_TOX); N('mlrs', vxMLRSHull, vxMLRSTur, MLRS_TOX);
-  N('ace', () => vxJoin(vxACEHull(), vxACETur(), ACE_TOX), vxACETur, 0).tur = null;   // the earthmover's cupola does not turn with the crew's work
-  SPR.gepRadar = vxSet(vxGepardAerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
+  N('ace', (ph = 0) => vxJoin(vxACEHull(ph), vxACETur(), ACE_TOX), vxACETur, 0).tur = null;   // the earthmover's cupola does not turn with the crew's work
+  SPR.gepRadar = vxSet(vxGepardAerial); SPR.sa8Radar = vxSet(vxSA8Aerial); SPR.prpRadar = vxSet(vxPRP3Aerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
   SPR.campW = vxSet(vxCampWreck, 1, { char: true });
-  V.m60.tur = vxSet(vxM60Tur); V.milan.tur = vxSet(vxDragonTur); V.stinger.tur = vxSet(vxStingerTur);
+  V.m60.tur = stepSet(vxM60Tur, 3); V.milan.tur = stepSet(vxDragonTur, 4); V.stinger.tur = stepSet(vxStingerTur, 4); V.m163.tur.rapid = true; SPR.shilka.tur = rapidSet(vxSHILKATur, 1.5);
   placesInstall(); airInstall(); shipInstall(); effectsInstall();
 }

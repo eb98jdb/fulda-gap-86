@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // BLOCK MODELS, aircraft (23 Dec 2026). See 02v_voxel.js for the tools. Aircraft have never been at the tanks' scale (a
 // B-52 would cover half the map), so these are measured in art pixels, nose to the right, middle at 0, 0: each fills the
-// same frame as the sprite it replaces, and rotors, propellers, wing cuts and shadows still fit.
+// same frame as the sprite it replaces, and rotors, propellers, wing cuts and shadows still fit. Helicopters are the exception
+// (23 Dec): they stand beside the vehicles, so the last number in the constructor brings each up to its true length.
 // ---------------------------------------------------------------------------
 class Air {
   constructor(w, h, top = 12, y0 = 99, k = 1, size = 1) { const K = this.K = VX_PPM / size; this.Y = y => Math.abs(y) <= y0 ? y : Math.sign(y) * (y0 + (Math.abs(y) - y0) * k); this.V = new Vox(-w / 2 / K, w / 2 / K, -h / 2 / K, h / 2 / K, top / K); }
@@ -60,16 +61,18 @@ function airA10() {
   A.glass(9.6, 15.2, 1.35, 3.8, 6.6, 2.7); for (const y of [10.8, 13.4, 16, 18.6]) A.stores(-1.4, y, y === 13.4 ? 7 : 5.6, .55, y > 15 ? AIRC.miss : rgba(70, 78, 62), .4);
   return A.seam(.2, 2.6, -.2, 22).seam(-.2, 13, -1.2, 13).seam(4.3, 3, 4.3, 8).seam(-18, 1, -18, 8.4).usaf(1.8, 18.8, 1.2).V;
 }
-function airF111() {
-  const A = new Air(50, 40, 11), c = airSea(31);
+/* sw: 0 wings forward (16 degrees), 1 swept right back (72.5). The outer wing turns on its pivot in the glove */
+const F111_PIVOT = [3, 5], f111Wing = sw => { const a = (sw * 56.5) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a); return [[3.6, 3.4], [4.6, 5], [.4, 22.6], [-2.6, 22.6], [-5.4, 5], [-4.6, 3.2]].map(([x, y]) => { const X = x - F111_PIVOT[0], Y = y - F111_PIVOT[1]; return [F111_PIVOT[0] + X * ca - Y * sa, F111_PIVOT[1] + X * sa + Y * ca]; }); };
+const airF111 = (sw = .55) => () => {
+  const A = new Air(50, 58, 11), c = airSea(31), W = f111Wing(sw), a = sw * 56.5 * Math.PI / 180, at = (x, y) => [F111_PIVOT[0] + x * Math.cos(a) - y * Math.sin(a), F111_PIVOT[1] + x * Math.sin(a) + y * Math.cos(a)];   // at: a place on the wing, measured from its pivot
   A.body([[-19, 2.6, 1.4, 4], [-8, 3.8, 1, 4.6], [4, 3.6, .8, 4.8], [11, 2.2, 1, 4.6], [17, 1.6, 1.2, 4], [23.6, .2, 2, 2.6]], c, 0, 2.6).paint(17.2, 24, -2, 2, () => rgba(38, 38, 38)).body([[23, .2, 2.1, 2.5], [24.6, .2, 2.1, 2.5]], AIRC.dk);
-  A.wing([[12.5, 1.6], [4, 4.6], [-2, 5], [-2, 1]], 2.6, .9, c).wing([[4, 3.6], [3.4, 5], [-10.6, 18.6], [-13.6, 18.6], [-6, 4]], 3, .7, c);   // glove, then the wing swept for the attack
+  A.wing([[12.5, 1.6], [4, 4.6], [-2, 5], [-2, 1]], 2.6, .9, c).wing(W, 3, .7, c);   // glove, then the wing
   A.wing([[-11, 3], [-19.5, 10], [-23, 10], [-20.4, 2.4]], 2.4, .6, c).fin(-8.6, -19.4, -18, -23, 0, 4, 10.4, c);
   airPipe(A, -18.6, 1.7, 2.7, 1.45, 3.4); A.glass(9.6, 15.6, 1.5, 3.6, 5.8, 3).box(9.6, 15.2, -.15, .15, 5, 5.85, c);   // two men side by side
   for (const s of [-1, 1]) A.fill(4.4, 6.2, s * 3.6 - 1, s * 3.6 + 1, 1.4, 3.8, null, AIRC.black);
-  A.stores(-6.4, 8.6, 6, .5, rgba(74, 80, 60), 1.6).stores(-9.6, 12, 6, .5, rgba(74, 80, 60), 1.6);
-  return A.seam(-2.6, 5.4, -10.4, 14).seam(2.4, 5.8, -9.6, 17.2, .14).seam(4, 1, 4, 3.4).seam(-6, 1, -6, 3.6).seam(-15.8, 3, -20.6, 9.4).usaf(-5.5, 11, 1).V;
-}
+  for (const v of [5, 9]) { const [x, y] = at(0, v); A.stores(x - 3, y, 6, .5, rgba(74, 80, 60), 1.6); }   // the pylons turn so the bombs always point ahead
+  return A.seam(...at(-5, .6), ...at(-3.6, 12)).seam(...at(.8, 1), ...at(-2.4, 16.4), .14).seam(4, 1, 4, 3.4).seam(-6, 1, -6, 3.6).seam(-15.8, 3, -20.6, 9.4).usaf(...at(-1.6, 12.4), 1).V;
+};
 const airF4 = (grey) => () => {   // Phantom: cranked wing, drooped tailplane, long humped back
   const A = new Air(46, grey ? 40 : 32, 12, 4, grey ? .84 : 1), H = grey ? 1.18 : 1, c = grey ? airGrey(rgba(164, 172, 182), 12) : airEuro(), d = grey ? rgba(126, 134, 146) : rgba(70, 76, 70);
   A.body([[-15, 1.6, 2, 4], [-9, 2.8, 1, 5], [4, 3.3, .8, 5.4], [9, 2.2, 1, 5.4], [15, 1.4, 1.2, 4.4], [21.6, .2, 2, 2.6]], c, 0, 2.5).body([[-22, .5, 3.4, 4.6], [-12, 1.1, 3, 5.2]], d).paint(18.4, 22, -2, 2, () => grey ? rgba(60, 64, 70) : AIRC.black);
@@ -124,7 +127,7 @@ function airTornado() {
   return A.seam(-3.8, 6, -10, 15.6).seam(-1, 0, -1, 3).seam(-9, 0, -9, 2.6).round(-6, 11, [[.5, rgba(168, 66, 60)], [1.1, rgba(66, 84, 124)]]).V;
 }
 function airHarrier() {   // AV-8B
-  const A = new Air(26, 22, 9), c = airCamo([rgba(74, 86, 64), rgba(98, 104, 100)], [.5, .5], .34, 29);
+  const A = new Air(26, 22, 9, 99, 1, 1.4), c = airCamo([rgba(74, 86, 64), rgba(98, 104, 100)], [.5, .5], .34, 29);
   A.body([[-12, .5, 2, 3.4], [-5, 1.5, 1.4, 4], [4, 2.1, 1, 4.4], [7, 1.3, 1.2, 4], [12, .2, 1.8, 2.4]], c).pair(1.9, [[-2, .4, 1.6, 3.4], [3, 1, 1.2, 3.8], [5.4, .9, 1.4, 3.8]], c); for (const s of [-1, 1]) A.box(4.9, 5.9, s * 2.1 - .6, s * 2.1 + .6, 1.8, 3.4, AIRC.black);
   A.wing([[3, 1.4], [-2.4, 9.6], [-4.6, 9.6], [-5, 1.4]], 3.6, .6, c).wing([[-7.4, .6], [-10, 4.4], [-12, 4.4], [-11.4, .6]], 2.6, .5, c).fin(-6, -11.4, -10, -12.4, 0, 3.4, 7.6, c); for (const s of [-1, 1]) A.box(-1.4, 0, s * 2 - .5, s * 2 + .5, 1.4, 3.7, AIRC.steel);   // nozzles
   return A.glass(5, 9.4, .95, 3.4, 5.4, 3).stores(-3.8, 5, 4, .42, rgba(78, 84, 70), 2.2).stores(-3.8, 7.2, 3.6, .3, AIRC.miss, 2.4).seam(-3.4, 1.8, -3.8, 9.4).seam(-1, 0, -1, 1.6).V;
@@ -210,7 +213,7 @@ function airTu95() {
   const A = new Air(80, 88, 15), c = airGrey(rgba(192, 194, 184), 54), d = rgba(164, 168, 160);
   A.body([[-37, .8, 3.6, 6], [-26, 1.8, 2.2, 6.4], [-6, 2.3, 1.4, 6.8], [28, 2.3, 1.4, 6.8], [33, 1.8, 1.6, 6], [37, .5, 2.4, 4.2]], c, 0, 2.3).body([[36, .22, 3, 3.6], [39.6, .22, 3, 3.6]], AIRC.dk);   // refuelling probe
   A.wing([[14, 2], [2, 18], [-15.4, 38], [-17.6, 42.6], [-20.8, 42.6], [-19, 34], [-5, 14], [-2.6, 2]], 4, .9, c).wing([[-24, 1], [-32.6, 15], [-36, 15], [-34, 1]], 5, .7, c).fin(-20, -33, -31.4, -37.4, 0, 6, 14.4, c, 0, 1);
-  for (const [x, y] of [[7, 12.6], [-1.4, 23]]) { A.pair(y, [[x - 11, .5, 3.4, 5], [x - 5, 1.5, 2.6, 6], [x + 3, 1.3, 2.8, 5.8], [x + 5, .4, 3.8, 4.8]], d); for (const s of [-1, 1]) { A.body([[x + 3.4, .16, 4.2, 4.6], [x + 3.9, .16, 4.2, 4.6]], AIRC.dk, s * y); A.fill(x + 3.2, x + 4.6, s * y - 5.6, s * y + 5.6, 4, 4.6, (X, Y) => (Math.floor(X * 2) & 1) === 0 && Math.abs(Y - s * y) < 5.4, rgba(92, 94, 90)); } }   // contra-rotating propellers
+  for (const [x, y] of [[7, 12.6], [-1.4, 23]]) { A.pair(y, [[x - 11, .5, 3.4, 5], [x - 5, 1.5, 2.6, 6], [x + 3, 1.3, 2.8, 5.8], [x + 5, .4, 3.8, 4.8]], d); for (const s of [-1, 1]) { A.body([[x + 3.4, .16, 4.2, 4.6], [x + 3.9, .16, 4.2, 4.6]], AIRC.dk, s * y); } }   // spinners; the contra-rotating propellers are drawn turning
   A.pair(12.6, [[-20, .4, 3, 4.6], [-12, 1.3, 2.2, 5.4], [-4, 1.2, 2.4, 5.2]], c);   // wheel fairings behind the inner engines
   A.dome(-37, 0, 1.6, 1.2, 4, 7, AIRC.glass).glass(30.6, 35, 1.5, 5, 7, 1.4).dome(17, 0, 2, 1.3, 6, 7.6, d); return A.seam(-3.6, 4, -18.6, 38).seam(10, 7, -14, 38, .1).seam(4, 0, 4, 2.4).seam(-14, 0, -14, 2.2).seam(-33.4, 2, -35, 14).stars(-11.4, 33, 1.7).V;
 }
@@ -230,35 +233,35 @@ function airAn2() {   // biplane: the upper wing is longer and a little ahead of
 /* skids, for the light ones */
 const airSkids = (A, x0, x1, y) => { for (const s of [-1, 1]) A.box(x0, x1, s * y - .25, s * y + .25, .2, .8, AIRC.dk); for (const x of [x0 + (x1 - x0) * .28, x0 + (x1 - x0) * .72]) A.box(x - .25, x + .25, -y, y, .4, 1, AIRC.dk); return A; };
 const airHuey = med => () => {
-  const A = new Air(34, 20, 9), c = airGrey(rgba(86, 94, 62), 61, 4, 3), d = rgba(62, 68, 44); airSkids(A, -3, 10.4, 3.6);
+  const A = new Air(34, 20, 9, 99, 1, 1.12), c = airGrey(rgba(86, 94, 62), 61, 4, 3), d = rgba(62, 68, 44); airSkids(A, -3, 10.4, 3.6);
   A.body([[-16, .5, 3.2, 4.8], [-4.4, 1, 2.2, 5], [-3, 2.6, 1.2, 5.4], [8.4, 2.6, 1.2, 5.4], [12, 1.9, 1.2, 4.2], [14.4, .5, 1.6, 3]], c, 0, 2.8).body([[-5, .7, 5, 6.6], [-2, 1.3, 4.8, 7], [4, 1.2, 4.8, 6.8], [5.4, .5, 5, 6]], d).box(-5.6, -4.6, -.5, .5, 5.4, 6.4, AIRC.burnD);
-  A.glass(9, 13.8, 1.9, 3.2, 4.8, 0).box(9.4, 13.4, -.2, .2, 4, 4.9, c).paint(7.8, 9.4, -2, 2, (x, y) => Math.abs(y) > .4 ? rgba(70, 110, 84) : 0); A.wing([[-8.6, .5], [-9, 3.4], [-11, 3.4], [-11, .5]], 3.6, .5, c).fin(-13, -15.6, -15, -16.6, 0, 4.4, 7.8, d).box(-15.6, -15, -3.4, -.4, 6.4, 7, AIRC.dk);
+  A.glass(9, 13.8, 1.9, 3.2, 4.8, 0).box(9.4, 13.4, -.2, .2, 4, 4.9, c).paint(7.8, 9.4, -2, 2, (x, y) => Math.abs(y) > .4 ? rgba(70, 110, 84) : 0); A.wing([[-8.6, .5], [-9, 3.4], [-11, 3.4], [-11, .5]], 3.6, .5, c).fin(-13, -15.6, -15, -16.6, 0, 4.4, 7.8, d);
   if (med) A.paint(-1.4, 6.6, -2.5, 2.5, (x, y) => { const X = x - 2.6, r = Math.hypot(X, 0); return Math.abs(X) < 2.6 && Math.abs(y) < 2.3 ? (Math.abs(X) < .6 && Math.abs(y) < 1.7 || Math.abs(y) < .6 && r < 1.8 ? AIRC.red : AIRC.white) : 0; }); else for (const s of [-1, 1]) A.box(.6, 4.4, s * 2.7 - .2, s * 2.7 + .2, 2, 4.4, AIRC.black);
   return A.V;
 };
 function airCobra() {
-  const A = new Air(36, 20, 9), c = airGrey(rgba(82, 92, 62), 62, 4, 2), d = rgba(60, 68, 46); airSkids(A, 0, 11, 2.7);
+  const A = new Air(36, 20, 9, 99, 1, 1.14), c = airGrey(rgba(82, 92, 62), 62, 4, 2), d = rgba(60, 68, 46); airSkids(A, 0, 11, 2.7);
   A.body([[-16.4, .5, 3, 4.6], [-3, .9, 1.8, 5], [2, 1.5, 1.2, 5.6], [10, 1.3, 1.2, 4.6], [14.6, .8, 1.4, 3], [16.2, .4, 1.8, 2.6]], c, 0, 2.6).body([[-3.6, .7, 5, 6.4], [0, 1.4, 4.4, 6.8], [4, 1.1, 4.4, 6.6]], d).box(-4.4, -3.4, -.5, .5, 5.2, 6.2, AIRC.burnD).glass(5.4, 13.4, .95, 3.4, 5.8, 1.9);
   A.box(13.6, 14.8, -.6, .6, .6, 1.8, AIRC.dk).box(14.6, 17.4, -.25, .25, .8, 1.4, AIRC.black).wing([[3.4, 1], [2.6, 6], [.4, 6], [.4, 1]], 2.4, .5, c).stores(-.8, 3.6, 5, .7, rgba(96, 102, 80), 1).stores(-1, 5.8, 4.4, .55, rgba(130, 134, 108), .9);   // M65 turret and gun, rocket pods, TOW
-  return A.wing([[-7.6, .5], [-8.4, 3.2], [-10.2, 3.2], [-10, .5]], 3.4, .5, c).fin(-12.6, -15.6, -15.6, -17.2, 0, 4.2, 8, d).box(-16.4, -15.8, .3, 3.2, 6.6, 7.2, AIRC.dk).seam(2, 0, 2, 1.4).V;
+  return A.wing([[-7.6, .5], [-8.4, 3.2], [-10.2, 3.2], [-10, .5]], 3.4, .5, c).fin(-12.6, -15.6, -15.6, -17.2, 0, 4.2, 8, d).seam(2, 0, 2, 1.4).V;
 }
 function airAH64() {
-  const A = new Air(42, 26, 11), c = airGrey(rgba(76, 86, 58), 63, 4, 3), d = rgba(56, 64, 44);
+  const A = new Air(42, 26, 11, 99, 1, 1.15), c = airGrey(rgba(76, 86, 58), 63, 4, 3), d = rgba(56, 64, 44);
   A.body([[-19, .5, 3.4, 5], [-6, 1, 2.2, 5], [0, 1.6, 1.4, 5.6], [10, 1.4, 1.4, 5], [15, 1, 1.4, 3.6]], c, 0, 2.6).pair(2.4, [[-6, .7, 3.6, 5.2], [-3, 1.3, 3, 6.2], [3, 1.2, 3, 6.2], [4, .8, 3.4, 5.6]], d); for (const s of [-1, 1]) A.box(-6.8, -5.4, s * 2.4 - .7, s * 2.4 + .7, 3.8, 5.2, AIRC.burnD);
   A.glass(4.6, 13.6, 1.15, 4, 6.8, 2.2).dome(16, 0, 1.5, 1.2, 1.4, 3.8, AIRC.dk).box(17, 17.4, -.4, .4, 2, 3, AIRC.glint).box(11, 12, -.6, .6, .4, 1.4, AIRC.dk).box(12, 17, -.25, .25, .4, .9, AIRC.black).pair(1.7, [[1, .5, 1.2, 2.6], [10, .8, 1.2, 3], [12, .3, 1.4, 2.4]], c);   // nose sensors, chain gun, side fairings
   A.wing([[3.4, 1.4], [2.8, 8.4], [.4, 8.4], [0, 1.4]], 2.8, .6, c).stores(-1.6, 5, 5.4, .85, rgba(92, 98, 74), .9); for (const o of [-.65, .65]) A.stores(-1, 8 + o, 4.8, .5, rgba(56, 60, 52), 1).stores(-1.2, 8 + o, 4.8, .42, rgba(56, 60, 52), 2.1);   // rocket pod, Hellfires
-  return A.wing([[-15.4, .3], [-15.8, 4], [-18.4, 4], [-18.4, .3]], 3.6, .5, c).fin(-14, -18.4, -17.4, -20, 0, 4.4, 9.4, d).box(-18.6, -18, -3.6, -.4, 7.4, 8, AIRC.dk).dome(3, 0, 1.2, 1.2, 6, 8, AIRC.hub).seam(-2, 0, -2, 1.6).seam(-9, 0, -9, 1).V;
+  return A.wing([[-15.4, .3], [-15.8, 4], [-18.4, 4], [-18.4, .3]], 3.6, .5, c).fin(-14, -18.4, -17.4, -20, 0, 4.4, 9.4, d).dome(3, 0, 1.2, 1.2, 6, 8, AIRC.hub).seam(-2, 0, -2, 1.6).seam(-9, 0, -9, 1).V;
 }
 function airUH60() {
-  const A = new Air(38, 22, 10), c = airGrey(rgba(80, 90, 60), 64, 4, 3), d = rgba(58, 66, 44);
+  const A = new Air(38, 22, 10, 99, 1, 1.26), c = airGrey(rgba(80, 90, 60), 64, 4, 3), d = rgba(58, 66, 44);
   A.body([[-17.4, .5, 3.2, 5], [-6, 1.2, 1.8, 5], [-3, 2.7, 1.2, 5.4], [10, 2.7, 1.2, 5.4], [13.4, 1.9, 1.2, 4.2], [16.6, .5, 1.6, 2.8]], c, 0, 2.8).pair(1.9, [[-5, .6, 5, 6.2], [-3, 1.1, 4.8, 7], [4.4, 1, 4.8, 6.8]], d).body([[1, .9, 5, 7.2], [8, .7, 5, 6]], c); for (const s of [-1, 1]) A.box(4, 4.9, s * 1.9 - .7, s * 1.9 + .7, 5.2, 6.4, AIRC.black).box(-6, -4.8, s * 2.1 - .6, s * 2.1 + .6, 5, 6.2, AIRC.burnD).paint(-1, 6.4, s * 2.4 - .5, s * 2.4 + .5, (x) => Math.floor(x + 3) % 4 === 0 ? 0 : AIRC.glass);
-  A.glass(10.6, 14.8, 1.9, 3, 4.9, 0).box(10.8, 14.6, -.2, .2, 4, 5, c); A.wing([[-13, .4], [-13, 5], [-16.6, 5], [-16.8, .4]], 3, .6, c).fin(-12, -16.4, -16, -18.2, 0, 4.4, 8.8, d).box(-17.4, -16.8, .3, 3.6, 7.6, 8.2, AIRC.dk);
+  A.glass(10.6, 14.8, 1.9, 3, 4.9, 0).box(10.8, 14.6, -.2, .2, 4, 5, c); A.wing([[-13, .4], [-13, 5], [-16.6, 5], [-16.8, .4]], 3, .6, c).fin(-12, -16.4, -16, -18.2, 0, 4.4, 8.8, d);
   return A.seam(0, 0, 0, 2.6).seam(-9, 0, -9, 1).usaf(-8, 0, .7).V;
 }
 const airMH6 = load => () => {
   const A = new Air(28, 20, 8), c = rgba(48, 52, 46), d = rgba(36, 39, 36); airSkids(A, 0, 9.6, 3.2);
   A.body([[-12.4, .4, 2.6, 3.6], [-.6, .7, 2.2, 4], [1, 2, 1.2, 4.8], [5, 2.3, 1, 5], [8.6, 1.8, 1, 4.4], [11.4, .4, 1.8, 2.8]], c, 0, 2.2).glass(5.4, 11, 1.9, 2.4, 5.2, 0).box(6, 10.8, -.2, .2, 3.6, 5.3, c).dome(2.6, 0, 1.6, 1, 4.6, 6.4, d);
-  A.fin(-10, -12.6, -11.6, -13, 0, 3, 6, d).wing([[-11.2, 0], [-11.4, 2.6], [-12.8, 2.6], [-12.8, 0]], 5.8, .5, d).box(-12.6, -12, -2, -.3, 3.4, 3.9, AIRC.dk); for (const s of [-1, 1]) A.box(.6, 7, s * 3.3 - .8, s * 3.3 + .8, 1.4, 2, rgba(66, 72, 58));   // the bench outside each door
+  A.fin(-10, -12.6, -11.6, -13, 0, 3, 6, d).wing([[-11.2, 0], [-11.4, 2.6], [-12.8, 2.6], [-12.8, 0]], 5.8, .5, d); for (const s of [-1, 1]) A.box(.6, 7, s * 3.3 - .8, s * 3.3 + .8, 1.4, 2, rgba(66, 72, 58));   // the bench outside each door
   if (load) for (const s of [-1, 1]) for (const x of [2, 4.6]) { A.dome(x, s * 3.3, 1.1, .9, 2, 4.2, rgba(92, 88, 60)); A.dome(x, s * 3.1, .7, .7, 3.6, 5.2, rgba(68, 78, 50)); }
   return A.V;
 };
@@ -269,10 +272,10 @@ function airChinook() {
   return A.glass(19, 22.8, 2.1, 3, 5.2, 0).box(19, 22.6, -.2, .2, 4, 5.3, c).dome(17, 0, 1, 1, 7, 8.8, AIRC.hub).dome(-17, 0, 1, 1, 8.6, 10.6, AIRC.hub).seam(8, 0, 8, 2.9).seam(-1, 0, -1, 2.9).seam(-10, 0, -10, 2.9).paint(-10, 8, -.5, .5, (x, y, q) => cdark(q, .16)).V;
 }
 function airCH53() {
-  const A = new Air(40, 16, 11), c = airGrey(rgba(116, 126, 114), 66, 4, 3), d = rgba(88, 98, 88);
+  const A = new Air(40, 16, 11, 99, 1, 1.67), c = airGrey(rgba(116, 126, 114), 66, 4, 3), d = rgba(88, 98, 88);
   A.body([[-18, .5, 3.4, 5.4], [-7, 1.3, 2, 5.6], [-4, 2.4, 1.2, 6], [11, 2.4, 1.2, 6], [15, 1.9, 1.4, 5], [18.4, .5, 2, 3.4]], c, 0, 3).pair(3.4, [[-3, .5, 1.2, 2.8], [0, 1.2, 1, 3.6], [7, 1.2, 1, 3.6], [9, .4, 1.4, 3]], d).stores(0, 5.6, 7.4, .8, d, 1);
   A.pair(2.1, [[-2.4, .7, 5.2, 7], [0, 1, 5, 7.4], [5.4, .9, 5, 7.2]], d).body([[-4, .7, 5.6, 7.6], [2, 1.2, 5.6, 8.2], [7, .7, 5.6, 6.8]], c); for (const s of [-1, 1]) A.box(5, 5.9, s * 2.1 - .6, s * 2.1 + .6, 5.4, 6.8, AIRC.black);
-  return A.glass(13, 17, 1.7, 3.4, 5.4, 0).box(13.2, 16.8, -.2, .2, 4.4, 5.5, c).body([[17.6, .2, 2, 2.4], [19.8, .2, 2, 2.4]], AIRC.dk).fin(-13, -17.6, -17, -19, -.5, 4.6, 9.6, d, -.8).wing([[-14.8, .3], [-15, 4], [-17.4, 4], [-17.4, .3]], 8, .5, c).box(-18, -17.4, -3.4, -.6, 7, 7.6, AIRC.dk).seam(3, 0, 3, 2.4).V;
+  return A.glass(13, 17, 1.7, 3.4, 5.4, 0).box(13.2, 16.8, -.2, .2, 4.4, 5.5, c).body([[17.6, .2, 2, 2.4], [19.8, .2, 2, 2.4]], AIRC.dk).fin(-13, -17.6, -17, -19, -.5, 4.6, 9.6, d, -.8).wing([[-14.8, .3], [-15, 4], [-17.4, 4], [-17.4, .3]], 8, .5, c).seam(3, 0, 3, 2.4).V;
 }
 function airGazelle() {
   const A = new Air(32, 24, 8), c = airCamo([rgba(86, 92, 58), rgba(56, 60, 42), rgba(106, 86, 56)], [.4, .3, .3], .25, 67), d = rgba(58, 62, 42); airSkids(A, -.6, 9.4, 2.8);
@@ -281,16 +284,16 @@ function airGazelle() {
   for (const s of [-1, 1]) A.box(1.2, 2, s > 0 ? 1.6 : -5, s > 0 ? 5 : -1.6, 2.6, 3.2, d); return A.stores(-1.2, 3.9, 5, .5, rgba(120, 116, 82), 1.6).stores(-1.2, 5, 5, .5, rgba(120, 116, 82), 1.6).V;   // HOT launchers
 }
 function airHip() {
-  const A = new Air(42, 22, 11), c = airCamo([rgba(110, 120, 74), rgba(150, 136, 94)], [.56, .44], .16, 68), d = rgba(84, 92, 58);
+  const A = new Air(42, 22, 11, 99, 1, 1.36), c = airCamo([rgba(110, 120, 74), rgba(150, 136, 94)], [.56, .44], .16, 68), d = rgba(84, 92, 58);
   A.body([[-19, .5, 3.6, 5.4], [-7.4, 1.3, 2.6, 5.8], [-5, 2.6, 1.6, 6], [12, 2.7, 1.2, 6], [15.4, 2, 1.4, 5], [18.4, .6, 2, 3.4]], c, 0, 2.6).pair(3.3, [[-3, .5, 1.4, 3.2], [-1, 1.1, 1, 3.8], [6, 1.1, 1, 3.8], [8, .5, 1.4, 3.2]], d).pair(1.2, [[-1, .8, 5.6, 7.6], [2, 1.2, 5.6, 8.2], [8, 1.1, 5.6, 8], [9.4, .7, 5.8, 7.4]], d); for (const s of [-1, 1]) A.box(8.8, 9.8, s * 1.2 - .7, s * 1.2 + .7, 6, 7.6, AIRC.black);
   A.wing([[4, 2.4], [4, 6.6], [2, 6.6], [2, 2.4]], 2.4, .5, d).stores(-.6, 5.2, 6, .8, rgba(96, 100, 82), .8).stores(-.6, 7.2, 5.4, .7, rgba(96, 100, 82), .8).glass(13, 17.6, 1.9, 3.4, 5.4, 0).box(13.2, 17.4, -.2, .2, 4.4, 5.5, c);
-  return A.wing([[-14, .4], [-14.4, 4.2], [-16.4, 4.2], [-16.2, .4]], 4.2, .5, c).fin(-14.6, -18.4, -18, -20.2, 0, 4.8, 8.6, d).box(-19, -18.4, .3, 3.6, 7.2, 7.8, AIRC.dk).dome(3, 0, 1.2, 1.2, 7.6, 9.8, AIRC.hub).star(-10.6, 0, 1.1).seam(-5, 0, -5, 2.6).V;
+  return A.wing([[-14, .4], [-14.4, 4.2], [-16.4, 4.2], [-16.2, .4]], 4.2, .5, c).fin(-14.6, -18.4, -18, -20.2, 0, 4.8, 8.6, d).dome(3, 0, 1.2, 1.2, 7.6, 9.8, AIRC.hub).star(-10.6, 0, 1.1).seam(-5, 0, -5, 2.6).V;
 }
 function airMi26() {
   const A = new Air(88, 34, 16), c = airCamo([rgba(110, 124, 78), rgba(84, 100, 58), rgba(156, 144, 102)], [.4, .28, .32], .09, 69), d = rgba(88, 96, 66);
   A.body([[-41, 1.2, 5, 9], [-24, 2.2, 3.4, 9], [-16, 5, 2, 9.6], [-10, 6.2, 1.6, 10], [28, 6.2, 1.4, 10], [36, 4.8, 1.6, 8.4], [40, 2.2, 2.4, 5.6]], c, 0, 2.7).pair(3, [[-12, 1.6, 8.6, 11.6], [-6, 2.6, 8.4, 13], [16, 2.6, 8.4, 13], [20, 1.8, 8.8, 12.4]], d, 2.8); for (const s of [-1, 1]) A.box(18.8, 20.4, s * 3 - 1.7, s * 3 + 1.7, 9.4, 12, AIRC.black).box(-13.4, -11.6, s * 3.6 - 1.3, s * 3.6 + 1.3, 9, 11.4, AIRC.burnD);
   A.pair(7.6, [[-8, 1, 1.4, 4], [-5, 2.2, .8, 5], [4, 2.2, .8, 5], [7, 1, 1.4, 4]], d).glass(33, 39.6, 3.6, 5, 9, 1.8, c).dome(9, 0, 3, 3, 12, 14.6, AIRC.hub).body([[-2, 1.6, 10, 13.4], [14, 2.2, 10, 13.8]], c);
-  A.wing([[-32, .8], [-33, 8.4], [-36.6, 8.4], [-37, .8]], 7, .8, c).fin(-31, -39, -38, -42.4, 0, 8, 15.4, c, .6, 1.4).fill(-41.6, -40.6, .6, 10, 13.4, 14.2, null, AIRC.dk);
+  A.wing([[-32, .8], [-33, 8.4], [-36.6, 8.4], [-37, .8]], 7, .8, c).fin(-31, -39, -38, -42.4, 0, 8, 15.4, c, .6, 1.4);
   A.star(-23, 0, 1.9); for (const s of [-1, 1]) A.star(24, s * 4.2, 1.5).paint(-6, 26, s * 5.3 - .5, s * 5.3 + .5, (x) => ((x + 40) % 5) < 1.4 ? AIRC.glass : 0); return A.seam(-14, 0, -14, 5.4).seam(28, 0, 28, 6).seam(24, 2, 24, 6).seam(-30, 0, -30, 1.8).V;
 }
 /* a level picture of a model, for badges and for aircraft coming apart (drawDowned cuts it up by the sprite's old measures) */
@@ -317,11 +320,11 @@ const KEPT = {};
 function airInstall() {
   if (KEPT.air) { const A = KEPT.air; Object.assign(SPR, A.sets); for (const k in A.parts) Object.assign(SPR[k], A.parts[k]); Object.assign(SPR.canopy, A.canopy); Object.assign(SPR.canopyS, A.canopyS); SPR.art = A.art; return; }
   const S = SPR, set = (make, a) => bankSet(make, { shadowA: a, soft: 3 }), A = KEPT.air = { sets: {}, parts: {} }, put = (k, make, a) => { S[k] = A.sets[k] = set(make, a); };
-  for (const [k, m, a] of [['a10', airA10, 70], ['f111', airF111, 70], ['f4', airF4(false), 70], ['phantom', airF4(true), 60], ['f104', airF104, 60], ['f15', airF15, 60], ['f19', airF19, 60], ['f14', airF14, 60], ['cf18', airCF18, 60], ['tornado', airTornado, 70], ['harrier', airHarrier, 85],
+  for (const [k, m, a] of [['a10', airA10, 70], ['f111', airF111(), 70], ['f111a', airF111(0), 70], ['f111b', airF111(.28), 70], ['f111c', airF111(.8), 70], ['f111d', airF111(1), 70], ['f4', airF4(false), 70], ['phantom', airF4(true), 60], ['f104', airF104, 60], ['f15', airF15, 60], ['f19', airF19, 60], ['f14', airF14, 60], ['cf18', airCF18, 60], ['tornado', airTornado, 70], ['harrier', airHarrier, 85],
     ['b52', airB52, 60], ['b1', airB1, 70], ['c130', airHerc('c130'), 70], ['ac130', airHerc('ac130'), 70], ['mc130', airHerc('mc130'), 70], ['an12', airHerc('an12'), 70], ['c141', airC141, 60], ['e3', airE3, 50], ['sr71', airSR71, 40], ['tr1', airTR1, 30],
     ['su25', airSu25, 60], ['mig23', airMig23, 60], ['su22', airSu22, 60], ['tu95', airTu95, 70], ['mig25', airMig25, 50], ['ramx', airRamX, 60],
     ['huey', airHuey(false), 80], ['hueyMed', airHuey(true), 80], ['apache', airCobra, 80], ['ah64', airAH64, 80], ['uh60', airUH60, 80], ['mh6', airMH6(false), 80], ['mh6L', airMH6(true), 80], ['chinook', airChinook, 80], ['ch53', airCH53, 80], ['gazelle', airGazelle, 80]]) put(k, m, a);
-  for (const [k, m] of [['hip', airHip], ['an2', airAn2], ['mi26', airMi26]]) Object.assign(S[k], A.parts[k] = { hull: set(m, 80), wreck: vxSet(m, 1, { char: true, soft: 1 }) });
+  for (const [k, m] of [['hip', airHip], ['an2', airAn2], ['mi26', airMi26]]) Object.assign(S[k], A.parts[k] = { hull: set(m, 80), wreck: ruinSet(m, { kind: k === 'an2' ? 'plane' : 'heli' }, { soft: 1 }) });
   S.canopy.hd = (A.canopy = { hd: () => canopyFine(false) }).hd; S.canopyS.hd = (A.canopyS = { hd: () => canopyFine(true) }).hd;
   for (const k in S.art) if (S[k] && S[k].vox) { const o = S.art[k]; S.art[k] = airArt(S[k], o.width, o.height); }
   S.art.ramx = airArt(S.ramx, 66, 50); A.art = S.art;

@@ -9,6 +9,7 @@
 // The end-of-mission newspaper reports how many were destroyed. Data from the map: TERRAIN.bld (03_terrain.js),
 // W and D are half-extents in world units, which are the full width and depth in canvas pixels.
 // ---------------------------------------------------------------------------
+const isRound = b => b.kind === 'mill' || b.kind === 'silo';   // these fall inside a ring of wall, not a square one
 const BLD = {
   HP: { house: 170, church: 460, mill: 230, barn: 200, shed: 70, gasthaus: 220, shop: 160, petrol: 90, school: 300, garage: 90, factory: 420, sawmill: 220, silo: 180 },
   of: null, L: [],
@@ -95,7 +96,7 @@ const BLD = {
         /* crackling you hear when the fire is on screen; a timer, not the dice, so games without sound play out the same */
         if (AU.ctx && AU.on && (b.snd = (b.snd || 0) - dt) <= 0) { b.snd = .3 + hash2(Math.round(b.x), Math.round(G.t * 10), 5) * .5; const sx = sX(b.x), sy = sY(b.y); if (sx > -60 && sx < LW + 60 && sy > -60 && sy < LH + 60) AU.burn(b.x, clamp(b.fire / 30, .2, 1)); }
         b.fire -= dt; if (b.st !== 'rubble') this.hurt(b, 9 * dt);
-        if (Math.random() < dt * (b.st === 'rubble' ? 5 : 3)) FX.blob(b.x + rand(-b.W, b.W) * .7, b.y + rand(-b.D, b.D) * .7, RAMP.fire, 2, rand(4, 8), rand(.5, .9), { vz: rand(20, 40), a: .9 });
+        if (Math.random() < dt * (b.st === 'rubble' ? 5 : 3)) FX.blob(b.x + rand(-b.W, b.W) * .7, b.y + rand(-b.D, b.D) * .7, RAMP.fire, 1, rand(4, 8) * .4, rand(.5, .9), { vz: rand(20, 40), a: .6 });   // embers and licks going up; the flames themselves are drawFire's
         if (Math.random() < dt * 2) FX.light(b.x, b.y, 50 + b.W, .3, 'hot', .5);
       }
       if (b.smoke > 0) { b.smoke -= dt; if (Math.random() < dt * (b.fire > 0 ? 4 : 1.5)) FX.blob(b.x + rand(-b.W, b.W) * .5, b.y + rand(-b.D, b.D) * .5, RAMP.smoke, 1, rand(5, 9), rand(2, 3.2), { vz: rand(14, 24), a: .6 }); }
@@ -211,19 +212,19 @@ const BLD = {
           else if (d < r + 3 && hash2(X, Y, 9) > .35) pm.set(X, Y, cdark(pm.get(X, Y), .45)); } }   // scorched edges
     }
     if (st === 'rubble') {   // a low heap of brick, plaster, roof tiles and timber inside the broken stumps of the walls
-      const out = new PM(w, h + 5), base = b.c || hexc('#8a3a2a'), wc = this.wall(SN), H = h + 3, seed = Math.round(b.x * 7 + b.y);
+      const out = new PM(w, h + 5), base = b.c || hexc('#8a3a2a'), wc = this.wall(SN), H = h + 3, seed = Math.round(b.x * 7 + b.y), rnd = isRound(b), at = (x, y) => Math.hypot((x + .5 - w / 2) / (w / 2), (y + .5 - H / 2) / (H / 2));
       const cols = [cdark(base, .1), cdark(base, .35), cdark(wc, .15), cdark(wc, .4), hexc('#5a3a22'), hexc('#3e3833')];
       for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) {   /* wall stumps: runs of wall along the old outline, with gaps */
-        if (x > 0 && x < w - 1 && y > 0 && y < H - 1) continue; if (hash2((x / 4) | 0, (y / 4) | 0, seed) < .35) continue;
+        if (rnd ? at(x, y) > 1 || at(x, y) < 1 - 2.6 / w : x > 0 && x < w - 1 && y > 0 && y < H - 1) continue; if (hash2((x / 4) | 0, (y / 4) | 0, seed) < .35) continue;
         out.set(x, y, cdark(wc, hash2(x, y, seed + 1) > .5 ? .2 : .35));
       }
       for (let y = 1; y < H - 1; y += 2) for (let x = 1; x < w - 1; x += 2) {   /* the heap: chunks thick in the middle, thinning to the walls */
         const e = Math.hypot((x - w / 2) / (w / 2), (y - H / 2) / (H / 2)), n = hash2(x, y, seed + 2);
-        if (n > 1.15 - e * .9) continue;
+        if (n > 1.15 - e * .9 || (rnd && e > .86)) continue;
         const c = e < .45 && n < .25 ? hexc('#2a2420') : cols[Math.floor(hash2(x, y, seed + 3) * cols.length)];
         out.set(x, y, c); out.set(x + 1, y, cdark(c, .1)); out.set(x, y + 1, cdark(c, .2)); if (n > .3) out.set(x + 1, y + 1, cdark(c, .3));
       }
-      for (let k = 0; k < Math.max(2, w / 8); k++) { const x0 = hash2(k, 1, seed) * w, y0 = hash2(k, 2, seed) * H, a = hash2(k, 3, seed) * 3; for (let t = 0; t < 7; t++) out.set(Math.round(x0 + Math.cos(a) * t), Math.round(y0 + Math.sin(a) * t * .6), hexc('#6a4a2a')); }   /* charred beams */
+      for (let k = 0; k < Math.max(2, w / 8); k++) { const x0 = hash2(k, 1, seed) * w, y0 = hash2(k, 2, seed) * H, a = hash2(k, 3, seed) * 3; for (let t = 0; t < 7; t++) { const X = Math.round(x0 + Math.cos(a) * t), Y = Math.round(y0 + Math.sin(a) * t * .6); if (!rnd || at(X, Y) < .95) out.set(X, Y, hexc('#6a4a2a')); } }   /* charred beams */
       if (b.kind === 'church') for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) if (x === 0 || y === 0 || x === 12 || y === 12 ? hash2(x, y, 31) > .3 : hash2(x, y, 32) > .55) out.set(x, Math.floor(h / 2 - 6.5) + y, x === 0 || y === 0 || x === 12 || y === 12 ? cdark(wc, .15) : hexc('#3a3632'));   // the tower stump
       pm = out;
     }
@@ -238,7 +239,7 @@ const BLD = {
       if (b.st !== 'rubble') { c.fillStyle = 'rgba(8,10,6,.32)'; const W = img.width, H = img.height - 2;
         if (b.kind === 'mill' || b.kind === 'silo') { const e = c === HD.c ? 1 / HD.d : 1; for (let q = e / 2; q < H; q += e) { const w = Math.round(W / 2 * Math.sqrt(1 - (q / H * 2 - 1) ** 2) / e) * e; c.fillRect(x + 4 + W / 2 - w, y + 4 + q - e / 2, w * 2, e); } }   // round ones throw a round shadow
         else c.fillRect(x + 4, y + 4, W, H); }
-      c.drawImage(img, x, y); drawCollapse(c, b, img, x, y);
+      c.drawImage(img, x, y); drawCollapse(c, b, img, x, y); if (b.fire > 0) drawFire(c, b);
     } });
   },
 };

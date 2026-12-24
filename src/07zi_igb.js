@@ -110,7 +110,7 @@ function igbTowerDown(T) {
 // ------------------------------- drawing -------------------------------------
 // BT-11: a slim square concrete shaft with an octagonal glazed cab, a searchlight on the roof
 function drawGuardTower(c, T) {
-  const x = Math.round(T.x / 2 + (T.alive && T.shake ? rand(-1, 1) : 0)), y = Math.round(T.y / 2), H = 34, night = G.wx === 'night';
+  const x = Math.round(T.x / 2 + (T.alive && T.shake ? hash2(Math.floor(G.t * 30), T.y | 0, 84) * 2 - 1 : 0)), y = Math.round(T.y / 2), H = 34, night = G.wx === 'night';
   const fr = (x0, y0, w, h, col) => { c.fillStyle = col; c.fillRect(x0, y0, w, h); };
   if (!T.alive) {   /* it topples away from the shells, then lies broken across the strip */
     const dir = T.fallDir || (T.fallDir = (T.y % 2 ? 1 : -1)), ft = clamp((G.t - T.downT) / .9, 0, 1), ang = dir * (Math.PI / 2) * ft * ft;
@@ -126,8 +126,8 @@ function drawGuardTower(c, T) {
     pline(c, x - 1, y - 8, x - 3, y - 11, '#5a3a2a'); pline(c, x + 2, y - 9, x + 3, y - 12, '#5a3a2a');   /* rebar */
     if (ft >= 1) for (const [dx, dy, w, col] of [[-9, 0, 4, '#8a867c'], [6, 1, 5, '#7a766c'], [-6, 3, 3, '#a09c90'], [9, -2, 3, '#8a867c'], [-12, -2, 2, '#6a665c'], [3, 3, 2, '#b0aca0']]) { fr(x + dx, y + dy, w, 2, col); fr(x + dx, y + dy + 1, w, 1, '#4a4840'); }
     }
-    if (G.t - T.downT < 30 && Math.random() < .25) FX.blob(T.x + rand(-6, 6), T.y - 8, RAMP.smoke, 1, rand(4, 7), rand(1.4, 2.2), { a: .55 });
-    if (G.t - T.downT < 1.2 && Math.random() < .6) FX.blob(T.x + dir * rand(10, 60), T.y + rand(-4, 4), RAMP.dust || RAMP.smoke, 1, rand(5, 9), rand(1.5, 2.5), { a: .5 });
+    if (G.t - T.downT < 30) driftSmoke(c, x, y - 4, T.y | 0, { up: 20 });
+    const dn = G.t - T.downT; if (dn < 2.4) for (let i = 0; i < 26; i++) { const q = hash2(i, T.y | 0, 85); if (dn > .3 + q * .7) animPuff(c, x + dir * (5 + hash2(i, 2, 86) * 26), y + (hash2(i, 3, 86) - .5) * 5 - (dn - .3) * 3, 1.6 + dn * 1.6, (1 - dn / 2.4) * .5, '150,134,108'); }
     return;
   }
   const fine = guardFine(c, x, y, night), cy = y - H - 10;
@@ -159,7 +159,7 @@ function drawGuardTower(c, T) {
   if (!fine) fr(x - 9, cy + 4, 2, 2, '#c8c040'), fr(x - 9, cy + 4, 2, 1, '#2a2a2a');   /* the DDR emblem plate */
   const ff = G.t - T.fireT; if (ff < .45 && Math.floor(G.t * 20) % 2) { const a = T.aim, mx = x + Math.cos(a) * 9, my = cy + 4 + Math.sin(a) * 2; fr(Math.round(mx) - 1, Math.round(my), 3, 2, '#ffe890'); fr(Math.round(mx), Math.round(my), 1, 1, '#fff8d0'); }   /* muzzle flash at the window */
   if (T.hp < T.max * .75) { fr(x - 6, cy + 7, 3, 2, '#3a3630'); pline(c, x - 1, y - 14, x + 1, y - 19, '#5a564e'); }   /* chipped */
-  if (T.hp < T.max * .5) { fr(x + 2, cy + 1, 4, 5, '#2a2622'); fr(x + 3, cy + 2, 1, 1, '#ff9a40'); fr(x - 3, y - 26, 2, 2, '#6a665c'); if (Math.random() < .2) FX.blob(T.x + 6, T.y - (H + 8) * 2, RAMP.smoke, 1, rand(3, 5), rand(1, 1.6), { a: .5 }); }
+  if (T.hp < T.max * .5) { fr(x + 2, cy + 1, 4, 5, '#2a2622'); fr(x + 3, cy + 2, 1, 1, '#ff9a40'); fr(x - 3, y - 26, 2, 2, '#6a665c'); driftSmoke(c, x + 3, y - H - 8, T.y | 0, { n: 6, w: 3 }); }
   { const w = 18, f = clamp(T.hp / T.max, 0, 1); if (f < 1) { c.fillStyle = 'rgba(10,12,8,.8)'; c.fillRect(x - w / 2 - 1, cy - 14, w + 2, 3); c.fillStyle = f > .5 ? '#ffb070' : '#ff6a4a'; c.fillRect(x - w / 2, cy - 13, Math.round(w * f), 1); } }
 }
 // the hole in the fence once it is blown

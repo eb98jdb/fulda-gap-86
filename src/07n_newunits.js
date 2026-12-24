@@ -314,7 +314,7 @@ function updDismount(e, dt, stopped) {
     D.st = 'out'; D.t = 2.4; D.R = R; D.k = 0;
     G.footRoutes = (G.footRoutes || []).filter(f => G.t - f.t0 < 9); G.footRoutes.push({ pts: R.foot, t0: G.t });
     const vn = e.type === 'btr70' ? 'BTR' : 'BMP';
-    RADIO.say('scout', R.kind === 'road' ? `${vn} dismounting ${placeName(e.x, e.y)}! Riflemen heading across the fields for ${ROADN[R.path] ? 'the ' + ROADN[R.path].toLowerCase() : 'the other road'}!` : `${vn} has stopped ${placeName(e.x, e.y)} and is dropping its section. They are working round our flank on foot!`, { col: '#ff8a6a', pri: 1, key: 'dismount', gap: 10 });
+    RADIO.say('scout', R.kind === 'road' ? `${vn} dismounting ${placeName(e.x, e.y)}! Riflemen heading across the fields for ${ROADN[R.path] ? haloRoad(R.path) : 'the other road'}!` : `${vn} has stopped ${placeName(e.x, e.y)} and is dropping its section. They are working round our flank on foot!`, { col: '#ff8a6a', pri: 1, key: 'dismount', gap: 10 });
     HINTS.add('dismount', 2);
   }
   D.t -= dt; e.tang = turnTo(e.tang, Math.atan2(D.R.P.pts[Math.min(3, D.R.P.pts.length - 1)][1] - e.y, D.R.P.pts[Math.min(3, D.R.P.pts.length - 1)][0] - e.x), 3 * dt);

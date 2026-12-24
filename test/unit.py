@@ -373,7 +373,8 @@ CHECKS['F-104: one fast pass, bombs down the road'] = r"""() => { const F = [];
   const nail = (li, wxk, kind, tries) => { loadLevel(li, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.countdown = 1e9; const got = {}, P = PATHS[0], q = pathAt(P, P.len * .45);
     for (let i = 0; i < 8; i++) { const e = spawnEnemy(kind, 0, P.len * .45 + i * 12, 0, P); e.vis = true; }
     for (let i = 0; i < tries; i++) { G.air = []; G.wx = wxk; const o = { kind: 'fac', call: 'NAIL 1', x: q.x + 60, y: q.y + 60, cd: 0, heat: 0, home: { level: 1 }, alive: true }; updFAC(o, .1); for (const k of new Set(G.air.map(a => a.k))) got[k] = (got[k] || 0) + 1; } return got; };
-  const s23 = nail(22, 'clear', 'bmp', 60); if (!(s23.f104 >= 12)) F.push('60 calls on BMPs brought F-104s ' + (s23.f104 || 0) + ' times'); if (!((s23.f4 || 0) + (s23.a10 || 0) >= 12)) F.push('Nail hardly calls anything but F-104s: ' + JSON.stringify(s23));
+  const s23 = nail(22, 'clear', 'bmp', 240);   /* the same one in five as 12 of 60, but 60 calls fell short by chance about one run in 50 */
+  if (!(s23.f104 >= 48)) F.push('240 calls on BMPs brought F-104s ' + (s23.f104 || 0) + ' times'); if (!((s23.f4 || 0) + (s23.a10 || 0) >= 48)) F.push('Nail hardly calls anything but F-104s: ' + JSON.stringify(s23));
   for (const [n, r] of [['tanks', nail(22, 'clear', 't72', 40)], ['fog', nail(22, 'fog', 'bmp', 40)], ['night', nail(22, 'night', 'bmp', 40)], ['mission 22', nail(21, 'clear', 'bmp', 40)]]) if (r.f104) F.push('F-104 called for ' + n);
   return F; }"""
 
@@ -988,16 +989,17 @@ CHECKS['a call-in that cannot go says why beside the buttons, not behind them'] 
 
 # 23 Dec (James: "the game sometimes speeds up midway"): a frame counted for at most 50 ms, so under 20 fps the battle ran in
 # slow motion and jumped back to full speed when the frame rate recovered.
-CHECKS['the battle keeps to the clock when frames are slow'] = r"""() => { const F = [], d0 = draw, u0 = update, l0 = lastT, q0 = QUAL.lv; let big = 0;
+CHECKS['the battle keeps to the clock when frames are slow'] = r"""() => { const F = [], d0 = draw, u0 = update, l0 = lastT, q0 = QUAL.lv, r0 = window.requestAnimationFrame; let big = 0;
   loadLevel(3, 11);
   const run = (ms, speed, secs) => { newGame(); SCREEN = 'play'; G.speed = speed; const T0 = G.t, n = Math.round(secs * 1000 / ms); let t = lastT; for (let i = 0; i < n; i++) { t += ms; frame(t); } return (G.t - T0) / (n * ms / 1000); };
+  window.requestAnimationFrame = () => 0;   /* each frame() called here would start another endless loop, about 1,000 in all, and slow every later check */
   draw = () => {}; update = dt => { big = Math.max(big, dt); u0(dt); };
   try {
     for (const ms of [8, 16.7, 33, 50, 70, 100, 200]) for (const sp of [1, 2]) { const r = run(ms, sp, 2); if (Math.abs(r - sp) > .01) F.push(Math.round(1000 / ms) + ' fps at x' + sp + ': runs at x' + r.toFixed(2)); }
     if (big > .0501) F.push('a step of ' + big.toFixed(3) + ' s');
     const r = run(5000, 1, 5) * 5; if (r > .26) F.push('a 5 s freeze skips the battle on by ' + r.toFixed(2) + ' s');
     newGame(); SCREEN = 'play'; G.paused = true; const T = G.t; frame(lastT + 200); if (G.t !== T) F.push('runs while paused');
-  } finally { draw = d0; update = u0; lastT = l0; QUAL.set(q0, 'unit test'); G.paused = false; }
+  } finally { window.requestAnimationFrame = r0; draw = d0; update = u0; lastT = l0; QUAL.set(q0, 'unit test'); G.paused = false; }
   return F; }"""
 
 
@@ -1124,6 +1126,31 @@ CHECKS['a click on a newspaper that has just gone does nothing'] = r"""() => { c
 CHECKS['the Colt does not land where a position can be built'] = r"""() => { const F = []; let n = 0, on = 0; for (const [lv, sd] of [[24, 31], [21, 29], [28, 35]]) { loadLevel(lv, sd); newGame(); G.supply = 1e6;
   for (let i = 0; i < 6; i++) build(i, 'th'); for (const T of G.towers) for (let k = 0; k < 40; k++) { const f = an2Field(T, { x: WW, y: rand(0, WH) }); if (!f) continue; n++; if (SLOTS.some(q => dist(q[0], q[1], f.x, f.y) < 36)) on++; } }
   if (!n) F.push('no fields found'); if (on > n * .01) F.push(on + ' of ' + n + ' landings are on a building site'); newGame(); return F; }"""
+
+CHECKS['what Six says is true of the battle'] = r"""() => { const F = []; for (let lv = 0; lv < LEVELS.length; lv++) { loadLevel(lv, 11); newGame(); WAVES.forEach((w, i) => { const s = waveWord(i + 1, w) || '', at = 'm' + (lv + 1) + ' wave ' + (i + 1) + ': ' + s, has = (...k) => w.some(g => k.includes(g[1]));
+    if (/Frankfurt/.test(s) && lv > 14) F.push(at); if (/Heavy armour/.test(s) && !has('t72', 't64', 't80', 'boss')) F.push(at); if (/last push/.test(s) !== (i === WAVES.length - 1)) F.push(at); if (/command tank/.test(s) && !has('boss')) F.push(at); if (/REFORGER/.test(s) && (lv < 7 || lv > 9)) F.push(at); });
+    const said = [], o = RADIO.say; RADIO.say = (w, t) => said.push(t); try { WAVES.forEach((w, i) => { for (let k = 0; k < 6; k++) waveRadio(i); }); } finally { RADIO.say = o; }
+    const all = said.join(' '); if (/at the border/.test(all) && !LEVELS[lv].border) F.push('m' + (lv + 1) + ' has no border'); if (BASE_PATHS === 1 && /North road/.test(all)) F.push('m' + (lv + 1) + ' has one road'); if (/\b1 (dismounts|sappers|[\w-]+s:?)[,.]/.test(all.replace(/BMP-?|T-/g, 'T'))) F.push('m' + (lv + 1) + ' plural of one: ' + all.match(/\b1 [^,.]+/)[0]); }
+  loadLevel(3, 11); newGame(); return F; }"""
+
+CHECKS['a defeat in the north does not lose the Rhine'] = r"""() => { const F = []; for (let lv = 24; lv < 30; lv++) { loadLevel(lv, 11); for (let k = 0; k < 8; k++) { newGame(); G.wave = 2; makePaper('lose'); const s = G.paper.head + ' ' + G.paper.body.join(' '), side = G.paper.side.join(' '); if ((lv < 29) === /RHINE|on the Rhine/.test(s)) F.push('m' + (lv + 1) + ': ' + G.paper.head); if (/FULDA SECTOR/.test(side)) F.push('m' + (lv + 1) + ': ' + side.slice(0, 80)); } }
+  loadLevel(12, 11); newGame(); G.killsBy = { bossSpot: 1 }; if (/senior commander/.test(newsEvents('win').join(' '))) F.push('a spotter vehicle is a senior commander'); if (/attack helicopters/.test(LEVELS[2].brief)) F.push('mission 3 promises helicopters'); loadLevel(3, 11); newGame(); return F; }"""
+
+CHECKS['radio lines count and name things properly'] = r"""() => { const F = [], hear = fn => { const said = [], o = RADIO.say; RADIO.say = (w, t) => said.push(t); try { fn(); } finally { RADIO.say = o; } return said.join(' '); };
+  if (nOf('t80', 1) !== '1 T-80' || nOf('t72', 2) !== '2 T-72s' || nOf('inf', 1) !== '1 rifleman') F.push('nOf ' + nOf('t80', 1) + ', ' + nOf('t72', 2) + ', ' + nOf('inf', 1));
+  loadLevel(12, 11); newGame(); G.awacsT = 60; for (const k of ['su25', 'su22', 'mig23']) { const s = hear(() => awacsWarn(k, 600, 300, () => 0)); if (/two|pair|Floggers|heading (near|at|on)/.test(s)) F.push(s); }
+  for (let n = 0; n < 3; n++) { G.wrecks = Array.from({ length: n }, () => ({ t: 1 })); for (let i = 0; i < 30; i++) { const s = hear(() => CHAT.waveClear()); if (/count (1|several) burning hulks/.test(s)) { F.push(s); break; } } }
+  newGame(); const e = { type: 'eng', def: EDEF.eng, x: 600, y: 300, by: { type: 'trench', num: 1, id: 1, x: 0, y: 0 } }; for (let i = 0; i < 40; i++) { const s = hear(() => CHAT.kill(Object.assign({}, e, { by: e.by }))); if (/brewing up|burning/.test(s)) { F.push(s); break; } }
+  newGame(); return F; }"""
+
+CHECKS['enemy units, names and villages are right for the place and the year'] = r"""() => { const F = [], REG = { '27th': [68, 243, 244, 28], '39th': [117, 120, 172, 15], '57th': [170, 174, 241], '79th': [17, 65, 211, 66], '47th': [245, 197], '20th': [19, 20, 21, 1], '15th': [29, 239, 244] }, lv0 = LV, M = Math.random;
+  const draws = {}; try { for (const lv of [0, 9, 15, 24, 29]) { LV = lv; for (const k of ['inf', 'bmp', 't72', 't80', 'shilka', 'boss', 'r145', 'hind', 'sa8']) for (let i = 0; i < 40; i++) { let n = 0; Math.random = () => { n++; return M(); }; const u = sovUnit(k); Math.random = M; if ((draws[k] = draws[k] || n) !== n) F.push(k + ' draws ' + n + ' then ' + draws[k]);
+    const r = /(\d+)\w\w Guards (Tank|Motor Rifle) Regiment, .*?(\d+\w\w) Guards/.exec(u.unit); if (r && !(REG[r[3]] || []).includes(+r[1])) F.push(u.unit); if (/undefined|NaN|\b0th/.test(u.unit)) F.push(u.unit); if (k === 't72' && !/Czechoslovakia/.test(u.unit)) F.push('T-72 from ' + u.unit); if (lv === 24 && /\b(27th|39th|57th|79th|8th) Guards/.test(u.unit)) F.push('at Lubeck: ' + u.unit);
+    if (/Yazov|Rokhlin|Rodionov|Grachev|Lebed$|Varennikov/.test(u.cmd)) F.push(u.cmd); } } } finally { LV = lv0; Math.random = M; }
+  if (/Hathcock|Mawhinney|Kyle|Plaster|Coughlin|Furlong/.test(SNIP_NAMES.join())) F.push('real snipers'); if (!/Su-17/.test(SOVJET.su22.name) || !/MiG-27/.test(SOVJET.mig23.name)) F.push('export versions of the jets');
+  for (const L of LEVELS) { if (L.at && !L.names.includes(L.at)) F.push(L.name + ' has no ' + L.at); if (L.names && L.names.includes('Kassel')) F.push(L.name + ' has a Kassel'); }
+  for (const lv of [0, 28]) { loadLevel(lv, 11); const at = n => PLACES.find(p => p[0] === 'near ' + n)[1]; if (lv === 0 ? at('Buttlar') < at('Rasdorf') : at('Neuhaus') < at('Cuxhaven')) F.push(LEVELS[lv].name + ' runs backwards'); newGame(); makePaper('win'); if (!G.paper.caption.includes(LEVELS[lv].at)) F.push(G.paper.caption); }
+  for (const lv of [22, 23]) { loadLevel(lv, 11); newGame(); G.wave = 2; makePaper('lose'); if (!/line in Bavaria/.test(G.paper.body.join(' '))) F.push(LEVELS[lv].name + ' is not in Bavaria'); } loadLevel(3, 11); newGame(); return F; }"""
 
 CHECKS['a fighter that is shot down can be seen falling'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const spr of ['f15', 'phantom', 'f14']) for (const sh of [false, true]) {
   const cv = mkCanvas(200, 200), c = cv.getContext('2d'); drawDowned(c, { k: 'f15', spr, x: 200, y: 200, ang: 0, fall: 0, pieces: [], mode: 'tumble' }, sh);

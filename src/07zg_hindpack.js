@@ -44,7 +44,7 @@ function packTell(P, first) {
   const n = P.m.filter(e => e.alive).length, T = P.tg; if (!T || !n) return;
   const who = T.o.type && CALLNAME[T.o.type + (T.o.branch || '')] ? towerCall(T.o) : null, at = placeName(T.x, T.y);
   const cnt = ['', 'single Hind', 'pair of Hinds', 'three Hinds', 'four Hinds'][n];
-  if (first) RADIO.say('scout', who ? `${cnt[0].toUpperCase() + cnt.slice(1)} off the road and hunting! They are splitting up to come at ${who} ${at}.` : `${cnt[0].toUpperCase() + cnt.slice(1)} off the road, low and fast ${at}. They are hunting.`, { col: '#ff8a6a', pri: 2, key: 'pack' + P.id });
+  if (first) RADIO.say('scout', who ? `${cnt[0].toUpperCase() + cnt.slice(1)} off the road and hunting! ${n === 1 ? 'It is coming' : 'They are splitting up to come'} at ${who} ${at}.` : `${cnt[0].toUpperCase() + cnt.slice(1)} off the road, low and fast ${at}. ${n === 1 ? 'It is' : 'They are'} hunting.`, { col: '#ff8a6a', pri: 2, key: 'packtell', gap: 8 });   /* one call for a sky full of packs, not one each */
   else if (who) RADIO.say('scout', pick([`The Hinds are switching to ${who}.`, `Hind pack swinging round onto ${who} ${at}.`]), { col: '#ff8a6a', pri: 1, key: 'packsw', gap: 10 });
   else if (T.o.soldiers) RADIO.say('cmd', `Hind strafing our infantry ${at}!`, { pri: 1, key: 'hindgun', gap: 20 });   // a line already on the net, in a recorded voice
 }

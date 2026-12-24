@@ -249,7 +249,7 @@ function updSquads(dt) {
     for (const so of q.soldiers) if (so.z > 0) {
       so.z = Math.max(0, so.z - 34 * dt); const f = 1 - so.z / 120; so.sway += dt * 2.5;
       so.x = lerp(so.x, so.lx, Math.min(1, dt * 1.2)) + Math.sin(so.sway) * .3; so.y = lerp(so.y, so.ly, Math.min(1, dt * 1.2));
-      if (so.z === 0) { FX.puffDust(so.x, so.y, 5, .8); if (!q.landed) RADIO.say('para', pick([`On the ground ${placeName(so.x, so.y)}. Moving to the road.`, `Feet dry ${placeName(so.x, so.y)}. Forming up, LAWs ready.`])); q.landed = true; }
+      if (so.z === 0) { FX.puffDust(so.x, so.y, 5, .8); if (!q.landed) RADIO.say('para', pick([`On the ground ${placeName(so.x, so.y)}. Moving to the road.`, `On the ground ${placeName(so.x, so.y)}. Forming up, LAWs ready.`])); q.landed = true; }
     }
     if (q.landed) { q.rx = clamp(q.rx, 40, WW - 40); q.ry = clamp(q.ry, 40, WH - 40); for (const so of q.soldiers) if (!(so.z > 0) && !so.board) { so.x = clamp(so.x, 12, WW - 12); so.y = clamp(so.y, 12, WH - 12); }
       const n0 = G.proj.length; LASTBY = q; updTrench(q, dt); LASTBY = null; for (let i = n0; i < G.proj.length; i++) G.proj[i].owner = q; updParaAggro(q, dt); }
@@ -358,7 +358,7 @@ function spawnEnemy(type, path, d = 0, lane, P0) {
   if (type === 'hind' && !G.towers.some(t => t.type === 'aa')) HINTS.add('noAA');
   if (type === 'boss') HINTS.add('boss');
   if (def.boss && type !== 'boss') { if (!G.boss) { G.boss = e; AU.sting('boss'); } bossIntro(e); }
-  if (!G.seen[type]) { G.seen[type] = true; G.cards.push({ type, t: NOTE.hold + NOTE.fade + 6 }); if (SIGHT[type]) RADIO.say('scout', SIGHT[type]); }
+  if (!G.seen[type]) { G.seen[type] = true; G.cards.push({ type, t: NOTE.hold + NOTE.fade + 6 }); if (SIGHT[type]) RADIO.say('scout', type === 'pt76' && !RIVERP ? 'PT-76 light tanks.' : SIGHT[type]); }
   if (type === 'boss') { G.boss = e; AU.horn(); AU.sting('boss'); RADIO.say('scout', 'Big one! Command T-80, flags on the antennas. That is Guards division HQ. It is shelling our positions!', { col: '#ff8a6a' }); }
   return e;
 }
@@ -468,7 +468,7 @@ function launchHuey(tgt, mission) {
   if (gb) G.gbSeen = true;
   G.air.push({ k: 'huey', gb, med: mission === 'dustoff', mission, call, col, tgt, sx, sy, hx, hy, x: sx, y: sy, ang: Math.atan2(hy - sy, hx - sx), st: 'in', z: 40, hov: 0, w: pick(Object.keys(RESUP_W)), rot: 0, trip: 1, aboard: [] });
   const nm = unitName(tgt);
-  RADIO.say(call, mission === 'dustoff' ? `Dustoff Three inbound for ${nm}'s wounded. Have them ready at the LZ.` : mission === 'troops' ? (gb ? `Eagle Five inbound to ${nm} with a section of British infantry from the Royal Anglians. Pop smoke.` : `Eagle Five inbound to ${nm} with a fire team. Pop smoke.`) : eng ? `Eagle Five inbound to ${nm} with an engineer team. Pop smoke.` : `Eagle Five inbound to ${nm} with ammo and water. Pop smoke.`, { col, pri: 1 });
+  RADIO.say(call, mission === 'dustoff' ? `Dustoff Three inbound for ${nm}'s wounded. Have them ready at the LZ.` : mission === 'troops' ? (gb ? `Eagle Five inbound to ${nm} with a section of British infantry from the Royal Anglians. Pop smoke.` : `Eagle Five inbound to ${nm} with a fire team. Pop smoke.`) : eng ? `Eagle Five inbound to ${nm} with an engineer team.` : `Eagle Five inbound to ${nm} with ammo and water.`, { col, pri: 1 });
 }
 function hueyArrive(a) {
   const t = a.tgt, ramp = a.med ? RAMP.smokeR : RAMP.green;
@@ -560,7 +560,7 @@ function upgradeAbil(id) {
   if (G.supply < cost) { floater(wX(200), wY(600), 'Not enough supply', '#ff6a4a', 1, 18); return false; }
   G.supply -= cost; G.abilLv[id]++; G.abil[id] = 0; AU.build(); AU.coin();
   const who = { a10: 'hog', f111: 'pig', mines: 'sapper', para: 'para', sat: 'KEYHOLE', therm: 'cmd', apache: 'SNAKE 6', chinook: 'HOOK 2' }[id];
-  RADIO.say(who, { a10: ['Second Hog on the ramp. We fly as a pair now.', 'Strategic Air Command has given us an Arc Light cell. Three BUFFs on call.'], f111: ['We have been given access to a programme that does not exist. Ghost flight is yours.', 'Nuclear release approved. A B-1B with a B61 is on alert for you. Use it wisely.'], mines: ['More mines on the trucks.', 'Combat engineer platoon attached. We can lay faster.'], para: ['Reinforced platoon on standby, extra Dragons and LAWs.', 'Spectre gunship is in theatre and on call. Night or day.'], sat: ['Longer imaging windows approved.', 'You have priority tasking on the bird now.'], therm: ['Fresh batteries for every sight.', 'Gunners have been through the thermal range. Expect better shooting.'], apache: ['More time on station for Snake flight.', 'Third Cobra attached. We come as a three-ship.'], chinook: ['Second Hook on standby. Faster turnaround.', 'Hooks will bring a pallet of ammunition with every lift.'] }[id][G.abilLv[id] - 2], { pri: 1 });
+  RADIO.say(who, { a10: ['Second Hog on the ramp. We fly as a pair now.', 'Strategic Air Command has given us an Arc Light cell. Three BUFFs on call.'], f111: ['We have been given access to a programme that does not exist. Ghost flight is yours.', 'Nuclear release approved. A B-1B with a B61 is on alert for you. Use it wisely.'], mines: ['More mines on the trucks.', 'A Green Light team is attached to us. They carry an atomic demolition charge.'], para: ['Reinforced platoon on standby, extra Dragons and LAWs.', 'Spectre gunship is in theatre and on call. Night or day.'], sat: ['Longer imaging windows approved.', 'You have priority tasking on the bird now.'], therm: ['Fresh batteries for every sight.', 'Gunners have been through the thermal range. Expect better shooting.'], apache: ['More time on station for Snake flight.', 'Third Cobra attached. We come as a three-ship.'], chinook: ['Second Hook on standby. Faster turnaround.', 'Hooks will bring a pallet of ammunition with every lift.'] }[id][G.abilLv[id] - 2], { pri: 1 });
   return true;
 }
 /* paratroopers still on their way: the mission is not won until they have jumped or their aircraft is down */
@@ -666,7 +666,7 @@ function breach(e) {
   e.alive = false; if (e.blocker) e.blocker = null;
   (G.breaches || (G.breaches = [])).push(e.type + '@' + G.wave); if (G.breaches.length > 60) G.breaches.splice(0, 20);   // a short recent log only: endless runs leak a lot
   { const lv = G.lives; G.lives = Math.max(0, G.lives - e.def.lives); evLog({ k: 'leak', type: e.type, lives: lv - G.lives, road: e.path || 0 }); } AU.alarm(); HINTS.add('breach');
-  RADIO.pick('cmd', [`${EDEF[e.type].name} broke through! Plug that gap!`, `We have a breach on ${exitName({ exit: (LEVELS[LV].X && LEVELS[LV].X[e.path]) || LEVELS[LV].exit })}!`, 'They are getting past us, tighten it up!', 'Leakers heading west! Stop them!'], { key: 'breach', gap: 9 });
+  RADIO.pick('cmd', [`${cap(NAME1[e.type] || EDEF[e.type].name)} broke through! Plug that gap!`, `We have a breach on ${exitName({ exit: (LEVELS[LV].X && LEVELS[LV].X[e.path]) || LEVELS[LV].exit })}!`, 'They are getting past us, tighten it up!', 'Leakers heading west! Stop them!'], { key: 'breach', gap: 9 });
   if (!G.lowWarned && G.lives <= 6 && G.lives > 0) { G.lowWarned = true; RADIO.say('cmd', 'We are about to lose the line. Everything you have, now!', { col: '#ff6a4a' }); }
   floater(70, 175, '-' + e.def.lives, '#ff4a3a', 1.5, 30); G.breachT = 1.2;
   if (e === G.boss) { G.boss = null; G.bossLeft = Math.round(e.hp); }
@@ -952,7 +952,9 @@ function waveSub(n) {
   const w = WAVES[n - 1]; if (!w) return '';
   const cnt = {}; for (const g of w) cnt[g[1]] = (cnt[g[1]] || 0) + g[2];
   const has = k => !!cnt[k], tanks = ['t72', 't80', 't64', 'pt76'].reduce((a, k) => a + (cnt[k] || 0), 0), all = Object.values(cnt).reduce((a, b) => a + b, 0);
-  if (has('boss') || has('bossSpot') || has('bossCmd')) return 'GUARDS COMMAND TANK SIGHTED';
+  if (has('boss')) return 'GUARDS COMMAND TANK SIGHTED';
+  if (has('bossCmd')) return 'COMMAND GROUP SIGHTED';
+  if (has('bossSpot')) return 'ARTILLERY SPOTTER SIGHTED';
   if (n === 1) return LEVELS[LV] && LEVELS[LV].border ? 'Recon elements crossing the border' : 'Recon elements on the move';
   const seen = new Set(); for (let i = 0; i < n - 1; i++) for (const g of WAVES[i] || []) seen.add(g[1]);
   const fresh = Object.keys(WAVE_NEW).filter(k => has(k) && !seen.has(k)).sort((a, b) => (THREAT_PTS[b] || 5) - (THREAT_PTS[a] || 5))[0];

@@ -105,7 +105,7 @@ function updGazelle(a, dt) {
   if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, GAZELLE.call, GAZELLE.col);   /* look for Shilkas and SAMs before settling (build 119) */
   if (a.st === 'in') {
     const d = dist(a.x, a.y, a.hx, a.hy), sp = Math.min(GAZELLE.spd, 50 + d * 1.5);
-    a.ang = turnTo(a.ang, Math.atan2(a.hy - a.y, a.hx - a.x), 2.8 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt;
+    const R = heliRoute(a, a.hx, a.hy); a.ang = turnTo(a.ang, Math.atan2(R[1] - a.y, R[0] - a.x), 2.8 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt;
     if (d < 8) a.st = 'hover';
     return true;
   }
@@ -138,7 +138,7 @@ function updGazelle(a, dt) {
     }
     return true;
   }
-  a.ang = turnTo(a.ang, Math.PI, 2.2 * dt); a.x += Math.cos(a.ang) * GAZELLE.spd * dt; a.y += Math.sin(a.ang) * GAZELLE.spd * dt;
+  a.ang = turnTo(a.ang, awayAng(a), 2.2 * dt); a.x += Math.cos(a.ang) * GAZELLE.spd * dt; a.y += Math.sin(a.ang) * GAZELLE.spd * dt;
   return a.x > -120;
 }
 // a HOT kill gets a word from the crew now and then

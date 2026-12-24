@@ -95,7 +95,7 @@ function updEvacHeli(a, dt) {
       if (a.aboard && a.lead && G.towers.includes(t)) setTimeoutG(1.2, () => usay(t, epick(['They are away. Back to work.', 'Good luck to them. Eyes on the road.'])));
     }
   } else {
-    a.z = Math.min(40, a.z + 20 * dt); a.ang = turnTo(a.ang, Math.PI, 1.8 * dt);
+    a.z = Math.min(40, a.z + 20 * dt); a.ang = turnTo(a.ang, awayAng(a), 1.8 * dt);
     a.x += Math.cos(a.ang) * 240 * dt; a.y += Math.sin(a.ang) * 240 * dt;
     if (a.x < -120) { if (!G.air.some(b => b !== a && b.evac && b.tgt === t)) { t.evacH = null; t.evacT = 6; } return false; }
   }

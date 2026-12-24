@@ -139,7 +139,7 @@ function updHowitzer(dt) {
 function updHowLift(a, dt) {
   a.t += dt; const d = dist(a.x, a.y, a.tx, a.ty), sp = a.k === 'chinook' ? 150 : 190;
   if (a.st === 'in') {
-    a.ang = turnTo(a.ang, Math.atan2(a.ty - a.y, a.tx - a.x), 1.6 * dt); const v = Math.min(sp, 20 + d * 1.1); a.x += Math.cos(a.ang) * v * dt; a.y += Math.sin(a.ang) * v * dt;
+    const R = heliRoute(a, a.tx, a.ty); a.ang = turnTo(a.ang, Math.atan2(R[1] - a.y, R[0] - a.x), 1.6 * dt); const v = Math.min(sp, 20 + d * 1.1); a.x += Math.cos(a.ang) * v * dt; a.y += Math.sin(a.ang) * v * dt;
     if (d < 10) { a.st = 'hover'; a.t = 0; }
   } else if (a.st === 'hover') {
     a.z = Math.max(a.howLift === 'gun' ? 16 : 8, a.z - dt * 24);
@@ -157,7 +157,7 @@ function updHowLift(a, dt) {
     }
     if (a.t > 3.6) { a.st = 'out'; a.t = 0; }
   } else {
-    a.z = Math.min(60, a.z + dt * 20); a.ang = turnTo(a.ang, Math.atan2(a.sy - a.y, a.sx - a.x), 1.8 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt;
+    a.z = Math.min(60, a.z + dt * 20); { const R = heliRoute(a, a.sx, a.sy); a.ang = turnTo(a.ang, Math.atan2(R[1] - a.y, R[0] - a.x), 1.8 * dt); } a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt;
     if (dist(a.x, a.y, a.sx, a.sy) < 30 || a.x < -300 || a.x > WW + 300 || a.y < -300 || a.y > WH + 300) return false;
   }
   return true;

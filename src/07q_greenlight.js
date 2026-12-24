@@ -116,7 +116,7 @@ function updMH6(a, dt) {
   const fly = (x, y, sp) => { const d = dist(a.x, a.y, x, y), v = Math.min(sp, 40 + d * 1.8); a.ang = turnTo(a.ang, Math.atan2(y - a.y, x - a.x), 3.2 * dt); a.x += Math.cos(a.ang) * v * dt; a.y += Math.sin(a.ang) * v * dt; return d; };
   if (a.st === 'in') {
     if (!q || G.sf !== q) { a.st = 'out'; return true; }
-    if (fly(a.hx, a.hy, 320) < 6) { a.st = 'land'; a.t = 2.6; }
+    const R = heliRoute(a, a.hx, a.hy); if (fly(R[0], R[1], 320) < 6 && !a.via) { a.st = 'land'; a.t = 2.6; }
   } else if (a.st === 'land') {
     a.t -= dt; a.z = Math.max(6, a.z - 30 * dt);
     if (Math.random() < dt * 18) FX.puffDust(a.x + rand(-18, 18), a.y + 10 + rand(-10, 10), 1, .9);
@@ -124,7 +124,7 @@ function updMH6(a, dt) {
     for (const so of live) { const k = Math.min(1, dt * 2); so.x = lerp(so.x, a.hx, k); so.y = lerp(so.y, a.hy + 8, k); so.ang = Math.atan2(a.hy - so.y, a.hx - so.x); so.walk = (so.walk || 0) + dt * 70; }
     if (a.t <= 0) { a.loaded = live.length; q.ph = 'aboard'; q.soldiers = []; G.sf = null; a.st = 'out'; RADIO.say(EX_CALL, `${a.loaded} aboard on the pods. Night Stalker is lifting.`, { col: EX_COL, pri: 2 }); }
   } else {
-    a.z = Math.min(30, a.z + 24 * dt); a.ang = turnTo(a.ang, Math.PI, 2.4 * dt); a.x += Math.cos(a.ang) * 300 * dt; a.y += Math.sin(a.ang) * 300 * dt;
+    a.z = Math.min(30, a.z + 24 * dt); a.ang = turnTo(a.ang, awayAng(a), 2.4 * dt); a.x += Math.cos(a.ang) * 300 * dt; a.y += Math.sin(a.ang) * 300 * dt;
     if (a.x < -120 || a.y < -120 || a.y > WH + 120) { if (a.loaded) { G.sfOut = true; } if (a.loaded) RADIO.say(GL_CALL, 'Green Light is out. Thanks for the ride, Night Stalkers.', { col: GL_COL, pri: 2 }); return false; }
   }
   return true;

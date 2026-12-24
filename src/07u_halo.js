@@ -40,7 +40,9 @@ function updHaloSchedule(dt) {
 const haloRoad = pi => ROADN[pi] ? 'the ' + String(ROADN[pi]).replace(/^(North|South|Third) /, m => m.toLowerCase()) : 'the road';
 function e3OnStation() { return G.air.some(a => a.k === 'e3' && a.x > 0 && a.x < WW); }
 function launchHalo(P) {
-  const pi = randi(0, PATHS.length - 1), Pa = PATHS[pi], at = Pa.len * rand(.18, .32);
+  /* of six possible landing points, the one least covered by air defence (24 Dec) */
+  let pi, at, bc = 1e9; for (let i = 0; i < 6 && bc > 0; i++) { const p = randi(0, PATHS.length - 1), s = PATHS[p].len * rand(.18, .32), q = pathAt(PATHS[p], s), c = aaCover(q.x, q.y); if (c < bc) { bc = c; pi = p; at = s; } }
+  const Pa = PATHS[pi];
   const late = clamp((LV - HALO.from) / Math.max(1, LAST - HALO.from), 0, 1), nT = Math.round(lerp(HALO.troops[0], HALO.troops[1], G.endless ? 1 : late));
   const cargo = Math.random() < HALO.pTroops ? { k: 'troops', n: randi(Math.round(nT * .8), nT) } : { k: 'armour', type: pick(HALO.armour) };
   const e = spawnEnemy('mi26', pi, 0, 0, Pa);
@@ -58,7 +60,7 @@ function launchHalo(P) {
 // returns true: the Halo flies its own route rather than following the road
 function updHalo(e, dt) {
   const H = e.halo; e.bob = (e.bob || 0) + dt * 1.4;
-  const fly = (tx, ty, sp) => { e.ang = turnTo(e.ang, Math.atan2(ty - e.y, tx - e.x), 1.1 * dt); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; };
+  const fly = (gx, gy, sp) => { const [tx, ty] = hindRoute(e, gx, gy); e.ang = turnTo(e.ang, Math.atan2(ty - e.y, tx - e.x), 1.1 * dt); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; };
   const W = wx(), sp0 = e.cs * (W.heli || 1);
   if (H.st === 'in') {
     const d = dist(e.x, e.y, H.lx, H.ly); fly(H.lx, H.ly, Math.min(sp0, 14 + d * .7));

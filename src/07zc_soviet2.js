@@ -222,8 +222,9 @@ function updAist(e, dt) {
     }
     if (!A.q.length && A.ut <= -1.5) { A.st = 'out'; A.ox = e.x + rand(-200, 200); }
   } else {
-    const ty = -140, d = dist(e.x, e.y, A.ox, ty); e.ang = turnTo(e.ang, aistHeading(e, A.ox, ty), .9 * dt); e.tang = e.ang;
-    const sp = Math.min(e.spd, 15 + (A.t = (A.t || 0) + dt) * 12) * aistGiveWay(e); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(25); skirtSpray(e, dt);
+    const ty = -140, d = dist(e.x, e.y, A.ox, ty), stuck = (A.t || 0) > 60;   // a ship lying across its way out once held one there for 23 minutes, and the mission with it (24 Dec)
+    e.ang = turnTo(e.ang, stuck ? Math.atan2(ty - e.y, A.ox - e.x) : aistHeading(e, A.ox, ty), .9 * dt); e.tang = e.ang;
+    const sp = Math.min(e.spd, 15 + (A.t = (A.t || 0) + dt) * 12) * (stuck ? 1 : aistGiveWay(e)); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(25); skirtSpray(e, dt);
     if (e.y < -100 || d < 10) { e.alive = false; e.left = true; }
   }
 }
@@ -256,14 +257,15 @@ function skirtSpray(e, dt) { if (e.y > coastY(e.x) - 4 || Math.random() > dt * 2
 // units walking up from the beach (or anywhere off their road) close on the road before they follow it
 function updJoin(e, dt) {
   const q = pathAt(e.P, e.d), lx = q.x + q.nx * e.lane, ly = q.y + q.ny * e.lane, d = dist(e.x, e.y, lx, ly);
-  if (d < 4) { e.join = false; return false; }
+  if (d < 4) { e.join = false; e._goal = null; return false; }
+  e._goal = [lx, ly];   // if the river is in the way he goes round by the bridge (07zx_rivers.js): men from a hovercraft used to stand at the water's edge for good, and hold up the end of the mission (24 Dec)
   let ax = (lx - e.x) / d, ay = (ly - e.y) / d; const sp = e.spd * .8;
   for (const t of G.towers) {
     if (t.lifted) continue; const ox = e.x - t.x, oy = e.y - t.y, k = Math.hypot(ox / (POS_RX + 30), oy / (POS_RY + 30));
     if (k < 1 && k > .01) { const push = (1 - k) * 2.2, n = Math.hypot(ox, oy); ax += ox / n * push; ay += oy / n * push; if (ax * ox + ay * oy < 0) { ax += -oy / n * .8; ay += ox / n * .8; } }   // round the side, not into it
   }
   const a = Math.atan2(ay, ax);
-  e.ang = turnTo(e.ang, a, 3 * dt); e.tang = turnTo(e.tang, a, 3 * dt); e.x += Math.cos(e.ang) * Math.min(d, sp * dt); e.y += Math.sin(e.ang) * Math.min(d, sp * dt);
+  const tr = d < 40 ? 12 : 3;   /* at 3 he could circle his spot on the road for ever */ e.ang = turnTo(e.ang, a, tr * dt); e.tang = turnTo(e.tang, a, tr * dt); e.x += Math.cos(e.ang) * Math.min(d, sp * dt); e.y += Math.sin(e.ang) * Math.min(d, sp * dt);
   if (e.def.r > 6 && Math.random() < dt * 8) FX.blob(e.x - Math.cos(e.ang) * e.r, e.y - Math.sin(e.ang) * e.r, RAMP.dust, 1, rand(3, 5), .8, { a: .45 });
   return true;
 }

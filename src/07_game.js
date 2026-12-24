@@ -1057,6 +1057,7 @@ function stragglers(dt) {
 function starsFor(l) { return l >= 18 ? 3 : l >= 10 ? 2 : 1; }
 function endGame(r) {
   SCREEN = r; G.menu = null; G.aim = null; G.rally = null;
+  updStrikes(true);   /* a strike that ends the battle is paid and counted before the medals and records are */
   statRecord(r); G.newMedals = awardMedals(r); if (!G.tut) try { makePaper(r); } catch (e) { G.paper = null; } rosterSave(); if (G.endless) G.endRank = endlessRecord();
   RADIO.say('cmd', r === 'win' ? (LV === LAST && !G.endless ? 'REFORGER armour is crossing the Rhine. The Federal Republic holds. Outstanding, Blackhorse.' : `${LEVELS[LV].name} is holding. Good work, Blackhorse. Stand by for new orders.`) : `All stations, fall back along ${exitName(LEVELS[LV])}. The line is broken.`);
   if (r === 'win') { const s = G.opa ? opaStars(starsFor(G.lives)) : starsFor(G.lives); G.stars = s; if (!G.tut && !G.endless && s > (PROGRESS.stars[LV] || 0)) { PROGRESS.stars[LV] = s; saveProgress(PROGRESS); } AU.horn(); }
@@ -1094,10 +1095,10 @@ function strikeCall(src) {
   if (src.mine) return ['sapper'];
   return [src.ah64 ? AH64.call : { a10: 'hog', f111: 'pig', apache: 'SNAKE 6', f104: F104.call }[src.k] || 'cmd'];
 }
-function updStrikes() {
+function updStrikes(flush) {
   const keep = [];
   for (const k of G.strikes) {
-    if (G.t - k.t0 <= STRIKE_WIN + .2) { keep.push(k); continue; }
+    if (!flush && G.t - k.t0 <= STRIKE_WIN + .2) { keep.push(k); continue; }
     const b = strikeBonus(k.n, k.bounty); if (!b) continue;
     G.supply += b; G.bonus += b; G.bestStrike = Math.max(G.bestStrike, k.n); statCombo(k);
     const x = k.x / k.n, y = k.y / k.n, lab = k.n >= 8 ? 'DEVASTATING STRIKE' : k.n >= 5 ? 'GOOD EFFECT ON TARGET' : 'MULTI-KILL';

@@ -53,7 +53,9 @@ const AU = {
     this.bus = [];
     // mix groups: effects, radio voices, animals, music, each with its own volume
     this.gFx = c.createGain(); this.gRadio = c.createGain(); this.gAnimal = c.createGain(); this.gMusic = c.createGain();
-    for (const g of [this.gFx, this.gRadio, this.gAnimal, this.gMusic]) g.connect(this.master);
+    /* weather, wind and passing jets: they follow the Effects slider but are not ducked under the radio */
+    this.gBed = c.createGain();
+    for (const g of [this.gFx, this.gRadio, this.gAnimal, this.gMusic, this.gBed]) g.connect(this.master);
     this.applyVol();
     for (let i = 0; i < 7; i++) { const g = c.createGain(); let n = g; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = (i / 3 - 1) * .7; g.connect(p); n = p; } n.connect(this.gFx); this.bus.push(g); }
     this.rev = c.createConvolver(); this.rev.buffer = this.LITE ? this.impulse(1.3, 2.6) : this.impulse(2, 2.5); this.MAXV = this.LITE ? 16 : 26;
@@ -104,7 +106,9 @@ const AU = {
   softCurve() { const n = 4096, a = new Float32Array(n); for (let i = 0; i < n; i++) { const r = (i / (n - 1) * 2 - 1) * 2, m = Math.abs(r); a[i] = (m < .6 ? r : Math.sign(r) * (.6 + .4 * Math.tanh((m - .6) / .4))) / 2; } return a; },
   TRIM: { fx: .66, music: .7, radio: 1, animal: 1 },   // headroom: these buses were driving the limiter 3-4 dB over
   vol: (() => { try { return readVol(localStorage.getItem('fuldagap86_vol')); } catch (e) { return readVol(''); } })(),
-  applyVol() { if (!this.ctx) return; const t = this.ctx.currentTime; const T = this.TRIM; this.gFx.gain.setTargetAtTime(this.vol.fx * T.fx, t, .03); this.gRadio.gain.setTargetAtTime(this.vol.radio * T.radio, t, .03); this.gAnimal.gain.setTargetAtTime(this.vol.animal * T.animal, t, .03); this.gMusic.gain.setTargetAtTime(this.vol.music * T.music, t, .03); },
+  applyVol() { if (!this.ctx) return; const t = this.ctx.currentTime; const T = this.TRIM; this.gBed.gain.setTargetAtTime(this.vol.fx / .8, t, .03);   /* 1 at the standard setting */
+    this.gFx.gain.cancelScheduledValues(t);   /* a radio message has booked the old volume for when it ends: forget that, or the slider jumps back */
+    this.gFx.gain.setTargetAtTime(this.vol.fx * T.fx, t, .03); this.gRadio.gain.setTargetAtTime(this.vol.radio * T.radio, t, .03); this.gAnimal.gain.setTargetAtTime(this.vol.animal * T.animal, t, .03); this.gMusic.gain.setTargetAtTime(this.vol.music * T.music, t, .03); },
   setVol(k, v) { this.vol[k] = clamp(v, 0, 1); this.applyVol(); try { localStorage.setItem('fuldagap86_vol', JSON.stringify(this.vol)); } catch (e) { } },
   setOn(v) { this.on = v; if (this.master) this.master.gain.setTargetAtTime(v ? this.VOL : 0, this.ctx.currentTime, .05); },
   loopify(b) { const d = b.getChannelData(0), n = d.length, f = 4000; for (let i = 0; i < f; i++) { const t = i / f; d[n - f + i] = d[n - f + i] * (1 - t) + d[i] * t; } },
@@ -244,7 +248,7 @@ const AU = {
     const c = this.ctx, t = c.currentTime, s = this.src(this.white), f = this.filt('bandpass', 2400, .9), lp = this.filt('lowpass', 5000), g = c.createGain();
     f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + dur);
     let pan = null; if (c.createStereoPanner) { pan = c.createStereoPanner(); pan.pan.setValueAtTime(clamp((sX(x0)) / LW * 2 - 1, -1, 1), t); pan.pan.linearRampToValueAtTime(clamp((sX(x1)) / LW * 2 - 1, -1, 1), t + dur); }
-    const o = c.createGain(); o.gain.value = .7; o.connect(this.master); const sd = c.createGain(); sd.gain.value = .4; o.connect(sd); sd.connect(this.rev);
+    const o = c.createGain(); o.gain.value = .7; o.connect(this.gBed); const sd = c.createGain(); sd.gain.value = .4; o.connect(sd); sd.connect(this.rev);
     this.chain(s, f, lp, g); if (pan) { g.connect(pan); pan.connect(o); } else g.connect(o);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + dur * .45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.start(t); s.stop(t + dur + .1);
@@ -301,16 +305,16 @@ const AU = {
     const now = this.ctx.currentTime; if (this.rainG && now - (this._wxT || 0) < .25) return; this._wxT = now;   // was 60 automation events a second
     if (!this.rainG) this.keep(() => {
       const c = this.ctx;
-      const s = this.src(this.white, 1); s.loop = true; const hp = this.filt('highpass', 1400), lp = this.filt('lowpass', 7000); this.rainG = c.createGain(); this.rainG.gain.value = 0; this.chain(s, hp, lp, this.rainG, this.master); s.start();
-      const s2 = this.src(this.brown, .7); s2.loop = true; const lp2 = this.filt('lowpass', 380); this.windG = c.createGain(); this.windG.gain.value = 0; this.chain(s2, lp2, this.windG, this.master); s2.start();
+      const s = this.src(this.white, 1); s.loop = true; const hp = this.filt('highpass', 1400), lp = this.filt('lowpass', 7000); this.rainG = c.createGain(); this.rainG.gain.value = 0; this.chain(s, hp, lp, this.rainG, this.gBed); s.start();
+      const s2 = this.src(this.brown, .7); s2.loop = true; const lp2 = this.filt('lowpass', 380); this.windG = c.createGain(); this.windG.gain.value = 0; this.chain(s2, lp2, this.windG, this.gBed); s2.start();
     });
     const t = this.ctx.currentTime;
     this.rainG.gain.setTargetAtTime(rain * .11, t, .5);
     this.windG.gain.setTargetAtTime(storm * (.22 + .1 * Math.sin(t * .7)), t, .8);
   },
   ambient() {
-    const c = this.ctx, s = this.src(this.brown, .5); s.loop = true; const f = this.filt('lowpass', 260), g = c.createGain(); g.gain.value = .12; this.chain(s, f, g, this.master); s.start();
-    const s2 = this.src(this.white, .3); s2.loop = true; const f2 = this.filt('bandpass', 500, .4), g2 = c.createGain(); g2.gain.value = .015; this.chain(s2, f2, g2, this.master); s2.start();
+    const c = this.ctx, s = this.src(this.brown, .5); s.loop = true; const f = this.filt('lowpass', 260), g = c.createGain(); g.gain.value = .12; this.chain(s, f, g, this.gBed); s.start();
+    const s2 = this.src(this.white, .3); s2.loop = true; const f2 = this.filt('bandpass', 500, .4), g2 = c.createGain(); g2.gain.value = .015; this.chain(s2, f2, g2, this.gBed); s2.start();
   },
   distant() { if (!this.ctx || !this.on) return; const x = wX(Math.random() * LW); this.noiseHit({ x, buf: this.brown, type: 'lowpass', f: 300, f2: 80, a: .02, dec: 1.6, gain: .25 + Math.random() * .2, rev: .8 }); },
 };

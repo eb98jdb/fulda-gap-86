@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 let G = null, SCREEN = 'title', UID = 1;
 function newGame() {
-  { const src = WAVES.src || WAVES; WAVES = src.map(w => w.map(g => g.slice())); WAVES.src = src; }   /* a fresh copy each game: the adaptive commander edits waves as it goes */
+  { const src = WAVES.src || WAVES; setSticks(src); WAVES = src.map(w => w.map(g => g.slice())); WAVES.src = src; }   /* a fresh copy each game: the adaptive commander edits waves as it goes */
   AU.scene = null;
   G = {
     lives: 20, supply: DIFF.supply, wave: 0, waveClock: 0, spawns: [], countdown: null, spawning: false,
@@ -25,6 +25,10 @@ function newGame() {
 const slotTower = i => G.towers.find(t => t.slot === i || t.reserved === i);
 // bonus text that lands on top of other fresh text is merged ("+10" and "+5" become "+15") or stacked above it,
 // so a multi-kill no longer prints three labels over each other
+/* lives lost, in red under the counter at top left of the screen, wherever the map is scrolled or zoomed */
+function livesFloater(n, life = 1.5) { floater(wX(70), wY(175), '-' + n, '#ff4a3a', life, 30); }
+/* the boss bar goes to the next one still in the battle */
+const nextBoss = () => G.enemies.find(e => e.alive && e.def.boss) || null;
 function floater(x, y, text, col = '#ffd84a', life = 1.2, size = 22) {
   if (/^\+\d+$/.test(text)) { const m = G.floaters.find(f => f.sum && f.t < .6 && Math.abs(f.x - x) < 90 && Math.abs(f.y0 - y) < 60); if (m) { m.sum += +text.slice(1); m.text = '+' + m.sum; m.t = Math.min(m.t, .15); m.size = Math.min(30, Math.max(m.size, size) + 1); return; } }
   const near = G.floaters.filter(f => f.t < .45 && Math.abs(f.x - x) < 70 && Math.abs(f.y0 - y) < 34);
@@ -388,7 +392,7 @@ function killEnemy(e) {
   if (e.para && e.stick) { e.stick.air++; checkStick(e.stick); }
   e.alive = false; G.supply += e.def.bounty; G.kills++; G.killsBy[e.type] = (G.killsBy[e.type] || 0) + 1; statKill(e);
   { const b = e.by; if (b && !b.mine && !b.strike) { b.kills = (b.kills || 0) + 1; if (b.slot !== undefined && b.type !== 'para') rosterCheck(b); } if (b && b.strike && !CHAT_COUNTS(e)) b.strike.kills = (b.strike.kills || 0) + 1; if (b) strikeKill(b.strike || b, e); if (b && b.strike && b.strike.ah64 && e.arm >= 3) ah64Cheer(b.strike); }
-  if (e === G.boss) G.boss = null;
+  if (e === G.boss) G.boss = nextBoss();
   if (e.type !== 'boss') CHAT.kill(e);
   floater(e.x, e.y - 14, '+' + e.def.bounty, '#ffd84a', 1, e.def.bounty >= 30 ? 26 : 20);
   if (e.blocker) e.blocker = null;
@@ -407,7 +411,7 @@ function killEnemy(e) {
   if (SAM_KINDS[T] && e.sam.n > 0) for (let i = 0; i < Math.min(3, e.sam.n); i++) setTimeoutG(.3 + i * .25, () => FX.add({ k: 'c', x: e.x, y: e.y, z: 6, vx: rand(-120, 120), vy: rand(-120, 120), vz: rand(120, 200), g: 160, life: 1.2, ramp: ['#ffffff', '#ffd080'], s: 1, trail: .02, trailRamp: RAMP.smokeW }));
   const p = T === 'boss' ? 3.2 : e.def.boss ? 2.4 : T === 't80' ? 1.7 : T === 't72' || T === 't64' ? 1.6 : T === 'pt76' ? 1.3 : T === 'btr70' ? 1.15 : T === 'grad' && !e.empty ? 1.5 : T === 'shilka' ? 1.4 : T === 'bmp' ? 1.3 : 1;
   FX.explode(e.x, e.y, p, { metal: true });
-  if (T === 'boss') { for (let i = 0; i < 6; i++) setTimeoutG(.15 + i * .22, () => FX.explode(e.x + rand(-30, 30), e.y + rand(-24, 24), rand(1.2, 2))); G.shake = 22; G.boss = null; floater(e.x, e.y - 40, 'COMMAND TANK DESTROYED', '#ff8a4a', 2.5, 28); RADIO.say('cmd', 'Command tank is burning! Outstanding work, Blackhorse!'); }
+  if (T === 'boss') { for (let i = 0; i < 6; i++) setTimeoutG(.15 + i * .22, () => FX.explode(e.x + rand(-30, 30), e.y + rand(-24, 24), rand(1.2, 2))); G.shake = 22; floater(e.x, e.y - 40, 'COMMAND TANK DESTROYED', '#ff8a4a', 2.5, 28); RADIO.say('cmd', 'Command tank is burning! Outstanding work, Blackhorse!'); }
   FX.scorch(e.x, e.y, e.r * .9);
   FX.debris(e.x, e.y, Math.round(8 + 6 * p), { pow: 1.1 + p * .15, burnP: .5 });
   FX.debris(e.x, e.y, Math.round(3 + 2 * p), { pow: .8, burnP: 0, cols: ['#1c1b18', '#2b2a24', '#3a382e'] }); // track links
@@ -565,6 +569,12 @@ function upgradeAbil(id) {
 }
 /* paratroopers still on their way: the mission is not won until they have jumped or their aircraft is down */
 const dropComing = () => G.dropsDue > 0 || G.air.some(a => a.k === 'an12' && !a.down && a.dropped < a.n);
+/* how many paratroopers an An-12 brings: 3 to 17, a different number every time, more as the campaign goes on and on harder settings (James, 24 Dec).
+   k: how far the war has gone, 0 to 1. Set once for the battle, so the same mission code brings the same drops */
+function stickSize(k, r) { k = clamp(k * ({ recruit: .7, veteran: 1.25 }[PROGRESS.diff] || 1), 0, 1); const lo = 3 + Math.floor(4 * k), hi = 5 + Math.round(12 * k); return lo + Math.floor(r * (hi - lo + 1)); }
+function setSticks(W) { const rng = mulberry(777 + LV * 131 + MAPSEED); W.forEach((w, i) => { for (const g of w) if (g[1] === 'vdv') g[2] = stickSize(ENDLESS ? (i + 6) / LAST : LV / LAST, rng()); }); }
+/* the stick is centred on the drop zone: the first man goes early enough for the last to get out */
+const JUMP_GAP = { vdv: .1, bmd: .55 }, jumpHalf = a => Math.max(90, (a.n - 1) * JUMP_GAP[a.kind] * a.spd / 2 + 20);
 function sovietDrop(n, path, warned, kind = 'vdv') {
   if (!warned) { const q0 = pathAt(PATHS[path], PATHS[path].len * .55); if (awacsWarn('an12', q0.x, q0.y, () => { G.dropsDue--; sovietDrop(n, path, true, kind); })) { G.dropsDue = (G.dropsDue || 0) + 1; return; } }
   const P = PATHS[path], d = P.len * rand(.45, .68), q = pathAt(P, d), y0 = rand(70, WH - 70);
@@ -668,8 +678,8 @@ function breach(e) {
   { const lv = G.lives; G.lives = Math.max(0, G.lives - e.def.lives); evLog({ k: 'leak', type: e.type, lives: lv - G.lives, road: e.path || 0 }); } AU.alarm(); HINTS.add('breach');
   RADIO.pick('cmd', [`${cap(NAME1[e.type] || EDEF[e.type].name)} broke through! Plug that gap!`, `We have a breach on ${exitName({ exit: (LEVELS[LV].X && LEVELS[LV].X[e.path]) || LEVELS[LV].exit })}!`, 'They are getting past us, tighten it up!', 'Leakers heading west! Stop them!'], { key: 'breach', gap: 9 });
   if (!G.lowWarned && G.lives <= 6 && G.lives > 0) { G.lowWarned = true; RADIO.say('cmd', 'We are about to lose the line. Everything you have, now!', { col: '#ff6a4a' }); }
-  floater(70, 175, '-' + e.def.lives, '#ff4a3a', 1.5, 30); G.breachT = 1.2;
-  if (e === G.boss) { G.boss = null; G.bossLeft = Math.round(e.hp); }
+  livesFloater(e.def.lives); G.breachT = 1.2;
+  if (e === G.boss) { G.boss = nextBoss(); G.bossLeft = Math.round(e.hp); }
 }
 
 // ------------------------------ PROJECTILES --------------------------------
@@ -844,10 +854,10 @@ function updAir(dt) {
       if (a.down) { if (updPlaneCrash(a, dt)) keep.push(a); continue; }
       a.x = a.sx + a.ux * a.p; a.y = a.sy + a.uy * a.p; a.ang = Math.atan2(a.uy, a.ux);
       planeAA(a, dt); if (a.down) { keep.push(a); continue; }
-      if (dist(a.x, a.y, a.tx, a.ty) < (a.kind === 'bmd' ? 170 : 90) && a.dropped < a.n) {
+      if (dist(a.x, a.y, a.tx, a.ty) < jumpHalf(a) && a.dropped < a.n) {
         a.dropT -= dt;
         while (a.dropT <= 0 && a.dropped < a.n) {
-          const bmd = a.kind === 'bmd'; a.dropT += bmd ? .55 : .2; const i = a.dropped++;
+          const bmd = a.kind === 'bmd'; a.dropT += JUMP_GAP[a.kind]; const i = a.dropped++;
           const e = spawnEnemy(bmd ? 'bmd' : 'vdv', a.path, Math.max(0, a.d - i * (bmd ? 26 : 9) + rand(-6, 6)));
           a.stick = a.stick || { a, n: 0, air: 0, landed: 0 }; a.stick.n++; e.stick = a.stick;
           e.para = { sway: rand(0, TAU) }; e.air = true; e.z = 110; e.x = a.x + rand(-6, 6); e.y = a.y + rand(-6, 6);
@@ -856,7 +866,7 @@ function updAir(dt) {
         }
       }
       // past the drop zone: whoever was going to jump has jumped, so the stick can be judged
-      if (!a.pastDZ && a.dropped > 0 && dist(a.x, a.y, a.tx, a.ty) >= (a.kind === 'bmd' ? 170 : 90)) { a.pastDZ = true; if (a.stick) checkStick(a.stick); }
+      if (!a.pastDZ && a.dropped > 0 && dist(a.x, a.y, a.tx, a.ty) >= jumpHalf(a)) { a.pastDZ = true; if (a.stick) checkStick(a.stick); }
       if (a.p > dist(a.sx, a.sy, a.tx, a.ty) + 1200) continue;
       keep.push(a); continue;
     }

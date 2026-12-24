@@ -103,7 +103,7 @@ function opaFall() {
   const O = G.opa; O.dead = true; O.alive = false; O.hp = 0;
   for (let i = 0; i < 8; i++) setTimeoutG(i * .18, () => FX.explode(O.x + rand(-20, 20), O.y - rand(0, 40), rand(.8, 1.5)));
   G.shake = Math.min(16, G.shake + 10); FX.crater(O.x, O.y, 16);
-  G.lives = Math.max(0, G.lives - OPA.lives); floater(O.x, O.y - 70, 'OP ALPHA HAS FALLEN', '#ff6a4a', 4, 28); floater(70, 175, '-' + OPA.lives, '#ff4a3a', 1.5, 30);
+  G.lives = Math.max(0, G.lives - OPA.lives); floater(O.x, O.y - 70, 'OP ALPHA HAS FALLEN', '#ff6a4a', 4, 28); livesFloater(OPA.lives);
   RADIO.say('cmd', 'We have lost Alpha. The tower is down. The battery is firing blind from here on.', { col: '#ff6a4a', pri: 3 });
 }
 // how far the tower sees: the fog pushes back a long way while it stands

@@ -30,8 +30,8 @@
     weather(rain, storm) {
       if (SFX.has('rain') && this.ctx && !this.rainG) this.keep(() => {
         const c = this.ctx;
-        this.rainG = c.createGain(); this.rainG.gain.value = 0; this.rainG.connect(this.master); SFX.loop('rain', this.rainG, LV.rain * 9);
-        const s2 = this.src(this.brown, .7); s2.loop = true; const lp2 = this.filt('lowpass', 380); this.windG = c.createGain(); this.windG.gain.value = 0; this.chain(s2, lp2, this.windG, this.master); s2.start();
+        this.rainG = c.createGain(); this.rainG.gain.value = 0; this.rainG.connect(this.gBed); SFX.loop('rain', this.rainG, LV.rain * 9);
+        const s2 = this.src(this.brown, .7); s2.loop = true; const lp2 = this.filt('lowpass', 380); this.windG = c.createGain(); this.windG.gain.value = 0; this.chain(s2, lp2, this.windG, this.gBed); s2.start();
       });
       return base.weather.call(this, rain, storm);
     },

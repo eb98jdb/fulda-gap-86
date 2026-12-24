@@ -18,7 +18,7 @@ function updReconFlights(dt) {
     if (G.tr1Cd <= 0 && busy && !G.air.some(a => a.k === 'tr1')) { if (G.t - (G.e3At ?? -999) < 60) G.tr1Cd = rand(40, 70); else { G.tr1Cd = rand(210, 330); G.tr1At = G.t; launchTR1(); } }
   }
   // E-3: from mission 6, an orbit of a minute or so with early warning of Soviet air
-  if (G.endless || LV >= E3_FROM) {
+  if ((G.endless || LV >= E3_FROM) && !G.e3Down) {   /* shot down: no more early warning today */
     G.e3Cd = (G.e3Cd ?? rand(40, 90)) - dt;
     if (G.e3Cd <= 0 && busy && !G.air.some(a => a.k === 'e3')) { if (G.t - (G.tr1At ?? -999) < 60) G.e3Cd = rand(40, 70); else { G.e3Cd = rand(150, 240); G.e3At = G.t; launchE3(); } }
   }
@@ -306,10 +306,10 @@ function updGB(o, dt) {
   if (o.st === 'train') {
     o.trainT -= dt; if (Math.random() < dt * 2) FX.puffDust(o.x + rand(-8, 8), o.y + rand(-6, 6), 1, .4);
     if (o.trainT <= 0) {
-      o.st = 'ambush'; o.pg = o.pg || pickPGroup(); const g = pgOf(o), n = randi(g.n[0], g.n[1]);   /* which partisans answer him depends on the ground (build 121) */
+      o.st = 'ambush'; o.pg = o.pg || pickPGroup(); const g = pgOf(o), n = Math.min(randi(g.n[0], g.n[1]), Math.max(0, g.max - live.length));   /* which partisans answer him depends on the ground (build 121) */
       for (let i = 0; i < n; i++) o.partisans.push({ x: o.x + rand(-14, 14), y: o.y + rand(-10, 10), ang: 0, walk: 0, hp: g.hp, max: g.hp, alive: true, cd: rand(.5, 1.5), mineCd: rand(10, 25), ox: rand(-22, 22), oy: rand(-18, 18), partisan: true, pg: o.pg, rpg: g.rpg });
-      RADIO.say(o.call, g.raise(n), { col: OPS.gb.col, pri: 2 });
-      RADIO.say(g.call, g.shout, { col: g.col, pri: 2, delay: 1 }); G.wolverines = true; (G.pgs = G.pgs || {})[o.pg] = true;
+      if (n) RADIO.say(o.call, g.raise(n), { col: OPS.gb.col, pri: 2 });   /* back from a skyhook with his partisans still there: only the gaps are filled */
+      if (n) RADIO.say(g.call, g.shout, { col: g.col, pri: 2, delay: 1 }); G.wolverines = true; (G.pgs = G.pgs || {})[o.pg] = true;
       HINTS.add('pg_' + o.pg, 2);
     }
     return;

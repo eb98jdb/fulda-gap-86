@@ -174,7 +174,7 @@ function approach(a, tx, ty, dt, max, base, k, turn) {
 function updApache(a, dt) {
   a.rot += dt * 32; a.sway += dt;
   if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, a.ah64 ? AH64.call : 'SNAKE 6', '#9ad0ff');   /* look for Shilkas and SAMs before settling (build 119) */
-  if (a.st === 'in') { const d = approach(a, a.hx, a.hy, dt, 280, 50, 1.6, 2.6); if (d < 8) { a.st = 'hover'; } return true; }
+  if (a.st === 'in') { const R = heliRoute(a, a.hx, a.hy), d = approach(a, R[0], R[1], dt, 280, 50, 1.6, 2.6); if (d < 8 && !a.via) { a.st = 'hover'; } return true; }
   if (a.st === 'hover') {
     a.dur -= dt; a.x = a.hx + Math.sin(a.sway * 1.3) * 3; a.y = a.hy + Math.cos(a.sway) * 2;
     const tgtA = a.ah64 ? null : safeArmour(a, 320), tgt = a.ah64 ? null : tgtA || firstOf(inRange(a.x, a.y, 240, e => !e.air));
@@ -192,7 +192,7 @@ function updApache(a, dt) {
     if (a.hp <= 0 || a.dur <= 0) { a.st = 'out'; if (a.i === 0) { if (a.ah64) RADIO.say(AH64.call, a.hp <= 0 ? 'Gunfighter taking ZSU hits, breaking off! Kill those Shilkas!' : `Gunfighter flight egressing, ${(a.kills || 0)} confirmed. Hope they let us keep these.`, { col: '#b8e0ff', pri: 1 }); else RADIO.say('SNAKE 6', a.hp <= 0 ? 'Taking heavy ZSU fire, breaking off! Kill those Shilkas!' : `Winchester. Snake flight egressing, ${(a.kills || 0)} confirmed.`, { col: '#9ad0ff', pri: 1 }); } }
     return true;
   }
-  a.ang = turnTo(a.ang, Math.PI, 2 * dt); a.x += Math.cos(a.ang) * 260 * dt; a.y += Math.sin(a.ang) * 260 * dt;
+  a.ang = turnTo(a.ang, awayAng(a), 2 * dt); a.x += Math.cos(a.ang) * 260 * dt; a.y += Math.sin(a.ang) * 260 * dt;
   return a.x > -120;
 }
 // infantry who see a Hind call a Stinger team forward
@@ -412,6 +412,7 @@ function updHind(e, dt) {
   // air assault: hover low, put a squad on the road, lift off again
   const D = e.drop;
   if (D && D.t >= -.5 && D.k >= D.n && D.t > 1.6 + D.n * .22) { e.zt = Math.min(34, (e.zt ?? 34) + dt * 18); return false; }
+  if (D && D.t < 0) safeDrop(e, dt);   /* not under air defence, if there is another stretch (24 Dec) */
   if (D && e.d >= D.at) {
     if (D.t < 0) { D.t = 0; RADIO.say('scout', `Hind is landing troops ${placeName(e.x, e.y)}!`, { col: '#ff8a6a', pri: 1, key: 'hinddrop', gap: 8 }); HINTS.add('hindDrop'); }
     D.t += dt; e.zt = Math.max(9, 34 - D.t * 22);

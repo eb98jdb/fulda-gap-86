@@ -523,7 +523,7 @@ function updHuey(a, dt) {
     if (a.hov <= 1.1 && !a.del) { a.del = true; hueyHover(a); }
     if (a.hov <= 0) a.st = 'out';
   } else if (a.st === 'out') {
-    a.z = Math.min(40, a.z + 20 * dt); a.ang = turnTo(a.ang, Math.PI, 1.8 * dt);
+    a.z = Math.min(40, a.z + 20 * dt); a.ang = turnTo(a.ang, awayAng(a), 1.8 * dt);
     a.x += Math.cos(a.ang) * 240 * dt; a.y += Math.sin(a.ang) * 240 * dt;
     if (a.x < -120) {
       if (a.med && a.trip === 1 && a.aboard.length) { a.st = 'away'; a.away = 11; return true; }
@@ -539,7 +539,7 @@ function updHuey(a, dt) {
         for (const so of a.aboard) { const i = a.tgt.soldiers.indexOf(so); if (i >= 0) a.tgt.soldiers.splice(i, 1); so.tower = alt; so.temp = 45; so.ox = rand(-20, 20); so.oy = rand(-14, 14); alt.soldiers.push(so); }
         a.tgt = alt; a.hx = alt.rx; a.hy = alt.ry - 10;
       }
-      a.trip = 2; a.st = 'in'; a.smoked = false; a.x = -80; a.y = clamp(a.hy + rand(-160, 160), 40, WH - 40); a.ang = Math.atan2(a.hy - a.y, a.hx - a.x);
+      a.trip = 2; a.st = 'in'; a.exY = undefined; a.smoked = false; a.x = -80; a.y = clamp(a.hy + rand(-160, 160), 40, WH - 40); a.ang = Math.atan2(a.hy - a.y, a.hx - a.x);
       RADIO.say(a.call, 'Dustoff Three inbound with your patched-up troops.', { col: a.col, pri: 1 });
     }
   }
@@ -1047,7 +1047,7 @@ function update(dt) {
 function stragglers(dt) {
   const n = G.enemies.length, S = G.strag || (G.strag = { n, t: 0, lv: G.lives });
   if (n !== S.n || G.lives !== S.lv) { S.n = n; S.lv = G.lives; S.t = 0; return; }
-  const ds = G.enemies.reduce((a, e) => a + (e.d || 0), 0); if (S.dm === undefined || ds > S.dm + 40) { S.dm = Math.max(S.dm ?? 0, ds); S.t = 0; return; }   /* still advancing: let it come */
+  const ds = G.enemies.reduce((a, e) => a + (e.aist ? 0 : e.d || 0), 0); if (S.dm === undefined || ds > S.dm + 40) { S.dm = Math.max(S.dm ?? 0, ds); S.t = 0; return; }   /* still advancing: let it come (a hovercraft's d only turns its propellers) */
   S.t += dt; if (S.t < 120 || n > 4) return;
   if (G.enemies.some(e => e.def && e.def.boss)) { S.t = 60; return; }   /* never sweep a boss away: he has to be beaten (review C-10, 7 Dec) */
   window.__STALL = G.enemies.map(e => ({ t: e.type, x: Math.round(e.x), y: Math.round(e.y), d: Math.round(e.d || 0), air: !!e.air, st: e.st, pack: e.pack ? e.pack.st : null, alive: e.alive }));

@@ -128,7 +128,7 @@ function updJolly(a, dt) {
     a.hov -= dt; a.z = Math.max(12, a.z - 22 * dt); a.x += (a.hx - a.x) * Math.min(1, 4 * dt); a.y += (a.hy - a.y) * Math.min(1, 4 * dt); if (fxRand() < dt * 22) FX.puffDust(a.x + erand(-26, 26), a.y + 16 + erand(-14, 14), 1, .8);
     if (a.hov <= 0 && (pilotBoard(p, a.hx, a.hy + 14, dt) || a.hov < -8)) { a.st = 'out'; if (p.st === 'wait' || p.st === 'gone') pilotSaved(p, 'helo'); pilotSay(a.call, 'jollyOut', PILOT.col, 'heliout'); }
   } else {
-    a.z = Math.min(40, a.z + 20 * dt); a.ang = turnTo(a.ang, Math.PI, 1.8 * dt); a.x += Math.cos(a.ang) * 240 * dt; a.y += Math.sin(a.ang) * 240 * dt;
+    a.z = Math.min(40, a.z + 20 * dt); a.ang = turnTo(a.ang, awayAng(a), 1.8 * dt); a.x += Math.cos(a.ang) * 240 * dt; a.y += Math.sin(a.ang) * 240 * dt;
     if (a.x < -120) return false;
   }
   return true;
@@ -138,13 +138,13 @@ function updHipCsar(e, dt) {
   const H = e.hip, p = H.p; H.t += dt; e.bob += dt * 2;
   if (H.leg === 'in') {
     const hx = p.x, hy = p.y - 14, d = dist(e.x, e.y, hx, hy), sp = Math.min(150, 14 + d * 1.2);
-    e.ang = turnTo(e.ang, Math.atan2(hy - e.y, hx - e.x), (d < 80 ? 7 : 2.6) * dt); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt;
+    const R = hindRoute(e, hx, hy); e.ang = turnTo(e.ang, Math.atan2(R[1] - e.y, R[0] - e.x), (d < 80 ? 7 : 2.6) * dt); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt;
     if (d < 10 || H.t > 40) { H.leg = 'land'; H.hov = 2; }
   } else if (H.leg === 'land') {
     H.hov -= dt; e.zt = Math.max(6, e.zt - 24 * dt); if (fxRand() < dt * 25) FX.puffDust(e.x + erand(-26, 26), e.y + erand(-18, 18), 1, 1);
     if (H.hov <= 0 && (pilotBoard(p, e.x, e.y + 10, dt) || H.hov < -8)) { H.leg = 'out'; H.got = true; pilotSay('KEYHOLE', 'hipOut', '#90ffb0', 'hipout'); }
   } else {
-    e.zt = Math.min(34, e.zt + 20 * dt); e.ang = turnTo(e.ang, 0, 1.8 * dt); e.x += Math.cos(e.ang) * 170 * dt; e.y += Math.sin(e.ang) * 170 * dt;
+    e.zt = Math.min(34, e.zt + 20 * dt); e.ang = turnTo(e.ang, awayAng(e, WW + 160, hindRoute, aaCover), 1.8 * dt); e.x += Math.cos(e.ang) * 170 * dt; e.y += Math.sin(e.ang) * 170 * dt;
     if (e.x > WW + 60) { e.alive = false; e.left = true; if (H.got) { pilotSaved(p, 'helo'); } }
   }
   e.tang = e.ang; e.z = e.zt + Math.sin(e.bob) * (e.zt < 20 ? 1 : 3);

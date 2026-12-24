@@ -271,7 +271,7 @@ function updHarrier(a, dt) {
 // ---- CH-53E Super Stallions: each lands a Marine rifle squad near the fighting, then goes back aboard ----
 function stallionLZ(i) {
   const lead = G.enemies.filter(e => e.alive && !e.air && !e.free && e.P).sort((a, b) => b.d / b.P.len - a.d / a.P.len)[0];
-  const P = lead ? lead.P : PATHS[0], d0 = lead ? Math.min(P.len * .9, lead.d + 260) : P.len * .5, q = pathAt(P, d0 + i * 60), sd = i ? -1 : 1;
+  const P = lead ? lead.P : PATHS[0], d0 = lead ? Math.min(P.len * .9, lead.d + 260) : P.len * .5, at = k => pathAt(P, clamp(d0 + i * 60 + k, 0, P.len)), q = at([0, 80, 160, 240, -80].reduce((b, k) => zsuCover(at(k).x, at(k).y) < zsuCover(at(b).x, at(b).y) ? k : b, 0)), sd = i ? -1 : 1;   // out of Shilka and SAM cover if it can
   let x = clamp(q.x + q.nx * 60 * sd, 70, WW - 70), y = clamp(q.y + q.ny * 60 * sd, 70, WH - 70);
   if (wetD(x, y) < 40) { x = clamp(q.x - q.nx * 60 * sd, 70, WW - 70); y = clamp(q.y - q.ny * 60 * sd, 70, WH - 70); }
   return { x, y };
@@ -279,7 +279,7 @@ function stallionLZ(i) {
 function updCH53(a, dt) {
   const S = a.ship, deck = () => shipAt(S, NAVY.lha.decks[a.slot][0], NAVY.lha.decks[a.slot][1]);
   a.rot = (a.rot || 0) + dt * 30;
-  const fly = (x, y, maxS) => { const d = dist(a.x, a.y, x, y), sp = Math.min(maxS, 30 + d * 1.4); a.ang = turnTo(a.ang, Math.atan2(y - a.y, x - a.x), 2 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; return d; };
+  const fly = (x, y, maxS) => { const R = heliRoute(a, x, y), d = dist(a.x, a.y, R[0], R[1]), sp = Math.min(maxS, 30 + Math.max(d, a.via ? 200 : 0) * 1.4); a.ang = turnTo(a.ang, Math.atan2(R[1] - a.y, R[0] - a.x), 2 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; return a.via ? 99 : d; };
   if (a.st === 'deck') { [a.x, a.y] = deck(); a.ang = S.ang; a.z = 0; a.cd -= dt; if (S.st === 'station' && a.cd <= 0 && a.trips > 0 && wx().para !== false) { a.st = 'lift'; a.lz = stallionLZ(a.slot); } }
   else if (a.st === 'lift') { [a.x, a.y] = deck(); a.z = Math.min(40, a.z + 16 * dt); dustDown(a, dt); if (a.z >= 40) a.st = 'fly';
     if (a.slot === 0 && !G.ch53Said) { G.ch53Said = true; RADIO.say(a.call, `Swift flight, two Super Stallions off the deck. Sixteen Marines inbound ${placeName(a.lz.x, a.lz.y)}.`, { col: MARINES.col, pri: 2 }); } }

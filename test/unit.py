@@ -1233,6 +1233,23 @@ CHECKS['a strike that ends the battle still counts for medals and records'] = r"
   for (let i = 0; i < 30 * 5 && SCREEN === 'play'; i++) update(1 / 30); if (SCREEN !== 'win') return ['the battle was not won']; if (G.bestStrike !== 12) F.push('best strike ' + G.bestStrike + ', not 12'); if (!PROGRESS.medals.devastator) F.push('no Devastator medal'); if (!PROGRESS.cs || PROGRESS.cs.combos !== 1) F.push('not in the campaign record');
   const b = G.bonus; for (let i = 0; i < 90; i++) update(1 / 30); if (G.bonus !== b) F.push('paid twice'); }
   finally { LASTBY = null; if (G.paper) G.paper.closed = true; for (const k in PROGRESS) delete PROGRESS[k]; Object.assign(PROGRESS, JSON.parse(keep)); if (old === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, old); SAVE_SEEN = old; newGame(); } return F; }"""
+CHECKS['a hovercraft blocked on its way out does not hold up the mission'] = r"""() => { const F = []; for (const boxed of [true, false]) { loadLevel(28, 7); newGame(); G.wave = WAVES.length; G.spawning = false; G.countdown = null; G.spawns = []; G.haloPlan = null; G.hoverPlan = [];   /* no second landing */
+  const e = spawnEnemy('aist', 0, 0); e.x = 640; e.y = 200; e.ang = -1.5; e.aist = { st: 'out', bx: 640, by: 300, q: [], ut: -2, ox: 640 }; const keep = [seaVessels, aistHeading, aistGiveWay];
+  try { if (boxed) { aistHeading = () => 0; aistGiveWay = () => 0; } else e.spd = 0;   /* first a ship across its bow, then one that can never move */
+    let i = 0; for (; i < 30 * 200 && SCREEN === 'play'; i++) { G.lives = 20; update(1 / 30); } if (SCREEN !== 'win') F.push((boxed ? 'blocked' : 'stuck fast') + ': the mission had not ended after 200 s'); }
+  finally { [seaVessels, aistHeading, aistGiveWay] = keep; if (G.paper) G.paper.closed = true; } } newGame(); return F; }"""
+
+CHECKS['troops landed by a hovercraft reach their road when a river is in the way'] = r"""() => { const F = []; loadLevel(28, 7); newGame(); G.hoverPlan = []; G.wave = 1; G.spawning = false; G.countdown = 1e9; G.haloPlan = null; let n = 0;
+  if (!RIVERP) return ['no river on this map'];
+  for (const c of riverCrossings().filter(c => c.pi < BASE_PATHS)) for (const side of [-1, 1]) { const P = PATHS[c.pi], q = pathAt(P, pathNear(P, c.cx, c.cy) - 70), far = pathAt(P, pathNear(P, c.cx, c.cy) + 70), x = q.x + q.nx * 110 * side, y = q.y + q.ny * 110 * side;
+    if (x < 30 || y < 30 || x > WW - 30 || y > WH - 30 || rivNear(x, y) < 24) continue; const e = spawnEnemy('inf', c.pi, pathNear(P, c.cx, c.cy) + 70); e.x = x; e.y = y; e.join = true; e.naval = true; e.hp = e.max = 1e9; n++; }
+  if (!n) return ['no landing to try']; const L = G.enemies.slice(); for (let i = 0; i < 30 * 90; i++) { G.lives = 20; update(1 / 30); }
+  for (const e of L) if (e.alive && e.join) { const q = pathAt(e.P, e.d); F.push('still off the road after 90 s at ' + [e.x | 0, e.y | 0] + ', ' + Math.round(dist(e.x, e.y, q.x + q.nx * e.lane, q.y + q.ny * e.lane)) + ' px from it'); } newGame(); return F; }"""
+
+CHECKS['helicopters plan a way round air defence'] = r"""() => { const F = []; loadLevel(7, 5); newGame(); UNL = unlockedAt(LAST); G.supply = 1e5; const k = SLOTS.map((s, i) => [i, dist(s[0], s[1], WW / 2, WH / 2)]).sort((a, b) => a[1] - b[1])[0][0], t = build(k, 'aa');
+  const h = { aaAware: true, x: t.x + 420, y: t.y, ang: Math.PI }, R = hindRoute(h, t.x - 420, t.y); if (!h.via) F.push('a Hind flies straight over the Vulcan'); else if (aaCover(R[0], R[1]) > 0) F.push('the turning point is under the Vulcan');
+  if (hindRoute({ aaAware: false, x: t.x + 420, y: t.y }, t.x - 420, t.y)[0] !== t.x - 420) F.push('an unaware crew went round'); G.towers = [];
+  if (hindRoute({ aaAware: true, x: t.x + 420, y: t.y }, t.x - 420, t.y)[0] !== t.x - 420) F.push('went round nothing'); newGame(); return F; }"""
 
 CHECKS['a field manual card clears when others are waiting'] = r"""() => { const F = [], off = HINTS_OFF; HINTS_OFF = false; try { loadLevel(4, 7); newGame(); G.cards = []; G.radio = []; G.hintQ = []; G.hintSeen = {}; UI.hover = null;
   HINTS.add('flank'); G.hintQ[0].held = true; for (let i = 0; i < 7 * 30; i++) HINTS.update(1 / 30);

@@ -16,11 +16,11 @@ function paraThreatened(q) {
 // where the fight is: just ahead of the enemy closest to breaking through, on its road
 function liftTarget(q) {
   const E = G.enemies.filter(e => e.alive && !e.air && !e.para && e.P && e.P.len - e.d > 300).sort((a, b) => (a.P.len - a.d) - (b.P.len - b.d));
-  for (const e of E) {
+  for (const calm of [true, false]) for (const e of E) {   // a landing point outside Shilka and SAM cover first
     for (const ahead of [200, 150, 260, 110]) {
       const p = pathAt(e.P, Math.min(e.P.len - 80, e.d + ahead));
       if (p.x < 60 || p.y < 50 || p.x > WW - 60 || p.y > WH - 50) continue;
-      if (wetD(p.x, p.y) < 20) continue;
+      if (wetD(p.x, p.y) < 20 || (calm && zsuCover(p.x, p.y) > 0)) continue;
       if (dist(p.x, p.y, q.rx, q.ry) < 320) continue;   // close enough to walk; the aggression below handles it
       return { x: p.x, y: p.y, e };
     }
@@ -57,7 +57,7 @@ function updParaAggro(q, dt) {
 function releaseSoldiers(q) { for (const so of q.soldiers) { if (so.target && so.target.blocker === so) so.target.blocker = null; so.target = null; } }
 function updUH60(a, dt) {
   a.rot += dt * 32; const q = a.q, ok = q && !q.gone && q.soldiers.some(s => s.alive);
-  const flyTo = (x, y, maxS) => { const d = dist(a.x, a.y, x, y), sp = Math.min(maxS, 40 + d * 1.6); a.ang = turnTo(a.ang, Math.atan2(y - a.y, x - a.x), 2.6 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; return d; };
+  const flyTo = (x, y, maxS) => { const R = heliRoute(a, x, y), d = dist(a.x, a.y, R[0], R[1]), sp = Math.min(maxS, 40 + Math.max(d, a.via ? 200 : 0) * 1.6); a.ang = turnTo(a.ang, Math.atan2(R[1] - a.y, R[0] - a.x), 2.6 * dt); a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; return a.via ? 99 : d; };
   if (a.st === 'in') {
     if (!ok) { a.st = 'out'; if (q) q.lifting = false; return true; }
     if (flyTo(a.hx, a.hy, 280) < 8) { a.st = 'load'; a.hov = 3; q.rx = a.hx; q.ry = a.hy + 14; /* the squad's rally point moves to the helicopter, so they run to it */ for (let i = 0; i < 8; i++) FX.blob(a.hx + rand(-6, 6), a.hy + 18, RAMP.green, 2, rand(5, 9), rand(2.5, 4), { vz: rand(8, 16), vx: rand(4, 12), drag: .5, a: .8, fadeIn: true, delay: i * .08 }); }
@@ -82,7 +82,7 @@ function updUH60(a, dt) {
     }
     if (a.hov <= 0) a.st = 'out';
   } else {
-    a.z = Math.min(40, a.z + 20 * dt); a.ang = turnTo(a.ang, Math.PI, 1.8 * dt); a.x += Math.cos(a.ang) * 260 * dt; a.y += Math.sin(a.ang) * 260 * dt;
+    a.z = Math.min(40, a.z + 20 * dt); a.ang = turnTo(a.ang, awayAng(a), 1.8 * dt); a.x += Math.cos(a.ang) * 260 * dt; a.y += Math.sin(a.ang) * 260 * dt;
     if (a.x < -140 || a.y < -140 || a.y > WH + 140) return false;
   }
   // if the bird goes down or the squad is wiped out in flight the troops are lost with it

@@ -39,7 +39,7 @@ function updChinook(a, dt) {
     if (a.hov <= 0) { a.st = 'out'; a.cargo = false; chinookDelivers(a); }
     return true;
   }
-  a.ang = turnTo(a.ang, Math.PI, 1.6 * dt); a.x += Math.cos(a.ang) * 220 * dt; a.y += Math.sin(a.ang) * 220 * dt;
+  a.ang = turnTo(a.ang, awayAng(a), 1.6 * dt); a.x += Math.cos(a.ang) * 220 * dt; a.y += Math.sin(a.ang) * 220 * dt;
   return a.x > -140;
 }
 function chinookDelivers(a) {

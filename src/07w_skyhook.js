@@ -170,6 +170,6 @@ function updSkyHelo(a, dt) {
     return true;
   }
   // leaving: climb out the way we came
-  a.z = Math.min(40, a.z + 20 * dt); const [ex, ey] = rearEntry(a.x, a.y); a.ang = turnTo(a.ang, Math.atan2(ey - a.y, ex - a.x), 2 * dt); a.x += Math.cos(a.ang) * 260 * dt; a.y += Math.sin(a.ang) * 260 * dt;
+  a.z = Math.min(40, a.z + 20 * dt); const E = a.rearE ??= rearEntry(a.x, a.y), [ex, ey] = heliRoute(a, E[0], E[1]); a.ang = turnTo(a.ang, Math.atan2(ey - a.y, ex - a.x), 2 * dt); a.x += Math.cos(a.ang) * 260 * dt; a.y += Math.sin(a.ang) * 260 * dt;
   return !(a.x < -300 || a.x > WW + 300 || a.y < -300 || a.y > WH + 300);
 }

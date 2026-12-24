@@ -249,7 +249,7 @@ function updSquads(dt) {
     for (const so of q.soldiers) if (so.z > 0) {
       so.z = Math.max(0, so.z - 34 * dt); const f = 1 - so.z / 120; so.sway += dt * 2.5;
       so.x = lerp(so.x, so.lx, Math.min(1, dt * 1.2)) + Math.sin(so.sway) * .3; so.y = lerp(so.y, so.ly, Math.min(1, dt * 1.2));
-      if (so.z === 0) { FX.puffDust(so.x, so.y, 5, .8); if (!q.landed) RADIO.say('para', pick([`On the ground ${placeName(so.x, so.y)}. Moving to the road.`, `Feet dry ${placeName(so.x, so.y)}. Forming up, LAWs ready.`])); q.landed = true; }
+      if (so.z === 0) { FX.puffDust(so.x, so.y, 5, .8); if (!q.landed) RADIO.say('para', pick([`On the ground ${placeName(so.x, so.y)}. Moving to the road.`, `On the ground ${placeName(so.x, so.y)}. Forming up, LAWs ready.`])); q.landed = true; }
     }
     if (q.landed) { q.rx = clamp(q.rx, 40, WW - 40); q.ry = clamp(q.ry, 40, WH - 40); for (const so of q.soldiers) if (!(so.z > 0) && !so.board) { so.x = clamp(so.x, 12, WW - 12); so.y = clamp(so.y, 12, WH - 12); }
       const n0 = G.proj.length; LASTBY = q; updTrench(q, dt); LASTBY = null; for (let i = n0; i < G.proj.length; i++) G.proj[i].owner = q; updParaAggro(q, dt); }
@@ -468,7 +468,7 @@ function launchHuey(tgt, mission) {
   if (gb) G.gbSeen = true;
   G.air.push({ k: 'huey', gb, med: mission === 'dustoff', mission, call, col, tgt, sx, sy, hx, hy, x: sx, y: sy, ang: Math.atan2(hy - sy, hx - sx), st: 'in', z: 40, hov: 0, w: pick(Object.keys(RESUP_W)), rot: 0, trip: 1, aboard: [] });
   const nm = unitName(tgt);
-  RADIO.say(call, mission === 'dustoff' ? `Dustoff Three inbound for ${nm}'s wounded. Have them ready at the LZ.` : mission === 'troops' ? (gb ? `Eagle Five inbound to ${nm} with a section of British infantry from the Royal Anglians. Pop smoke.` : `Eagle Five inbound to ${nm} with a fire team. Pop smoke.`) : eng ? `Eagle Five inbound to ${nm} with an engineer team. Pop smoke.` : `Eagle Five inbound to ${nm} with ammo and water. Pop smoke.`, { col, pri: 1 });
+  RADIO.say(call, mission === 'dustoff' ? `Dustoff Three inbound for ${nm}'s wounded. Have them ready at the LZ.` : mission === 'troops' ? (gb ? `Eagle Five inbound to ${nm} with a section of British infantry from the Royal Anglians. Pop smoke.` : `Eagle Five inbound to ${nm} with a fire team. Pop smoke.`) : eng ? `Eagle Five inbound to ${nm} with an engineer team.` : `Eagle Five inbound to ${nm} with ammo and water.`, { col, pri: 1 });
 }
 function hueyArrive(a) {
   const t = a.tgt, ramp = a.med ? RAMP.smokeR : RAMP.green;

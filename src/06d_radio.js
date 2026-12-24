@@ -140,9 +140,9 @@ function waveWord(n, w) {
   }[n];
 }
 const SIGHT = {
-  brdm: 'Fast movers! BRDMs on the road, they are trying to slip through.',
+  brdm: 'BRDMs on the road, they are trying to slip through.',
   bmp: 'BMPs! Watch for dismounts when they brew up.',
-  t72: 'Tanks! T-72s, hull down to hull up. Get the TOWs on them.',
+  t72: 'Tanks! T-72s! Get the TOWs on them.',
   t80: 'T-80s! Gas turbines, I can hear them from here. They are fast.',
   shilka: 'Shilkas with the column. Hogs, be advised, ZSU-23-4s in the convoy.',
   hind: 'Rotary wing! Hinds low over the treeline. Get the Vulcans up!',

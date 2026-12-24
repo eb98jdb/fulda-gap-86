@@ -1143,6 +1143,15 @@ CHECKS['radio lines count and name things properly'] = r"""() => { const F = [],
   newGame(); const e = { type: 'eng', def: EDEF.eng, x: 600, y: 300, by: { type: 'trench', num: 1, id: 1, x: 0, y: 0 } }; for (let i = 0; i < 40; i++) { const s = hear(() => CHAT.kill(Object.assign({}, e, { by: e.by }))); if (/brewing up|burning/.test(s)) { F.push(s); break; } }
   newGame(); return F; }"""
 
+CHECKS['enemy units, names and villages are right for the place and the year'] = r"""() => { const F = [], REG = { '27th': [68, 243, 244, 28], '39th': [117, 120, 172, 15], '57th': [170, 174, 241], '79th': [17, 65, 211, 66], '47th': [245, 197], '20th': [19, 20, 21, 1], '15th': [29, 239, 244] }, lv0 = LV, M = Math.random;
+  const draws = {}; try { for (const lv of [0, 9, 15, 24, 29]) { LV = lv; for (const k of ['inf', 'bmp', 't72', 't80', 'shilka', 'boss', 'r145', 'hind', 'sa8']) for (let i = 0; i < 40; i++) { let n = 0; Math.random = () => { n++; return M(); }; const u = sovUnit(k); Math.random = M; if ((draws[k] = draws[k] || n) !== n) F.push(k + ' draws ' + n + ' then ' + draws[k]);
+    const r = /(\d+)\w\w Guards (Tank|Motor Rifle) Regiment, .*?(\d+\w\w) Guards/.exec(u.unit); if (r && !(REG[r[3]] || []).includes(+r[1])) F.push(u.unit); if (/undefined|NaN|\b0th/.test(u.unit)) F.push(u.unit); if (k === 't72' && !/Czechoslovakia/.test(u.unit)) F.push('T-72 from ' + u.unit); if (lv === 24 && /\b(27th|39th|57th|79th|8th) Guards/.test(u.unit)) F.push('at Lubeck: ' + u.unit);
+    if (/Yazov|Rokhlin|Rodionov|Grachev|Lebed$|Varennikov/.test(u.cmd)) F.push(u.cmd); } } } finally { LV = lv0; Math.random = M; }
+  if (/Hathcock|Mawhinney|Kyle|Plaster|Coughlin|Furlong/.test(SNIP_NAMES.join())) F.push('real snipers'); if (!/Su-17/.test(SOVJET.su22.name) || !/MiG-27/.test(SOVJET.mig23.name)) F.push('export versions of the jets');
+  for (const L of LEVELS) { if (L.at && !L.names.includes(L.at)) F.push(L.name + ' has no ' + L.at); if (L.names && L.names.includes('Kassel')) F.push(L.name + ' has a Kassel'); }
+  for (const lv of [0, 28]) { loadLevel(lv, 11); const at = n => PLACES.find(p => p[0] === 'near ' + n)[1]; if (lv === 0 ? at('Buttlar') < at('Rasdorf') : at('Neuhaus') < at('Cuxhaven')) F.push(LEVELS[lv].name + ' runs backwards'); newGame(); makePaper('win'); if (!G.paper.caption.includes(LEVELS[lv].at)) F.push(G.paper.caption); }
+  for (const lv of [22, 23]) { loadLevel(lv, 11); newGame(); G.wave = 2; makePaper('lose'); if (!/line in Bavaria/.test(G.paper.body.join(' '))) F.push(LEVELS[lv].name + ' is not in Bavaria'); } loadLevel(3, 11); newGame(); return F; }"""
+
 CHECKS['a fighter that is shot down can be seen falling'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const spr of ['f15', 'phantom', 'f14']) for (const sh of [false, true]) {
   const cv = mkCanvas(200, 200), c = cv.getContext('2d'); drawDowned(c, { k: 'f15', spr, x: 200, y: 200, ang: 0, fall: 0, pieces: [], mode: 'tumble' }, sh);
   const d = c.getImageData(0, 0, 200, 200).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; if (n < 200) F.push(spr + (sh ? ' shadow' : '') + ' draws ' + n + ' pixels'); } newGame(); return F; }"""

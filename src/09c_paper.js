@@ -30,7 +30,7 @@ const MEDALS = [
   { id: 'veteran', name: 'Old Hands', desc: 'A position reaches the top veterancy rank', why: 'raising a position to the top veterancy rank', rib: ['#5a3a6a', '#ffd84a', '#5a3a6a'], test: () => G.towers.some(t => (t.rank || 0) >= RANKS.length - 1) },
   { id: 'clean', name: 'Clean Hands', desc: 'Win a mission from 12 onwards without nuclear release', why: 'winning without a nuclear release', rib: ['#e8e8e8', '#3a8a4a', '#e8e8e8'], test: (r) => r === 'win' && LV >= 11 && !G.atomUsed },
   { id: 'shepherd', name: 'Good Shepherd', desc: 'Fly 10 civilians out by helicopter in one mission', why: 'flying 10 civilians out in one mission', rib: ['#ffc8a0', '#2a5a8a', '#ffc8a0'], test: () => (G.civSaved || 0) >= 10 },
-  { id: 'mushroom', name: 'Broken Arrow', desc: 'Authorise a nuclear release', why: 'authorising a nuclear release', rib: ['#ffd84a', '#1a1a1a', '#ffd84a'], test: () => !!G.atomUsed },
+  { id: 'mushroom', name: 'Release Authority', desc: 'Authorise a nuclear release', why: 'authorising a nuclear release', rib: ['#ffd84a', '#1a1a1a', '#ffd84a'], test: () => !!G.atomUsed },
   { id: 'engineer', name: 'Sapper', desc: 'Ditch two cross-country routes in one mission', why: 'ditching two cross-country routes in one mission', rib: ['#7a5a2a', '#c8a030', '#7a5a2a'], test: () => FLANKS.filter(f => f.ditched).length >= 2 },
   { id: 'code', name: 'Comrade in Arms', desc: 'Win a mission played from a mission code', why: 'winning a mission played from a mission code', rib: ['#2a8a8a', '#e8e8e8', '#2a8a8a'], test: (r) => r === 'win' && G.fromCode },
   { id: 'endless', name: 'Long Watch', desc: 'Hold 20 waves in Endless', why: 'holding 20 waves in Endless', rib: ['#3a3a3a', '#c83a2a', '#3a3a3a'], test: () => G.endless && (G.wave > 20 || G.wave === 20 && !G.spawning && !G.enemies.length) },
@@ -90,13 +90,13 @@ function makePaper(r) {
   ]);
   const p2 = top && top.kills ? `The heaviest fighting fell on ${towerCall(top)}, ${/^(M\d|[AEIO8])/.test(towerName(top)) ? 'an' : 'a'} ${towerName(top)} crew credited with ${plu(top.kills, 'kill')}. ${newsQuote()}` : `Officers declined to name the units involved. ${newsQuote()}`;
   // lead, the campaign story (or the defeat), what happened, then the trooper's quote
-  const body = [p1].concat(G.endless ? [] : [win ? MISSION_STORY[LV] : NEWS_LOSS[ph].para]).concat(newsEvents(r)).concat([p2]);
+  const body = [p1].concat(G.endless ? [] : [win ? MISSION_STORY[LV] : typeof NEWS_LOSS[ph].para === 'function' ? NEWS_LOSS[ph].para(place) : NEWS_LOSS[ph].para]).concat(newsEvents(r)).concat([p2]);
   if (body.length < 4) body.push('Refugees continued to stream west along the roads behind the front.');
   if (G.opa) {   // mission 1A has its own front page
     const O = G.opa; head2 = win ? (O.dead ? 'OP ALPHA LOST AS BORDER LINE HOLDS' : 'OP ALPHA HOLDS AS WAR BEGINS') : 'CAVALRY DRIVEN OFF THE BORDER AT POINT ALPHA';
     date2 = '1 OCTOBER 1986'; body.splice(1, 1, win ? `The war came first to Point Alpha. Through the dawn the watchtower above Rasdorf called fire onto the columns pouring over the border${O.dead ? ', until Soviet guns brought it down' : ', and at nightfall it was still standing'}. The covering force now falls back to the Rasdorf crossroads.` : 'Soviet armour overran the observation post at Point Alpha in the first hours of the war.');
   }
-  G.paper = { head: head2 || head, sub, date: date2 || date, body, loss: !win, side: newsSidebar(r), inside: newsInside(), medals: G.newMedals || [], chart: newsChart(G.endless ? 90 : newsDay() + 1), trivia: newsTrivia(), photo: pressPhoto(), caption: r === 'win' ? `The battlefield ${(G.endless ? 'at Fulda' : 'near ' + (L.names ? L.names[0] : place))} after the fighting.` : 'Smoke rises over abandoned positions.', closed: false, t: 0, code: G.endless ? '' : missionCode() };
+  G.paper = { head: head2 || head, sub, date: date2 || date, body, loss: !win, side: newsSidebar(r), inside: newsInside(), medals: G.newMedals || [], chart: newsChart(G.endless ? 90 : newsDay() + 1), trivia: newsTrivia(), photo: pressPhoto(), caption: r === 'win' ? `The battlefield ${(G.endless ? 'at Fulda' : 'near ' + (L.at || (L.names ? L.names[0] : place)))} after the fighting.` : 'Smoke rises over abandoned positions.', closed: false, t: 0, code: G.endless ? '' : missionCode() };
 }
 function drawNewspaper() {
   const P = G.paper; if (!P.snd) { P.snd = true; AU.press(); } P.t += 1 / 60; const s = Math.min(1, P.t * 3), x0 = 190, y0 = 30, W = 900, H = 660;

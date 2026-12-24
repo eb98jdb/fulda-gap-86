@@ -212,7 +212,7 @@ function buildTerrain() {
     const clearAt = (lx, r) => { const px = Math.floor(lx / 2), py = Math.floor((coastY(lx) + 14) / 2); for (let dy = -6; dy <= 10; dy++) { const k = (py + dy) * PW + px; if (k >= 0 && k < roadD.length && roadD[k] * 2 < r) return false; } return !RIVERP || riverD(lx, coastY(lx)) > r + 30; };
     const timber = hexc('#4a3e30'), timberL = hexc('#6a5a44'), conc = hexc(SN ? '#a8aaa6' : '#8e908a'), concD = hexc('#5a5c58');
     const at = lx => [Math.floor(lx / 2), Math.floor(coastY(lx) / 2)];
-    const harbourX = clamp(MAP.places.length ? MAP.places[0][1] : WW * .25, 160, WW - 160), lightX = WW * (harbourX < WW / 2 ? .8 : .22);
+    const harbourX = clamp(MAP.places.length ? (MAP.places.find(p => LEVELS[LV].at && p[0] === 'near ' + LEVELS[LV].at) || MAP.places[0])[1] : WW * .25, 160, WW - 160), lightX = WW * (harbourX < WW / 2 ? .8 : .22);
     for (let lx = 90 + rng() * 60; lx < WW - 60; lx += 130 + rng() * 60) {   // groynes
       if (Math.abs(lx - harbourX) < 120 || Math.abs(lx - lightX) < 60 || !clearAt(lx, 40)) continue;
       const [px, py] = at(lx); coastPut(px - 2, py - 12, 6, 17, groyneFine); for (let d = -12; d <= 4; d++) { const k = (py + d) * PW + px; if (k < 0) continue; pm.d[k] = d % 3 === 0 ? timberL : timber; if (d < -2 && hash2(px, py + d, 7) > .5) pm.d[k + 1] = hexc('#e8eef0'); }

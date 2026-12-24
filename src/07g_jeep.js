@@ -3,7 +3,7 @@
 // crews drive themselves) and AH-1F Cobras requested by infantry facing heavy armour
 // ---------------------------------------------------------------------------
 Object.assign(ABIL.chinook, { name: 'CH-47 Weapons Drop', auto: true, desc: 'Called in by your infantry, not by you. When a trench or paratrooper squad is under heavy pressure and a Chinook is available, they radio for it: it brings a heavy weapons pallet (M60s, grenade launchers, extra LAWs) and sling-loads an M151 jeep with an M60 and a TOW launcher. The jeep crews drive themselves to wherever they are needed most.' });
-Object.assign(ABIL.apache, { name: 'AH-1F Cobra Support', auto: true, desc: 'Called in by your infantry, not by you. When riflemen or paratroopers face tanks and the gunships are available, they radio for them: two Cobras take up a battle position over them and kill armour with TOWs and 20mm cannon. Now and then the two brand-new AH-64 Apaches of the evaluation detachment in Germany answer instead, with Hellfires, Hydra rockets and a 30mm chain gun.' });
+Object.assign(ABIL.apache, { name: 'AH-1F Cobra Support', auto: true, desc: 'Called in by your infantry, not by you. When riflemen or paratroopers face tanks and the gunships are available, they radio for them: two Cobras take up a battle position over them and kill armour with TOWs and 20mm cannon. Now and then two brand-new AH-64 Apaches, rushed over from Fort Hood, answer instead, with Hellfires, Hydra rockets and a 30mm chain gun.' });
 // called by the infantry: no player cooldown button or upgrade tree, one fixed loadout
 Object.assign(ABIL_LV.chinook, { cost: [], up: [], st: [{ cd: 60, jeeps: 1, hp: 320, dur: 50 }] });
 Object.assign(ABIL_LV.apache, { cost: [], up: [], st: [{ n: 2, dur: 20, cd: 90 }] });

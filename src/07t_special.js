@@ -237,7 +237,7 @@ function facArcLight(o, tg) {
   for (let i = 0; i < A.planes; i++) G.air.push({ k: 'b52', S, off: (i - 1) * 22, p: -1500 - i * 300, spd: 260, bombs: A.bombs, next: 0, dmg: A.dmg, w: A.w, i, last: i === A.planes - 1 });
   AU.jet(S.cx - S.ux * 900, S.cx + S.ux * 900, 6);
   RADIO.say(o.call, pick([`Blackhorse, Nail. Big column on the road ${placeName(tg.x, tg.y)}. Requesting Arc Light. The box is clear of friendlies.`, `Arc Light, Nail. Your box is the road ${placeName(tg.x, tg.y)}. No friendlies inside. Cleared to drop.`]), { col: OPS.fac.col, pri: 2 });
-  setTimeoutG(3, () => RADIO.say('ARC LIGHT', pick(['Arc Light cell, three BUFFs at thirty thousand. Bombs in sixty seconds... make that twenty.', 'Cell of three inbound on your box. Keep your heads down.']), { col: '#d0c090', pri: 2 }));
+  setTimeoutG(3, () => RADIO.say('ARC LIGHT', pick(['Arc Light cell, three BUFFs at thirty thousand. Bombs in sixty seconds... make that twenty.', 'Cell of three inbound on your box.']), { col: '#d0c090', pri: 2 }));
   o.arcCd = G.t + 150; o.cd = rand(FAC_CD[0], FAC_CD[1]); o.firedT = G.t - 2; o.actT = G.t; o.actAt = [tg.x, tg.y]; o.actK = 'air'; o.heat += 20;
   return true;
 }

@@ -17,7 +17,7 @@ bp.VOICE['JOLLY'] = bp.V(('am_michael', .4), ('am_onyx', .3), ('am_puck', .3), s
 bp.VOICE['ALLGÄU'] = bp.V(('bm_daniel', .5), ('am_onyx', .5), sp=1.02)                # as in extra_f104.py
 NEW = ['ARCHANGEL', 'NIGHT STALKER', 'BONE', 'DELTA']
 # how a clip is read out, where that differs from its key
-SPOKEN = [(r'\bKH-11\b', 'K H eleven'), (r'\bB61\b', 'B sixty-one'), (r'\bPT-76\b', 'P T seventy-six'), (r'\bAT-5\b', 'A T five'), (r'\bSA-(\d+)\b', r'S A \1'), (r'\bBTR-70\b', 'B T R seventy'), (r'\bBMD-1\b', 'B M D one'), (r'\bR-145\b', 'R one forty-five')]
+SPOKEN = [(r'\bKH-11\b', 'K H eleven'), (r'\bSu-17\b', 'Sue seventeen'), (r'\bMiG-27\b', 'Mig twenty-seven'), (r'\bB61\b', 'B sixty-one'), (r'\bPT-76\b', 'P T seventy-six'), (r'\bAT-5\b', 'A T five'), (r'\bSA-(\d+)\b', r'S A \1'), (r'\bBTR-70\b', 'B T R seventy'), (r'\bBMD-1\b', 'B M D one'), (r'\bR-145\b', 'R one forty-five')]
 
 
 def path(f, t): return f'{CACHE}/{hashlib.md5(f"{f}|{t}|{bp.voice_of(f)}".encode()).hexdigest()}.mp3'

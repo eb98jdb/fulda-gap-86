@@ -76,7 +76,7 @@ const CHAT = {
   waveClear() {
     const burning = G.wrecks.filter(w => w.t < 12).length;
     RADIO.say('scout', pick([burning > 1 ? `Road is clear. I count ${burning} burning hulks out there.` : burning ? 'Road is clear. I count one burning hulk out there.' : 'Road is clear. Nothing left out there.', BASE_PATHS === 2 ? 'Nothing moving on either road. For now.' : 'Nothing moving out there. For now.', 'Quiet out front. Dust settling.']), { pri: 1 });
-    RADIO.say('cmd', pick([`Good work. Rearm and refit, next wave in ${plu(Math.ceil(G.countdown || 20), 'second')}.`, 'Hold what you have. Get ammunition forward.', 'Casualties to the rear. Next wave is forming up.', 'Bravo Zulu, all stations. Redistribute ammunition and report LACE.', 'Good shooting. Sitrep at niner-zero seconds, then stand to.']), { pri: 1 });
+    RADIO.say('cmd', pick([`Good work. Rearm and refit, next wave in ${plu(Math.ceil(G.countdown || 20), 'second')}.`, 'Hold what you have. Get ammunition forward.', 'Casualties to the rear. Next wave is forming up.', 'Outstanding work, all stations. Redistribute ammunition and report LACE.', 'Good shooting. Sitrep at niner-zero seconds, then stand to.']), { pri: 1 });
   },
 };
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }

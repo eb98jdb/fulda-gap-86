@@ -11,7 +11,7 @@ const NEWS_PHASE = [
   { from: 10, name: 'lull', side: ['DIPLOMACY: A ceasefire in Geneva collapses after eleven days of talks.', 'NORTHAG: Both sides rebuild their losses as the first snow falls on the plain.', 'ATLANTIC: REFORGER divisions are landing in Bremerhaven and Rotterdam.', 'HOME FRONT: Fuel rationing begins across the Federal Republic.'] },
   { from: 11, name: 'frankfurt', side: ['FRANKFURT: Civilians leave the city by every road as the front draws near.', 'VII CORPS: The 1st Armored Division is fighting for Würzburg.', 'ALLIED AIR: Rhein-Main flies around the clock despite raids on the runway.', 'FRANCE: The French First Army moves up to the Rhine "for the defence of France".'] },
   { from: 15, name: 'north', side: ['HOF: A new Soviet front strikes out of Czechoslovakia into Bavaria.', 'NORTHAG: The Dutch and Belgian corps fall back on the Weser line.', 'NORWAY: Soviet landings at Bodø are thrown back into the sea.', 'BERLIN: An air bridge of a kind not seen since 1948 keeps the city fed.'] },
-  { from: 19, name: 'january', side: ['WEATHER: A January thaw turns the North German Plain to mud. The snow is going, but the rivers are still iced at the edges.', 'NORTHAG: British 1st Armoured Division counter-attacks at Hameln.', 'ATLANTIC: The convoys get through: two more American divisions in theatre.', 'MOSCOW: Western radio reports unrest as casualty lists reach Soviet cities.'] },
+  { from: 19, name: 'january', side: ['WEATHER: A January thaw turns the North German Plain to mud. The snow is going, but the rivers are still iced at the edges.', 'NORTHAG: British engineers blow the last bridge at Nienburg.', 'ATLANTIC: The convoys get through: two more American divisions in theatre.', 'MOSCOW: Western radio reports unrest as casualty lists reach Soviet cities.'] },
   { from: 24, name: 'baltic', side: ['DENMARK: Copenhagen is under air attack.', 'THE STRAITS: Danish minelayers work through the night to close the Baltic exits.', 'BREMERHAVEN: Ships are ordered to sea with their cargoes still aboard.', 'NORTHAG: The British corps bends its line back to face north.'] },
   { from: 29, name: 'rhine', side: ['RHINE: Every bridge from Basel to Arnhem is mined and guarded.', 'BONN: The government leaves the capital for an undisclosed location.', 'NATO: Ministers meet in emergency session in Brussels.', 'LONDON: The Prime Minister addresses the House on the gravity of the hour.'] },
 ];
@@ -33,17 +33,17 @@ const MISSION_STORY = [
   'Gelnhausen, the old imperial town on the Kinzig, became the hinge of the defence. Its imperial palace has seen sieges before; it has never seen one like this.',
   'The dark forests of the Spessart hid both sides. Patrols, ambushes and short savage fights went on through a week of freezing fog.',
   'On Christmas Eve the Soviets made their bid for Frankfurt. Within sight of the city\'s towers, the line held. Church bells rang in Frankfurt at midnight, for the first time since the war began.',
-  'A new front opened in the north-east of Bavaria. At Hof, where the Saale crosses into the Federal Republic, the cavalry was rushed in to block a fresh Soviet army.',
+  'A new front opened in the north-east of Bavaria. At Hof, where the Saale flows north into East Germany, the cavalry was rushed in to block a fresh Soviet army.',
   'The Coburg salient, a finger of Bavaria pointing deep into East Germany, was always going to be fought over. It was held.',
   'In Lower Saxony the Göttingen corridor runs between the Harz and the Weser hills. The Soviets hoped to slip through it towards the Ruhr.',
   'On the Lüneburg heath, where the German armies surrendered to Montgomery in 1945, British and American troops fought side by side in the dark.',
   'The new year opened with a Soviet offensive across the Werra. The ice would not carry tanks, so every bridge over it had to be held.',
   'Kassel, the industrial city on the Fulda river, was ringed by Soviet columns. The ring road became the front line.',
-  'The bridges over the Weser at Hamelin and Holzminden were the prize. Engineers on both sides worked through the night under fire.',
+  'The bridges over the Weser at Hameln and Holzminden were the prize. Engineers on both sides worked through the night under fire.',
   'Nuremberg\'s ring road was the scene of desperate fighting as a Soviet thrust aimed at the heart of Bavaria.',
   'Würzburg, where the Main makes its great bend, was the last major hub before the Rhine. Its loss would have opened the road to Mannheim.',
   'On the Baltic shore at Lübeck Bay, a US Navy destroyer joined the fight, her five-inch guns directed by soldiers hidden among the dunes.',
-  'Rendsburg, where every road to Denmark crosses the Kiel Canal, changed hands twice in a single night before the bridges were secured.',
+  'Rendsburg, where the motorway and the railway to Denmark cross the Kiel Canal, changed hands twice in a single night before the bridges were secured.',
   'Soviet naval infantry came ashore near Eckernförde. They were met on the coast road by tanks, by the guns of a destroyer and, in places, by US Marines.',
   'The bridges over the Elbe at Hamburg, the widest water between the Soviet army and the Rhine, were held through a day of house-to-house fighting in the docks.',
   'At Cuxhaven the battleship USS Iowa came close inshore. Witnesses described sixteen-inch shells landing "like freight trains".',
@@ -56,7 +56,7 @@ const NEWS_LOSS = {
   lull: { head: p => pick([`SOVIET WINTER OFFENSIVE BREAKS LINE AT ${p}`, `CEASEFIRE HOPES DIE AT ${p}`]), para: 'Whatever hopes the Geneva talks had raised died yesterday. Soviet armour is through, and there is little between it and the Main.' },
   frankfurt: { head: p => pick(['FRANKFURT IN DANGER', `SOVIET TANKS 20 MILES FROM FRANKFURT`]), para: 'Emergency evacuation of Frankfurt has been ordered. The Bundesbank and the stock exchange have closed; the US Army\'s V Corps headquarters is moving west.' },
   north: { head: p => pick([`NEW FRONT COLLAPSES AT ${p}`, `${/HOF|COBURG/.test(p) ? 'BAVARIA' : 'LOWER SAXONY'} OPEN AS ${p} FALLS`]), para: 'A second Soviet front has broken through, and NATO has no reserves left to send. Ministers in Bonn met through the night.' },
-  january: { head: p => p.includes('WESER') ? pick(['SOVIETS ACROSS THE WESER', 'THE WESER BRIDGES FALL']) : pick([`SOVIETS BREAK THROUGH AT ${p}`, `ALLIED LINE CRACKS AT ${p}`]), para: 'The winter offensive has broken the allied line in central Germany. Talk in Brussels has turned openly to the Rhine as the last defensible line.' },
+  january: { head: p => p.includes('WESER') ? pick(['SOVIETS ACROSS THE WESER', 'THE WESER BRIDGES FALL']) : pick([`SOVIETS BREAK THROUGH AT ${p}`, `ALLIED LINE CRACKS AT ${p}`]), para: p => `The winter offensive has broken the allied line in ${/NUREMBERG|WÜRZBURG/.test(p) ? 'Bavaria' : 'central Germany'}. Talk in Brussels has turned openly to the Rhine as the last defensible line.` },
   baltic: { head: p => pick(p.includes('HAMBURG') ? ['SOVIETS ACROSS THE ELBE', 'HAMBURG FALLS'] : p.includes('ELBE') ? ['SOVIETS REACH THE NORTH SEA', 'THE ELBE ESTUARY IS LOST'] : ['THE BALTIC FLANK GIVES WAY', 'SCHLESWIG-HOLSTEIN CUT IN TWO']), para: 'The northern flank has broken. Danish and German units are falling back towards Jutland and the Weser, and the ports that feed the allied armies are within reach of Soviet guns.' },
   rhine: { head: () => pick(['THE RHINE IS CROSSED', 'SOVIET TANKS ON THE RHINE']), para: 'For the first time since 1945 a hostile army stands on the Rhine. The Netherlands and Belgium have declared a state of emergency; in Paris the French President has spoken of "the gravest hour".' },
 };
@@ -64,7 +64,7 @@ const NEWS_LOSS = {
 function newsEvents(r) {
   const out = [], P = (pri, text) => out.push({ pri, text });
   const by = k => G.killsBy[k] || 0;
-  if (G.tsarRes) P(10, `A Soviet Tu-95 bomber dropped a nuclear weapon of enormous size on allied positions. ${G.tsarRes.lost ? `${G.tsarRes.lost === 1 ? 'One position was' : G.tsarRes.lost + ' positions were'} destroyed outright` : 'It fell short of the main positions'}${G.tsarRes.hit ? `, and ${G.tsarRes.hit} more badly damaged` : ''}. The mushroom cloud was seen fifty miles away.`);
+  if (G.tsarRes) P(10, `A Soviet Tu-95 bomber dropped a nuclear weapon of enormous size on allied positions. ${G.tsarRes.lost ? `${G.tsarRes.lost === 1 ? 'One position was' : G.tsarRes.lost + ' positions were'} destroyed outright` : 'It fell short of the main positions'}${G.tsarRes.hit ? `, and ${G.tsarRes.hit} more badly damaged` : ''}. The flash was seen as far away as Paris.`);
   else if (by('tu95')) P(9, 'A Soviet strategic bomber was shot down over West Germany before it could release its weapon. Officials would not say what it was carrying, but the wreckage was sealed off by men in protective suits.');
   if (G.ramx && G.ramx.n) P(8, 'Soldiers and farmers alike speak of a black jet of a type nobody could identify, which came from the east, fired and was gone before a gun could be turned on it. The Pentagon says there is no such aircraft; Moscow, for once, agrees.');
   if (G.sadmDone) P(9, `Unconfirmed reports speak of an atomic demolition charge fired under the road ${G.sadmAt || 'in the battle area'}. The Pentagon refused to comment on rumours that Special Forces were involved${G.sfOut ? ', or that a small helicopter was seen leaving the area at low level' : ''}.`);
@@ -151,7 +151,7 @@ const NEWS_TRIVIA = [
   'Prince Andrew married Sarah Ferguson at Westminster Abbey on 23 July.',
   'In April, F-111s flew from RAF Lakenheath and Upper Heyford to bomb Libya.',
   'Top Gun was the highest-earning film of the year in America, and Navy recruiting offices were busy.',
-  'Tom Clancy\'s novel Red Storm Rising, about a war with the Soviets in Germany, came out in July.',
+  'Tom Clancy\'s novel Red Storm Rising, about a war with the Soviets in Germany, came out in August.',
   'A model kit of the secret "F-19 stealth fighter" was a best-seller. The Pentagon will not say whether the plane exists.',
   'Microsoft shares were sold to the public for the first time in March.',
   'Steve Jobs paid for a small computer graphics company to go independent. It is called Pixar.',
@@ -184,7 +184,7 @@ const NEWS_TRIVIA = [
 const NEWS_SEEN = [];
 function newsTrivia() { const pool = NEWS_TRIVIA.filter(t => !NEWS_SEEN.includes(t)), t = pick(pool.length ? pool : NEWS_TRIVIA); NEWS_SEEN.push(t); if (NEWS_SEEN.length > 15) NEWS_SEEN.shift(); return t; }
 // troopers with names: rank, name, age and home town, so the quote is somebody
-const NEWS_NAMES = { rank: ['Specialist', 'Sergeant', 'Private First Class', 'Staff Sergeant', 'Corporal', 'Lieutenant', 'Specialist Four'],
+const NEWS_NAMES = { rank: ['Specialist', 'Sergeant', 'Private First Class', 'Staff Sergeant', 'Corporal', 'Lieutenant'],
   first: ['Dwayne', 'Ray', 'Tommy', 'Luis', 'Kevin', 'Marcus', 'Billy', 'Jerome', 'Scott', 'Danny', 'Earl', 'Victor', 'Curtis', 'Rob'],
   last: ['Kowalski', 'Washington', 'Ramirez', 'O\'Neill', 'Henderson', 'Novak', 'Jackson', 'Mendez', 'Fischer', 'Brooks', 'Garcia', 'McCoy', 'Tran', 'Lindqvist'],
   town: ['Toledo, Ohio', 'El Paso, Texas', 'Scranton, Pennsylvania', 'Mobile, Alabama', 'Fresno, California', 'Gary, Indiana', 'Bangor, Maine', 'Tulsa, Oklahoma', 'Duluth, Minnesota', 'Macon, Georgia', 'Butte, Montana', 'Buffalo, New York'] };
@@ -201,9 +201,9 @@ const NEWS_SIDE_MORE = {
   fulda: ['BAVARIA: West German mountain troops hold the passes on the Czech border.', 'ICELAND: Soviet bombers probe the air defences at Keflavik.', 'BELGIUM: Refugee trains arrive in Liège around the clock.', 'MOSCOW: TASS claims NATO fired first.'],
   lull: ['GENEVA: Diplomats talk through the night; neither side will move.', 'BRUSSELS: NATO calls up its reserves while the guns are silent.', 'STOCKHOLM: Sweden declares itself neutral and closes its airspace.', 'HOME FRONT: Christmas parcels for the troops pile up at the airbases.'],
   frankfurt: ['RHEIN-MAIN: C-5 Galaxies land every forty minutes with reinforcements.', 'WIESBADEN: Air force families are flown home to the United States.', 'MANNHEIM: Hospitals clear their wards for the wounded.', 'MAINZ: The Rhine ferries are taken over by army engineers.'],
-  north: ['KIEL: The West German navy fights off fast attack craft in the Baltic.', 'DENMARK: Jutland is put on a war footing.', 'HANOVER: The British Army of the Rhine counter-attacks at dawn.', 'BREMEN: The port is under air attack for the third night running.'],
+  north: ['KIEL: The West German navy fights off fast attack craft in the Baltic.', 'DENMARK: Jutland\'s ports fill with ships that cannot reach Hamburg.', 'HANOVER: The British Army of the Rhine counter-attacks at dawn.', 'BREMEN: The port is under air attack for the third night running.'],
   january: ['ATLANTIC: Two convoys arrive in Rotterdam almost untouched.', 'NORWAY: Mountain fighting in the snow north of Narvik.', 'MOSCOW: Western embassies report food queues in the city.', 'WASHINGTON: The draft is debated in Congress for the first time since Vietnam.'],
   baltic: ['BONN: The government leaves the capital for an undisclosed location.', 'LONDON: The Prime Minister addresses the House on the gravity of the hour.', 'NATO: Ministers meet in emergency session in Brussels.', 'NORWAY: Coastal guns fire on ships trying to run the straits.'],
-  rhine: ['FRANCE: French divisions move up to the Rhine "to defend France".', 'LONDON: Sandbags around Whitehall for the first time since 1940.', 'THE HAGUE: The Dutch royal family stays in the capital.', 'BONN: The bridges are guarded by the Bundesgrenzschutz.'],
+  rhine: ['FRANCE: Paris puts its divisions under NATO command, twenty years after leaving it.', 'LONDON: Children leave the capital by train, as they did in 1939.', 'THE HAGUE: The Dutch royal family stays in the capital.', 'BONN: Archives are burned in the ministry gardens.'],
 };
 for (const p of NEWS_PHASE) p.side = p.side.concat(NEWS_SIDE_MORE[p.name] || []);

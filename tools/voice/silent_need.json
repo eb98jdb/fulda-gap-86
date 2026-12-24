@@ -6,6 +6,13 @@
 ],
 [
 "ALL AMERICAN",
+"BMP burning near Wirtheim!",
+[
+14
+]
+],
+[
+"ALL AMERICAN",
 "Defeated the missile, continuing.",
 [
 12
@@ -53,8 +60,43 @@
 ],
 [
 "ALL AMERICAN",
+"Nothing moving near Wirtheim.",
+[
+14
+]
+],
+[
+"ALL AMERICAN",
+"On the ground near Wirtheim.",
+[
+14
+]
+],
+[
+"ALL AMERICAN",
+"PT-76 burning near Wirtheim!",
+[
+14
+]
+],
+[
+"ALL AMERICAN",
 "SAM launch!",
 []
+],
+[
+"ALL AMERICAN",
+"T-72 burning near Wirtheim!",
+[
+14
+]
+],
+[
+"ALL AMERICAN",
+"T-80 burning near Wirtheim!",
+[
+14
+]
 ],
 [
 "ALL AMERICAN",
@@ -88,8 +130,48 @@
 ],
 [
 "ALL AMERICAN",
+"When did we get Apaches?",
+[]
+],
+[
+"ALL AMERICAN",
 "command BMP burning",
 []
+],
+[
+"ALPHA",
+"Battery, adjust fire near Buttlar.",
+[
+1
+]
+],
+[
+"ALPHA",
+"Battery, adjust fire near Wenigentaft.",
+[
+1
+]
+],
+[
+"ALPHA",
+"Fire mission, column in the open near Buttlar.",
+[
+1
+]
+],
+[
+"ALPHA",
+"Fire mission, column in the open near Wenigentaft.",
+[
+1
+]
+],
+[
+"ALPHA",
+"Troops and vehicles near Buttlar.",
+[
+1
+]
 ],
 [
 "ALPHA",
@@ -177,12 +259,66 @@
 ],
 [
 "ARCHANGEL",
+"In the hide near Belum.",
+[
+29
+]
+],
+[
+"ARCHANGEL",
+"In the hide near Bovenden, up the tower.",
+[
+18
+]
+],
+[
+"ARCHANGEL",
+"In the hide near Hameln.",
+[
+22
+]
+],
+[
+"ARCHANGEL",
+"In the hide near Sontra.",
+[
+20
+]
+],
+[
+"ARCHANGEL",
+"In the hide near Wirtheim.",
+[
+14
+]
+],
+[
+"ARCHANGEL",
+"In the hide near Würzburg, up the tower.",
+[
+24
+]
+],
+[
+"ARCHANGEL",
+"In the hide near Würzburg.",
+[
+24
+]
+],
+[
+"ARCHANGEL",
 "Moving into the hide.",
 []
 ],
 [
 "ARCHANGEL",
 "Moving.",
+[]
+],
+[
+"ARCHANGEL",
+"On the ground.",
 []
 ],
 [
@@ -405,13 +541,6 @@
 "near Herleshausen.",
 [
 20
-]
-],
-[
-"ARCHANGEL",
-"near Kassel.",
-[
-14
 ]
 ],
 [
@@ -654,6 +783,13 @@
 ],
 [
 "ARCHANGEL",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"ARCHANGEL",
 "near Wommen.",
 [
 20
@@ -731,7 +867,8 @@
 "BLACKHORSE",
 "A BMP broke through!",
 [
-26
+26,
+29
 ]
 ],
 [
@@ -979,8 +1116,33 @@
 ],
 [
 "BLACKHORSE",
+"Decoration approved: Eager Beaver, for calling five waves early in one mission.",
+[
+14,
+18,
+20,
+21,
+22,
+24,
+29
+]
+],
+[
+"BLACKHORSE",
 "Decoration approved: Good Shepherd, for flying",
 []
+],
+[
+"BLACKHORSE",
+"Decoration approved: Release Authority, for authorising a nuclear release.",
+[]
+],
+[
+"BLACKHORSE",
+"Decoration approved: Sapper, for ditching two cross-country routes in one mission.",
+[
+24
+]
 ],
 [
 "BLACKHORSE",
@@ -1087,6 +1249,13 @@
 ],
 [
 "BLACKHORSE",
+"Hind strafing our infantry near Wirtheim!",
+[
+14
+]
+],
+[
+"BLACKHORSE",
 "Hof Corridor is holding.",
 [
 16
@@ -1166,6 +1335,11 @@
 ],
 [
 "BLACKHORSE",
+"Outstanding work, all stations.",
+[]
+],
+[
+"BLACKHORSE",
 "Outstanding, Blackhorse.",
 []
 ],
@@ -1173,6 +1347,13 @@
 "BLACKHORSE",
 "Paratroopers broke through!",
 []
+],
+[
+"BLACKHORSE",
+"Position destroyed near Wirtheim.",
+[
+14
+]
 ],
 [
 "BLACKHORSE",
@@ -1299,6 +1480,13 @@
 ],
 [
 "BLACKHORSE",
+"VDV behind our line near Wirtheim.",
+[
+14
+]
+],
+[
+"BLACKHORSE",
 "We have a breach on the road to Frankfurt!",
 [
 10
@@ -1338,6 +1526,31 @@
 [
 1
 ]
+],
+[
+"BLACKHORSE",
+"We lost 1 position near ground zero.",
+[]
+],
+[
+"BLACKHORSE",
+"We lost 2 positions near ground zero.",
+[]
+],
+[
+"BLACKHORSE",
+"We lost 3 positions near ground zero.",
+[]
+],
+[
+"BLACKHORSE",
+"We lost 4 positions near ground zero.",
+[]
+],
+[
+"BLACKHORSE",
+"We lost 5 positions near ground zero.",
+[]
 ],
 [
 "BLACKHORSE",
@@ -1537,6 +1750,11 @@
 ],
 [
 "BULLDOG",
+"Look at the size of those things!",
+[]
+],
+[
+"BULLDOG",
 "Loopholes on the road side.",
 [
 29
@@ -1576,6 +1794,25 @@
 [
 29
 ]
+],
+[
+"BULLDOG",
+"Taking the house by the trench.",
+[
+29
+]
+],
+[
+"BULLDOG",
+"We have the windows.",
+[
+29
+]
+],
+[
+"BULLDOG",
+"When did we get Apaches?",
+[]
 ],
 [
 "BULLDOG",
@@ -1622,6 +1859,7 @@
 "COUGAR",
 "Splash one Flogger!",
 [
+20,
 30
 ]
 ],
@@ -1667,6 +1905,13 @@
 ],
 [
 "DESOTO",
+"Dug in on the road to Kassel.",
+[
+20
+]
+],
+[
+"DESOTO",
 "Enemy special forces on the wire!",
 []
 ],
@@ -1687,6 +1932,13 @@
 ],
 [
 "DESOTO",
+"Missile launch from that BRDM!",
+[
+18
+]
+],
+[
+"DESOTO",
 "Rockets on our position, crews are under cover!",
 []
 ],
@@ -1694,6 +1946,34 @@
 "DESOTO",
 "Satchel charge!",
 []
+],
+[
+"DESOTO",
+"Set near Altenbruch, good fields of fire.",
+[
+29
+]
+],
+[
+"DESOTO",
+"Set near Hameln, good fields of fire.",
+[
+22
+]
+],
+[
+"DESOTO",
+"Set near Karlstadt, good fields of fire.",
+[
+24
+]
+],
+[
+"DESOTO",
+"Spandrel inbound!",
+[
+18
+]
 ],
 [
 "DESOTO",
@@ -1714,6 +1994,7 @@
 "DESOTO",
 "Wire-guided missile, it is tracking us!",
 [
+18,
 19
 ]
 ],
@@ -1896,28 +2177,32 @@
 "DEVIL",
 "All American is advancing on the road.",
 [
-19
+19,
+24
 ]
 ],
 [
 "DEVIL",
 "Boots on the ground!",
 [
-19
+19,
+24
 ]
 ],
 [
 "DEVIL",
 "Engaging!",
 [
-19
+19,
+24
 ]
 ],
 [
 "DEVIL",
 "Follow me!",
 [
-19
+19,
+24
 ]
 ],
 [
@@ -2004,6 +2289,13 @@
 "T-64 burning",
 [
 19
+]
+],
+[
+"DEVIL",
+"T-64 burning near Ochsenfurt!",
+[
+24
 ]
 ],
 [
@@ -2293,6 +2585,13 @@
 ],
 [
 "EAGLE",
+"Eagle Five inbound to DEVIL 1-1 with a fire team.",
+[
+24
+]
+],
+[
+"EAGLE",
 "Eagle Five inbound to Devil 1-1 with a fire team.",
 [
 19
@@ -2432,6 +2731,27 @@
 "GRIZZLY",
 "I will keep my head down.",
 []
+],
+[
+"GRIZZLY",
+"In the woods near Hameln.",
+[
+22
+]
+],
+[
+"GRIZZLY",
+"In the woods near Ochsenfurt.",
+[
+24
+]
+],
+[
+"GRIZZLY",
+"In the woods near Wommen.",
+[
+20
+]
 ],
 [
 "GRIZZLY",
@@ -2677,6 +2997,13 @@
 ],
 [
 "GUNFIGHTER",
+"Defeated the missile, continuing.",
+[
+20
+]
+],
+[
+"GUNFIGHTER",
 "Gunfighter inbound to ALL American 2-6.",
 []
 ],
@@ -2701,6 +3028,13 @@
 ],
 [
 "GUNFIGHTER",
+"SAM launch!",
+[
+20
+]
+],
+[
+"GUNFIGHTER",
 "Still in the fight.",
 []
 ],
@@ -2708,6 +3042,13 @@
 "HABU",
 "For now.",
 []
+],
+[
+"HABU",
+"I count 61 enemy units in the gap, 7 of them tanks.",
+[
+18
+]
 ],
 [
 "HABU",
@@ -2904,6 +3245,13 @@
 ],
 [
 "HAMMER",
+"BTR-70 burning near Wirtheim.",
+[
+14
+]
+],
+[
+"HAMMER",
 "Bushmaster engaging!",
 [
 30
@@ -2945,6 +3293,13 @@
 ],
 [
 "HAMMER",
+"Good hit, Grad is brewing up near Wirtheim.",
+[
+14
+]
+],
+[
+"HAMMER",
 "Good hit, Hip is brewing up",
 [
 30
@@ -2964,9 +3319,30 @@
 ],
 [
 "HAMMER",
+"Good hit, SA-13 is brewing up near Göttingen.",
+[
+18
+]
+],
+[
+"HAMMER",
 "Good hit, SA-8 is brewing up",
 [
 18
+]
+],
+[
+"HAMMER",
+"Good hit, SA-8 is brewing up near Sontra.",
+[
+20
+]
+],
+[
+"HAMMER",
+"Good hit, T-72 is brewing up near Wirtheim.",
+[
+14
 ]
 ],
 [
@@ -3019,6 +3395,13 @@
 ],
 [
 "HAMMER",
+"In position near Wirtheim.",
+[
+14
+]
+],
+[
+"HAMMER",
 "Main gun laid on us!",
 [
 30
@@ -3035,6 +3418,13 @@
 "HAMMER",
 "Missile went wide in the smoke!",
 []
+],
+[
+"HAMMER",
+"PT-76 burning near Wirtheim.",
+[
+14
+]
 ],
 [
 "HAMMER",
@@ -3074,9 +3464,23 @@
 ],
 [
 "HAMMER",
+"SA-13 burning near Kaufungen.",
+[
+21
+]
+],
+[
+"HAMMER",
 "SA-13 destroyed",
 [
 12
+]
+],
+[
+"HAMMER",
+"SA-13 destroyed on the southern road.",
+[
+21
 ]
 ],
 [
@@ -3088,6 +3492,13 @@
 "HAMMER",
 "SA-8 destroyed",
 []
+],
+[
+"HAMMER",
+"Sapper burning near Wirtheim.",
+[
+14
+]
 ],
 [
 "HAMMER",
@@ -3120,14 +3531,24 @@
 "HAMMER",
 "Scratch one R-145!",
 [
-14
+14,
+20
+]
+],
+[
+"HAMMER",
+"Scratch one SA-13!",
+[
+18,
+21
 ]
 ],
 [
 "HAMMER",
 "Scratch one SA-8!",
 [
-17
+17,
+22
 ]
 ],
 [
@@ -3140,6 +3561,13 @@
 "Scratch one spotter!",
 [
 13
+]
+],
+[
+"HAMMER",
+"Set near Wirtheim, good fields of fire.",
+[
+14
 ]
 ],
 [
@@ -3190,6 +3618,27 @@
 ],
 [
 "HAMMER",
+"Tally a PT-76 near Wirtheim.",
+[
+14
+]
+],
+[
+"HAMMER",
+"Tally a T-72 near Wirtheim.",
+[
+14
+]
+],
+[
+"HAMMER",
+"Tally a command vehicle near Wirtheim.",
+[
+14
+]
+],
+[
+"HAMMER",
 "Tally the command tank",
 []
 ],
@@ -3229,8 +3678,29 @@
 ],
 [
 "HAMMER",
+"Tracking a Gopher near Vellmar.",
+[
+21
+]
+],
+[
+"HAMMER",
+"Tracking a Gopher near Wommen.",
+[
+20
+]
+],
+[
+"HAMMER",
 "Tracking a Grad",
 []
+],
+[
+"HAMMER",
+"Tracking a Grad near Wirtheim.",
+[
+14
+]
 ],
 [
 "HAMMER",
@@ -3246,6 +3716,13 @@
 "HAMMER",
 "Tracking a Spandrel carrier",
 []
+],
+[
+"HAMMER",
+"Tracking a T-80 near Wirtheim.",
+[
+14
+]
 ],
 [
 "HAMMER",
@@ -3333,6 +3810,13 @@
 "HOOK",
 "Heading west.",
 []
+],
+[
+"HOOK",
+"Hook Two inbound near Wirtheim with a pallet and a jeep under the belly.",
+[
+14
+]
 ],
 [
 "HOOK",
@@ -3446,6 +3930,13 @@
 ],
 [
 "HOOK",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"HOOK",
 "nine",
 []
 ],
@@ -3547,14 +4038,30 @@
 "JOLLY",
 "Gopher launch, flares!",
 [
-16
+16,
+20
 ]
 ],
 [
 "JOLLY",
 "Heat-seeker!",
 [
-16
+16,
+20
+]
+],
+[
+"JOLLY",
+"Hit!",
+[
+20
+]
+],
+[
+"JOLLY",
+"Hydraulics going, I will do what I can!",
+[
+20
 ]
 ],
 [
@@ -4075,6 +4582,27 @@
 ],
 [
 "MAGIC",
+"Expect it near Sontra.",
+[
+20
+]
+],
+[
+"MAGIC",
+"Expect it near Veitshöchheim.",
+[
+24
+]
+],
+[
+"MAGIC",
+"Expect it near Wirtheim.",
+[
+14
+]
+],
+[
+"MAGIC",
 "Expect it with their next push.",
 []
 ],
@@ -4082,6 +4610,13 @@
 "MAGIC",
 "Magic is on station, NATO Sentry out of Geilenkirchen.",
 []
+],
+[
+"MAGIC",
+"Magic, early warning: Floggers, crossing the border, heading near Wirtheim.",
+[
+14
+]
 ],
 [
 "MAGIC",
@@ -4105,8 +4640,29 @@
 ],
 [
 "MAGIC",
+"Magic, early warning: a pair of Fitters, crossing the border, heading near Wirtheim.",
+[
+14
+]
+],
+[
+"MAGIC",
+"Magic, early warning: transports, An-12s, paratroop drop likely, crossing the border, heading near Wirtheim.",
+[
+14
+]
+],
+[
+"MAGIC",
 "Magic, early warning: transports, An-12s, paratroop drop likely, crossing the border.",
 []
+],
+[
+"MAGIC",
+"Magic, early warning: two Frogfoots, crossing the border, heading near Wirtheim.",
+[
+14
+]
 ],
 [
 "MAGIC",
@@ -4167,6 +4723,13 @@
 "near St. Pauli.",
 [
 28
+]
+],
+[
+"MAGIC",
+"near Wirtheim.",
+[
+14
 ]
 ],
 [
@@ -4238,14 +4801,40 @@
 ],
 [
 "MUSTANG",
+"BTR-70 burning near Coppenbrügge.",
+[
+22
+]
+],
+[
+"MUSTANG",
 "BTR-70 destroyed",
 []
 ],
 [
 "MUSTANG",
+"Cutting off infantry near Coppenbrügge.",
+[
+22
+]
+],
+[
+"MUSTANG",
+"Cutting off infantry near Wirtheim.",
+[
+14
+]
+],
+[
+"MUSTANG",
 "Dismounts down on the road.",
 [
-9
+9,
+14,
+18,
+20,
+21,
+22
 ]
 ],
 [
@@ -4341,6 +4930,13 @@
 ],
 [
 "MUSTANG",
+"Grad burning near Coppenbrügge.",
+[
+22
+]
+],
+[
+"MUSTANG",
 "Grad destroyed",
 []
 ],
@@ -4387,6 +4983,34 @@
 ],
 [
 "MUSTANG",
+"PT-76 burning near Hameln!",
+[
+22
+]
+],
+[
+"MUSTANG",
+"PT-76 burning near Wirtheim.",
+[
+14
+]
+],
+[
+"MUSTANG",
+"PT-76 burning on the southern road.",
+[
+21
+]
+],
+[
+"MUSTANG",
+"PT-76 destroyed near Coppenbrügge.",
+[
+22
+]
+],
+[
+"MUSTANG",
 "R-145 burning",
 []
 ],
@@ -4395,6 +5019,13 @@
 "R-145 destroyed",
 [
 28
+]
+],
+[
+"MUSTANG",
+"R-145 destroyed near Hameln.",
+[
+22
 ]
 ],
 [
@@ -4481,8 +5112,23 @@
 ],
 [
 "MUSTANG",
+"Scratch one Shilka!",
+[
+20
+]
+],
+[
+"MUSTANG",
 "Scratch one T-64!",
 []
+],
+[
+"MUSTANG",
+"Scratch one T-72!",
+[
+18,
+21
+]
 ],
 [
 "MUSTANG",
@@ -4528,6 +5174,27 @@
 ],
 [
 "MUSTANG",
+"T-72 destroyed near Coppenbrügge.",
+[
+22
+]
+],
+[
+"MUSTANG",
+"T-80 burning near Neuhaus.",
+[
+29
+]
+],
+[
+"MUSTANG",
+"T-80 burning near Wirtheim.",
+[
+14
+]
+],
+[
+"MUSTANG",
 "T-80 destroyed",
 []
 ],
@@ -4538,8 +5205,29 @@
 ],
 [
 "MUSTANG",
+"TOW standoff against BMP near Bovenden.",
+[
+18
+]
+],
+[
+"MUSTANG",
+"TOW standoff against BMP near Wirtheim.",
+[
+14
+]
+],
+[
+"MUSTANG",
 "TOW standoff against PT-76",
 []
+],
+[
+"MUSTANG",
+"TOW standoff against PT-76 near Coppenbrügge.",
+[
+22
+]
 ],
 [
 "MUSTANG",
@@ -4558,13 +5246,41 @@
 ],
 [
 "MUSTANG",
+"TOW standoff against T-64 near Bovenden.",
+[
+18
+]
+],
+[
+"MUSTANG",
 "TOW standoff against T-72",
 []
 ],
 [
 "MUSTANG",
+"TOW standoff against T-72 near Bovenden.",
+[
+18
+]
+],
+[
+"MUSTANG",
+"TOW standoff against T-72 near Coppenbrügge.",
+[
+22
+]
+],
+[
+"MUSTANG",
 "TOW standoff against T-80",
 []
+],
+[
+"MUSTANG",
+"TOW standoff against T-80 near Bovenden.",
+[
+18
+]
 ],
 [
 "MUSTANG",
@@ -4799,13 +5515,6 @@
 ],
 [
 "MUSTANG",
-"near Kassel.",
-[
-14
-]
-],
-[
-"MUSTANG",
 "near Kaufungen.",
 [
 21
@@ -5016,6 +5725,13 @@
 ],
 [
 "MUSTANG",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"MUSTANG",
 "near Wächtersbach.",
 [
 12
@@ -5065,6 +5781,13 @@
 ],
 [
 "NAIL",
+"Aardvark flight, target near Hameln, cleared hot.",
+[
+22
+]
+],
+[
+"NAIL",
 "Artillery on me!",
 [
 1
@@ -5103,6 +5826,13 @@
 ],
 [
 "NAIL",
+"In position near Aerzen.",
+[
+22
+]
+],
+[
+"NAIL",
 "Incoming!",
 [
 1
@@ -5120,6 +5850,13 @@
 "Moving out again.",
 [
 24
+]
+],
+[
+"NAIL",
+"Soft vehicles bunched on the road near Hameln.",
+[
+22
 ]
 ],
 [
@@ -5194,13 +5931,6 @@
 ],
 [
 "NAIL",
-"near Kassel.",
-[
-14
-]
-],
-[
-"NAIL",
 "near Kostheim.",
 [
 30
@@ -5240,6 +5970,18 @@
 [
 1
 ]
+],
+[
+"NAIL",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"NIGHT STALKER",
+"Be ready to run.",
+[]
 ],
 [
 "NIGHT STALKER",
@@ -5289,6 +6031,11 @@
 ],
 [
 "NIGHT STALKER",
+"Night Stalker Two-One, Little Bird inbound for your pickup.",
+[]
+],
+[
+"NIGHT STALKER",
 "Pressing on but she is barely flying!",
 [
 23
@@ -5297,6 +6044,39 @@
 [
 "NIGHT STALKER",
 "The hide is",
+[]
+],
+[
+"NIGHT STALKER",
+"The hide is near Bovenden.",
+[
+18
+]
+],
+[
+"NIGHT STALKER",
+"The hide is near Neuhaus.",
+[
+29
+]
+],
+[
+"NIGHT STALKER",
+"The hide is near Wirtheim.",
+[
+14
+]
+],
+[
+"NIGHT STALKER",
+"The hide is near Würzburg.",
+[
+24
+]
+],
+[
+"NIGHT STALKER",
+"Thirty seconds out.",
 []
 ],
 [
@@ -5447,13 +6227,6 @@
 "near Herleshausen.",
 [
 20
-]
-],
-[
-"NIGHT STALKER",
-"near Kassel.",
-[
-14
 ]
 ],
 [
@@ -5647,6 +6420,13 @@
 ],
 [
 "NIGHT STALKER",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"NIGHT STALKER",
 "near Wommen.",
 [
 20
@@ -5698,6 +6478,13 @@
 "PHANTOM FLIGHT",
 "Fox two!",
 []
+],
+[
+"PHANTOM FLIGHT",
+"Fox two, missile away on the Hind!",
+[
+18
+]
 ],
 [
 "PHANTOM FLIGHT",
@@ -5816,8 +6603,29 @@
 ],
 [
 "PIONEER",
+"Cross-country route near Rosdorf is ditched.",
+[
+18
+]
+],
+[
+"PIONEER",
+"Cross-country route near Sontra is ditched.",
+[
+20
+]
+],
+[
+"PIONEER",
 "Dismounts down on the road.",
 []
+],
+[
+"PIONEER",
+"Dug in near Rosdorf.",
+[
+18
+]
 ],
 [
 "PIONEER",
@@ -5861,7 +6669,10 @@
 "PIONEER",
 "Got some of them.",
 [
-1
+1,
+22,
+24,
+29
 ]
 ],
 [
@@ -5875,6 +6686,13 @@
 "PIONEER",
 "Green smoke out!",
 []
+],
+[
+"PIONEER",
+"In position near Altenbruch.",
+[
+29
+]
 ],
 [
 "PIONEER",
@@ -5926,6 +6744,7 @@
 "PIONEER",
 "Scratch one BMP!",
 [
+1,
 12
 ]
 ],
@@ -5948,6 +6767,34 @@
 "Scratch one SA-8!",
 [
 30
+]
+],
+[
+"PIONEER",
+"Scratch one T-72!",
+[
+29
+]
+],
+[
+"PIONEER",
+"Set near Coppenbrügge, good fields of fire.",
+[
+22
+]
+],
+[
+"PIONEER",
+"Set near Wenigentaft, good fields of fire.",
+[
+1
+]
+],
+[
+"PIONEER",
+"Set near Würzburg, good fields of fire.",
+[
+24
 ]
 ],
 [
@@ -5987,14 +6834,18 @@
 "PIONEER",
 "Their ATGM lost us in the smoke!",
 [
-21
+21,
+22
 ]
 ],
 [
 "PIONEER",
 "They are going to ground.",
 [
-1
+1,
+22,
+24,
+29
 ]
 ],
 [
@@ -6262,13 +7113,6 @@
 ],
 [
 "PIONEER",
-"near Kassel.",
-[
-14
-]
-],
-[
-"PIONEER",
 "near Kitzingen.",
 [
 24
@@ -6507,6 +7351,13 @@
 ],
 [
 "PIONEER",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"PIONEER",
 "on the road to Bremerhaven.",
 [
 29
@@ -6552,6 +7403,13 @@
 "on the road to Mainz.",
 [
 30
+]
+],
+[
+"REACH",
+"Drop zone is on the road, near Sontra.",
+[
+20
 ]
 ],
 [
@@ -6658,6 +7516,20 @@
 ],
 [
 "REDLEG",
+"Adjusting onto the road near Wirtheim.",
+[
+14
+]
+],
+[
+"REDLEG",
+"Adjusting onto the road near Würzburg.",
+[
+24
+]
+],
+[
+"REDLEG",
 "BMD-1 burning",
 []
 ],
@@ -6675,6 +7547,27 @@
 "REDLEG",
 "Eight-inch, fire mission",
 []
+],
+[
+"REDLEG",
+"Fire mission, near Sontra.",
+[
+20
+]
+],
+[
+"REDLEG",
+"Fire mission, near Wirtheim.",
+[
+14
+]
+],
+[
+"REDLEG",
+"Fire mission, near Würzburg.",
+[
+24
+]
 ],
 [
 "REDLEG",
@@ -6700,14 +7593,35 @@
 ],
 [
 "REDLEG",
+"Good hit, BMP is brewing up near Ochsenfurt.",
+[
+24
+]
+],
+[
+"REDLEG",
 "Good hit, BTR-70 is brewing up",
 []
+],
+[
+"REDLEG",
+"Good hit, BTR-70 is brewing up near Wirtheim.",
+[
+14
+]
 ],
 [
 "REDLEG",
 "Good hit, Grad is brewing up",
 [
 12
+]
+],
+[
+"REDLEG",
+"Good hit, Grad is brewing up near Würzburg.",
+[
+24
 ]
 ],
 [
@@ -6729,6 +7643,13 @@
 "REDLEG",
 "Good hit, T-64 is brewing up",
 []
+],
+[
+"REDLEG",
+"Good hit, T-72 is brewing up near Rosdorf.",
+[
+18
+]
 ],
 [
 "REDLEG",
@@ -6786,6 +7707,13 @@
 "R-145 destroyed",
 [
 17
+]
+],
+[
+"REDLEG",
+"REDLEG 1 is hardened now.",
+[
+18
 ]
 ],
 [
@@ -6853,6 +7781,14 @@
 "REDLEG",
 "Scratch one BTR-70!",
 []
+],
+[
+"REDLEG",
+"Scratch one PT-76!",
+[
+22,
+24
+]
 ],
 [
 "REDLEG",
@@ -7322,6 +8258,13 @@
 ],
 [
 "REDLEG",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"REDLEG",
 "near Wächtersbach.",
 [
 12
@@ -7407,6 +8350,13 @@
 ],
 [
 "RIFLES",
+"A Hind on the road to Dortmund!",
+[
+21
+]
+],
+[
+"RIFLES",
 "A Hip",
 [
 18
@@ -7429,8 +8379,29 @@
 ],
 [
 "RIFLES",
+"A Spandrel carrier near Würzburg!",
+[
+24
+]
+],
+[
+"RIFLES",
 "A T-64",
 []
+],
+[
+"RIFLES",
+"A T-72 near Würzburg!",
+[
+24
+]
+],
+[
+"RIFLES",
+"A T-80 near Würzburg!",
+[
+24
+]
 ],
 [
 "RIFLES",
@@ -7441,6 +8412,13 @@
 "RIFLES",
 "AT-5 burning",
 []
+],
+[
+"RIFLES",
+"AT-5 destroyed near Coppenbrügge.",
+[
+22
+]
 ],
 [
 "RIFLES",
@@ -7476,6 +8454,20 @@
 ],
 [
 "RIFLES",
+"BRDM burning near Würzburg.",
+[
+24
+]
+],
+[
+"RIFLES",
+"BTR-70 burning near Würzburg.",
+[
+24
+]
+],
+[
+"RIFLES",
 "Back to work.",
 []
 ],
@@ -7503,8 +8495,29 @@
 ],
 [
 "RIFLES",
+"Dismounts on the road near Wirtheim, engaging!",
+[
+14
+]
+],
+[
+"RIFLES",
+"Dismounts on the road near Würzburg, engaging!",
+[
+24
+]
+],
+[
+"RIFLES",
 "Dragon teams dug in.",
 []
+],
+[
+"RIFLES",
+"Dug in near Würzburg.",
+[
+24
+]
 ],
 [
 "RIFLES",
@@ -7520,6 +8533,13 @@
 "RIFLES",
 "Firing!",
 []
+],
+[
+"RIFLES",
+"Fresh legs!",
+[
+18
+]
 ],
 [
 "RIFLES",
@@ -7555,8 +8575,36 @@
 ],
 [
 "RIFLES",
+"Good hit, BTR-70 is brewing up near Würzburg.",
+[
+24
+]
+],
+[
+"RIFLES",
 "Good hit, Grad is brewing up",
 []
+],
+[
+"RIFLES",
+"Good hit, Hip is brewing up near Ochsenfurt.",
+[
+24
+]
+],
+[
+"RIFLES",
+"Good hit, PT-76 is brewing up near Hameln.",
+[
+22
+]
+],
+[
+"RIFLES",
+"Good hit, PT-76 is brewing up near Otterndorf.",
+[
+29
+]
 ],
 [
 "RIFLES",
@@ -7574,6 +8622,13 @@
 "RIFLES",
 "Good hit, Shilka is brewing up",
 []
+],
+[
+"RIFLES",
+"Good hit, Shilka is brewing up near Wirtheim.",
+[
+14
+]
 ],
 [
 "RIFLES",
@@ -7612,6 +8667,34 @@
 ],
 [
 "RIFLES",
+"Hind down near Wirtheim!",
+[
+14
+]
+],
+[
+"RIFLES",
+"Hind down near Würzburg!",
+[
+24
+]
+],
+[
+"RIFLES",
+"Hind near Wirtheim!",
+[
+14
+]
+],
+[
+"RIFLES",
+"Hind near Würzburg!",
+[
+24
+]
+],
+[
+"RIFLES",
 "Hip burning",
 []
 ],
@@ -7622,8 +8705,29 @@
 ],
 [
 "RIFLES",
+"In position near Wirtheim.",
+[
+14
+]
+],
+[
+"RIFLES",
 "Into the building, boys.",
 []
+],
+[
+"RIFLES",
+"It went in near Würzburg.",
+[
+24
+]
+],
+[
+"RIFLES",
+"It went in on the road to Dortmund.",
+[
+21
+]
 ],
 [
 "RIFLES",
@@ -7641,6 +8745,13 @@
 "RIFLES",
 "Need helicopters to get them out.",
 []
+],
+[
+"RIFLES",
+"PT-76 destroyed near Würzburg.",
+[
+24
+]
 ],
 [
 "RIFLES",
@@ -7728,6 +8839,13 @@
 ],
 [
 "RIFLES",
+"Scratch one PT-76!",
+[
+18
+]
+],
+[
+"RIFLES",
 "Scratch one R-145!",
 [
 19
@@ -7777,6 +8895,13 @@
 ],
 [
 "RIFLES",
+"Spetsnaz near Würzburg!",
+[
+24
+]
+],
+[
+"RIFLES",
 "T-64 burning",
 []
 ],
@@ -7797,9 +8922,23 @@
 ],
 [
 "RIFLES",
+"T-72 destroyed near Würzburg.",
+[
+24
+]
+],
+[
+"RIFLES",
 "T-80 burning",
 [
 9
+]
+],
+[
+"RIFLES",
+"T-80 destroyed near Würzburg.",
+[
+24
 ]
 ],
 [
@@ -7868,6 +9007,20 @@
 ],
 [
 "RIFLES",
+"We see them, near Wirtheim.",
+[
+14
+]
+],
+[
+"RIFLES",
+"We see them, near Würzburg.",
+[
+24
+]
+],
+[
+"RIFLES",
 "We will keep them in the hole.",
 [
 23
@@ -7876,6 +9029,18 @@
 [
 "RIFLES",
 "Welcome aboard.",
+[]
+],
+[
+"RIFLES",
+"Welcome to the party.",
+[
+18
+]
+],
+[
+"RIFLES",
+"When did we get Apaches?",
 []
 ],
 [
@@ -8149,6 +9314,13 @@
 ],
 [
 "RIFLES",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"RIFLES",
 "of them.",
 []
 ],
@@ -8252,7 +9424,29 @@
 "SABRE",
 "BMPs on board.",
 [
+1,
+29
+]
+],
+[
+"SABRE",
+"BRDM scout cars on board.",
+[
 1
+]
+],
+[
+"SABRE",
+"BTR dismounting near Wirtheim!",
+[
+14
+]
+],
+[
+"SABRE",
+"BTR has stopped near Wirtheim and is dropping its section.",
+[
+14
 ]
 ],
 [
@@ -8296,6 +9490,13 @@
 "Coming in over the Frankfurt road with a full load of troops!",
 [
 24
+]
+],
+[
+"SABRE",
+"Coming in over the third road with a T-72!",
+[
+29
 ]
 ],
 [
@@ -8360,6 +9561,13 @@
 "SABRE",
 "Halos.",
 []
+],
+[
+"SABRE",
+"Hind is landing troops near Wirtheim!",
+[
+14
+]
 ],
 [
 "SABRE",
@@ -8505,6 +9713,13 @@
 ],
 [
 "SABRE",
+"Lead elements passing Otterndorf.",
+[
+29
+]
+],
+[
+"SABRE",
 "Lead elements passing Ratekau.",
 [
 25
@@ -8526,6 +9741,13 @@
 ],
 [
 "SABRE",
+"Lead elements passing Sontra.",
+[
+20
+]
+],
+[
+"SABRE",
 "Lead elements passing Veddel.",
 [
 28
@@ -8536,6 +9758,13 @@
 "Lead elements passing Wehrda.",
 [
 3
+]
+],
+[
+"SABRE",
+"Lead elements passing Wirtheim.",
+[
+14
 ]
 ],
 [
@@ -8561,6 +9790,11 @@
 [
 "SABRE",
 "Looks like they have stood it down.",
+[]
+],
+[
+"SABRE",
+"MiG-27 heading for our positions!",
 []
 ],
 [
@@ -8723,6 +9957,13 @@
 ],
 [
 "SABRE",
+"SA-13s leaving the road at the southern bridge, cutting across country to the other road!",
+[
+29
+]
+],
+[
+"SABRE",
 "SA-8 Gecko.",
 []
 ],
@@ -8770,6 +10011,11 @@
 [
 "SABRE",
 "Spetsnaz.",
+[]
+],
+[
+"SABRE",
+"Su-17, swing wings, loaded with bombs!",
 []
 ],
 [
@@ -8865,6 +10111,13 @@
 ],
 [
 "SABRE",
+"They are dropping near Wirtheim!",
+[
+14
+]
+],
+[
+"SABRE",
 "They are splitting up to come at Mustang",
 []
 ],
@@ -8892,6 +10145,20 @@
 ],
 [
 "SABRE",
+"Treeline is burning near Wenigentaft.",
+[
+1
+]
+],
+[
+"SABRE",
+"Treeline is burning near Wirtheim.",
+[
+14
+]
+],
+[
+"SABRE",
 "VDV paratroopers.",
 []
 ],
@@ -8899,6 +10166,13 @@
 "SABRE",
 "We are blind and deaf out here.",
 []
+],
+[
+"SABRE",
+"Woods on fire near Wirtheim, smoke drifting across the road.",
+[
+14
+]
 ],
 [
 "SABRE",
@@ -9170,13 +10444,21 @@
 "SAPPER",
 "A BMD is burning.",
 [
-21
+21,
+24
 ]
 ],
 [
 "SAPPER",
 "A Gecko is burning.",
 []
+],
+[
+"SAPPER",
+"A Gopher is burning.",
+[
+29
+]
 ],
 [
 "SAPPER",
@@ -9195,6 +10477,16 @@
 ],
 [
 "SAPPER",
+"A T-64 is burning.",
+[
+18,
+20,
+22,
+24
+]
+],
+[
+"SAPPER",
 "A command vehicle is burning.",
 []
 ],
@@ -9207,6 +10499,27 @@
 ],
 [
 "SAPPER",
+"Mine got a BMD at the southern bridge.",
+[
+24
+]
+],
+[
+"SAPPER",
+"Mine got a BMP near Wirtheim.",
+[
+14
+]
+],
+[
+"SAPPER",
+"Mine got a BRDM near Coppenbrügge.",
+[
+22
+]
+],
+[
+"SAPPER",
 "Mine got a Gecko",
 []
 ],
@@ -9214,6 +10527,13 @@
 "SAPPER",
 "Mine got a Gopher",
 []
+],
+[
+"SAPPER",
+"Mine got a Gopher near Coppenbrügge.",
+[
+22
+]
 ],
 [
 "SAPPER",
@@ -9229,6 +10549,27 @@
 ],
 [
 "SAPPER",
+"Mine got a Shilka at the southern bridge.",
+[
+21
+]
+],
+[
+"SAPPER",
+"Mine got a Shilka near Nentershausen.",
+[
+20
+]
+],
+[
+"SAPPER",
+"Mine got a Shilka near Sontra.",
+[
+20
+]
+],
+[
+"SAPPER",
 "Mine got a Spandrel carrier",
 []
 ],
@@ -9236,6 +10577,27 @@
 "SAPPER",
 "Mine got a T-64",
 []
+],
+[
+"SAPPER",
+"Mine got a T-72 near Coppenbrügge.",
+[
+22
+]
+],
+[
+"SAPPER",
+"Mine got a T-80 near Coppenbrügge.",
+[
+22
+]
+],
+[
+"SAPPER",
+"Mine got a T-80 near Wirtheim.",
+[
+14
+]
 ],
 [
 "SAPPER",
@@ -9251,13 +10613,41 @@
 ],
 [
 "SAPPER",
+"Mine got dismounts near Wirtheim.",
+[
+14
+]
+],
+[
+"SAPPER",
 "Mine got the artillery spotter",
 []
 ],
 [
 "SAPPER",
+"Mine strike near Coppenbrügge!",
+[
+22
+]
+],
+[
+"SAPPER",
+"Mine strike near Wirtheim!",
+[
+14
+]
+],
+[
+"SAPPER",
 "Sappers are clearing the rubble off the road",
 []
+],
+[
+"SAPPER",
+"Sappers are clearing the rubble off the road near Coppenbrügge.",
+[
+22
+]
 ],
 [
 "SAPPER",
@@ -9840,6 +11230,13 @@
 ],
 [
 "SAPPER",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"SAPPER",
 "near Wommen.",
 [
 20
@@ -10093,6 +11490,13 @@
 ],
 [
 "SKYGUARD",
+"Dug in on the road to Aschaffenburg.",
+[
+14
+]
+],
+[
+"SKYGUARD",
 "Firing!",
 [
 30
@@ -10139,6 +11543,20 @@
 "Good hit, Grad is brewing up",
 [
 21
+]
+],
+[
+"SKYGUARD",
+"Good hit, PT-76 is brewing up near Coppenbrügge.",
+[
+22
+]
+],
+[
+"SKYGUARD",
+"Good hit, PT-76 is brewing up near Würzburg.",
+[
+24
 ]
 ],
 [
@@ -10236,8 +11654,22 @@
 ],
 [
 "SKYGUARD",
+"Hind, low, near Wirtheim.",
+[
+14
+]
+],
+[
+"SKYGUARD",
 "Hip burning",
 []
+],
+[
+"SKYGUARD",
+"Hip burning near Veitshöchheim.",
+[
+24
+]
 ],
 [
 "SKYGUARD",
@@ -10262,6 +11694,13 @@
 ],
 [
 "SKYGUARD",
+"It went in near Wirtheim.",
+[
+14
+]
+],
+[
+"SKYGUARD",
 "Jolly good.",
 []
 ],
@@ -10270,6 +11709,13 @@
 "Missile inbound on us?",
 [
 20
+]
+],
+[
+"SKYGUARD",
+"Missile went wide in the smoke!",
+[
+24
 ]
 ],
 [
@@ -10308,6 +11754,13 @@
 ],
 [
 "SKYGUARD",
+"Rotary wing near Veitshöchheim!",
+[
+24
+]
+],
+[
+"SKYGUARD",
 "SA-13 burning",
 []
 ],
@@ -10342,6 +11795,13 @@
 ],
 [
 "SKYGUARD",
+"Scratch one An-2!",
+[
+22
+]
+],
+[
+"SKYGUARD",
 "Scratch one BMD-1!",
 []
 ],
@@ -10359,7 +11819,8 @@
 "SKYGUARD",
 "Scratch one Grad!",
 [
-17
+17,
+21
 ]
 ],
 [
@@ -10379,6 +11840,13 @@
 ],
 [
 "SKYGUARD",
+"Scratch one SA-8!",
+[
+22
+]
+],
+[
+"SKYGUARD",
 "Scratch one Shilka!",
 []
 ],
@@ -10386,7 +11854,8 @@
 "SKYGUARD",
 "Scratch one T-72!",
 [
-17
+17,
+22
 ]
 ],
 [
@@ -10394,6 +11863,13 @@
 "Scratch one T-80!",
 [
 23
+]
+],
+[
+"SKYGUARD",
+"Set near Wirtheim, good fields of fire.",
+[
+14
 ]
 ],
 [
@@ -10450,13 +11926,21 @@
 "SKYGUARD",
 "Their ATGM lost us in the smoke!",
 [
-22
+22,
+24
 ]
 ],
 [
 "SKYGUARD",
 "They blew our position!",
 []
+],
+[
+"SKYGUARD",
+"Turning the Vulcan on ground targets near Wirtheim.",
+[
+14
+]
 ],
 [
 "SKYGUARD",
@@ -10672,13 +12156,6 @@
 "near Karlstadt.",
 [
 24
-]
-],
-[
-"SKYGUARD",
-"near Kassel.",
-[
-14
 ]
 ],
 [
@@ -10910,6 +12387,13 @@
 "near Wilhelmsburg.",
 [
 28
+]
+],
+[
+"SKYGUARD",
+"near Wirtheim.",
+[
+14
 ]
 ],
 [
@@ -11345,7 +12829,17 @@
 ],
 [
 "SPECTRE",
+"Mark your target.",
+[]
+],
+[
+"SPECTRE",
 "Negative, Spectre cannot work in this weather.",
+[]
+],
+[
+"SPECTRE",
+"Spectre is inbound, on station in thirty seconds.",
 []
 ],
 [
@@ -11370,6 +12864,34 @@
 ],
 [
 "STEEL",
+"Fire for effect, near Buttlar.",
+[
+1
+]
+],
+[
+"STEEL",
+"Fire for effect, near Würzburg.",
+[
+24
+]
+],
+[
+"STEEL",
+"Fire mission, smoke, near Coppenbrügge.",
+[
+22
+]
+],
+[
+"STEEL",
+"Fire mission, smoke, near Würzburg.",
+[
+24
+]
+],
+[
+"STEEL",
 "I will keep my head down.",
 []
 ],
@@ -11385,6 +12907,20 @@
 ],
 [
 "STEEL",
+"OP established near Wenigentaft.",
+[
+1
+]
+],
+[
+"STEEL",
+"OP established near Würzburg.",
+[
+24
+]
+],
+[
+"STEEL",
 "Screen Hammer",
 []
 ],
@@ -11392,6 +12928,13 @@
 "STEEL",
 "Screen Pioneer",
 []
+],
+[
+"STEEL",
+"Screen RIFLES 1.",
+[
+24
+]
 ],
 [
 "STEEL",
@@ -11424,6 +12967,27 @@
 "STEEL",
 "They know where I am!",
 []
+],
+[
+"STEEL",
+"Troops and armour near Würzburg.",
+[
+24
+]
+],
+[
+"STEEL",
+"Troops and vehicles in the open near Buttlar.",
+[
+1
+]
+],
+[
+"STEEL",
+"Troops and vehicles in the open near Wenigentaft.",
+[
+1
+]
 ],
 [
 "STEEL",
@@ -11532,13 +13096,6 @@
 ],
 [
 "STEEL",
-"near Kassel.",
-[
-14
-]
-],
-[
-"STEEL",
 "near Kitzingen.",
 [
 24
@@ -11637,6 +13194,13 @@
 ],
 [
 "STEEL",
+"near Wirtheim.",
+[
+14
+]
+],
+[
+"STEEL",
 "near Wommen.",
 [
 20
@@ -11684,7 +13248,8 @@
 "SUPER",
 "Defeated the missile, continuing.",
 [
-21
+21,
+24
 ]
 ],
 [
@@ -11791,9 +13356,9 @@
 ],
 [
 "SUPER",
-"Lifting for Kassel.",
+"Lifting for Karlstadt.",
 [
-14
+24
 ]
 ],
 [
@@ -11868,9 +13433,23 @@
 ],
 [
 "SUPER",
+"Lifting for Sontra.",
+[
+20
+]
+],
+[
+"SUPER",
 "Lifting for Steinwerder.",
 [
 28
+]
+],
+[
+"SUPER",
+"Lifting for Veitshöchheim.",
+[
+24
 ]
 ],
 [
@@ -11889,6 +13468,20 @@
 ],
 [
 "SUPER",
+"Lifting for Wirtheim.",
+[
+14
+]
+],
+[
+"SUPER",
+"Lifting for Würzburg.",
+[
+24
+]
+],
+[
+"SUPER",
 "Lifting for Zirndorf.",
 [
 23
@@ -11898,7 +13491,8 @@
 "SUPER",
 "Lifting for the central bridge.",
 [
-21
+21,
+24
 ]
 ],
 [
@@ -12110,6 +13704,27 @@
 "VAUTOUR",
 "Two Gazelles of the Forss dak-see-on rah-peed, with HOT missiles.",
 []
+],
+[
+"WOLFPACK",
+"2 kills.",
+[
+20
+]
+],
+[
+"WOLFPACK",
+"3 kills.",
+[
+14
+]
+],
+[
+"WOLFPACK",
+"Fox two on the Fitter!",
+[
+18
+]
 ],
 [
 "WOLFPACK",

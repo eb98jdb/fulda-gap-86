@@ -61,7 +61,7 @@ function updSnipDrop(a, dt) {
       s.st = 'move'; s.to = s.hide;
       RADIO.say(s.call, pick(['Archangel on the ground. Moving into the hide.', 'Feet dry, moving to the hide. Will report when we have eyes on the road.']), { col: '#c8d8a0', pri: 1 });
     }
-  } else { a.z = Math.min(40, a.z + 20 * dt); fly(-140, a.y, 320); if (a.x < -120) return false; }
+  } else { a.z = Math.min(40, a.z + 20 * dt); { const an = awayAng(a); fly(a.x + Math.cos(an) * 200, a.y + Math.sin(an) * 200, 320); } if (a.x < -120) return false; }
   return true;
 }
 // a target's worth to the team: snipers first, then sappers at work, infantry near our men, a tank commander

@@ -209,9 +209,8 @@ function updHip(e, dt) { // returns true while the Hip has left its road
   const H = e.hip; if (H.st === 'csar') return updHipCsar(e, dt);   // come for a pilot (07zz_eject.js)
   if (H.st === 'path') {
     if (e.d < H.at) return false;
-    const T = G.towers.filter(t => !t.lifted && t.type !== 'aa').sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y))[0];
-    if (!T) { H.st = 'none'; return false; }
-    const away = Math.atan2(e.y - T.y, e.x - T.x); H.t = T; H.lx = clamp(T.x + Math.cos(away) * 75, 30, WW - 30); H.ly = clamp(T.y + Math.sin(away) * 60, 30, WH - 30); H.st = 'fly';
+    const S = hipSpot(e); if (!S) { H.st = 'none'; return false; }
+    const T = H.t = S.t; H.lx = S.x; H.ly = S.y; H.st = 'fly';
     RADIO.say('scout', `Hip is turning off the road toward ${towerCall(T)}! It is going to land troops!`, { col: '#ff8a6a', pri: 2 });
   }
   if (H.st === 'none') return false;
@@ -219,15 +218,15 @@ function updHip(e, dt) { // returns true while the Hip has left its road
     /* near the landing point it slows right down and turns hard: at the old 30 px/s and 2.2 rad/s its turning circle was
        wider than the 10 px it had to hit, so a Hip could circle its landing spot for ever and the mission never ended */
     const d = dist(e.x, e.y, H.lx, H.ly), sp = Math.min(e.cs, 6 + d * 1.1), tr = d < 80 ? 7 : 2.2; H.ft = (H.ft || 0) + dt;
-    e.ang = turnTo(e.ang, Math.atan2(H.ly - e.y, H.lx - e.x), tr * dt); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt;
-    if (d < 14 || H.ft > 30) { H.st = 'land'; H.k = 0; H.dt = 1.2; H.n = randi(4, 6); }
+    const R = hindRoute(e, H.lx, H.ly); e.ang = turnTo(e.ang, Math.atan2(R[1] - e.y, R[0] - e.x), tr * dt); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt;
+    if (d < 14 || H.ft > 45) { H.st = 'land'; H.k = 0; H.dt = 1.2; H.n = randi(4, 6); }
   } else if (H.st === 'land') {
     e.zt = Math.max(4, (e.zt ?? 30) - dt * 24); H.dt -= dt;
     if (Math.random() < dt * 30) FX.puffDust(e.x + rand(-28, 28), e.y + rand(-20, 20), 1, 1.2);
     if (H.dt <= 0 && H.k < H.n) { H.dt = .3; H.k++; const s = spawnEnemy('spz', e.path, e.d, 0, e.P); s.x = e.x - Math.cos(e.ang) * 12 + rand(-6, 6); s.y = e.y - Math.sin(e.ang) * 12 + rand(-6, 6); s.free = { t: H.t, sab: 0, done: 0, life: 50 }; FX.puffDust(s.x, s.y, 2, .6); if (H.k === 1) HINTS.add('spz', 2); }
     if (H.k >= H.n && H.dt <= 0) H.st = 'out';
   } else if (H.st === 'out') {
-    e.zt = Math.min(34, (e.zt ?? 4) + dt * 20); e.ang = turnTo(e.ang, 0, 1.6 * dt); e.x += Math.cos(e.ang) * e.cs * 1.3 * dt; e.y += Math.sin(e.ang) * e.cs * 1.3 * dt;
+    e.zt = Math.min(34, (e.zt ?? 4) + dt * 20); e.ang = turnTo(e.ang, awayAng(e, WW + 160, hindRoute, aaCover), 1.6 * dt); e.x += Math.cos(e.ang) * e.cs * 1.3 * dt; e.y += Math.sin(e.ang) * e.cs * 1.3 * dt;
     if (e.x > WW + 60 || e.y < -60 || e.y > WH + 60) { e.alive = false; e.left = true; }
   }
   e.bob += dt * 2; e.z = (e.zt ?? 34) + Math.sin(e.bob) * (e.zt < 20 ? 1 : 3);

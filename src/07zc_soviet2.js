@@ -221,8 +221,9 @@ function updAist(e, dt) {
     }
     if (!A.q.length && A.ut <= -1.5) { A.st = 'out'; A.ox = e.x + rand(-200, 200); }
   } else {
-    const ty = -140, d = dist(e.x, e.y, A.ox, ty); e.ang = turnTo(e.ang, aistHeading(e, A.ox, ty), .9 * dt); e.tang = e.ang;
-    const sp = Math.min(e.spd, 15 + (A.t = (A.t || 0) + dt) * 12) * aistGiveWay(e); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(25); skirtSpray(e, dt);
+    const ty = -140, d = dist(e.x, e.y, A.ox, ty), stuck = (A.t || 0) > 60;   // a ship lying across its way out once held one there for 23 minutes, and the mission with it (24 Dec)
+    e.ang = turnTo(e.ang, stuck ? Math.atan2(ty - e.y, A.ox - e.x) : aistHeading(e, A.ox, ty), .9 * dt); e.tang = e.ang;
+    const sp = Math.min(e.spd, 15 + (A.t = (A.t || 0) + dt) * 12) * (stuck ? 1 : aistGiveWay(e)); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(25); skirtSpray(e, dt);
     if (e.y < -100 || d < 10) { e.alive = false; e.left = true; }
   }
 }

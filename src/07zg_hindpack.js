@@ -39,6 +39,17 @@ function packPick(P) {
   const C = packTargets(P).map(c => ({ ...c, s: c.v - dist(cx, cy, c.x, c.y) / 420 + rand(0, .8) })).sort((a, b) => b.s - a.s);
   return C[0] || null;
 }
+// the bearing a ship comes in from: near the one it was given, but the side with the least air defence over the run in and out, and not on top of another ship's
+function packBear(e, T, a) {
+  if (!heliAware(e)) return a;
+  const K = e.pack; let best = a, bs = 1e9;
+  for (const o of [0, -.5, .5, -1, 1, -1.6, 1.6, -2.3, 2.3, 3.1]) {
+    const b = a + o, x = clamp(T.x + Math.cos(b) * K.R, 30, WW - 30), y = clamp(T.y + Math.sin(b) * K.R * .8, 40, WH - 40); let c = lineCover(x, y, T.x, T.y, aaCover) + aaCover(x, y) * 60 + lineCover(T.x, T.y, T.x - Math.cos(b) * PACK.pass, T.y - Math.sin(b) * PACK.pass, aaCover) + Math.abs(o) * 15;
+    for (const m of K.P.m) if (m !== e && m.alive) c += Math.max(0, .7 - Math.abs(angDiff(b, m.pack.a))) * 120;
+    if (c < bs) { bs = c; best = b; }
+  }
+  return best;
+}
 function packAlive(o) { if (!o || o.lifted) return false; if (o.alive !== undefined) return o.alive; if (G.towers.includes(o)) return true; return sqAll().includes(o) && !o.gone && o.soldiers.some(s => s.alive); }
 function packTell(P, first) {
   const n = P.m.filter(e => e.alive).length, T = P.tg; if (!T || !n) return;
@@ -61,11 +72,11 @@ function updPacks(dt) {
       const first = !P.tg; P.tg = packPick(P);
       if (!P.tg) { P.out = true; for (const e of L) e.pack.st = 'out'; continue; }
       P.base = Math.atan2(L[0].y - P.tg.y, L[0].x - P.tg.x);
-      L.forEach((e, i) => { e.pack.a = P.base + (i - (L.length - 1) / 2) * rand(.8, 1.15); if (e.pack.st !== 'in') e.pack.st = 'set'; });
+      L.forEach((e, i) => { e.pack.a = packBear(e, P.tg, P.base + (i - (L.length - 1) / 2) * rand(.8, 1.15)); if (e.pack.st !== 'in') e.pack.st = 'set'; });
       packTell(P, first);
     }
     // after a few passes they look for something else: a pack that worked one target stays a while, then moves on
-    P.tgT = (P.tgT || 0) + dt; if (P.tgT > 16) { P.tgT = 0; P.hotAt.set(P.tg.o, (P.hotAt.get(P.tg.o) || 0) + .5); const nx = packPick(P); if (nx && nx.o !== P.tg.o) { P.tg = nx; P.base = Math.atan2(L[0].y - nx.y, L[0].x - nx.x); L.forEach((e, i) => { e.pack.a = P.base + (i - (L.length - 1) / 2) * rand(.8, 1.15); if (e.pack.st !== 'in') e.pack.st = 'set'; }); packTell(P, false); } }
+    P.tgT = (P.tgT || 0) + dt; if (P.tgT > 16) { P.tgT = 0; P.hotAt.set(P.tg.o, (P.hotAt.get(P.tg.o) || 0) + .5); const nx = packPick(P); if (nx && nx.o !== P.tg.o) { P.tg = nx; P.base = Math.atan2(L[0].y - nx.y, L[0].x - nx.x); L.forEach((e, i) => { e.pack.a = packBear(e, P.tg, P.base + (i - (L.length - 1) / 2) * rand(.8, 1.15)); if (e.pack.st !== 'in') e.pack.st = 'set'; }); packTell(P, false); } }
     if (P.tg.mob || P.tg.o.rx !== undefined) { P.tg.x = P.tg.o.rx ?? P.tg.o.x; P.tg.y = P.tg.o.ry ?? P.tg.o.y; }
     // a pass that cost a ship a fifth of its armour marks the target hot: next time they look elsewhere
     for (const e of L) if (e.hp < e.pack.hp0 * (1 - PACK.hot)) { e.pack.hp0 = e.hp; const hn = (P.hotAt.get(P.tg.o) || 0) + 1; P.hotAt.set(P.tg.o, hn); if (hn >= 2 && L.length > 1) { P.tg = null; break; } }
@@ -77,7 +88,7 @@ function updPackHind(e, dt) {
   const K = e.pack, P = K.P, sp = e.cs * PACK.spd;
   if (K.st === 'out' || P.out) {
     if (!K.ex) { const q = pathAt(e.P, e.P.len); K.ex = { x: q.x, y: q.y }; }
-    packSteer(e, K.ex.x, K.ex.y, sp * 1.15, dt, 1.6);
+    packSteer(e, K.ex.x, K.ex.y, sp * 1.15, dt, 1.6);   /* straight for it, through any air defence: dodging here too made air defence hardly worth building (test games, 24 Dec) */
     e.d = Math.max(e.d, e.P.len * (1 - dist(e.x, e.y, K.ex.x, K.ex.y) / Math.max(400, e.P.len)));
     if (dist(e.x, e.y, K.ex.x, K.ex.y) < 26) breach(e);
     return packFly(e, dt);
@@ -86,11 +97,11 @@ function updPackHind(e, dt) {
   const tx = P.tg.x, ty = P.tg.y;
   if (K.st === 'in') {   // the first leg: across country toward the hunting ground, ships fanning out to their bearings
     const sx = tx + Math.cos(K.a) * K.R * 1.25, sy = ty + Math.sin(K.a) * K.R;
-    packSteer(e, clamp(sx, 30, WW - 30), clamp(sy, 40, WH - 40), sp, dt, 1.4);
+    const R = hindRoute(e, clamp(sx, 30, WW - 30), clamp(sy, 40, WH - 40)); packSteer(e, R[0], R[1], sp, dt, 1.4);
     if (dist(e.x, e.y, sx, sy) < 60) K.st = 'run';
   } else if (K.st === 'set') {   // swinging round to a fresh bearing for the next pass
     const sx = clamp(tx + Math.cos(K.a) * K.R, 30, WW - 30), sy = clamp(ty + Math.sin(K.a) * K.R * .8, 40, WH - 40);
-    packSteer(e, sx, sy, sp, dt, 1.8);
+    const R = hindRoute(e, sx, sy); packSteer(e, R[0], R[1], sp, dt, 1.8);
     if (dist(e.x, e.y, sx, sy) < 50) { K.st = 'run'; K.w = rand(0, 6.28); }
   } else if (K.st === 'run') {   // the gun and rocket pass: weave toward the target, overfly it, break away
     K.w += dt * K.wf;
@@ -99,7 +110,7 @@ function updPackHind(e, dt) {
     if (d < 40) { K.st = 'brk'; K.bx = tx + Math.cos(e.ang) * PACK.pass; K.by = ty + Math.sin(e.ang) * PACK.pass; }
   } else if (K.st === 'brk') {
     packSteer(e, K.bx, K.by, sp * 1.15, dt, 1.6);
-    if (dist(e.x, e.y, K.bx, K.by) < 30) { K.st = 'set'; K.a += (Math.random() < .5 ? 1 : -1) * rand(1, 1.7); K.R = rand(...PACK.R); }
+    if (dist(e.x, e.y, K.bx, K.by) < 30) { K.st = 'set'; K.a += (Math.random() < .5 ? 1 : -1) * rand(1, 1.7); K.R = rand(...PACK.R); K.a = packBear(e, P.tg, K.a); }
   }
   // progress toward the exit for anything that ranks enemies by how far they have come
   if ((K.dt = (K.dt || 0) - dt) <= 0) { K.dt = .5; e.d = Math.max(e.d, pathNear(e.P, e.x, e.y)); }
@@ -117,4 +128,4 @@ function pathNear(P, x, y) {
   for (let i = 0; i <= n; i++) { const s = P.len * i / n, q = pathAt(P, s), d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; bs = s; } }
   return Math.min(P.len - 1, bs);
 }
-HINT_TXT.hindPack = ['Hind packs', 'Hinds no longer keep to the roads. Two to four of them hunt together, pick a position and come at it from different sides. They avoid places covered by Air Defence, and break off if they are hurt. Spread your Stingers and Gepards so no position is left uncovered.'];
+HINT_TXT.hindPack = ['Hind packs', 'Hinds no longer keep to the roads. Two to four of them hunt together, pick a position and come at it from different sides. They avoid places covered by Air Defence, fly round it on the way, and break off if they are hurt. Spread your Stingers and Gepards so no position is left uncovered.'];

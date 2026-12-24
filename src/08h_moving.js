@@ -19,13 +19,15 @@ const ROTORS = {
   hip: { n: 5, main: [[4, 31, 1]], tail: [-25.4, 1.3, 5.7, 3], w: 1.4, dark: 1, hub: 1.3 },
   mi26: { n: 8, main: [[9, 46, 1]], tail: [-41, 1.6, 11, 5], w: 2, dark: 1, hub: 2 },
 };
+/* could any of this show? Close up, only the part of the map on the screen is drawn. Art pixels, r all round */
+const inShot = (c, x, y, r) => { const V = HD.cur; return !V || c !== V.cx || (x + r > V.x0 && y + r > V.y0 && x - r < V.x0 + V.w && y - r < V.y0 + V.h); };
 /* one blade, as wide as it should be close up; from far off a single line of pixels */
 function rotorBlade(c, x, y, a, r0, r1, w, col) {
-  const ca = Math.cos(a), sa = Math.sin(a), n = c === HD.c ? Math.max(1, Math.round(w * HD.d)) : 1;
-  for (let i = 0; i < n; i++) { const o = n > 1 ? (i / (n - 1) - .5) * w : 0; pline(c, x + ca * r0 - sa * o, y + sa * r0 + ca * o, x + ca * r1 - sa * o, y + sa * r1 + ca * o, col); }
+  const ca = Math.cos(a), sa = Math.sin(a), T = HD.d > 2 ? 3 : 2, n = c === HD.c ? Math.max(1, Math.ceil(w * HD.d / T - .2)) : 1, W = w - T / HD.d;   // a close-up line is T fine pixels thick: side by side, not on top of each other
+  for (let i = 0; i < n; i++) { const o = n > 1 ? (i / (n - 1) - .5) * Math.max(.25, W) : 0; pline(c, x + ca * r0 - sa * o, y + sa * r0 + ca * o, x + ca * r1 - sa * o, y + sa * r1 + ca * o, col); }
 }
 function drawRotors(c, k, x, y, ang, rot) {
-  const R = ROTORS[k]; if (!R) return; const ca = Math.cos(ang), sa = Math.sin(ang), fine = c === HD.c, blade = R.dark ? 'rgba(24,22,18,.62)' : 'rgba(150,150,138,.46)', blur = R.dark ? 'rgba(24,22,18,.2)' : 'rgba(150,150,138,.17)';
+  const R = ROTORS[k]; if (!R || !inShot(c, x, y, R.main[0][1] + 42)) return; const ca = Math.cos(ang), sa = Math.sin(ang), fine = c === HD.c, blade = R.dark ? `rgba(24,22,18,${fine ? .88 : .62})` : `rgba(150,150,138,${fine ? .76 : .46})`, blur = R.dark ? 'rgba(24,22,18,.2)' : 'rgba(150,150,138,.17)';
   if (R.tail) {   /* upright and side-on: each blade shows only as far as it reaches fore and aft */
     const [tx, ty, r, n] = R.tail, X = x + ca * tx - sa * ty, Y = y + sa * tx + ca * ty; pline(c, X - ca * r, Y - sa * r, X + ca * r, Y + sa * r, 'rgba(30,30,24,.3)');
     for (let i = 0; i < n; i++) { const p = Math.cos(rot * 1.7 + i * TAU / n) * r; rotorBlade(c, X, Y, ang, 0, p, .5, 'rgba(24,24,20,.9)'); if (fine && Math.abs(p) > r * .5) pline(c, X + ca * p * .86, Y + sa * p * .86, X + ca * p, Y + sa * p, 'rgba(214,176,60,.9)'); }

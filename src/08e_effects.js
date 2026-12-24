@@ -143,7 +143,7 @@ const HULLS = { dd: [-44, 44.6, 6.5, 14, 0], bb: [-70, 70.6, 11.5, 14, 0], lha: 
 const hullHalf = (k, x) => { const [, x1, w, b] = HULLS[k]; return x < b ? w : w * Math.pow(Math.max(0, 1 - ((x - b) / (x1 - b)) ** 1.7), .8); };
 /* the sea thrown aside by a ship under way: a curling wave at the stem that peels off down each side, foam along the waterline and the screws' boil */
 function bowFine(c, S) {
-  const v = clamp((S.vNow || 0) / 45, 0, 1), H = HULLS[S.k]; if (v < .06) return;
+  const v = clamp((S.vNow || 0) / 45, 0, 1), H = HULLS[S.k]; if (v < .06 || !inShot(c, S.x / 2, S.y / 2, 110)) return;
   const e = 1 / HD.d, [x0, x1, w, , my] = H, L = x1 - x0, ca = Math.cos(S.ang), sa = Math.sin(S.ang), X = S.x / 2, Y = S.y / 2, dir = S.st === 'back' ? -1 : 1;
   const put = (x, y, a, l, h, col = '236,243,245') => { if (a < .05) return; c.fillStyle = `rgba(${col},${Math.min(.95, a).toFixed(2)})`; c.fillRect(hdSnap(X + ca * x - sa * y), hdSnap(Y + sa * x + ca * y), e * l, e * h); };
   for (const sd of [-1, 1]) {
@@ -164,7 +164,7 @@ function wakeFine(c, S) {
     const p = T[i - 1], q = T[i], k = clamp(1 - q.t / 6, 0, 1) * clamp(q.v / 40, .2, 1) * .2, s = [p, q].map(o => { const w = 2.6 + o.t * .9; return [o.x / 2 - Math.sin(o.ang) * w, o.y / 2 + Math.cos(o.ang) * w, o.x / 2 + Math.sin(o.ang) * w, o.y / 2 - Math.cos(o.ang) * w]; });
     c.fillStyle = `rgba(150,204,204,${k.toFixed(3)})`; c.beginPath(); c.moveTo(s[0][0], s[0][1]); c.lineTo(s[1][0], s[1][1]); c.lineTo(s[1][2], s[1][3]); c.lineTo(s[0][2], s[0][3]); c.fill();
   }
-  for (const p of S.trail) { const a = clamp(1 - p.t / 6, 0, 1) * clamp(p.v / 30, .25, 1) * .6, w = (3 + p.t * 7) / 2, nx = -Math.sin(p.ang), ny = Math.cos(p.ang), ca = Math.cos(p.ang), sa = Math.sin(p.ang), n = 26;
+  for (const p of S.trail) { if (!inShot(c, p.x / 2, p.y / 2, 40)) continue; const a = clamp(1 - p.t / 6, 0, 1) * clamp(p.v / 30, .25, 1) * .6, w = (3 + p.t * 7) / 2, nx = -Math.sin(p.ang), ny = Math.cos(p.ang), ca = Math.cos(p.ang), sa = Math.sin(p.ang), n = 26;
     for (let i = 0; i < n; i++) { const h = hash2(i, p.x | 0, 91), g = hash2(p.x | 0, i, 92), arm = i < 14, u = (h - .5) * 6, q = arm ? (i & 1 ? 1 : -1) * w + (g - .5) * (1 + p.t * .3) : (g - .5) * 5, k = arm ? a * (.5 + g * .5) : a * .7 * clamp(1 - p.t / 3, 0, 1); if (k < .04) continue; c.fillStyle = `rgba(232,240,242,${k.toFixed(2)})`; c.fillRect(hdSnap(p.x / 2 + ca * u + nx * q), hdSnap(p.y / 2 + sa * u + ny * q), e * (2 + (h * 97 % 1) * 3), e * (g > .7 ? 2 : 1)); } }
 }
 /* a gun going off: a ragged tongue of flame along the barrel, white at the muzzle, with a ring of glow round it */

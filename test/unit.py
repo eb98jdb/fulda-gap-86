@@ -1207,6 +1207,11 @@ CHECKS['a strike that ends the battle still counts for medals and records'] = r"
   const b = G.bonus; for (let i = 0; i < 90; i++) update(1 / 30); if (G.bonus !== b) F.push('paid twice'); }
   finally { LASTBY = null; if (G.paper) G.paper.closed = true; for (const k in PROGRESS) delete PROGRESS[k]; Object.assign(PROGRESS, JSON.parse(keep)); if (old === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, old); SAVE_SEEN = old; newGame(); } return F; }"""
 
+CHECKS['fires, rotors and ships off the screen cost nothing close up'] = r"""() => { const F = []; loadLevel(LEVELS.findIndex(l => l.coast), 11); newGame(); const was = HD.cur, d0 = HD.d, c0 = HD.c, c = mkCanvas(400, 400).getContext('2d'); let n = 0; const real = c.fillRect; c.fillRect = function (...a) { n++; return real.apply(this, a); };
+  try { HD.c = c; HD.d = 4; HD.cur = { cx: c, x0: 200, y0: 200, w: 100, h: 100 }; const at = x => { n = 0; drawFire(c, { x, y: 500, W: 30, D: 30, fire: 9, st: 'rubble' }); const f = n; n = 0; drawRotors(c, 'huey', x / 2, 250, 0, 1); const r = n; n = 0; bowFine(c, { k: 'dd', x, y: 500, ang: 0, vNow: 40 }); return [f, r, n]; };
+    if (at(500).some(q => !q)) F.push('nothing drawn on the screen: ' + at(500)); if (at(1500).some(q => q)) F.push('drawn off the screen: ' + at(1500)); } finally { HD.cur = was; HD.d = d0; HD.c = c0; } newGame(); return F; }"""
+
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

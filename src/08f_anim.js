@@ -125,6 +125,7 @@ function drawWreckFire(c, w) {
 /* a building on fire: a bed of embers and low flames along the rubble or out through the roof, each burning a few seconds in one place,
    sinking and coming up in another, all of them dying down together as the fire runs out */
 function drawFire(c, b) {
+  if (!inShot(c, b.x / 2, b.y / 2, Math.max(b.W, b.D) + 12)) return;
   const W = b.W / 2, H = b.D / 2, low = b.st === 'rubble', k = clamp(b.fire / 9, .25, 1), n = clamp(Math.round(W * H / 26), 3, 11), id = Math.round(b.x * 3 + b.y * 5), X = b.x / 2, Y = b.y / 2, F = [];
   if (low) for (let i = 0; i < n * 3; i++) { const g = .5 + .5 * Math.sin(G.t * (2 + hash2(i, id, 51) * 3) + i * 2.1); c.fillStyle = `rgba(255,${Math.round(90 + g * 90)},30,${(.25 + g * .5) * k})`; fleck(c, X + (hash2(i, id, 52) - .5) * W * 1.6, Y + (hash2(i, id, 53) - .5) * H * 1.5, 1, 1); }
   for (let i = 0; i < n; i++) {

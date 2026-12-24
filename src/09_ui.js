@@ -895,7 +895,7 @@ function draw() {
   const s = VIEW.s * VIEW.dpr; ctx.setTransform(s, 0, 0, s, VIEW.ox * VIEW.dpr, VIEW.oy * VIEW.dpr);
   ctx.imageSmoothingEnabled = false;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();
-  const sk = G ? (CALM ? Math.min(G.shake, 3) : G.shake) : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
+  const sk = G && !(SCREEN === 'play' && G.paused) ? (CALM ? Math.min(G.shake, 3) : G.shake) : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
   const VX = camX(), VY = camY();
   if (!xm) { drawWorldBuf(VX, VY, sx, sy); hdFade(VX, VY, sx, sy); }
   if (!xm && !(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) safeDraw('weather', wxDrawMain);
@@ -921,7 +921,8 @@ function draw() {
   ctx.restore();
   safeDraw('floaters', () => { if (G && (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose')) for (const f of G.floaters) { if (!f.at) continue; const a = f.t > f.life * .6 ? 1 - (f.t - f.life * .6) / (f.life * .4) : 1; ctx.globalAlpha = clamp(a, 0, 1); T(f.text, f.at[0], f.at[1], f.size, f.col, 'center', FU, 2); ctx.globalAlpha = 1; } });
   LAB.hud = true;
-  if (G && G.flash > 0) { ctx.fillStyle = `rgba(255,250,235,${clamp(CALM ? Math.min(G.flash, .18) : G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
+  if (G && G.flash > 0 && !(SCREEN === 'play' && G.paused)) {   /* paused: a shake or a white flash would last as long as the pause */
+    ctx.fillStyle = `rgba(255,250,235,${clamp(CALM ? Math.min(G.flash, .18) : G.flash, 0, 1).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
   if (SCREEN === 'play' && G.thermT > 0) { const k = thermK(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(230,230,210,.55)'; ctx.lineWidth = 2; const cx = LW / 2, cy = LH / 2; ctx.beginPath(); ctx.moveTo(cx - 60, cy); ctx.lineTo(cx - 18, cy); ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 60, cy); ctx.moveTo(cx, cy - 60); ctx.lineTo(cx, cy - 18); ctx.moveTo(cx, cy + 18); ctx.lineTo(cx, cy + 60); ctx.stroke(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x0 = cx + sx * 420, y0 = cy + sy * 230; ctx.beginPath(); ctx.moveTo(x0, y0 - sy * 30); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * 30, y0); ctx.stroke(); } const tb = [cx - 100, cy + 248, cx + 100, cy + 276]; if (!LAB.hit(LAB.box, tb) && !LAB.hit(LAB.put, tb)) T('WHT HOT  ·  TIS  ·  ' + Math.ceil(G.thermT) + 's', cx, cy + 262, 20, 'rgba(230,230,210,.8)', 'center', FU, 0); ctx.globalAlpha = 1; }
   if (SCREEN === 'play' && G.satT > 0 && abLv('sat') > 1) { const p = (G.satT * 40) % (LW + 60) - 30; ctx.save(); ctx.translate(LW - p, 112); icon(ICONS.sat, 0, 0, 3); ctx.restore(); }
   /* what to do next while aiming, setting a rally point or siting obstacles, with its CANCEL button. One line, on a plate, narrow enough to
@@ -1014,6 +1015,8 @@ function onClick(x, y) {
   if (false && G.jeepSel && !G.aim && !G.rally) { const h = hitAt(x, y); if (h) { AU.click(); h.fn(); return; } const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.jeepSel = pj.ref; G.sel = pj; AU.click(); return; } G.jeepSel.tx = clamp(wx, 20, WW - 20); G.jeepSel.ty = clamp(wy, 20, WH - 20); FX.puffDust(wx, wy, 2, .4); AU.click(); if (Math.random() < .4) RADIO.say(CALLNAME.jeep + ' ' + G.jeepSel.num, pick(['Moving.', 'On our way.', 'Roger, relocating.']), { col: CALLCOL.jeep, key: 'jmove', gap: 8, pri: 0 }); return; }
   if (G.aim) {
     const h = hitAt(x, y); if (h && (h.abil || h.id === 'hint' || h.id === 'aim_cancel' || h.id === 'aim_fire')) { h.fn(); return; } if (h && h.mm) return;
+    /* PAUSE, SPEED, WAVE and the rest are buttons, not a target on the map under them. The markers where a wave comes in are on the map, so they can be hit */
+    if (h && h.fn && !/^wave\d/.test(h.id) && inHit(h, x, y, 0)) { AU.click(); h.fn(); return; }
     // clicking one of your positions (or an empty slot) while aiming means you changed your mind: drop the aim and select it
     const onSlot = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32) >= 0, posAbil = G.aim === 'apache' || G.aim === 'chinook';
     if (onSlot && !posAbil) { G.aim = null; }
@@ -1022,7 +1025,7 @@ function onClick(x, y) {
   }
   if (G.ceSel) {
     const h = hitAt(x, y); if (h && (String(h.id || '').startsWith('ce_') || h.id === 'aim_cancel' || h.id === 'hint' || h.mm)) { h.fn(); return; }
-    if (y > 600 || (h && h.abil)) { if (h && h.fn) { AU.click(); h.fn(); } return; }
+    if (h && h.fn && inHit(h, x, y, 0)) { AU.click(); h.fn(); return; } if (y > 600 || (h && h.abil)) return;
     cePlaceBelt(G.ceSel.t, wx, wy); return;
   }
   if (G.rally) {
@@ -1091,7 +1094,7 @@ cvs.addEventListener('pointerdown', e => {
   try { cvs.setPointerCapture(e.pointerId); } catch (er) { }
   const playing = SCREEN === 'play' && G && !G.paused;
   if (playing && inMM(p)) { Object.assign(DRAG, { down: true, mm: true, pan: false, moved: true }); mmMove(p); return; }
-  Object.assign(DRAG, { down: true, mm: false, btn: e.button, sx: p.x, sy: p.y, cx: CAM.x, cy: CAM.y, moved: false, pan: !MENU_SCR(SCREEN) && !hitAt(p.x, p.y), aim: null });
+  Object.assign(DRAG, { down: true, mm: false, btn: e.button, sx: p.x, sy: p.y, cx: CAM.x, cy: CAM.y, moved: false, pan: !MENU_SCR(SCREEN) && !hitAt(p.x, p.y), aim: null, hit: hitAt(p.x, p.y) });
   if (playing && UI.touch && G.aim && G.aimAt && !hitAt(p.x, p.y)) {   /* touch aiming: grab the marker */
     const wx = wX(p.x), wy = wY(p.y);
     if (dist(wx, wy, G.aimAt.x, G.aimAt.y) < 56 / Math.min(1, ZOOM)) Object.assign(DRAG, { pan: false, aim: 'move', ox: G.aimAt.x - wx, oy: G.aimAt.y - wy });
@@ -1102,6 +1105,8 @@ cvs.addEventListener('pointerup', e => {
   if (e.pointerType === 'touch') { TOUCH.pts.delete(e.pointerId); if (TOUCH.hold) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; } if (TOUCH.pts.size) { TOUCH.two = null; /* a finger is still down after a pinch: carry on panning from where it is now, not from where the first finger touched, or the map jumps (iPad review, 19 Dec) */ const q = [...TOUCH.pts.values()][0]; Object.assign(DRAG, { down: true, mm: false, pan: true, moved: true, btn: 0, sx: q.x, sy: q.y, cx: CAM.x, cy: CAM.y }); return; } if (TOUCH.two) { TOUCH.two = null; DRAG.down = false; return; } if (TOUCH.held) { TOUCH.held = false; DRAG.down = false; DRAG.slider = null; return; } }
   const was = Object.assign({}, DRAG); DRAG.down = false; DRAG.mm = false; DRAG.slider = null;
   if (!was.down || was.mm || was.moved) { refreshHover(); return; }
+  /* a button is pressed only if the press and the release are both on it: letting go of a volume slider over MISSIONS used to quit the battle */
+  { const h = hitAt(p.x, p.y), a = was.hit; if ((h && h.fn && !inHit(h, was.sx, was.sy)) || (a && a.fn && !inHit(a, p.x, p.y))) { refreshHover(); return; } }
   if (was.btn === 2) cancel(); else if (was.btn === 0) onClick(p.x, p.y);
   refreshHover();
 });

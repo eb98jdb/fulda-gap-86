@@ -134,7 +134,7 @@ function detonateSADM(x, y) {
   G.sadmAt = placeName(x, y);
   const A = ABIL_LV.mines.st.find(s => s.sadm);
   G.flash = .8; G.shake = 26; G.lives = Math.max(0, G.lives - 2); G.breachT = 1;   // the SADM: 2 lives
-  floater(70, 175, '-2', '#ff4a3a', 2, 30); floater(x, y - 90, '2 LIVES: CIVILIAN CASUALTIES', '#ffb0a0', 3, 20);
+  livesFloater(2, 2); floater(x, y - 90, '2 LIVES: CIVILIAN CASUALTIES', '#ffb0a0', 3, 20);
   if (G.lives <= 0) { G.nukeDeath = true; setTimeoutG(1.2, () => RADIO.say('DELTA 6', "It's been a miserable freakin' war. Delta Six out.", { col: '#ff8a6a', pri: 3 })); }
   G.nukes = G.nukes || []; G.nukes.push({ x, y, t: 0, shock: 0, R2: A.r2, swept: new Set(), s: .45 });
   LASTBY = { strike: { k: 'sadm', noBonus: true } };
@@ -142,6 +142,7 @@ function detonateSADM(x, y) {
   for (const e of G.enemies) if (e.alive && e.air && dist(e.x, e.y, x, y) < A.r) hurt(e, 1e6, 'AT', 'nuke');
   LASTBY = null;
   for (const so of friendlySoldiers()) if (dist(so.x, so.y, x, y) < A.r) killSoldier(so);
+  atomOurs(x, y, A.r);
   let lost = 0;
   for (const t of G.towers.slice()) {
     const d = dist(t.x, t.y, x, y);

@@ -97,7 +97,7 @@ function updR40(a, m, dt) {
 function e3Hit(E) {
   E.hits = (E.hits || 0) + 1; FX.explode(E.x, E.y, 1.1, { air: true, metal: true, noCrater: true }); AU.explosion(E.x, 1);
   if (E.hits >= 2) {
-    E.spd = E.spd || 150; G.awacsT = 0; planeBreakUp(E); E.dur = Math.max(E.dur || 2.2, E.mode === 'wings' ? 2.2 : 3); FX.explode(E.x, E.y, 2.2, { air: true, metal: true, noCrater: true }); FX.debris(E.x, E.y, 14, { pow: 1.2 }); G.shake = Math.min(14, G.shake + 5);
+    E.spd = E.spd || 150; G.awacsT = 0; G.e3Down = true; planeBreakUp(E); E.dur = Math.max(E.dur || 2.2, E.mode === 'wings' ? 2.2 : 3); FX.explode(E.x, E.y, 2.2, { air: true, metal: true, noCrater: true }); FX.debris(E.x, E.y, 14, { pow: 1.2 }); G.shake = Math.min(14, G.shake + 5);
     floater(E.x, E.y - 30, 'AWACS SHOT DOWN', '#ff6a4a', 3, 24);
     RADIO.say('cmd', 'All stations: we have lost Magic. The AWACS is down. No more early warning today.', { pri: 3, delay: 1.5 });
     return;

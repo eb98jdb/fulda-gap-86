@@ -1125,11 +1125,51 @@ CHECKS['the Colt does not land where a position can be built'] = r"""() => { con
   for (let i = 0; i < 6; i++) build(i, 'th'); for (const T of G.towers) for (let k = 0; k < 40; k++) { const f = an2Field(T, { x: WW, y: rand(0, WH) }); if (!f) continue; n++; if (SLOTS.some(q => dist(q[0], q[1], f.x, f.y) < 36)) on++; } }
   if (!n) F.push('no fields found'); if (on > n * .01) F.push(on + ' of ' + n + ' landings are on a building site'); newGame(); return F; }"""
 
+CHECKS['a button pressed while aiming a call-in is a button, not a target'] = r"""() => { const F = []; loadLevel(9, 11); newGame(); G.supply = 99999; const ids = ['pause', 'speed', 'waveBtn'];
+  for (const id of ids) { for (const k in G.abil) G.abil[k] = 0; G.paused = false; G.speed = 1; draw(); const h = UI.hits.find(q => q.id === id); if (!h) { F.push('no ' + id); continue; } UI.prev = UI.hits; G.aim = 'f111'; const w = G.wave;
+    onClick(h.x + h.w / 2, h.y + h.h / 2); if (G.abil.f111 > 0) F.push(id + ' fired the strike'); if (!(id === 'pause' ? G.paused : id === 'speed' ? G.speed === 2 : G.wave > w)) F.push(id + ' did nothing'); }
+  G.paused = false; G.aim = 'f111'; for (const k in G.abil) G.abil[k] = 0; UI.prev = []; onClick(640, 400); if (!(G.abil.f111 > 0)) F.push('a click on the map no longer strikes'); newGame(); return F; }"""
+
+CHECKS['the number for lives lost is on the screen'] = r"""() => { const F = []; for (const [li, z] of [[0, 1], [9, 2], [20, 1], [29, 1.5]]) { loadLevel(li, 11); newGame(); ZOOM = z; camCentre(WW * .8, WH * .8); G.floaters = []; breach(spawnEnemy('bmp', 0, 300) || G.enemies[0]);
+    const f = G.floaters.find(q => /^-\d/.test(q.text)); if (!f) { F.push('no number'); continue; } const x = sX(f.x), y = sY(f.y); if (x < 0 || x > LW || y < 0 || y > LH) F.push('mission ' + (li + 1) + ' at ' + Math.round(x) + ', ' + Math.round(y)); } ZOOM = 1; newGame(); return F; }"""
+
+CHECKS['the boss bar goes to the next boss'] = r"""() => { const F = []; for (const how of ['kill', 'breach']) for (const [a, b] of [['boss', 'bossCmd'], ['bossSpot', 'boss']]) { loadLevel(23, 11); newGame(); G.enemies = []; spawnEnemy(a, 0, 300); spawnEnemy(b, 0, 200); const [A, B] = ['0', '1'].map(i => G.enemies.filter(e => e.def.boss)[i]); G.boss = A;
+    if (how === 'kill') { hurt(A, 1e9, 'AT', 'x'); if (A.alive) hurt(A, 1e9, 'AT', 'x'); } else breach(A); if (G.boss !== B) F.push(how + ' ' + a + ': no bar for ' + b);
+    if (how === 'kill') { hurt(B, 1e9, 'AT', 'x'); if (B.alive) hurt(B, 1e9, 'AT', 'x'); } else breach(B); if (G.boss) F.push(how + ': a bar with no boss left'); } newGame(); return F; }"""
+
+CHECKS['no new AWACS after one is shot down'] = r"""() => { const F = []; for (const down of [false, true]) { loadLevel(24, 11); newGame(); G.wave = 1; G.spawning = true; G.e3Cd = 0; G.tr1Cd = 1e9; updReconFlights(.03); const E = G.air.find(a => a.k === 'e3'); if (!E) return ['no AWACS came'];
+    if (down) { e3Hit(E); e3Hit(E); } G.air = []; let again = false; for (let i = 0; i < 3000 && !again; i++) { G.t += .1; updReconFlights(.1); again = G.air.some(a => a.k === 'e3'); } if (again === down) F.push(down ? 'another came after it was shot down' : 'it never came back after an ordinary flight'); } newGame(); return F; }"""
+
+CHECKS['our own atomic weapons spare nobody at ground zero'] = r"""() => { const F = []; for (const [n, f] of [['B-61', detonateNuke], ['SADM', detonateSADM]]) { loadLevel(20, 11); newGame(); G.lives = 20; const X = 700, Y = 400, j = spawnJeep(X, Y, 60), far = spawnJeep(X, Y + 1e4, 60), en = newEngineer(X, Y, null, 0); G.engs = [en];
+    G.how = { x: X, y: Y, hp: 100, st: 'fire', shells: 0 }; const o = { kind: 'fo', x: X, y: Y, hp: 80, max: 80, alive: true, call: 'X', st: 'op', partisans: [], heat: 0, cd: 9 }; G.ops = [o]; const m = { x: X, y: Y, hp: 50, alive: true }; G.snipers = [{ men: [m], st: 'op', call: 'Y' }];
+    f(X, Y); for (const [k, up] of [['jeep', j.alive], ['engineer', en.alive], ['howitzer', G.how && G.how.st !== 'dead'], ['specialist', o.alive], ['sniper', m.alive]]) if (up) F.push(n + ': the ' + k + ' lives'); if (!far.alive) F.push(n + ' reached a jeep far away'); G.how = null; G.ops = []; G.snipers = []; } newGame(); return F; }"""
+
+CHECKS['a paused game does not shake or stay white'] = r"""() => { const F = []; loadLevel(9, 11); newGame(); const o = drawWorldBuf, sh = []; drawWorldBuf = (a, b, x, y) => { sh.push(Math.abs(x) + Math.abs(y)); return o(a, b, x, y); };
+  const px = () => { draw(); const d = ctx.getImageData(cvs.width * .2 | 0, cvs.height * .3 | 0, 40, 40).data; let s = 0; for (const v of d) s += v; return s / d.length; };
+  try { G.paused = true; G.shake = 0; G.flash = 0; const base = px(); sh.length = 0; G.shake = 14; G.flash = 1; let m = 0; for (let i = 0; i < 6; i++) m = px(); if (sh.some(v => v > 0)) F.push('shakes while paused'); if (Math.abs(m - base) > 12) F.push('white while paused: ' + base.toFixed(0) + ' to ' + m.toFixed(0));
+    G.paused = false; sh.length = 0; for (let i = 0; i < 12; i++) draw(); if (!sh.some(v => v > 0)) F.push('no shake in play either'); } finally { drawWorldBuf = o; } newGame(); return F; }"""
+
+CHECKS['a Green Beret who comes back does not raise a second band'] = r"""() => { const F = []; for (const li of [16, 20, 24, 28]) for (const lost of [0, 3]) { loadLevel(li, 11); newGame(); const o = { kind: 'gb', x: 500, y: 400, hp: 80, max: 80, alive: true, call: 'X', st: 'train', trainT: 0, partisans: [], site: null }; updGB(o, .03);
+    const n = o.partisans.length, mx = pgOf(o).max; if (n < 3) F.push('only ' + n + ' at first'); for (let i = 0; i < lost; i++) o.partisans[i].alive = false; o.st = 'train'; o.trainT = 0; updGB(o, .03); const live = o.partisans.filter(p => p.alive).length; if (live > mx) F.push(o.pg + ' has ' + live + ', limit ' + mx); if (live < n - lost) F.push('lost some'); } newGame(); return F; }"""
+
+CHECKS['aircraft cards say what the aircraft is doing'] = r"""() => { const F = []; loadLevel(24, 11); newGame(); for (const a of [{ k: 'sr71' }, { k: 'tr1' }, { k: 'e3' }, { k: 'flareship' }, { k: 'c141' }, { k: 'mh6', id: 'snipdrop' }, { k: 'huey', id: 'civevac' }, { k: 'huey', mission: 'eng' }, { k: 'uh60' }, { k: 'a10' }]) { const c = airCard(Object.assign({ x: 1, y: 1, ang: 0 }, a)); if (!c.lines.length || c.lines.some(l => !l)) F.push((a.id || a.k) + ' has a blank line'); } return F; }"""
+
+CHECKS['every man on an An-12 jumps, 3 to 17 of them, more on later missions and harder settings'] = r"""() => { const F = [], was = PROGRESS.diff, mean = {}, seen = new Set(); try {
+  for (const df of ['recruit', 'regular', 'veteran']) for (const li of [6, 17, 29]) { PROGRESS.diff = df; const L = []; loadLevel(li, 5); newGame(); for (let sd = 1; sd <= 60; sd++) { MAPSEED = sd; setSticks(WAVES); for (const w of WAVES) for (const g of w) if (g[1] === 'vdv') L.push(g[2]); }
+    if (L.some(n => n < 3 || n > 17)) F.push(df + ' mission ' + (li + 1) + ': ' + Math.min(...L) + ' to ' + Math.max(...L)); if (new Set(L).size < 3) F.push('no variety on mission ' + (li + 1)); L.forEach(n => seen.add(n)); mean[df + li] = L.reduce((a, b) => a + b, 0) / L.length; }
+  if (!(mean.regular6 < mean.regular17 && mean.regular17 < mean.regular29)) F.push('later missions do not bring more'); for (const li of [6, 17]) if (!(mean['recruit' + li] <= mean['regular' + li] && mean['regular' + li] <= mean['veteran' + li])) F.push('harder settings do not bring more, mission ' + (li + 1));
+  if (!(mean.recruit29 < mean.regular29)) F.push('Recruit is no easier on the last mission'); if (!seen.has(3) || !seen.has(17)) F.push('never the full 3 to 17'); PROGRESS.diff = 'regular';
+  loadLevel(20, 5); newGame(); const c1 = JSON.stringify(WAVES); newGame(); if (JSON.stringify(WAVES) !== c1) F.push('the same battle brings other drops the second time');
+  for (const [n, kind] of [[3, 'vdv'], [10, 'vdv'], [17, 'vdv'], [2, 'bmd'], [3, 'bmd']]) for (const fps of [20, 60]) { G.air = []; G.enemies = []; sovietDrop(n, 0, true, kind); const a = G.air.find(q => q.k === 'an12'); a.hp = a.max = 1e9; let g = 0; for (let i = 0; i < fps * 20 && G.air.includes(a); i++) { update(1 / fps); g = a.dropped; } if (g !== n) F.push(g + ' of ' + n + ' ' + kind + ' jumped at ' + fps + ' fps'); }
+  } finally { PROGRESS.diff = was; } newGame(); return F; }"""
+
 CHECKS['a strike that ends the battle still counts for medals and records'] = r"""() => { const F = [], keep = JSON.stringify(PROGRESS), old = localStorage.getItem(SAVE_KEY); try { loadLevel(4, 7); newGame(); PROGRESS.medals = {}; delete PROGRESS.cs; G.wave = WAVES.length; G.spawning = false; G.countdown = null;
   const by = { strike: { k: 'a10' } }, L = []; for (let i = 0; i < 12; i++) L.push(spawnEnemy('inf', 0, 600 + i * 5)); for (const e of L) { LASTBY = by; hurt(e, 9999, 'GAU', 'a10'); LASTBY = null; }
   for (let i = 0; i < 30 * 5 && SCREEN === 'play'; i++) update(1 / 30); if (SCREEN !== 'win') return ['the battle was not won']; if (G.bestStrike !== 12) F.push('best strike ' + G.bestStrike + ', not 12'); if (!PROGRESS.medals.devastator) F.push('no Devastator medal'); if (!PROGRESS.cs || PROGRESS.cs.combos !== 1) F.push('not in the campaign record');
   const b = G.bonus; for (let i = 0; i < 90; i++) update(1 / 30); if (G.bonus !== b) F.push('paid twice'); }
   finally { LASTBY = null; if (G.paper) G.paper.closed = true; for (const k in PROGRESS) delete PROGRESS[k]; Object.assign(PROGRESS, JSON.parse(keep)); if (old === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, old); SAVE_SEEN = old; newGame(); } return F; }"""
+
+
 
 
 def main():

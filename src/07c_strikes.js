@@ -64,11 +64,17 @@ function updNukeProj(p, dt) {
   if (f < 1) return true;
   detonateNuke(p.x1, p.y1); return false;
 }
+/* everyone of ours who is not in a position: specialists, sniper teams, the howitzer, jeeps and engineers on the road die like the infantry */
+function atomOurs(x, y, r) {
+  opBlast(x, y, r, 1e5); snipBlast(x, y, r, 1e5); howBlast(x, y, r, 1e5);
+  for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r) killJeep(j);
+  for (const en of G.engs || []) if (en.alive && !en.gone && dist(en.x, en.y, x, y) < r) { en.alive = false; en.gone = true; if (en.home) { en.home.engLost = (en.home.engLost || 0) + 1; en.home.engCd = Math.max(en.home.engCd || 0, 12); } }
+}
 function detonateNuke(x, y) {
   const A = ABIL_LV.f111.st.find(s => s.nuke);
   G.flash = 1.4; G.shake = 40;
   G.lives = Math.max(0, G.lives - 5); G.breachT = 1.5;   // a nuclear strike on a West German town: 5 lives
-  if (G.lives <= 0) { G.nukeDeath = true; setTimeoutG(1.2, () => RADIO.say('DELTA 6', "It's been a miserable freakin' war. Delta Six out.", { col: '#ff8a6a', pri: 3 })); } floater(70, 175, '-5', '#ff4a3a', 2, 30); floater(x, y - 120, '5 LIVES: CIVILIAN CASUALTIES', '#ffb0a0', 3.5, 22); G.nukes = G.nukes || []; G.nukes.push({ x, y, t: 0, shock: 0, R2: A.r2, swept: new Set() });
+  if (G.lives <= 0) { G.nukeDeath = true; setTimeoutG(1.2, () => RADIO.say('DELTA 6', "It's been a miserable freakin' war. Delta Six out.", { col: '#ff8a6a', pri: 3 })); } livesFloater(5, 2); floater(x, y - 120, '5 LIVES: CIVILIAN CASUALTIES', '#ffb0a0', 3.5, 22); G.nukes = G.nukes || []; G.nukes.push({ x, y, t: 0, shock: 0, R2: A.r2, swept: new Set() });
   LASTBY = { strike: { k: 'b1', noBonus: true } }; // nuclear kills pay bounties but no strike bonus
   for (const e of G.enemies) { if (!e.alive) continue; const d = dist(e.x, e.y, x, y); if (d <= A.r) hurt(e, 1e6, 'AT', 'nuke'); else if (d <= A.r2) hurt(e, 700 * (1 - (d - A.r) / (A.r2 - A.r)) + 60, 'AT', 'nuke'); }
   LASTBY = null;
@@ -76,6 +82,7 @@ function detonateNuke(x, y) {
   // our own people
   let lost = 0, hit = 0;
   for (const so of friendlySoldiers()) if (dist(so.x, so.y, x, y) < A.r2) killSoldier(so);
+  atomOurs(x, y, A.r2);
   for (const t of G.towers.slice()) {
     const d = dist(t.x, t.y, x, y);
     if (d < 120) { lost++; blastTower(t, 'our own nuclear strike', 1.6); }

@@ -169,7 +169,7 @@ function riverKeep(o, slideOnly, planned) {
 const riverSwims = e => e.air || e.para || e.z > 0 || RIVX.swim[e.type] || e.swimW;
 function riverGuard() {
   if (!G || !RIVERP || !TERRAIN.riverD) return;
-  for (const e of G.enemies) if (e.alive && !riverSwims(e)) riverKeep(e, !e.free);   // only Spetsnaz walk where they like: the rest follow their roads
+  for (const e of G.enemies) if (e.alive && !riverSwims(e)) riverKeep(e, !e.free && !e.join);   // only Spetsnaz, and troops from a hovercraft on their way to a road, walk where they like: the rest follow their roads
   for (const so of friendlySoldiers()) if (!so.board) riverKeep(so);
   for (const en of G.engs || []) if (!en.gone) riverKeep(en);
   for (const j of G.jeeps || []) if (j.alive) riverKeep(j);

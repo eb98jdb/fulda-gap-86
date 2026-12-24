@@ -3,7 +3,8 @@
 // Build 120 (James, 6 Dec): they are drawn at the size of soldiers and light vehicles, NEITHER SIDE EVER TARGETS
 // THEM (they are in no target list), but they can be caught as collateral: shell and bomb blasts, rocket salvoes,
 // mines and tanks rolling over them. A hit car or tractor stops and burns, its people get out and run west, away
-// from the road; people near an explosion scatter. Every civilian killed costs the player a life, whoever did it.
+// from the road; people near an explosion scatter. Every civilian killed costs the player a life, whoever did it,
+// but in missions 1 to 4, where the refugees are, no more than one life a wave (James, 24 Dec).
 // ---------------------------------------------------------------------------
 /* civilians never run through or under a position (James, 18 Dec): someone heading into one turns along its edge,
    the way they were already leaning, and anyone who ends up inside is put back on its rim */
@@ -111,8 +112,11 @@ const CIV = {
   kill(p, x, y, how) {
     if (p) { if (p.dead) return; p.dead = true; p.st = 'gone'; }
     this.D.push({ x, y, t: 90, a: rand(0, TAU), pal: p ? p.pal : undefined });
-    G.civDead = (G.civDead || 0) + 1; G.lives = Math.max(0, G.lives - 1);
-    floater(x, y - 14, 'CIVILIAN KILLED  −1', '#ffb0a0', 2.2, 18); AU.alarm && AU.alarm();
+    /* the first minute of mission 1 could cost ten lives before the player had built anything: the time before the first
+       wave counts as part of it */
+    const w = Math.max(1, G.wave), free = !ENDLESS && LV <= 3 && G.civLifeWave === w;
+    G.civDead = (G.civDead || 0) + 1; if (!free) { G.civLifeWave = w; G.lives = Math.max(0, G.lives - 1); }
+    floater(x, y - 14, free ? 'CIVILIAN KILLED' : 'CIVILIAN KILLED  −1', '#ffb0a0', 2.2, 18); AU.alarm && AU.alarm();
     RADIO.say('cmd', how === 'crushed' ? pick(['Their armour ran down civilians on the road!', 'Refugees caught under the tanks. God help them.']) : pick(['Civilians hit! We have civilian casualties!', 'Rounds landed among the refugees!', 'Check fire near the road, there are families out there!']), { col: '#ffb0a0', pri: 2, key: 'civk', gap: 6 });
   },
   // is anyone in harm's way at this point? (for holding fire and the amber aim circle)
@@ -140,6 +144,6 @@ const CIV = {
     for (const p of this.R) { const set = S.p[p.pal % S.p.length], ph = civStep(p.ph); items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); } }); }
   },
 };
-HINT_TXT.civilians = ['Civilians on the roads', 'Refugees are still getting out west. Nobody aims at them, but shells, bombs, rockets, mines and tanks do not choose. Every civilian killed costs you a life. The aim circle turns amber when civilians are inside it.'];
+HINT_TXT.civilians = ['Civilians on the roads', 'Refugees are still getting out west. Nobody aims at them, but shells, bombs, rockets, mines and tanks do not choose. Civilians killed cost you a life, but no more than one each wave. The aim circle turns amber when civilians are inside it.'];
 // every explosion in the game goes through FX.explode, so collateral harm is caught there (set up once FX exists)
 if (typeof FX !== 'undefined' && !FX.__civ) { const ex0 = FX.explode; FX.explode = function (x, y, s, o) { try { CIV.blast(x, y, s); } catch (e) { } return ex0.apply(this, arguments); }; FX.__civ = true; }

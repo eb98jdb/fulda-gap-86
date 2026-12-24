@@ -1336,6 +1336,11 @@ CHECKS['fires, rotors and ships off the screen cost nothing close up'] = r"""() 
 
 
 
+CHECKS['refugees cost at most one life a wave in missions 1 to 4'] = r"""() => { const F = [], die = n => { for (let i = 0; i < n; i++) CIV.kill(null, 500, 500, 'crushed'); };
+  for (const li of [0, 3, 4]) { loadLevel(li, 7); newGame(); const cap = li < 4, m = 'mission ' + (li + 1) + ' ', L = G.lives, lost = () => L - G.lives, want = (a, b, s) => { const w = cap ? a : b; if (lost() !== w) F.push(m + s + ': ' + lost() + ' lives lost, not ' + w); };
+    G.wave = 0; die(2); G.wave = 1; die(2); want(1, 4, 'before and in wave 1'); G.wave = 2; die(3); want(2, 7, 'in wave 2'); if (G.civDead !== 7) F.push(m + 'counted ' + G.civDead + ' dead, not 7'); }
+  loadLevel(0, 7); newGame(); if (G.civLifeWave !== undefined) F.push('the limit carries over to a new game'); return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

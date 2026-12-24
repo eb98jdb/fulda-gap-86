@@ -1,5 +1,5 @@
-"""Christmas Day title screen and music (James, 23 Dec; src/08b_xmas.js, src/05ca_midwinter.js): it shows on 25 December
-by the player's clock and on no other day, changes over at midnight on an open title screen, leaves the menu working and
+"""Christmas title screen and music (James, 23 and 24 Dec; src/08b_xmas.js, src/05ca_midwinter.js): it shows from Christmas
+Eve to Boxing Day by the player's clock and on no other day, changes over at midnight on an open title screen, leaves the menu working and
 the battle's random numbers alone, and plays the carol instead of the usual title music.
 
     python3 test/xmas.py            (build first: ./build.sh)
@@ -8,8 +8,8 @@ from scenlib import run
 
 SCEN = {}
 
-SCEN['25 December and no other day'] = r"""() => { const F = [], was = window.__XMAS; delete window.__XMAS;
-  for (const [d, q, want] of [[new Date(2026, 11, 24, 23, 59, 59), '', false], [new Date(2026, 11, 25, 0, 0, 0), '', true], [new Date(2027, 11, 25, 23, 59, 59), '', true], [new Date(2026, 11, 26, 0, 0, 0), '', false],
+SCEN['24 to 26 December and no other day'] = r"""() => { const F = [], was = window.__XMAS; delete window.__XMAS;
+  for (const [d, q, want] of [[new Date(2026, 11, 23, 23, 59, 59), '', false], [new Date(2026, 11, 24, 0, 0, 0), '', true], [new Date(2027, 11, 25, 12, 0, 0), '', true], [new Date(2026, 11, 26, 23, 59, 59), '', true], [new Date(2026, 11, 27, 0, 0, 0), '', false], [new Date(2026, 10, 25), '', false],
     [new Date(2026, 0, 25), '', false], [new Date(2026, 6, 1), '?xmas', true], [new Date(2026, 6, 1), '?level=3&xmas', true], [new Date(2026, 6, 1), '?noxmas', false]])
     if (XMAS.due(d, q) !== want) F.push(d.toString().slice(0, 24) + ' ' + q + ' gave ' + !want);
   if (was !== undefined) window.__XMAS = was; return F; }"""
@@ -17,7 +17,7 @@ SCEN['25 December and no other day'] = r"""() => { const F = [], was = window.__
 SCEN['an open title changes over and back'] = r"""() => { const F = []; let scenes = 0; const sc = XMAS.scene; XMAS.scene = function () { scenes++; return sc.call(this); };
   window.__XMAS = false; XMAS.check(); titleInit(); draw(); if (scenes) F.push('Christmas scene on an ordinary day');
   window.__XMAS = true; frame(performance.now()); if (!XMAS.on || !scenes) F.push('no scene after midnight');
-  if (SCREEN !== 'title') F.push('left the title: ' + SCREEN); const n = scenes; window.__XMAS = false; frame(performance.now()); draw(); if (XMAS.on || scenes > n) F.push('still Christmas on the 26th');
+  if (SCREEN !== 'title') F.push('left the title: ' + SCREEN); const n = scenes; window.__XMAS = false; frame(performance.now()); draw(); if (XMAS.on || scenes > n) F.push('still Christmas afterwards');
   XMAS.scene = sc; if (FAULTS.last) F.push(FAULTS.last); return F; }"""
 
 SCEN['the menu still works'] = r"""() => { const F = []; window.__XMAS = true; XMAS.check(); PROGRESS.stars.fill(3); PROGRESS.cs = { played: 1 }; titleInit(); draw();

@@ -520,7 +520,7 @@ function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
 const GAME_VERSION = 'v1.7.0', GAME_BUILD = 183;
 function drawTitle() {
-  if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas Day (08b_xmas.js)
+  if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas (08b_xmas.js)
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
   ctx.fillStyle = '#a02818'; ctx.fillRect(LW / 2 - 300, 176, 600, 4);

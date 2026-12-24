@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// CHRISTMAS DAY (James, 23 Dec): on 25 December, by the player's own clock, the title screen becomes a snowy night
+// CHRISTMAS (James, 23 Dec): from Christmas Eve to Boxing Day, by the player's own clock, the title screen becomes a snowy night
 // on the border: an Abrams crew round a fire, the village and its church below them, a decorated fir, a watchtower
 // across the wire. The music is MIDWINTER (05ca). Add ?xmas to the address to see it on any other day
 // (window.__XMAS = true or false forces it, for the tests).
@@ -8,8 +8,8 @@
 // ---------------------------------------------------------------------------
 const XMAS = {
   on: false, W: 640, H: 360, art: null, cv: null, logo: null, t: 0, lt: 0, FIRE: [203, 279], STAR: [361, 126], LAMP: [118, 160],
-  due(now, query) { return window.__XMAS !== undefined ? !!window.__XMAS : /[?&]xmas\b/.test(query) || (now.getMonth() === 11 && now.getDate() === 25); },
-  // true when the day has just started or ended, so an open title screen changes over at midnight
+  due(now, query) { return window.__XMAS !== undefined ? !!window.__XMAS : /[?&]xmas\b/.test(query) || (now.getMonth() === 11 && now.getDate() >= 24 && now.getDate() <= 26); },
+  // true when Christmas has just started or ended, so an open title screen changes over at midnight
   check() { const was = this.on; this.on = this.due(new Date(), location.search); return was !== this.on; },
   // the menus that show the scene; a briefing keeps the map it is about
   scr(sc) { return this.on && (sc === 'title' || sc === 'select' || sc === 'about'); },

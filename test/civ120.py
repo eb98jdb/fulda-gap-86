@@ -1,4 +1,4 @@
-"""Build 120: civilians are never targets, artillery splash and Soviet fire each cost a life per civilian killed, hit cars stop and their people run."""
+"""Build 120: civilians are never targets, artillery splash and Soviet fire each cost a life (one a wave at most in missions 1 to 4, 24 Dec), hit cars stop and their people run."""
 from fgpaths import ROOT, CHROME
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
@@ -11,9 +11,9 @@ JS = r"""()=>__TD.ev(`(()=>{ const r = {}; loadLevel(1, 5); newGame(); SCREEN='p
   // nothing that picks targets ever sees them: they are in no target list
   const lists = [G.enemies, friendlySoldiers(), zsuTargets().map(v => v.u), G.towers];
   r.inTargetLists = lists.some(l => l.some(x => CIV.L.includes(x) || CIV.R.includes(x)));
-  const l0 = G.lives; FX.explode(w.x, w.y, 1.2); r.livesLostArty = l0 - G.lives;   // a NATO shell lands among them
+  const l0 = G.lives; FX.explode(w.x, w.y, 1.2); r.livesLostArty = l0 - G.lives; G.wave = 2;   // a NATO shell lands among them
   const l1 = G.lives; const t = spawnEnemy('t72', 0, 0); const live = CIV.L.find(c => c.k === 'walk' && c.st !== 'gone') || CIV.R[0]; if (live) { t.x = live.x; t.y = live.y; } CIV.update(1/30); r.livesLostCrush = l1 - G.lives;
-  const n0 = CIV.R.length; FX.explode(car.x + 4, car.y, .8); r.carStopped = car.st === 'wreck'; r.runners = CIV.R.length - n0 + (G.civDead || 0) - (r.livesLostArty + r.livesLostCrush);
+  const n0 = CIV.R.length, d0 = G.civDead || 0; FX.explode(car.x + 4, car.y, .8); r.carStopped = car.st === 'wreck'; r.runners = CIV.R.length - n0 + (G.civDead || 0) - d0;
   r.civDead = G.civDead; r.amber = CIV.near(car.x, car.y, 80);
   return JSON.stringify(r); })()`)"""
 async def main():

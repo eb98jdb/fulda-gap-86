@@ -45,7 +45,7 @@ function snipInsert() {
   for (let i = 0; i < 2; i++) s.men.push({ x: -100, y: sy, ang: 0, walk: 0, hp: SNIP.hp, max: SNIP.hp, alive: true, spotter: i === 1, name: SNIP_NAMES[(n * 2 + i) % SNIP_NAMES.length], snip: s });
   (G.snipers = G.snipers || []).push(s);
   G.air.push({ k: 'mh6', snip: s, loaded: 2, x: -100, y: sy, z: 40, ang: Math.atan2(h.y - sy, h.x + 100), hx: h.x, hy: h.y, st: 'in', rot: 0, t: 0, id: 'snipdrop' });
-  RADIO.say('NIGHT STALKER 2-4', `Little Bird inbound with a sniper team for ${placeName(h.x, h.y)}. Two on the pods.`, { col: '#c8d8a0', pri: 1 });
+  RADIO.say('NIGHT STALKER 2-4', `Little Bird inbound with a sniper team. The hide is ${placeName(h.x, h.y)}. Two on the pods.`, { col: '#c8d8a0', pri: 1 });
   HINTS.add('sniper', 4);
 }
 function updSnipDrop(a, dt) {

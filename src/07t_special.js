@@ -35,7 +35,7 @@ function tr1Report() {
   const veh = G.enemies.filter(e => e.alive && !e.air && e.def.r > 6);
   if (!veh.length) { RADIO.say('SNOOPY 41', 'Radar picture is clean. No enemy vehicles moving in your sector.', { col: '#b8c0d0', pri: 1 }); return; }
   const by = {}; for (const e of veh) { const r = by[e.path] = by[e.path] || {}; r[e.type] = (r[e.type] || 0) + 1; }
-  const parts = Object.entries(by).map(([p, o]) => `${roadLabel(+p)}: ${Object.entries(o).sort((a, b) => (EDEF[b[0]].hp * b[1]) - (EDEF[a[0]].hp * a[1])).map(([k, n]) => EDEF[k].boss ? NAME1[k] || k : `${n} ${n > 1 ? PLURAL[k] || k : NAME1[k] || k}`).join(', ')}`);
+  const parts = Object.entries(by).map(([p, o]) => `${roadLabel(+p)}: ${Object.entries(o).sort((a, b) => (EDEF[b[0]].hp * b[1]) - (EDEF[a[0]].hp * a[1])).map(([k, n]) => nOf(k, n)).join(', ')}`);
   RADIO.say('SNOOPY 41', `Radar picture: ${parts.join('. ')}.`, { col: '#b8c0d0', pri: 2 });
   const tanks = veh.filter(e => e.arm >= 3).length; if (tanks >= 6) setTimeoutG(3, () => RADIO.say('cmd', `${tanks} tanks in the sector. Get the anti-armour positions ready.`, { pri: 1 }));
 }
@@ -81,9 +81,9 @@ function bearHeadsUp(atWave) {
 // the E-3's early warning: Soviet air is called before it arrives, and arrives a little later
 function awacsWarn(kind, x, y, launch) {
   if (!(G.awacsT > 0)) return false;
-  const what = { su25: 'two Frogfoots', su22: 'a pair of Fitters', mig23: 'Floggers', an12: 'transports, An-12s, paratroop drop likely', mig25: 'a Foxbat, very high and very fast, a photo run', tu95: 'a heavy, a Tu-95 Bear, very slow, very big' }[kind] || 'fast movers';
+  const what = { su25: 'a Frogfoot', su22: 'a Fitter', mig23: 'a Flogger', an12: 'transports, An-12s, paratroop drop likely', mig25: 'a Foxbat, very high and very fast, a photo run', tu95: 'a heavy, a Tu-95 Bear, very slow, very big' }[kind] || 'fast movers';
   if (kind === 'mig25') RADIO.say('MAGIC', 'Magic, early warning: a Foxbat, very high and very fast. Looks like a photo run. Ten seconds.', { col: '#d0c0ff', pri: 3 });   /* it crosses the whole sector, so no place */
-  else RADIO.say('MAGIC', `Magic, early warning: ${what}, crossing the border, heading ${placeName(x, y)}. ${kind === 'tu95' ? 'Fifteen' : 'Ten'} seconds.`, { col: '#d0c0ff', pri: 3 });
+  else RADIO.say('MAGIC', `Magic, early warning: ${what}, crossing the border. Expect it ${placeName(x, y)}. ${kind === 'tu95' ? 'Fifteen' : 'Ten'} seconds.`, { col: '#d0c0ff', pri: 3 });
   floater(WW - 120, clamp(y, 80, WH - 80), 'AWACS: AIR INBOUND', '#d0c0ff', 3, 20);
   setTimeoutG(kind === 'tu95' ? 15 : 10, launch); return true;
 }

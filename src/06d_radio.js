@@ -19,7 +19,7 @@ const RADIO = {
     if (pri === 0 && backlog > 2.5) return;
     if (pri === 1 && backlog > 5) return;
     const key = o.key || text;
-    if (pri < 2 && G.radioLast['#' + text] !== undefined && G.t - G.radioLast['#' + text] < 10) return;   // several stations reporting the same thing: one is enough
+    if (pri < 3 && G.radioLast['#' + text] !== undefined && G.t - G.radioLast['#' + text] < 10) return;   // several stations reporting the same thing: one is enough
     G.radioLast['#' + text] = G.t;
     if ((G.radioLastN = (G.radioLastN || 0) + 1) > 300) { G.radioLastN = 0; for (const k in G.radioLast) if (G.t - G.radioLast[k] > 90) delete G.radioLast[k]; }   // long games: forget old keys
     if (o.gap && G.radioLast[key] !== undefined && G.t - G.radioLast[key] < o.gap) return;
@@ -111,22 +111,32 @@ const RADIO = {
   },
 };
 const PLURAL = { inf: 'dismounts', brdm: 'BRDM scout cars', bmp: 'BMPs', t72: 'T-72s', t80: 'T-80s', shilka: 'Shilkas', hind: 'Hinds', vdv: 'VDV paratroopers', boss: 'a command T-80' };
+// '5 BMPs' but '1 BMP'
+const nOf = (k, n) => n === 1 || EDEF[k].boss ? '1 ' + ({ boss: 'command T-80', bossSpot: 'artillery spotter', bossCmd: 'regimental command group', inf: 'rifleman', eng: 'sapper', vdv: 'paratrooper', brdm: 'BRDM scout car', grad: 'Grad launcher', sa8: 'SA-8 Gecko', sa13: 'SA-13 Gopher', an2: 'An-2 Colt' }[k] || (NAME1[k] || EDEF[k].name).replace(/^an? /, '')) : `${n} ${PLURAL[k] || EDEF[k].name + 's'}`;
 function waveRadio(idx, groups) {
   const w = groups || WAVES[idx]; if (!w) return;
   const by = [{}, {}, {}]; for (const g of w) if (g[1] !== 'vdv' && by[g[4]]) by[g[4]][g[1]] = (by[g[4]][g[1]] || 0) + g[2];
-  const desc = o => Object.entries(o).sort((a, b) => EDEF[b[0]].hp * b[1] - EDEF[a[0]].hp * a[1]).slice(0, 3).map(([k, n]) => EDEF[k].boss ? PLURAL[k] : `${n} ${PLURAL[k] || EDEF[k].name + 's'}`).join(', ');
+  const desc = o => Object.entries(o).sort((a, b) => EDEF[b[0]].hp * b[1] - EDEF[a[0]].hp * a[1]).slice(0, 3).map(([k, n]) => nOf(k, n)).join(', ');
   const R = [ROADN[0], ROADN[1], ROADN[2]], parts = by.map((o, i) => [R[i], desc(o)]).filter(p => p[1]);
-  const open = pick(['Contact!', 'Contact, contact!', 'Eyes on!', 'Movement at the border!']);
-  if (parts.length > 1) RADIO.say('scout', `${open} ${parts.map(p => `${p[0]}: ${p[1]}.`).join(' ')}`);
-  else if (parts.length) RADIO.say('scout', `${open} ${parts[0][1]} on the ${parts[0][0].toLowerCase()}, heading for the gap.`);
-  const flav = {
-    1: ['All stations, Blackhorse Six. This is it. Nothing gets through to Frankfurt.'],
-    5: ['Heavy armour now. Get your TOWs ready and do not waste the mines.'],
-    7: ['REFORGER lead elements are landing at Rhein-Main. Keep holding.'],
-    9: ['Second echelon is committed. Whatever you have left, use it.'],
-    12: ['This is their last push. Guards command tank in the column. Hold this line and it is over.'],
-  }[idx + 1];
-  if (flav) RADIO.say('cmd', pick(flav));
+  const n = idx + 1, L = LEVELS[LV], open = pick(['Contact!', 'Contact, contact!', 'Eyes on!'].concat(!ENDLESS && L && L.border ? ['Movement at the border!'] : []));
+  if (parts.length === 1 && BASE_PATHS === 1) parts[0][0] = 'On the road';   /* a map with one road has no north and south */
+  if (parts.length) RADIO.say('scout', `${open} ${parts.map(p => `${p[0]}: ${p[1]}.`).join(' ')}`);
+  const flav = waveWord(n, w); if (!flav) return;
+  /* waves 1, 5, 7, 9 and 12 have always drawn one random number here: keep drawing it, so the same seed still plays the same battle */
+  RADIO.say('cmd', [1, 5, 7, 9, 12].includes(n) ? pick([flav]) : flav);
+}
+// what Six says as a wave comes on. Each line is true of the battle it is said in: where we are in the campaign and what is in the
+// wave, not only its number (writing review, 23 Dec: "their last push" with four waves to go, "Frankfurt" at Kiel)
+function waveWord(n, w) {
+  const has = (...k) => w.some(g => k.includes(g[1])), early = ENDLESS || LV <= 14;
+  if (!ENDLESS && n === WAVES.length) return `This is their last push. ${has('boss') ? 'Guards command tank in the column. ' : ''}Hold this line and it is over.`;
+  return {
+    1: early ? 'All stations, Blackhorse Six. This is it. Nothing gets through to Frankfurt.' : 'All stations, Blackhorse Six. This is it.',
+    5: has('t72', 't64', 't80', 'boss') ? 'Heavy armour now. Get your TOWs ready and do not waste the mines.' : 'Hold what you have. Get ammunition forward.',
+    7: !ENDLESS && LV >= 7 && LV <= 9 ? 'REFORGER lead elements are landing at Rhein-Main. Keep holding.' : 'Keep holding.',
+    9: !ENDLESS && LV >= 7 && LV <= 11 ? 'Second echelon is committed. Whatever you have left, use it.' : 'Whatever you have left, use it.',
+    12: 'Hold what you have. Get ammunition forward.',
+  }[n];
 }
 const SIGHT = {
   brdm: 'Fast movers! BRDMs on the road, they are trying to slip through.',

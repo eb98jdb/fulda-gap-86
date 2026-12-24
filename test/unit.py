@@ -1125,6 +1125,22 @@ CHECKS['the Colt does not land where a position can be built'] = r"""() => { con
   for (let i = 0; i < 6; i++) build(i, 'th'); for (const T of G.towers) for (let k = 0; k < 40; k++) { const f = an2Field(T, { x: WW, y: rand(0, WH) }); if (!f) continue; n++; if (SLOTS.some(q => dist(q[0], q[1], f.x, f.y) < 36)) on++; } }
   if (!n) F.push('no fields found'); if (on > n * .01) F.push(on + ' of ' + n + ' landings are on a building site'); newGame(); return F; }"""
 
+CHECKS['what Six says is true of the battle'] = r"""() => { const F = []; for (let lv = 0; lv < LEVELS.length; lv++) { loadLevel(lv, 11); newGame(); WAVES.forEach((w, i) => { const s = waveWord(i + 1, w) || '', at = 'm' + (lv + 1) + ' wave ' + (i + 1) + ': ' + s, has = (...k) => w.some(g => k.includes(g[1]));
+    if (/Frankfurt/.test(s) && lv > 14) F.push(at); if (/Heavy armour/.test(s) && !has('t72', 't64', 't80', 'boss')) F.push(at); if (/last push/.test(s) !== (i === WAVES.length - 1)) F.push(at); if (/command tank/.test(s) && !has('boss')) F.push(at); if (/REFORGER/.test(s) && (lv < 7 || lv > 9)) F.push(at); });
+    const said = [], o = RADIO.say; RADIO.say = (w, t) => said.push(t); try { WAVES.forEach((w, i) => { for (let k = 0; k < 6; k++) waveRadio(i); }); } finally { RADIO.say = o; }
+    const all = said.join(' '); if (/at the border/.test(all) && !LEVELS[lv].border) F.push('m' + (lv + 1) + ' has no border'); if (BASE_PATHS === 1 && /North road/.test(all)) F.push('m' + (lv + 1) + ' has one road'); if (/\b1 (dismounts|sappers|[\w-]+s:?)[,.]/.test(all.replace(/BMP-?|T-/g, 'T'))) F.push('m' + (lv + 1) + ' plural of one: ' + all.match(/\b1 [^,.]+/)[0]); }
+  loadLevel(3, 11); newGame(); return F; }"""
+
+CHECKS['a defeat in the north does not lose the Rhine'] = r"""() => { const F = []; for (let lv = 24; lv < 30; lv++) for (let k = 0; k < 8; k++) { loadLevel(lv, 11); newGame(); G.wave = 2; makePaper('lose'); const s = G.paper.head + ' ' + G.paper.body.join(' '), side = G.paper.side.join(' '); if ((lv < 29) === /RHINE|on the Rhine/.test(s)) F.push('m' + (lv + 1) + ': ' + G.paper.head); if (/FULDA SECTOR/.test(side)) F.push('m' + (lv + 1) + ': ' + side.slice(0, 80)); }
+  loadLevel(12, 11); newGame(); G.killsBy = { bossSpot: 1 }; if (/senior commander/.test(newsEvents('win').join(' '))) F.push('a spotter vehicle is a senior commander'); if (/attack helicopters/.test(LEVELS[2].brief)) F.push('mission 3 promises helicopters'); loadLevel(3, 11); newGame(); return F; }"""
+
+CHECKS['radio lines count and name things properly'] = r"""() => { const F = [], hear = fn => { const said = [], o = RADIO.say; RADIO.say = (w, t) => said.push(t); try { fn(); } finally { RADIO.say = o; } return said.join(' '); };
+  if (nOf('t80', 1) !== '1 T-80' || nOf('t72', 2) !== '2 T-72s' || nOf('inf', 1) !== '1 rifleman') F.push('nOf ' + nOf('t80', 1) + ', ' + nOf('t72', 2) + ', ' + nOf('inf', 1));
+  loadLevel(12, 11); newGame(); G.awacsT = 60; for (const k of ['su25', 'su22', 'mig23']) { const s = hear(() => awacsWarn(k, 600, 300, () => 0)); if (/two|pair|Floggers|heading (near|at|on)/.test(s)) F.push(s); }
+  for (let n = 0; n < 3; n++) { G.wrecks = Array.from({ length: n }, () => ({ t: 1 })); for (let i = 0; i < 30; i++) { const s = hear(() => CHAT.waveClear()); if (/count (1|several) burning hulks/.test(s)) { F.push(s); break; } } }
+  newGame(); const e = { type: 'eng', def: EDEF.eng, x: 600, y: 300, by: { type: 'trench', num: 1, id: 1, x: 0, y: 0 } }; for (let i = 0; i < 40; i++) { const s = hear(() => CHAT.kill(Object.assign({}, e, { by: e.by }))); if (/brewing up|burning/.test(s)) { F.push(s); break; } }
+  newGame(); return F; }"""
+
 CHECKS['a strike that ends the battle still counts for medals and records'] = r"""() => { const F = [], keep = JSON.stringify(PROGRESS), old = localStorage.getItem(SAVE_KEY); try { loadLevel(4, 7); newGame(); PROGRESS.medals = {}; delete PROGRESS.cs; G.wave = WAVES.length; G.spawning = false; G.countdown = null;
   const by = { strike: { k: 'a10' } }, L = []; for (let i = 0; i < 12; i++) L.push(spawnEnemy('inf', 0, 600 + i * 5)); for (const e of L) { LASTBY = by; hurt(e, 9999, 'GAU', 'a10'); LASTBY = null; }
   for (let i = 0; i < 30 * 5 && SCREEN === 'play'; i++) update(1 / 30); if (SCREEN !== 'win') return ['the battle was not won']; if (G.bestStrike !== 12) F.push('best strike ' + G.bestStrike + ', not 12'); if (!PROGRESS.medals.devastator) F.push('no Devastator medal'); if (!PROGRESS.cs || PROGRESS.cs.combos !== 1) F.push('not in the campaign record');

@@ -85,7 +85,7 @@ function updF15Calls(dt) {
   const msg = jets.length ? 'Enemy jets over us! Get some fighters up here!' : pick(['Hinds overhead! Requesting air cover!', 'Gunships chewing us up, we need fighters!']);
   if (caller.type === 'para') paraSay(caller, msg, { pri: 2 }); else tsay(caller, msg, { gap: 0, pri: 2 });
   for (let i = 0; i < 2; i++) G.air.push({ k: 'f15', spr: V.spr, id: V.id, cs: V.id === 'f14' && i === 1 ? 'COUGAR' : V.cs,   /* the Wolfpack lead's wingman flies as Cougar */ nm: V.nm, ccol: V.col, x: -150 - i * 60, y: clamp(caller.ry + rand(-200, 200) + i * 50, 40, WH - 40), ang: 0, spd: V.spr === 'phantom' ? 400 : 430, st: 'in', msl: 4, mcd: rand(.3, .8), t: 0, kills: 0, i });
-  RADIO.say(V.cs, pick(V.hi), { col: V.col, pri: 2, delay: 1 });
+  RADIO.say(V.cs, pick(jets.length ? [{ WOLFPACK: 'Wolfpack is feet dry over Germany. Phoenix and Sidewinders, coming to help.', 'PHANTOM FLIGHT': 'RAF Phantom pair on station. We will sort out those jets.' }[V.cs] || 'Eagle flight is in the area. We have your air.'] : V.hi), { col: V.col, pri: 2, delay: 1 });
   AU.jet(-100, caller.rx, 2.5); HINTS.add('f15');
 }
 function updF15(a, dt) {

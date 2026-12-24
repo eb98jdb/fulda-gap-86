@@ -193,7 +193,7 @@ function pickFlank(type, path, d) {
   if (Math.random() >= p || !F.length) return null;
   const f = weak && Math.random() < .6 ? weak : pick(F); f.used++;
   const nm = EDEF[type].name.split(' ')[0], [mx, my] = qb(f.a, f.b, f.c, .5);
-  const line = f.cross ? pick([`${nm}s leaving the road ${placeName(f.a.x, f.a.y)}, cutting across country to the other road!`, `Armour off the tarmac ${placeName(f.a.x, f.a.y)}. They are switching roads across the fields towards ${placeName(f.b.x, f.b.y)}!`])
+  const line = f.cross ? pick([`${nm}s leaving the road ${placeName(f.a.x, f.a.y)}, cutting across country to the other road!`, `Armour off the tarmac ${placeName(f.a.x, f.a.y)}. They are switching roads across the fields, coming out ${placeName(f.b.x, f.b.y)}!`])
     : pick([`Armour leaving the road ${placeName(f.a.x, f.a.y)}! ${nm}s going cross-country!`, `They are off the tarmac ${placeName(f.a.x, f.a.y)}, cutting across the fields.`, `Tracks in the fields ${placeName(mx, my)}. Armour flanking the road.`]);
   if (G.flankSaid === undefined || G.t - G.flankSaid > 45) {   /* one call every 45 seconds at most (it read G.time, which does not exist, so it never held back). The line is picked either way, so the battle's random numbers are as they were */
     G.flankSaid = G.t;

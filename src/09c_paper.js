@@ -79,14 +79,14 @@ function makePaper(r) {
   // parse '28 SEPTEMBER 1986' by hand: Date() parsing of month names differs between browsers (Safari gives Invalid Date)
   const date = G.endless ? 'Late December 1986' : (() => { const M = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'], m = /^(\d+) (\w+) (\d+)$/.exec(L.date || ''), mi = m ? M.indexOf(m[2].toUpperCase()) : -1; if (mi < 0) return L.date; const dt = new Date(Date.UTC(+m[3], mi, +m[1] + 1, 12));   /* the paper comes out the morning after the battle */ return isNaN(dt) ? L.date : dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); })();
   const sub = r === 'win' ? `${G.kills} enemy destroyed${tanks ? `, ${tanks} of them tanks` : ''} · ${20 - G.lives ? (20 - G.lives === 1 ? '1 life' : 20 - G.lives + ' lives') + ' lost' : 'not one vehicle got through'}` : `Cavalry falls back after ${plu(G.wave, 'wave')} · ${G.kills} enemy destroyed`;
-  const mins = Math.max(1, Math.round(G.t / 60)), dl = `${(G.endless ? 'FULDA GAP' : place)}, West Germany —`;
+  const span = typeof isNightMission === 'function' && isNightMission() ? 'night' : 'day', dl = `${(G.endless ? 'FULDA GAP' : place)}, West Germany —`;
   const p1 = r === 'win' ? pick([
-    `${dl} Troopers of the 11th Armored Cavalry Regiment held their ground yesterday against wave after wave of Soviet armour, destroying ${G.kills} vehicles and men in fighting that lasted ${plu(mins, 'minute')}.`,
-    `${dl} The Blackhorse held. After ${plu(mins, 'minute')} of fighting that witnesses called the fiercest of the war so far, ${G.kills} Soviet vehicles and men lay wrecked along the roads, and the line was where it had been at dawn.`,
+    `${dl} Troopers of the 11th Armored Cavalry Regiment held their ground yesterday against wave after wave of Soviet armour, destroying ${G.kills} vehicles and men in fighting that lasted all ${span}.`,
+    `${dl} The Blackhorse held. After a ${span} of fighting that witnesses called the fiercest of the war so far, ${G.kills} Soviet vehicles and men lay wrecked along the roads, and the line was where it had been at dawn.`,
     `${dl} Soviet commanders threw ${G.wave > 1 ? plu(G.wave, 'wave') : 'everything they had'} at the 11th Armored Cavalry yesterday. ${G.lives >= 20 ? 'Not one broke through the main line' : 'The main line held'}, and ${G.kills} of the attackers were destroyed.`,
   ]) : pick([
     `${dl} The 11th Armored Cavalry was forced back yesterday after Soviet columns broke through its positions. ${G.kills} enemy were destroyed before the line gave way.`,
-    `${dl} After ${plu(mins, 'minute')} of fighting the cavalry's positions were overrun and the survivors pulled back to the west. They took ${G.kills} of the enemy with them.`,
+    `${dl} After a ${span} of fighting the cavalry's positions were overrun and the survivors pulled back to the west. They took ${G.kills} of the enemy with them.`,
   ]);
   const p2 = top && top.kills ? `The heaviest fighting fell on ${towerCall(top)}, ${/^(M\d|[AEIO8])/.test(towerName(top)) ? 'an' : 'a'} ${towerName(top)} crew credited with ${plu(top.kills, 'kill')}. ${newsQuote()}` : `Officers declined to name the units involved. ${newsQuote()}`;
   // lead, the campaign story (or the defeat), what happened, then the trooper's quote

@@ -418,7 +418,7 @@ function updHRocket(p, dt) {
   if (f < 1) return true;
   FX.explode(p.x, p.y, p.bomb ? 1.05 : .65); hurtFriendly(p.x, p.y, p.bomb ? 34 : 26, p.bomb ? 34 : 22);
   const t = p.salvo.t && p.salvo.t.o && G.towers.includes(p.salvo.t.o) ? p.salvo.t.o : p.salvo.t; if (p.salvo.t && p.salvo.t.o && p.salvo.t.o.type === 'jeep' && dist(p.x, p.y, t.x, t.y) < 30 && t.alive) { t.hp -= 30; t.underFire = G.t; if (t.hp <= 0) killJeep(t); }
-  if (!p.salvo.hit && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 44) { p.salvo.hit = true; suppressTower(t, 2.4, pick(['Rockets! We are pinned down!', 'Hind rocketed our position, crews are under cover!'])); }
+  if (!p.salvo.hit && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 44) { p.salvo.hit = true; suppressTower(t, 2.4, pick(['Rockets! We are pinned down!', 'Rockets on our position, crews are under cover!'])); }
   return false;
 }
 function updShturm(p, dt) {

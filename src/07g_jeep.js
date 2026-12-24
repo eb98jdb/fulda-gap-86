@@ -241,7 +241,7 @@ function updApacheRequests(dt) {
   // Cobras: riflemen facing tanks
   if (has('abil', 'apache') && G.abil.apache <= 0 && wx().para) {
     let best = null; for (const q of infantryUnits()) { const T = threatAt(q, 180); if (T.tanks && (!best || T.tanks > best.T.tanks)) best = { q, T }; }
-    if (best) { say(best.q, pick([`Tanks on top of us! ${best.T.tanks} of them! Requesting Cobras!`, 'Heavy armour at our position, we cannot hold them with rifles! Need gunships!'])); castApache(undefined, undefined, best.q); HINTS.add('apAuto'); }
+    if (best) { say(best.q, pick([best.T.tanks === 1 ? 'Tank on top of us! Requesting Cobras!' : `Tanks on top of us! ${best.T.tanks} of them! Requesting Cobras!`, 'Heavy armour at our position, we cannot hold them with rifles! Need gunships!'])); castApache(undefined, undefined, best.q); HINTS.add('apAuto'); }
   }
   // Chinook: a position under heavy pressure or bleeding casualties asks for the heavy drop
   if (has('abil', 'chinook') && G.abil.chinook <= 0 && wx().para && (G.spawning || G.enemies.length)) {

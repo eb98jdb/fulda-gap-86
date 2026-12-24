@@ -13,7 +13,7 @@ const LEVELS = [
     A: [[1320, 140], [1180, 170], [1040, 250], [900, 330], [780, 360]], B: [[1320, 600], [1180, 560], [1040, 480], [900, 400], [780, 360]],
     C: [[780, 360], [640, 340], [520, 400], [400, 470], [260, 430], [140, 350], [-40, 360]], names: ['Rasdorf', 'Grüsselbach', 'Leimbach', 'Schwarzbach', 'Wölf', 'Großentaft'] },
   { name: 'Haune Valley', date: '2 OCTOBER 1986', theme: 'summer', exit: 'TO BURGHAUN',
-    brief: 'Their attack helicopters have joined the fight. Cover the Haune crossing and keep the valley road closed.',
+    brief: 'You are falling back down the Haune, trading ground for time. TOW launchers have come forward to meet the BMPs, and there are mines on the trucks. Cover the crossing and keep the valley road closed.',
     A: [[1320, 500], [1150, 520], [1000, 450], [880, 330], [760, 260], [650, 290], [540, 360], [420, 470], [300, 520], [160, 460], [-40, 420]],
     river: [[640, -10], [610, 200], [590, 360], [600, 520], [620, 730]], names: ['Steinbach', 'Haunetal', 'Rhina', 'Wehrda', 'Holzheim', 'Odensachsen'] },
   { name: 'Hünfeld Bridge', date: '2 OCTOBER 1986', theme: 'autumn', exit: 'TO FULDA',

@@ -520,7 +520,7 @@ function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
 const GAME_VERSION = 'v1.7.0', GAME_BUILD = 183;
 function drawTitle() {
-  if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas Day (08b_xmas.js)
+  if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas (08b_xmas.js)
   dim();
   T("FULDA GAP '86", LW / 2, 118, 104, '#e8dcb0', 'center', FH, 6);
   ctx.fillStyle = '#a02818'; ctx.fillRect(LW / 2 - 300, 176, 600, 4);
@@ -1263,7 +1263,7 @@ function frame(now) {
   const iv = now - lastT, w0 = performance.now(); let dt = (now - lastT) / 1000; lastT = now; dt = Math.min(Math.max(dt, 0), 0.05);
   try {
     const fin = SCREEN === 'finale' || SCREEN === 'credits'; if (SCREEN === 'title' && XMAS.check()) titleInit();   // midnight, or a game left open since yesterday
-    MUSIC.update(MENU_SCR(SCREEN) && !fin && !XMAS.on && !document.hidden); MIDWINTER.update(MENU_SCR(SCREEN) && !fin && XMAS.on && !document.hidden); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden && !(G && G.tut && G.wave === 0));
+    MUSIC.update(MENU_SCR(SCREEN) && !fin && !XMAS.on && !document.hidden); MIDWINTER.update(MENU_SCR(SCREEN) && !fin && XMAS.on && !document.hidden); if (XMAS.on && !document.hidden) XMAS.radio(dt); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden && !(G && G.tut && G.wave === 0));
     camUpdate(dt); AU.buzzTick(SCREEN === 'play' && G && G.paused ? 1 : dt); AU.loopTick(dt);
     // update and draw are guarded separately: a fault in the simulation must not also stop the screen redrawing
     const u0 = performance.now();

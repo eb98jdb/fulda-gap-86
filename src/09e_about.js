@@ -4,7 +4,7 @@
 // finale ends with the same real credits. The full licence texts ship beside the game as LICENSES.txt.
 // ---------------------------------------------------------------------------
 const ABOUT = [
-  ['MADE BY', ['James Brown, with Claude (Anthropic).', 'Every sprite, tune and line of code is the game\'s own, and most sound effects are made by the game itself; the recorded ones are credited on the next pages.', 'The Christmas Day music is "In the Bleak Midwinter" by Gustav Holst (1906, out of copyright), in the game\'s own arrangement.']],
+  ['MADE BY', ['James Brown, with Claude (Anthropic).', 'Every sprite, tune and line of code is the game\'s own, and most sound effects are made by the game itself; the recorded ones are credited on the next pages.', 'The Christmas music is "In the Bleak Midwinter" by Gustav Holst (1906, out of copyright), in the game\'s own arrangement.']],
   ['FONTS', ['VT323 by Peter Hull. Copyright 2011, The VT323 Project Authors.', 'Black Ops One by James Grieshaber and Eben Sorkin. Copyright 2011-2012, Sorkin Type Co, with Reserved Font Names "Black Ops" and "Black Ops One".', 'Both are used under the SIL Open Font License, version 1.1 (scripts.sil.org/OFL).']],
   ['RADIO VOICES', ['Spoken by Kokoro-82M, an open-weight text-to-speech model by hexgrad, used under the Apache License, version 2.0 (apache.org/licenses/LICENSE-2.0).', 'Run with kokoro-onnx and ONNX Runtime; trimmed and encoded with FFmpeg and LAME.']],
   ['RECORDED SOUNDS, WITH ATTRIBUTION', ['Mostly from Freesound (freesound.org), cut, filtered and looped for the game, under Creative Commons Attribution (creativecommons.org/licenses/by/4.0 and /by/3.0).',

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// CHRISTMAS DAY (James, 23 Dec): on 25 December, by the player's own clock, the title screen becomes a snowy night
+// CHRISTMAS (James, 23 Dec): from Christmas Eve to Boxing Day, by the player's own clock, the title screen becomes a snowy night
 // on the border: an Abrams crew round a fire, the village and its church below them, a decorated fir, a watchtower
 // across the wire. The music is MIDWINTER (05ca). Add ?xmas to the address to see it on any other day
 // (window.__XMAS = true or false forces it, for the tests).
@@ -8,8 +8,8 @@
 // ---------------------------------------------------------------------------
 const XMAS = {
   on: false, W: 640, H: 360, art: null, cv: null, logo: null, t: 0, lt: 0, FIRE: [203, 279], STAR: [361, 126], LAMP: [118, 160],
-  due(now, query) { return window.__XMAS !== undefined ? !!window.__XMAS : /[?&]xmas\b/.test(query) || (now.getMonth() === 11 && now.getDate() === 25); },
-  // true when the day has just started or ended, so an open title screen changes over at midnight
+  due(now, query) { return window.__XMAS !== undefined ? !!window.__XMAS : /[?&]xmas\b/.test(query) || (now.getMonth() === 11 && now.getDate() >= 24 && now.getDate() <= 26); },
+  // true when Christmas has just started or ended, so an open title screen changes over at midnight
   check() { const was = this.on; this.on = this.due(new Date(), location.search); return was !== this.on; },
   // the menus that show the scene; a briefing keeps the map it is about
   scr(sc) { return this.on && (sc === 'title' || sc === 'select' || sc === 'about'); },
@@ -64,9 +64,9 @@ function xmChurch(pm, glow, x, y) {
     const w = x + 18 + k * 8; pm.rect(w, y - 13, 3, 9, wn); pm.set(w + 1, y - 14, wn); pm.set(w + 1, y - 10, hexc('#d8503a')); pm.set(w, y - 8, hexc('#5a8ae0')); pm.set(w + 2, y - 7, hexc('#d8503a')); pm.set(w + 1, y - 5, hexc('#5a8ae0'));
     pm.rect(w + 5, y - 15, 1, 15, sd); glow.push([w + 1, y - 9, 13, .34]);
   }
-  // tower, clock at five to midnight, belfry, door
+  // tower, belfry, door
   pm.rect(x, y - 44, 15, 44, st); pm.rect(x, y - 44, 2, 44, sl); pm.rect(x + 12, y - 44, 3, 44, sd); for (const k of [30, 14]) pm.rect(x - 1, y - k, 17, 1, sn);
-  pm.ell(mx, y - 24, 3.6, 3.6, hexc('#f4e2b0')); pm.rect(x + 7, y - 27, 1, 4, dk); pm.set(x + 6, y - 26, dk);
+  /* the clock is drawn over this each frame: XMAS.clock */
   pm.rect(x + 4, y - 40, 2, 6, dk); pm.rect(x + 9, y - 40, 2, 6, dk); pm.rect(x + 6, y - 8, 4, 8, hexc('#ffb95a')); pm.rect(x + 7, y - 9, 2, 1, hexc('#ffb95a')); glow.push([x + 8, y - 3, 17, .5]);
   // spire
   for (let k = 0; k < 34; k++) { const hw = 8.6 * Math.pow(k / 34, 1.15); for (let xx = Math.round(mx - hw); xx < Math.round(mx + hw + .4); xx++) pm.set(xx, y - 78 + k, xx < mx - hw * .25 ? sn : xx < mx + hw * .3 ? hexc('#4a5478') : dk); }
@@ -240,7 +240,7 @@ function xmDraw(c, t) {
   c.drawImage(A.mid, 0, 0);
   // the searchlight, going slowly over the wire, and the glow of the windows
   mode(1);
-  { const [lx, ly] = XMAS.LAMP, a = .3 + Math.sin(t * .17) * .46, L = 300, g = c.createLinearGradient(lx, ly, lx + Math.cos(a) * L, ly + Math.sin(a) * L);
+  if (!XMAS.dark(t)) { const [lx, ly] = XMAS.LAMP, a = .3 + Math.sin(t * .17) * .46, L = 300, g = c.createLinearGradient(lx, ly, lx + Math.cos(a) * L, ly + Math.sin(a) * L);
     g.addColorStop(0, 'rgba(210,230,255,.42)'); g.addColorStop(.25, 'rgba(180,210,255,.15)'); g.addColorStop(1, 'rgba(160,200,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + Math.cos(a - .045) * L, ly + Math.sin(a - .045) * L); c.lineTo(lx + Math.cos(a + .045) * L, ly + Math.sin(a + .045) * L); c.fill(); lamp(lx, ly, 9, '230,240,255', .9); }
   for (const [x, y, r, a] of A.glow) lamp(x, y, r, '255,176,84', a * .62);
   mode(0);
@@ -277,7 +277,7 @@ XMAS.scene = function () {
   const now = performance.now(); this.t += Math.min(.05, (now - (this.lt || now)) / 1000); this.lt = now;
   if (!this.art) { this.art = xmScene(); this.cv = mkCanvas(this.W, this.H); }
   xmDraw(this.cv.getContext('2d'), this.t);
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(this.cv, 0, 0, LW, LH); ctx.restore();
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(this.cv, 0, 0, LW, LH); ctx.restore(); this.clock(new Date());
 };
 /* the name of the game with snow settled on the letters, painted again once the typeface has arrived */
 function xmLogo() {
@@ -302,4 +302,5 @@ XMAS.title = function () {
   T('HOLD THE LINE', LW / 2, 160, 34, '#ff5a40', 'center', FH, 3);
   T('MERRY CHRISTMAS, 1986', LW / 2, 200, 32, '#ffd970', 'center', FH, 3);
   T(`${GAME_VERSION}  ·  build ${GAME_BUILD}`, LW - 16, 22, 16, '#8ea2c4', 'right', FU, 0);
+  this.radioText();
 };

@@ -53,7 +53,11 @@ function updBear(a, dt) {
   if (a.down) { const k = updPlaneCrash(a, dt); if (!k && G.bearAim && !G.tsar && !G.air.some(o => o.k === 'tu95' && !o.down && o !== a)) G.bearAim = null; return k; }
   a.x = a.sx + a.ux * a.p; a.y = a.sy + a.uy * a.p; a.ang = Math.atan2(a.uy, a.ux);
   planeAA(a, dt);
-  if (a.down) { G.bearAim = null; RADIO.say('cmd', 'The Bear is down! The special weapon went in with it, unarmed. Outstanding shooting!', { col: '#ff8a6a', pri: 3 }); return true; }
+  if (a.down) {
+    if (a.st === 'in') { G.bearAim = null; RADIO.say('cmd', 'The Bear is down! The special weapon went in with it, unarmed. Outstanding shooting!', { col: '#ff8a6a', pri: 3 }); }
+    else RADIO.say('cmd', G.tsar ? 'The Bear is down, but its bomb is already falling! Everybody near it, get out!' : 'The Bear is down, too late to stop its bomb.', { col: '#ff8a6a', pri: 3 });   /* shot down on its way home */
+    return true;
+  }
   if (a.st === 'in') {
     const d = dist(a.x, a.y, a.tx, a.ty);
     if (d < 60 && !a.warned) { a.warned = true; RADIO.say('scout', 'Bomb doors open on the Bear!', { col: '#ff8a6a', pri: 3 }); }

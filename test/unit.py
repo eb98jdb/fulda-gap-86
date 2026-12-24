@@ -373,7 +373,8 @@ CHECKS['F-104: one fast pass, bombs down the road'] = r"""() => { const F = [];
   const nail = (li, wxk, kind, tries) => { loadLevel(li, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.countdown = 1e9; const got = {}, P = PATHS[0], q = pathAt(P, P.len * .45);
     for (let i = 0; i < 8; i++) { const e = spawnEnemy(kind, 0, P.len * .45 + i * 12, 0, P); e.vis = true; }
     for (let i = 0; i < tries; i++) { G.air = []; G.wx = wxk; const o = { kind: 'fac', call: 'NAIL 1', x: q.x + 60, y: q.y + 60, cd: 0, heat: 0, home: { level: 1 }, alive: true }; updFAC(o, .1); for (const k of new Set(G.air.map(a => a.k))) got[k] = (got[k] || 0) + 1; } return got; };
-  const s23 = nail(22, 'clear', 'bmp', 60); if (!(s23.f104 >= 12)) F.push('60 calls on BMPs brought F-104s ' + (s23.f104 || 0) + ' times'); if (!((s23.f4 || 0) + (s23.a10 || 0) >= 12)) F.push('Nail hardly calls anything but F-104s: ' + JSON.stringify(s23));
+  const s23 = nail(22, 'clear', 'bmp', 240);   /* the same one in five as 12 of 60, but 60 calls fell short by chance about one run in 50 */
+  if (!(s23.f104 >= 48)) F.push('240 calls on BMPs brought F-104s ' + (s23.f104 || 0) + ' times'); if (!((s23.f4 || 0) + (s23.a10 || 0) >= 48)) F.push('Nail hardly calls anything but F-104s: ' + JSON.stringify(s23));
   for (const [n, r] of [['tanks', nail(22, 'clear', 't72', 40)], ['fog', nail(22, 'fog', 'bmp', 40)], ['night', nail(22, 'night', 'bmp', 40)], ['mission 22', nail(21, 'clear', 'bmp', 40)]]) if (r.f104) F.push('F-104 called for ' + n);
   return F; }"""
 
@@ -988,16 +989,17 @@ CHECKS['a call-in that cannot go says why beside the buttons, not behind them'] 
 
 # 23 Dec (James: "the game sometimes speeds up midway"): a frame counted for at most 50 ms, so under 20 fps the battle ran in
 # slow motion and jumped back to full speed when the frame rate recovered.
-CHECKS['the battle keeps to the clock when frames are slow'] = r"""() => { const F = [], d0 = draw, u0 = update, l0 = lastT, q0 = QUAL.lv; let big = 0;
+CHECKS['the battle keeps to the clock when frames are slow'] = r"""() => { const F = [], d0 = draw, u0 = update, l0 = lastT, q0 = QUAL.lv, r0 = window.requestAnimationFrame; let big = 0;
   loadLevel(3, 11);
   const run = (ms, speed, secs) => { newGame(); SCREEN = 'play'; G.speed = speed; const T0 = G.t, n = Math.round(secs * 1000 / ms); let t = lastT; for (let i = 0; i < n; i++) { t += ms; frame(t); } return (G.t - T0) / (n * ms / 1000); };
+  window.requestAnimationFrame = () => 0;   /* each frame() called here would start another endless loop, about 1,000 in all, and slow every later check */
   draw = () => {}; update = dt => { big = Math.max(big, dt); u0(dt); };
   try {
     for (const ms of [8, 16.7, 33, 50, 70, 100, 200]) for (const sp of [1, 2]) { const r = run(ms, sp, 2); if (Math.abs(r - sp) > .01) F.push(Math.round(1000 / ms) + ' fps at x' + sp + ': runs at x' + r.toFixed(2)); }
     if (big > .0501) F.push('a step of ' + big.toFixed(3) + ' s');
     const r = run(5000, 1, 5) * 5; if (r > .26) F.push('a 5 s freeze skips the battle on by ' + r.toFixed(2) + ' s');
     newGame(); SCREEN = 'play'; G.paused = true; const T = G.t; frame(lastT + 200); if (G.t !== T) F.push('runs while paused');
-  } finally { draw = d0; update = u0; lastT = l0; QUAL.set(q0, 'unit test'); G.paused = false; }
+  } finally { window.requestAnimationFrame = r0; draw = d0; update = u0; lastT = l0; QUAL.set(q0, 'unit test'); G.paused = false; }
   return F; }"""
 
 
@@ -1244,6 +1246,46 @@ CHECKS['a strike that ends the battle still counts for medals and records'] = r"
   for (let i = 0; i < 30 * 5 && SCREEN === 'play'; i++) update(1 / 30); if (SCREEN !== 'win') return ['the battle was not won']; if (G.bestStrike !== 12) F.push('best strike ' + G.bestStrike + ', not 12'); if (!PROGRESS.medals.devastator) F.push('no Devastator medal'); if (!PROGRESS.cs || PROGRESS.cs.combos !== 1) F.push('not in the campaign record');
   const b = G.bonus; for (let i = 0; i < 90; i++) update(1 / 30); if (G.bonus !== b) F.push('paid twice'); }
   finally { LASTBY = null; if (G.paper) G.paper.closed = true; for (const k in PROGRESS) delete PROGRESS[k]; Object.assign(PROGRESS, JSON.parse(keep)); if (old === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, old); SAVE_SEEN = old; newGame(); } return F; }"""
+
+CHECKS['a field manual card clears when others are waiting'] = r"""() => { const F = [], off = HINTS_OFF; HINTS_OFF = false; try { loadLevel(4, 7); newGame(); G.cards = []; G.radio = []; G.hintQ = []; G.hintSeen = {}; UI.hover = null;
+  HINTS.add('flank'); G.hintQ[0].held = true; for (let i = 0; i < 7 * 30; i++) HINTS.update(1 / 30);
+  for (const k of ['night', 'fog', 'storm', 'snow']) HINTS.add(k); const first = G.hintQ[0]; if (G.hintQ.length !== 5) return ['only ' + G.hintQ.length + ' cards queued'];
+  for (let i = 0; i < 3 * 30; i++) HINTS.update(1 / 30); if (G.hintQ[0] === first) F.push('the first card is still up 3 s after four more queued'); }
+  finally { HINTS_OFF = off; newGame(); } return F; }"""
+
+CHECKS['mission opening cards do not report a strike that has not happened'] = r"""() => { const F = [], off = HINTS_OFF; HINTS_OFF = false; try { let n = 0; for (let li = 0; li < UNLOCKS.length; li++) { if (!(UNLOCKS[li].feat || []).some(k => ['frog', 'sadm', 'f104'].includes(k))) continue; loadLevel(li, 7); newGame(); G.hintQ = []; G.hintSeen = {}; HINTS.missionStart();
+    for (const k of ['frog', 'sadm', 'f104']) { if (!(UNLOCKS[li].feat || []).includes(k)) continue; n++; if (G.hintQ.some(q => q.text === HINT_TXT[k][1])) F.push('mission ' + (li + 1) + ' opens with the ' + k + ' alert'); if (!G.hintQ.some(q => q.title === HINT_TXT[k + 'Intro']?.[0])) F.push('mission ' + (li + 1) + ' does not introduce ' + k);
+      G.hintQ = []; HINTS.add(k); if (G.hintQ.length !== 1) F.push('the ' + k + ' alert no longer shows when it happens'); } }
+    if (n !== 3) F.push(n + ' of 3 found'); } finally { HINTS_OFF = off; newGame(); } return F; }"""
+
+CHECKS['a Bear shot down after dropping its bomb is not reported as carrying it'] = r"""() => { const F = [], say = RADIO.say, pa = planeAA; try { for (const st of ['in', 'out']) { loadLevel(21, 77); newGame(); G.air = []; launchBear(true); const a = G.air.find(q => q.k === 'tu95'); let said = ''; RADIO.say = (w, t) => { said += t; };
+    a.st = st; if (st === 'out') G.tsar = { x: a.tx, y: a.ty, z: 100, t: 1, T: BEAR.fall, vx: 0 }; planeAA = q => { q.down = true; }; updBear(a, 1 / 30); planeAA = pa; RADIO.say = say;
+    if (!/Bear is down/.test(said)) F.push(st + ': nothing said'); if ((st === 'in') !== /went in with it/.test(said)) F.push(st + ': "' + said + '"'); if ((st === 'in') !== !G.bearAim) F.push(st + ': aim point ' + (G.bearAim ? 'kept' : 'cleared')); } }
+  finally { RADIO.say = say; planeAA = pa; newGame(); } return F; }"""
+
+CHECKS['a rerouting call names the road the column takes'] = r"""() => { const F = [], say = RADIO.say, rnd = Math.random, ps = pathStrength; let n = 0; try { for (const li of [11, 13, 19]) { loadLevel(li, 7); newGame(); if (!feat('divert') || BASE_PATHS < 2) continue; G.wave = 5;
+    for (let weak = 0; weak < BASE_PATHS; weak++) for (const w of [0, 1]) { let said = ''; RADIO.say = (q, t) => { said += t; }; Math.random = () => w ? .55 : .1;   /* each of the two wordings */
+      pathStrength = i => i === weak ? 0 : 100; const g = []; for (let i = 0; i < 40; i++) g.push([0, 't72', 1, 1, (weak + 1) % BASE_PATHS]);
+      divertWave(g); Math.random = rnd; const want = ['north', 'south', 'third'][weak] || 'other', m = said.match(/(\w+?)(?:ern)? road/); n++; if (!m || m[1] !== want) F.push('mission ' + (li + 1) + ' road ' + (weak + 1) + ': "' + said + '"'); } } if (n < 12) F.push('only ' + n + ' calls checked'); }
+  finally { RADIO.say = say; Math.random = rnd; pathStrength = ps; newGame(); } return F; }"""
+
+CHECKS['the B-1B does not promise more warning than it gives'] = r"""() => { const F = [], say = RADIO.say; try { loadLevel(14, 7); newGame(); let said = '', t = 0; RADIO.say = (w, q) => { if (w === 'BONE 1') said += q; }; castNuke(900, 500); while (!(G.nukes || []).length && t < 30) { update(1 / 30); t += 1 / 30; }
+  if (!said) F.push('nothing said'); if (t > 29) F.push('no detonation'); const W = { five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30 }, m = said.match(/in (\w+) seconds/); if (m && W[m[1]] > t + 1) F.push('says ' + m[1] + ' seconds, lands after ' + t.toFixed(1)); }
+  finally { RADIO.say = say; newGame(); } return F; }"""
+
+CHECKS['a building site under a radio message can be picked'] = r"""() => { const F = [], sc = SCREEN; try { loadLevel(10, 7); newGame(); SCREEN = 'play'; G.paused = false; G.supply = 9999; G.hintQ = []; G.cards = []; UI.radioMin = false; UI.radioLog = false; UI.touch = false; UI.mx = UI.my = -99; UI.radioFade = 1; setZoom(1); let hit = null;
+  const msg = () => { G.radio = [{ from: 'SABRE 3', src: 'scout', text: 'Column on the road, heading this way, and more behind them.', col: '#fff', t: 1, life: 99, started: true, at: [400, 400], pri: 1, slot: 1 }]; };
+  const s = SLOTS[0]; msg(); draw(); draw(); const m = UI.prev.find(h => h.id === 'rad0'); if (!m) return ['no message on screen'];
+  s[0] = wX(m.x + 100); s[1] = wY(m.y + m.h / 2); for (let i = 0; i < SLOTS.length; i++) if (i && dist(SLOTS[i][0], SLOTS[i][1], s[0], s[1]) < 200) SLOTS[i] = [-999, -999];
+  onClick(sX(s[0]), sY(s[1])); if (!(G.menu && G.menu.kind === 'build' && G.menu.slot === 0)) F.push('the click did not open the site'); G.menu = null;
+  const cx = CAM.x; onClick(m.x + 220, m.y + m.h / 2); if (G.menu) F.push('a click on the message away from the site opened it'); if (CAM.x === cx) F.push('the message no longer moves the map');
+  } finally { SCREEN = sc; loadLevel(10, 7); newGame(); } return F; }"""
+
+CHECKS['refugees on foot go round by the bridge'] = r"""() => { const F = []; let n = 0, over = 0; for (const li of [2, 3]) { loadLevel(li, 11); newGame(); if (!RIVERP) return ['no river in mission ' + (li + 1)];
+    for (let k = 0; k < 12; k++) { CIV.reset(); CIV.t = 1e9; const q = pathAt(RIVERP, RIVERP.len * (.2 + k * .05)), y = q.y; let x = q.x; for (let d = 0; d < 200 && !(riverD(x, y) > 45); d += 4) { x = q.x + d; } if (riverWet(x, y) || y < 20 || y > WH - 20) continue;
+      if (!riverCrossings().some(c => c.ends.some(e => dist(e[0], e[1], x, y) < 260))) continue; n++; CIV.R.push({ x, y, vx: -40, vy: 0, t: 0, ph: 0, pal: 0, ang: Math.PI }); let west = false; const p = CIV.R[0];
+      for (let i = 0; i < 40 * 30 && !west; i++) { G.t += 1 / 30; CIV.update(1 / 30); riverGuard(); const r = nearestOnPath(RIVERP, p.x, p.y); if (riverWet(p.x, p.y)) { F.push('in the water'); break; } west = p.x < r.x - 24 || p.x < 0; } if (west) over++; } }
+  if (n < 8) F.push('only ' + n + ' tried'); if (over < n * .8) F.push(over + ' of ' + n + ' got across'); CIV.reset(); newGame(); return F; }"""
 
 CHECKS['fires, rotors and ships off the screen cost nothing close up'] = r"""() => { const F = []; loadLevel(LEVELS.findIndex(l => l.coast), 11); newGame(); const was = HD.cur, d0 = HD.d, c0 = HD.c, c = mkCanvas(400, 400).getContext('2d'); let n = 0; const real = c.fillRect; c.fillRect = function (...a) { n++; return real.apply(this, a); };
   try { HD.c = c; HD.d = 4; HD.cur = { cx: c, x0: 200, y0: 200, w: 100, h: 100 }; const at = x => { n = 0; drawFire(c, { x, y: 500, W: 30, D: 30, fire: 9, st: 'rubble' }); const f = n; n = 0; drawRotors(c, 'huey', x / 2, 250, 0, 1); const r = n; n = 0; bowFine(c, { k: 'dd', x, y: 500, ang: 0, vNow: 40 }); return [f, r, n]; };

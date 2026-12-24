@@ -518,7 +518,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about';
 function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 177;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 179;
 function drawTitle() {
   if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas Day (08b_xmas.js)
   dim();
@@ -1036,7 +1036,10 @@ function onClick(x, y) {
     else floater(wx, wy - 10, 'Out of range', '#ff6a4a', 1, 20);   /* still setting it: try again, or CANCEL */
     return;
   }
-  const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); return; }
+  /* a radio message lies over the map: a building site under it can still be picked (24 Dec: in missions 11 and 21 the last
+     sites before the exit could not be opened while anyone was talking). Its close and locator buttons still win */
+  let h = hitAt(x, y); if (h && /^rad\d/.test(h.id || '') && h.w > 40 && SLOTS.some(s => dist(s[0], s[1], wx, wy) < 24)) h = null;
+  if (h && h.fn) { AU.click(); h.fn(); return; }
   const idx = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32);
   { const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.sel = pj; G.menu = null; AU.click(); return; } }
   if (idx >= 0) { G.sel = null; const t = slotTower(idx); const same = G.menu && ((G.menu.kind === 'build' && G.menu.slot === idx) || (G.menu.kind === 'tower' && G.menu.tower === t)); G.menu = same ? null : t ? { kind: 'tower', tower: t } : { kind: 'build', slot: idx }; UI.armed = null; AU.click(); return; }

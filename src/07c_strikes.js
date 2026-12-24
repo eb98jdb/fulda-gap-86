@@ -49,7 +49,7 @@ function castNuke(x, y) {
   const A = abil('f111'), a = (Math.random() < .5 ? 0 : Math.PI) + rand(-.3, .3);
   G.air.push({ k: 'b1', tx: x, ty: y, ux: Math.cos(a), uy: Math.sin(a), p: -1600, spd: 820, dropped: false });
   G.abil.f111 = A.cd; AU.jet(x - Math.cos(a) * 900, x + Math.cos(a) * 900, 2.4);
-  RADIO.say('BONE 1', 'Bone One-One, weapon is armed. Release in fifteen seconds. Recommend all friendly units take cover.', { col: '#d0d0d8', pri: 2 });
+  RADIO.say('BONE 1', 'Bone One-One, weapon is armed and we are on the run in. Impact in seconds. All friendly units, take cover.', { col: '#d0d0d8', pri: 2 });
   RADIO.say('cmd', `All stations, all stations: nuclear strike ${placeName(x, y)}. Get into your holes, NOW.`, { col: '#ff8a6a', pri: 2 });
   return true;
 }

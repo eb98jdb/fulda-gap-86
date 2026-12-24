@@ -257,9 +257,13 @@ function updSpetsnaz(e, dt, stopped) {
 function confuse(e) { for (const o of G.enemies) if (o.alive && !o.air && o !== e && dist(o.x, o.y, e.x, e.y) < 120) { o.slowT = Math.max(o.slowT, 4); o.slowF = Math.max(o.slowF, .45); } RADIO.say('cmd', 'Their command vehicle is burning! The column is milling about, hit them now!', { pri: 2 }); }
 
 // ---------------------------------- drawing ----------------------------------
+/* a search aerial on a turret of its own accord: `back` metres behind the turret's middle, facing a */
+function drawAerial(c, set, e, tox, back, a) {
+  const x = e.x / 2 + Math.cos(e.ang) * tox - Math.cos(e.tang) * back * VX_PPM, y = e.y / 2 + Math.sin(e.ang) * tox - Math.sin(e.tang) * back * VX_PPM; drawRotSh(c, set, x + 1, y + 1, a); drawRot(c, set, x, y, a);
+}
 function drawNewUnitExtra(c, e, x, y) {
   if (e.type === 'r145') { for (const [ox, oy, h] of [[-5, -2, 12], [-1, 2, 10], [3, -2, 14]]) { const a = e.ang, rx = x + Math.cos(a) * ox - Math.sin(a) * oy, ry = y + Math.sin(a) * ox + Math.cos(a) * oy; pline(c, rx, ry, rx - Math.cos(a) * 3 + 1, ry - h, 'rgba(20,20,16,.85)'); } }
-  if (e.type === 'sa8') { const a = G.t * 4, tx = x, ty = y - 2; pline(c, tx - Math.cos(a) * 4, ty - Math.sin(a) * 1.6, tx + Math.cos(a) * 4, ty + Math.sin(a) * 1.6, '#c8ccc0'); }
+  if (e.type === 'sa8') drawAerial(c, SPR.sa8Radar, e, SPR.sa8.tox, SA8_AERIAL, G.t * 3.5);
 }
 function drawSamRings() {
   drawFootRoutes();

@@ -36,6 +36,7 @@ Object.assign(TRACKED, { bmd: 1 });
 Object.assign(THREAT_PTS, { at5: 6 }); Object.assign(SPACING, { at5: [2.5, 3.6] });
 HINT_TXT.at5 = ['AT-5 Spandrel', 'Spandrel carriers halt beyond your range and fire wire-guided missiles at your positions, five each. Smoke makes them miss; artillery and air strikes can reach them where they stand.'];
 HINT_TXT.bmd = ['Air-dropped armour', 'An-12s are dropping BMD-1 fighting vehicles behind your line. Air defence can kill them under their parachutes; on the ground they are thin-skinned.'];
+HINT_TXT.frogIntro = ['Soviet missiles', 'From now on the Soviets can fire a tactical missile at one of your positions. A red ring will show where, ten seconds before it lands. Sell the position for a refund, or ride it out and repair.'];
 HINT_TXT.frog = ['Missile strike', 'A Soviet tactical missile is inbound on one of your positions: the red ring shows where. You have ten seconds. Sell the position for a refund, or ride it out and repair.'];
 HINT_TXT.hover = ['Hovercraft landing', 'Soviet naval infantry are coming ashore from Aist hovercraft behind your line. The PT-76s and riflemen head for the nearest road. Hit the hovercraft on the beach while it unloads.'];
 
@@ -171,7 +172,7 @@ function drawFrog(c) {
       c.fillStyle = 'rgba(255,60,40,.85)'; c.fillRect(Math.round(cx) - 5, Math.round(cy), 11, 1); c.fillRect(Math.round(cx), Math.round(cy) - 5, 1, 11); c.restore();
       if (f.t < 1.1) {   // the missile coming down out of the sky
         const z = f.t / 1.1 * 160, mx = f.x / 2 + z * .35, my = f.y / 2 - z;
-        c.fillStyle = 'rgba(230,230,220,.5)'; for (let i = 1; i < 10; i++) c.fillRect(Math.round(mx + i * 1.4), Math.round(my - i * 4), 2, 3);
+        for (let i = 16; i > 0; i--) { const q = i / 16, w = Math.sin(i * 2.4 + f.x) * q * 1.6; animPuff(c, mx + i * 1.05 + 1 + w, my - i * 3 - 2, .8 + q * 2.6, .5 * (1 - q) + .05, '236,232,224'); }   // a thin trail that spreads and fades
         if (frogFine(c, mx, my)) continue;
         c.fillStyle = '#d8dcd4'; c.fillRect(Math.round(mx) - 1, Math.round(my) - 4, 2, 6); c.fillStyle = '#ffd070'; c.fillRect(Math.round(mx) - 1, Math.round(my) - 6, 2, 2);
       }

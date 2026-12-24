@@ -64,7 +64,7 @@ const HINTS = {
     // a hint is about something happening now: one left waiting more than 30 s behind others is stale, so drop it
     if (G.hintQ.length > 1) G.hintQ = [G.hintQ[0]].concat(G.hintQ.slice(1).filter(q => (G.t || 0) - q.at < 30));
     const h = G.hintQ[0]; if (!h) return;
-    if (G.hintQ.length > 2 && h.life > NOTE.hold + NOTE.fade) h.life = Math.max(h.t + NOTE.fade, NOTE.hold + NOTE.fade);   // backlog: minimum time each
+    if (G.hintQ.length > 2) h.life = Math.min(h.life, Math.max(h.t + NOTE.fade, NOTE.hold + NOTE.fade));   // backlog: minimum time each, and never longer than it had (it used to be put back every frame, so the card stayed up for good)
     if (h.t >= 0 && h.t < dt * 1.5 && !h.held) { const busy = G.cards.some(c => c.t > NOTE.fade) || G.radio.filter(m => m.t >= 0 && !m.closed && m.t < m.life).length >= 2; if (busy && (G.t || 0) - h.at < 20) { h.t = 0; return; } h.held = true; }   // the manual waits for a quieter moment
     if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
   },
@@ -91,7 +91,7 @@ const HINTS = {
     for (const t of u.towers || []) this.add(t, 1);
     for (const b of u.branches || []) this.add(b, 1);
     for (const a of u.abil || []) this.add(a, 1);
-    for (const f of u.feat || []) if (f !== 'ramx') this.add(f, 1);   // the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
+    for (const f of u.feat || []) if (f !== 'ramx') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
     if (u.maxLv && LV > 0) this.add('maxLv' + u.maxLv, 1);
   },
 };
@@ -304,11 +304,12 @@ function planeBreakUp(a) {
     const wingRc = s => ({ x0: W.x0, x1: W.x1, y0: s > 0 ? W.hw : -Hd / 2, y1: s > 0 ? Hd / 2 : -W.hw });
     if (r < .24) { const s = sg(); a.mode = 'wing'; a.side = s; a.spin = s * rand(1.4, 2); a.rollV = s * rand(4, 6); piece(wingRc(s), [-sn * s * 70, c * s * 70]); }
     else if (r < .42) { a.mode = 'wings'; a.dur = 1.5; a.spin = sg() * rand(.3, .6); a.rollV = sg() * rand(7, 10); for (const s of [-1, 1]) piece(wingRc(s), [-sn * s * 90, c * s * 90]); }
-    else { a.mode = 'tail'; a.spin = sg() * rand(.5, 1); a.rollV = sg() * rand(1, 2); a.pitchV = rand(4, 6.5); const tx = Math.round(Wd * (a.k === 'an12' ? .22 : .26)); piece({ x0: 0, x1: tx, y0: -Hd / 2, y1: Hd / 2 }, [-c * a.spd * .45, -sn * a.spd * .45]); }
+    else { a.mode = 'tail'; a.spin = sg() * rand(.5, 1); a.rollV = sg() * rand(1, 2); a.pitchV = rand(4, 6.5); const tx = W.tail || Math.round(Wd * (a.k === 'an12' ? .22 : .26));   // the Sentry's wings and tail break clear of its rotodome
+      piece({ x0: 0, x1: tx, y0: -Hd / 2, y1: Hd / 2 }, [-c * a.spd * .45, -sn * a.spd * .45]); }
   } else { a.mode = 'tumble'; a.spin = sg() * rand(.8, 1.4); a.rollV = sg() * rand(2.5, 4); }
   a.wing = a.pieces[0];
 }
-const WINGCUT = { e3: { x0: 17, x1: 44, hw: 4 }, an12: { x0: 26, x1: 46, hw: 4 }, su25: { x0: 13, x1: 28, hw: 6 }, mig23: { x0: 10, x1: 29, hw: 4 }, su22: { x0: 10, x1: 30, hw: 4 } };
+const WINGCUT = { e3: { x0: 22, x1: 53, hw: 9, tail: 13 }, an12: { x0: 26, x1: 46, hw: 4 }, su25: { x0: 13, x1: 28, hw: 6 }, mig23: { x0: 10, x1: 29, hw: 4 }, su22: { x0: 10, x1: 30, hw: 4 } };
 // a crashing aircraft (or a torn-off wing) hits whatever is under it: towers, our soldiers and theirs.
 // w scales it: 1 a jet, 1.6 an An-12, 2.4 the Bear, ~.7 a helicopter, .35 a wing or tail section
 function crashImpact(x, y, w = 1) {
@@ -340,7 +341,7 @@ function updPlaneCrash(a, dt) {   // a.lost: one of ours, steered clear of the p
   FX.explode(a.x, a.y, 2.6, { metal: true }); FX.scorch(a.x, a.y, 30); FX.debris(a.x, a.y, 26, { pow: 1.6, burnP: .7 });
   setTimeoutG(.25, () => FX.explode(a.x + rand(-30, 30), a.y + rand(-20, 20), 1.6));
   TF.ignite(a.x, a.y, 1.6); G.shake = Math.min(24, G.shake + 16);
-  G.wrecks.push({ x: a.x, y: a.y, ang: a.ang, set: SPR.bmp.wreck, t: 0, big: 2.2 });
+  G.wrecks.push({ x: a.x, y: a.y, ang: a.ang, set: planeRuin(a), t: 0, big: 2.2 });
   return false;
 }
 HINT_TXT.an12 = ['Transport shot down', 'An-12s fly a straight line to the drop zone. Air Defence on that line can shoot them down before the paratroopers jump.'];

@@ -151,9 +151,12 @@ function updHipCsar(e, dt) {
   return true;
 }
 // drawing: on the ground with the soldiers, under his canopy with the aircraft, and a small rescue beacon blinking over him
-const pilotSet = p => p.side === 'nato' ? SPR.sol : SPR.vdv.hull;
+const pilotSet = p => p.side === 'nato' ? SPR.pilotN : SPR.pilotS;
+/* where the F-111's cockpit came down: it lies there while its crew wait beside it */
+const CAPSULES = new WeakMap();
 function pilotItems(items, c) {
   for (const p of G.pilots || []) if (p.z <= 0) items.push({ y: p.y, f: () => {
+    if (p.capsule) { const L = CAPSULES.get(p) || CAPSULES.set(p, [p.x, p.y]).get(p); drawRotSh(c, SPR.capsule, L[0] / 2 + 7, L[1] / 2 - 5, -.5); drawRot(c, SPR.capsule, L[0] / 2 + 6, L[1] / 2 - 6, -.5); }
     const set = pilotSet(p), n = manFrame(animUnit(p, p.x, p.y, set), { kneel: true }), x = p.x / 2, y = p.y / 2; for (let i = 0; i < p.crew; i++) { drawRotSh(c, set, x + i * 5 + 1, y + 1, p.ang, n); drawRot(c, set, x + i * 5, y, p.ang, n); }
     if (p.t % 1 < .5) { c.fillStyle = p.side === 'nato' ? '#ffa030' : '#ff5a40'; c.fillRect(Math.round(x) - 1, Math.round(y) - 9, 2, 2); }
   } });
@@ -164,11 +167,11 @@ function drawPilotChutes(c) {
     c.fillStyle = `rgba(0,0,0,${(.35 - f * .2).toFixed(2)})`; fleck(c, px + 4 * f - 2, p.y / 2 + 6 * f, 5, 2);
     if (p.capsule) {   // the F-111's whole cockpit comes down under one big canopy
       if (p.st === 'chute') c.drawImage(SPR.canopy, Math.round(px - 11 + Math.sin(p.sway) * 1.5), Math.round(py - 23), 23, 23 * SPR.canopy.height / SPR.canopy.width | 0);
-      c.fillStyle = '#3c4430'; fleck(c, px - 3, py - 1, 7, 4); c.fillStyle = '#9ac0d0'; fleck(c, px - 1, py - 1, 3, 1);
+      const sw = Math.sin(p.sway); for (const [q, w] of [[-3, -8], [3, 8], [-1, -3], [1, 3]]) pline(c, px + q, py - 1, px + w + sw * 1.5, py - 10, 'rgba(40,40,34,.6)'); drawRot(c, SPR.capsule, px, py, -.5 + sw * .12); animChute(p, false);
     } else for (let i = 0; i < p.crew; i++) {
       const x = px + i * 14, y = py - i * 8;
       if (p.st === 'chute') c.drawImage(p.side === 'nato' ? SPR.canopy : SPR.canopyS, Math.round(x - 7.5 + Math.sin(p.sway + i) * 1.5), Math.round(y - 15));
-      drawRot(c, pilotSet(p), x, y, -Math.PI / 2);
+      drawRot(c, pilotSet(p), x, y, -Math.PI / 2); if (!i && p.st === 'chute') animChute(p, p.side !== 'nato');
     }
   }
 }

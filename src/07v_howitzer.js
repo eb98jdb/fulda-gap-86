@@ -206,7 +206,7 @@ function drawHowitzer(c) {
 function drawSlingLoad(c, a, hx, hy) {
   const cx = a.x / 2, cy = (a.y + 18) / 2;
   if (a.cargo === 'how') { drawRotSh(c, SPR.m198, cx + 6, cy + 8, a.ang); drawRot(c, SPR.m198, cx, cy, a.ang); }
-  else if (!palletFine(c, cx, cy + .5)) { c.fillStyle = '#2a2418'; c.fillRect(Math.round(cx) - 6, Math.round(cy) - 4, 12, 9); c.fillStyle = '#7a6a3a'; c.fillRect(Math.round(cx) - 5, Math.round(cy) - 3, 10, 7); c.fillStyle = '#5a4c26'; for (let i = -4; i < 5; i += 3) c.fillRect(Math.round(cx) + i, Math.round(cy) - 3, 1, 7); }
+  else { drawRotSh(c, SPR.netLoad, cx + 6, cy + 9, a.ang); drawRot(c, SPR.netLoad, cx, cy, a.ang); }
   for (const sx of [-3, 3]) pline(c, hx, hy + 2, cx + sx, cy - 3, 'rgba(30,28,22,.9)');
 }
 function howCard(H) {

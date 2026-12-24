@@ -223,8 +223,8 @@ function divertWave(groups) {
     moved++; return [st, type, n, iv, weak];
   });
   if (moved) {
-    const q = pathAt(PATHS[weak], 220), names = ['northern', 'southern', 'third'];
-    RADIO.say('scout', pick([`Column has changed direction. They are switching to the ${BASE_PATHS > 2 ? names[weak] || 'other' : weak ? 'southern' : 'northern'} road. They have seen where we are strongest.`, `Enemy rerouting! Lead groups heading for the ${weak ? 'south' : 'north'} road where we are thin.`]), { col: '#ff8a6a', pri: 2, at: [q.x, q.y] });
+    const q = pathAt(PATHS[weak], 220), names = ['northern', 'southern', 'third'], short = ['north', 'south', 'third'][weak] || 'other';
+    RADIO.say('scout', pick([`Column has changed direction. They are switching to the ${BASE_PATHS > 2 ? names[weak] || 'other' : weak ? 'southern' : 'northern'} road. They have seen where we are strongest.`, `Enemy rerouting! Lead groups heading for the ${short} road where we are thin.`]), { col: '#ff8a6a', pri: 2, at: [q.x, q.y] });
     G.diverted = (G.diverted || 0) + moved; floater(q.x, q.y - 30, 'COLUMN REROUTED HERE', '#ff8a6a', 3.5, 22); HINTS.add('divert');
   }
   return out;

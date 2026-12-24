@@ -12,7 +12,7 @@ function crushVictims() { const v = friendlySoldiers().map(so => ({ so, op: null
   return v; }
 function crushKill(v, e) {
   const so = v.so; G.crushed = (G.crushed || 0) + 1;
-  FX.puffDust(so.x, so.y, 10, 1); HD.mark(so.x / 2, so.y / 2, 3, c => { c.fillStyle = 'rgba(40,30,20,.55)'; c.fillRect(Math.round(so.x / 2) - 1, Math.round(so.y / 2) - 1, 3, 2); });
+  FX.puffDust(so.x, so.y, 10, 1); const mx = so.x / 2, my = so.y / 2; HD.mark(mx, my, 3, c => { c.fillStyle = 'rgba(40,30,20,.55)'; c.fillRect(Math.round(mx) - 1, Math.round(my) - 1, 3, 2); });
   AU.thud && AU.thud(so.x, .35); AU.crush && AU.crush(so.x); floater(so.x, so.y - 14, 'RUN OVER', '#ff6a4a', 1.2, 15);
   if (v.eng) zsuHit({ k: 'eng', u: so }, 9999);
   else if (v.op) opHit(so, v.op, 9999, 'blast');

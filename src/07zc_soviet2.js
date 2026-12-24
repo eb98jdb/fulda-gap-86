@@ -22,7 +22,7 @@ Object.assign(INTEL_SHORT, { at5: 'AT-5', bmd: 'BMD', aist: 'HOVER' });
 Object.assign(ENEMY_INFO, {
   at5: { title: '9P148 Konkurs (BRDM-2 with AT-5 Spandrel)', weap: '5 × 9M113 wire-guided missiles, range 4 km', weak: 'Thin armour, wheeled. Anything hurts it. Smoke makes its missiles miss.' },
   bmd: { title: 'BMD-1 airborne fighting vehicle', weap: '73mm 2A28 Grom, AT-3 Sagger, 7.62mm PKT, 4 paratroopers', weak: 'Aluminium armour. Easy to kill, and easiest of all under its parachutes.' },
-  aist: { title: 'Project 1232.1 "Aist" air-cushion landing craft', weap: '2 × AK-630, carries 2 PT-76s and a naval infantry platoon', weak: 'Big and slow on the beach. Artillery and Tank-Hunters can reach it while it unloads.' },
+  aist: { title: 'Project 1232.1 "Aist" air-cushion landing craft', weap: '2 × twin 30mm AK-230, carries 2 PT-76s and a naval infantry platoon', weak: 'Big and slow on the beach. Artillery and Tank-Hunters can reach it while it unloads.' },
 });
 Object.assign(SIGHT, {
   at5: 'BRDMs with missile rails up top! Spandrel carriers, they will stand off and shoot!',

@@ -37,7 +37,7 @@ function updC141(dt) {
   const a = Math.random() < .5 ? rand(-.35, .35) : Math.PI + rand(-.35, .35), ux = Math.cos(a), uy = Math.sin(a);
   G.air.push({ k: 'c130', spr: 'c141', id: 'c141', tx, ty, ux, uy, p: -1300, spd: 300, dropped: 0, dropT: 0, gap: .1, sq, ofs });
   AU.jet(tx - ux * 1000, tx + ux * 1000, 5.5);
-  RADIO.say(C141.call, `Reach Four-One, C-141 inbound with twenty troopers of the 82nd Airborne. Drop zone the road ${placeName(tx, ty)}. Green light in twenty.`, { col: C141.col, pri: 2 });
+  RADIO.say(C141.call, `Reach Four-One, C-141 inbound with twenty troopers of the 82nd Airborne. Drop zone is on the road, ${placeName(tx, ty)}. Green light in twenty.`, { col: C141.col, pri: 2 });
   setTimeoutG(9, () => RADIO.say('DEVIL 1-1', 'Devil One-One, all twenty out the door! We are on the ground and moving to block.', { col: '#a8d070', pri: 2 }));
   HINTS.add('c141', 2);
 }

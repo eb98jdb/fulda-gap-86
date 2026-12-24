@@ -12,7 +12,7 @@ const ROADN = new Proxy([], { get(_, k) { if (typeof k !== 'string' || isNaN(+k)
 function sigintForecast() {
   const w = WAVES[G.wave]; if (!w) { RADIO.say('KEYHOLE', 'Signals traffic is quiet. That was their last push in this sector.', { col: '#90ffb0', pri: 2 }); return; }
   const by = {}; for (const g of w) { if (g[1] === 'vdv') { (by[g[4]] = by[g[4]] || {}).vdv = (by[g[4]].vdv || 0) + g[2]; continue; } const r = by[g[4]] = by[g[4]] || {}; r[g[1]] = (r[g[1]] || 0) + g[2]; }
-  const parts = Object.entries(by).map(([p, o]) => `${BASE_PATHS > 1 ? ROADN[p] || 'Road ' + p : 'The road'}: ${Object.entries(o).sort((a, b) => (EDEF[b[0]]?.hp || 0) * b[1] - (EDEF[a[0]]?.hp || 0) * a[1]).map(([k, n]) => EDEF[k]?.boss ? PLURAL[k] || k : `${n} ${PLURAL[k] || k}`).join(', ')}`);
+  const parts = Object.entries(by).map(([p, o]) => `${BASE_PATHS > 1 ? ROADN[p] || 'Road ' + p : 'The road'}: ${Object.entries(o).sort((a, b) => (EDEF[b[0]]?.hp || 0) * b[1] - (EDEF[a[0]]?.hp || 0) * a[1]).map(([k, n]) => nOf(k, n)).join(', ')}`);
   G.sigint = { wave: G.wave + 1, lines: parts, t: 30 };
   RADIO.say('KEYHOLE', `Intercepts on wave ${G.wave + 1}. ${parts.join('. ')}.`, { col: '#90ffb0', pri: 2 });
 }

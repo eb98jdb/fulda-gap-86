@@ -22,7 +22,7 @@ function castArcLight(x, y) {
   const A = abil('a10'), S = Object.assign(stripAt(x, y, A.len), { k: 'b52', kills: 0 }), danger = friendliesInStrip(S, A.w).length;
   for (let i = 0; i < A.planes; i++) G.air.push({ k: 'b52', S, off: (i - 1) * 22, p: -1500 - i * 300, spd: 260, bombs: A.bombs, next: 0, dmg: A.dmg, w: A.w, i, last: i === A.planes - 1 });
   G.abil.a10 = A.cd; AU.jet(S.cx - S.ux * 900, S.cx + S.ux * 900, 6);
-  RADIO.say('ARC LIGHT', pick(['Arc Light cell, three BUFFs at thirty thousand. Bombs in sixty seconds... make that twenty.', 'Cell of three inbound on your box. Keep your heads down.']), { col: '#d0c090', pri: 2 });
+  RADIO.say('ARC LIGHT', pick(['Arc Light cell, three BUFFs at thirty thousand. Bombs in sixty seconds... make that twenty.', 'Cell of three inbound on your box.']), { col: '#d0c090', pri: 2 });
   if (danger) RADIO.say('cmd', `Danger close! ${danger} of our positions are inside the Arc Light box!`, { col: '#ff8a6a', pri: 2 });
   return true;
 }
@@ -89,7 +89,7 @@ function detonateNuke(x, y) {
   for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * A.r; TF.ignite(x + Math.cos(a) * r, y + Math.sin(a) * r, 2); }
   AMB.scare(x, y, 8, true);
   AU.explosion(x, 3); AU.explosion(x, 3); if (AU.ctx) { AU.noiseHit({ x, buf: AU.brown, type: 'lowpass', f: 140, dec: 6, gain: 2.2, pri: true, rev: .8 }); AU.noiseHit({ x, buf: AU.brown, type: 'lowpass', f: 60, dec: 9, gain: 1.6, pri: true, delay: .4, rev: .9 }); }
-  setTimeoutG(2.5, () => RADIO.say('cmd', lost ? `Detonation confirmed. We lost ${lost} position${lost > 1 ? 's' : ''} near ground zero. God help us.` : 'Detonation confirmed. Ground zero is... gone. Nothing is moving out there.', { col: '#ff8a6a', pri: 2 }));
+  setTimeoutG(2.5, () => RADIO.say('cmd', lost ? `Detonation confirmed. We lost ${lost} position${lost > 1 ? 's' : ''} near ground zero.` : 'Detonation confirmed. Ground zero is... gone. Nothing is moving out there.', { col: '#ff8a6a', pri: 2 }));
   if (hit) setTimeoutG(4, () => RADIO.say('scout', 'We are blind and deaf out here. Give us a minute to get the guns back up.', { pri: 1 }));
 }
 function updNukes(dt) {
@@ -141,7 +141,7 @@ function castSpectre(x, y) {
   const A = abil('para'), th = Math.atan2(y - WH / 2, x - (-200));
   G.air.push({ k: 'ac130', cx: x, cy: y, R: A.orbit, th: th + Math.PI, x: -200, y: WH / 2, st: 'in', dur: A.dur, r: A.r, c105: 1.5, c40: .5, c20: 0, ang: 0, kills: 0 });
   G.abil.para = A.cd; AU.jet(-200, x, 5);
-  RADIO.say('SPECTRE', pick(['Spectre is inbound, will be in orbit in one minute... make it thirty seconds. Sparkle your target.', 'Spectre two-one checking in. We see your hot spots. Rolling in to the orbit.']), { col: '#c0c8d0', pri: 2 });
+  RADIO.say('SPECTRE', pick(['Spectre is inbound, on station in thirty seconds. Mark your target.', 'Spectre two-one checking in. We see your hot spots. Rolling in to the orbit.']), { col: '#c0c8d0', pri: 2 });
   return true;
 }
 function updSpectre(a, dt) {

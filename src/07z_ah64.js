@@ -5,7 +5,7 @@
 // bunched-up soft targets, and the M230 30 mm chain gun with high-explosive dual-purpose rounds.
 // ============================================================================
 const AH64 = { chance: .25, call: 'GUNFIGHTER 6', hf: 8, hy: 38, salvo: 6, hfRange: 440, hfDmg: 340, gunDmg: 20, gunSplash: 9, hyDmg: 40, hyR: 24, dur: 1.25, armour: .7 };
-const AH64_WOW = ['Wow, those are Apaches! They must have rushed them over for the big one!', 'Is that an AH-64? I thought they were all still in Texas!', 'Look at the size of those things! Somebody flew Apaches in for the big one.', 'Those are not Cobras... Apaches! They must have rushed them over for this.', 'Apaches! Hellfires and all. Never thought we would see them over here this soon!'];
+const AH64_WOW = ['Wow, those are Apaches! They must have rushed them over for the big one!', 'Is that an AH-64? I thought they were all still in Texas!', 'Look at the size of those things! When did we get Apaches?', 'Those are not Cobras... Apaches! They must have rushed them over for this.', 'Apaches! Hellfires and all. Never thought we would see them over here this soon!'];
 // called when a Cobra flight has just been launched: maybe swap it for Apaches
 function ah64Answer(q, n) {
   if (G.ah64Last || Math.random() >= AH64.chance) { G.ah64Last = false; return false; }

@@ -98,24 +98,37 @@ const HINTS = {
 // ---------------------------------------------------------------------------
 // UNIT IDENTITIES
 // ---------------------------------------------------------------------------
-const SOV_DIV = ['27th Guards Motor Rifle Division', '39th Guards Motor Rifle Division', '57th Guards Motor Rifle Division', '79th Guards Tank Division'];
+// who the enemy is: each division with its own regiments (tk: tank, mr: motor rifle). Where no source gives the numbers there are none, and the card leaves the regiment out.
+const SOV_DIV = {
+  centre: { army: '8th Guards Army', div: [
+    { n: '27th Guards Motor Rifle Division', mr: [68, 243, 244], tk: [28] }, { n: '39th Guards Motor Rifle Division', mr: [117, 120, 172], tk: [15] },
+    { n: '57th Guards Motor Rifle Division', mr: [170, 174, 241] }, { n: '79th Guards Tank Division', tk: [17, 65, 211], mr: [66] }] },
+  north: { army: 'Group of Soviet Forces in Germany', div: [   // 2nd Guards Tank Army and 3rd Shock Army
+    { n: '16th Guards Tank Division' }, { n: '94th Guards Motor Rifle Division' }, { n: '10th Guards Tank Division' }, { n: '47th Guards Tank Division', mr: [245], tk: [197] }] },
+  south: { army: '1st Guards Tank Army', div: [
+    { n: '11th Guards Tank Division' }, { n: '20th Guards Motor Rifle Division', mr: [19, 20, 21], tk: [1] }] },
+};
+const T72_DIV = { n: '15th Guards Tank Division', tk: [29, 239, 244] };   // the T-72 divisions were in Czechoslovakia, not in East Germany
+const sovArea = () => G && G.endless ? 'centre' : [15, 16, 22, 23].includes(LV) ? 'south' : [17, 18, 21, 24, 25, 26, 27, 28].includes(LV) ? 'north' : 'centre';
 const SOV_NAMES = ['Sgt. Ivanov', 'Jr. Sgt. Petrov', 'Lt. Smirnov', 'Sgt. Kuznetsov', 'Sr. Sgt. Popov', 'Lt. Volkov', 'Sgt. Morozov', 'Jr. Lt. Lebedev', 'Sgt. Sokolov', 'Lt. Kozlov', 'Sgt. Novikov', 'Sr. Lt. Orlov'];
 const NATO_NAMES = ['Sgt. Miller', 'SSG Johnson', 'Cpl. Ramirez', 'Sgt. Kowalski', 'SFC Washington', 'Cpl. O\'Brien', 'Sgt. Nguyen', 'SSG Thompson', 'Spc. Garcia', 'Sgt. Jackson', 'Cpl. Brooks', 'Spc. Russo', 'Pvt. Hughes', 'PFC Davis', 'Spc. Lee', 'PFC Martinez'];
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th');
 function sovUnit(type) {
-  const div = pick(SOV_DIV), tankDiv = div.includes('Tank'), co = randi(1, 9), bn = randi(1, 3), rg = pick(tankDiv ? [17, 45, 211, 247] : [68, 117, 120, 172, 242, 243]);
-  if (type === 'hind') return { unit: 'Separate Helicopter Regiment, 8th Guards Army aviation', cmd: pick(['Capt. ', 'Maj. ', 'Sr. Lt. ']) + pick(['Belov', 'Gromov', 'Zaitsev', 'Pavlov']), id: 'Bort ' + randi(10, 99) };
-  if (type === 'hip') return { unit: 'Separate Helicopter Regiment, 8th Guards Army aviation', cmd: pick(['Capt. ', 'Sr. Lt. ']) + pick(['Fedorov', 'Karpov', 'Ilyin', 'Sorokin']), id: 'Bort ' + randi(10, 99) };
+  const area = SOV_DIV[sovArea()], D0 = pick(area.div), D = type === 't72' ? T72_DIV : D0, div = D.n, co = randi(1, 9), bn = randi(1, 3);   /* always four draws, whatever the type: the seed of a battle depends on it */
+  const tanks = type === 't72' || type === 't80' || type === 't64' || (div.includes('Tank') && !['inf', 'btr70'].includes(type)), nums = tanks ? D.tk : D.mr, rg = pick(nums || [0]);
+  if (type === 'hind') return { unit: `Separate Helicopter Regiment, ${area.army}${/Army/.test(area.army) ? ' aviation' : ''}`, cmd: pick(['Capt. ', 'Maj. ', 'Sr. Lt. ']) + pick(['Belov', 'Gromov', 'Zaitsev', 'Pavlov']), id: 'Bort ' + randi(10, 99) };
+  if (type === 'hip') return { unit: `Separate Helicopter Regiment, ${area.army}${/Army/.test(area.army) ? ' aviation' : ''}`, cmd: pick(['Capt. ', 'Sr. Lt. ']) + pick(['Fedorov', 'Karpov', 'Ilyin', 'Sorokin']), id: 'Bort ' + randi(10, 99) };
   if (type === 'mi26') return { unit: 'Independent Transport Helicopter Squadron, Group of Soviet Forces in Germany', cmd: pick(['Maj. ', 'Capt. ']) + pick(['Volkov', 'Antonov', 'Klimov', 'Romanov']), id: 'Bort ' + randi(10, 99) + ' yellow' };
   if (type === 'spz') return { unit: `${ord(randi(1, 3))} Detachment, 3rd Guards Spetsnaz Brigade (GRU)`, cmd: pick(SOV_NAMES), id: 'Operator' };
   if (type === 'grad') return { unit: `Rocket Artillery Battalion, ${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(500, 599) };
   if (type === 'sa8' || type === 'sa13') return { unit: `${type === 'sa8' ? 'SAM Regiment' : 'Air defence battery'}, ${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(600, 699) };
-  if (type === 'r145') return { unit: `Regimental command post, ${div}`, cmd: pick(['Lt. Col. ', 'Col. ']) + pick(['Yazov', 'Chernov', 'Bulgakov', 'Rokhlin']), id: 'Bort 0' + randi(10, 99) };
+  if (type === 'r145') return { unit: `Regimental command post, ${div}`, cmd: pick(['Lt. Col. ', 'Col. ']) + pick(['Yashin', 'Chernov', 'Bulgakov', 'Rogov']), id: 'Bort 0' + randi(10, 99) };
   if (type === 'vdv') return { unit: `${ord(co)} Company, Guards Airborne Regiment, VDV`, cmd: pick(SOV_NAMES), id: 'Paratrooper' };
-  if (type === 'boss') return { unit: `Command group, ${div}`, cmd: pick(['Col. ', 'Maj. Gen. ']) + pick(['Rodionov', 'Grachev', 'Lebed', 'Varennikov']), id: 'Bort 001' };
-  const regt = (tankDiv || type === 't72' || type === 't80' || type === 't64') ? `${ord(rg)} Guards Tank Regiment` : `${ord(rg)} Guards Motor Rifle Regiment`;
-  if (type === 'shilka') return { unit: `Air defence battery, ${regt}, ${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(300, 399) };
-  return { unit: `${ord(co)} Company, ${ord(bn)} Battalion, ${regt}, ${div}`, cmd: pick(SOV_NAMES), id: type === 'inf' ? 'Rifleman' : type === 'eng' ? 'Sapper' : 'Bort ' + randi(100, 899) };
+  if (type === 'boss') return { unit: `Command group, ${div}`, cmd: pick(['Col. ', 'Maj. Gen. ']) + pick(['Rodin', 'Gorelov', 'Lebedinsky', 'Varlamov']), id: 'Bort 001' };
+  const regt = rg ? `${ord(rg)} Guards ${tanks ? 'Tank' : 'Motor Rifle'} Regiment, ` : '';
+  if (type === 't72') return { unit: `${regt}${div}, moved up from Czechoslovakia`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(100, 899) };
+  if (type === 'shilka') return { unit: `Air defence battery, ${regt}${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(300, 399) };
+  return { unit: `${ord(co)} Company, ${ord(bn)} Battalion, ${regt}${div}`, cmd: pick(SOV_NAMES), id: type === 'inf' ? 'Rifleman' : type === 'eng' ? 'Sapper' : 'Bort ' + randi(100, 899) };
 }
 const TROOP = { 1: ['A', 'B', 'C', 'D'], 2: ['E', 'F', 'G', 'H'], 3: ['I', 'K', 'L', 'M'] };
 function natoUnit(t) {
@@ -132,12 +145,12 @@ function natoUnit(t) {
 const GB_NAMES = ['Pte Hughes', 'Cpl Bell', 'L/Cpl Davies', 'Pte Walsh', 'Pte McKenzie', 'Pte Evans', 'Pte Doyle', 'L/Cpl Shaw', 'Pte Robson', 'Pte Clarke'];
 const AIR_ID = {
   harrier: ['AV-8B Harrier II', 'VMA-231 "Ace of Spades", flying from USS Nassau'], ch53: ['CH-53E Super Stallion', 'HMH-464, carrying a Marine rifle squad'],
-  ah64: ['AH-64A Apache', 'Brand-new attack helicopters, rushed over from the States'],
+  ah64: ['AH-64A Apache', 'Brand-new attack helicopters, rushed over from Fort Hood'],
   tr1: ['TR-1A', '17th Reconnaissance Wing, RAF Alconbury'], e3: ['E-3A Sentry', 'NATO Airborne Early Warning Force, Geilenkirchen'], flareship: ['Flare ship', 'Dropping parachute flares'],
   sr71: ['SR-71A Blackbird', 'Detachment 4, 9th Strategic Reconnaissance Wing, RAF Mildenhall'],
   tu95: ['Tu-95V "Bear" (enemy)', 'Soviet Long Range Aviation, carrying an AN602 "Tsar Bomba"'],
-  mh6: ['MH-6 Little Bird', '"NIGHT STALKER 2-1", 160th Special Operations Aviation Regiment'],
-  uh60: ['UH-60A Black Hawk', '"SUPER 6-1", 82nd Aviation Brigade'],
+  mh6: ['MH-6 Little Bird', '"NIGHT STALKER 2-1", 160th Aviation Group (Airborne)'],
+  uh60: ['UH-60A Black Hawk', '"SUPER 6-1", 82nd Combat Aviation Battalion'],
   snipdrop: ['MH-6 Little Bird', '"NIGHT STALKER 2-4", putting a sniper team into a hide'],
   civevac: ['Civilian evacuation', 'Flying villagers out from behind a rifle position'],
   a10: ['A-10A Thunderbolt II', '81st Tactical Fighter Wing, RAF Bentwaters'], f111: ['F-111F Aardvark', '48th Tactical Fighter Wing, RAF Lakenheath'],
@@ -420,7 +433,7 @@ function updHRocket(p, dt) {
   if (f < 1) return true;
   FX.explode(p.x, p.y, p.bomb ? 1.05 : .65); hurtFriendly(p.x, p.y, p.bomb ? 34 : 26, p.bomb ? 34 : 22);
   const t = p.salvo.t && p.salvo.t.o && G.towers.includes(p.salvo.t.o) ? p.salvo.t.o : p.salvo.t; if (p.salvo.t && p.salvo.t.o && p.salvo.t.o.type === 'jeep' && dist(p.x, p.y, t.x, t.y) < 30 && t.alive) { t.hp -= 30; t.underFire = G.t; if (t.hp <= 0) killJeep(t); }
-  if (!p.salvo.hit && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 44) { p.salvo.hit = true; suppressTower(t, 2.4, pick(['Rockets! We are pinned down!', 'Hind rocketed our position, crews are under cover!'])); }
+  if (!p.salvo.hit && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 44) { p.salvo.hit = true; suppressTower(t, 2.4, pick(['Rockets! We are pinned down!', 'Rockets on our position, crews are under cover!'])); }
   return false;
 }
 function updShturm(p, dt) {

@@ -91,7 +91,7 @@ function updEvacHeli(a, dt) {
       a.st = 'out';
       floater(a.hx, a.hy - 20, `${a.aboard} CIVILIAN${a.aboard === 1 ? '' : 'S'} EVACUATED`, '#ffd8a8', 2.4, 18);
       G.civSaved = (G.civSaved || 0) + a.aboard;
-      RADIO.say(a.call, a.aboard ? epick([`${a.aboard} civilians aboard, lifting off. Taking them to the collection point at Bad Hersfeld.`, `Got them. ${a.aboard} aboard, families and old folks. Heading west.`]) : 'Nobody at the LZ. Lifting off.', { col: a.col, pri: 1 });
+      RADIO.say(a.call, a.aboard ? epick([`${a.aboard} civilians aboard, lifting off. Taking them to the collection point in the rear.`, `Got them. ${a.aboard} aboard, families and old folks. Heading west.`]) : 'Nobody at the LZ. Lifting off.', { col: a.col, pri: 1 });
       if (a.aboard && a.lead && G.towers.includes(t)) setTimeoutG(1.2, () => usay(t, epick(['They are away. Back to work.', 'Good luck to them. Eyes on the road.'])));
     }
   } else {

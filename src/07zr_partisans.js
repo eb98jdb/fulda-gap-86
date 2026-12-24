@@ -8,7 +8,7 @@ const PGROUP = {
     mined: 'The Wolverines have put a couple of mines on the road. Homemade, but they will do.',
     grows: ['Another farm boy has turned up with his grandfather\'s rifle. The Wolverines are growing.', 'Two more volunteers from the village. I have armed them.', 'Word is getting round. Another Wolverine has joined us.'],
     tag: 'WOLVERINES AMBUSH', hide: 'Telling the Wolverines to go to ground. They will keep their heads down till I am back.',
-    hint: 'A Green Beret has raised a partisan cell of farm boys and old men who call themselves the Wolverines. They ambush infantry and light vehicles near their woods lay small mines on the road, and now and then blow a tree down across it.',
+    hint: 'A Green Beret has raised a partisan cell of farm boys and old men who call themselves the Wolverines. They ambush infantry and light vehicles near their woods, lay small mines on the road, and now and then blow a tree down across it.',
     news: 'Behind the Soviet lines a band of local partisans, schoolboys and farmers who call themselves the Wolverines, ambushed supply columns on the forest roads.' },
   forst: { name: 'the Rhön Foresters', call: 'FÖRSTER', col: '#a8c878', body: '#3e5a32', hat: '#2e5a26', n: [3, 4], max: 6, grow: 75, hp: 50, rng: 210, dmg: 20, rate: [1.8, 2.4], arm: 1, rpg: 0, mine: 'tree', fell: .85, mineCd: [30, 45],
     raise: n => `${n} foresters and hunters from the Rhön have come in with their own rifles. They know these hills better than any map. Call sign Förster.`, shout: 'Förster here. We are in the trees.',

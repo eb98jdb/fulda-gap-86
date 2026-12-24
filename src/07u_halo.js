@@ -37,7 +37,7 @@ function updHaloSchedule(dt) {
   if (G.wave >= WAVES.length && !G.spawning) return;      // the last wave is all out: no fresh trips to drag the mission on
   P.next -= dt; if (P.next <= 0) launchHalo(P);
 }
-const haloRoad = pi => ROADN[pi] ? 'the ' + String(ROADN[pi]).toLowerCase() : 'the road';
+const haloRoad = pi => ROADN[pi] ? 'the ' + String(ROADN[pi]).replace(/^(North|South|Third) /, m => m.toLowerCase()) : 'the road';
 function e3OnStation() { return G.air.some(a => a.k === 'e3' && a.x > 0 && a.x < WW); }
 function launchHalo(P) {
   /* of six possible landing points, the one least covered by air defence (24 Dec) */

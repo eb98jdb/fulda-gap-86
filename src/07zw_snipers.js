@@ -18,7 +18,7 @@ const SNIP = {
   again: 90, retry: 20,            // ... and before another hide search after one found nothing                      // seconds before a lost team is replaced
   svdEvery: 9, svdRange: 240, svdRate: 4.5, svdDmg: 75, svdStay: 16, svdRest: 10,
 };
-const SNIP_NAMES = ['Sgt Hathcock', 'SSgt Mawhinney', 'Sgt Kyle', 'Sgt Plaster', 'SSgt Coughlin', 'Sgt Furlong'];
+const SNIP_NAMES = ['Sgt Hollis', 'SSgt Marsh', 'Sgt Keller', 'Sgt Pruitt', 'SSgt Conway', 'Sgt Farrow'];
 // a place to shoot from: off the road and forward of our line, in trees or a building, with road in reach
 function snipHide(not) {
   let best = null, bs = -1e9;
@@ -45,7 +45,7 @@ function snipInsert() {
   for (let i = 0; i < 2; i++) s.men.push({ x: -100, y: sy, ang: 0, walk: 0, hp: SNIP.hp, max: SNIP.hp, alive: true, spotter: i === 1, name: SNIP_NAMES[(n * 2 + i) % SNIP_NAMES.length], snip: s });
   (G.snipers = G.snipers || []).push(s);
   G.air.push({ k: 'mh6', snip: s, loaded: 2, x: -100, y: sy, z: 40, ang: Math.atan2(h.y - sy, h.x + 100), hx: h.x, hy: h.y, st: 'in', rot: 0, t: 0, id: 'snipdrop' });
-  RADIO.say('NIGHT STALKER 2-4', `Little Bird inbound with a sniper team for ${placeName(h.x, h.y)}. Two on the pods.`, { col: '#c8d8a0', pri: 1 });
+  RADIO.say('NIGHT STALKER 2-4', `Little Bird inbound with a sniper team. The hide is ${placeName(h.x, h.y)}. Two on the pods.`, { col: '#c8d8a0', pri: 1 });
   HINTS.add('sniper', 4);
 }
 function updSnipDrop(a, dt) {
@@ -59,7 +59,7 @@ function updSnipDrop(a, dt) {
       a.loaded = 0; a.st = 'out';
       s.men.forEach((m, i) => { m.x = a.hx + (i ? 6 : -6); m.y = a.hy + 8; });
       s.st = 'move'; s.to = s.hide;
-      RADIO.say(s.call, pick(['Archangel on the ground. Moving into the hide.', 'Feet dry, moving to the hide. Will report when we have eyes on the road.']), { col: '#c8d8a0', pri: 1 });
+      RADIO.say(s.call, pick(['Archangel on the ground. Moving into the hide.', 'On the ground. Will report when we have eyes on the road.']), { col: '#c8d8a0', pri: 1 });
     }
   } else { a.z = Math.min(40, a.z + 20 * dt); { const an = awayAng(a); fly(a.x + Math.cos(an) * 200, a.y + Math.sin(an) * 200, 320); } if (a.x < -120) return false; }
   return true;

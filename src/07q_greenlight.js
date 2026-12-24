@@ -107,7 +107,7 @@ function updSF(q, dt) {
       q.ph = 'pickup'; const sy = clamp(q.fy + rand(-140, 140), 40, WH - 40);
       G.air.push({ k: 'mh6', q, st: 'in', x: -80, y: sy, ang: Math.atan2(q.fy - 8 - sy, q.fx + 80), hx: q.fx, hy: q.fy - 8, z: 30, rot: 0 });
       RADIO.say(GL_CALL, `Green Light at friendly lines ${placeName(q.fx, q.fy)}. Requesting exfil, over.`, { col: GL_COL, pri: 3 });
-      setTimeoutG(1.8, () => RADIO.say(EX_CALL, 'Night Stalker Two-One, Little Bird inbound for your pickup. Two minutes... make it thirty seconds.', { col: EX_COL, pri: 2 }));
+      setTimeoutG(1.8, () => RADIO.say(EX_CALL, 'Night Stalker Two-One, Little Bird inbound for your pickup. Thirty seconds out. Be ready to run.', { col: EX_COL, pri: 2 }));
     }
   }
 }

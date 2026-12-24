@@ -100,7 +100,7 @@ function detonateTsar(x, y) {
   for (let i = 0; i < 18; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * r1 * 1.3; TF.ignite(x + Math.cos(a) * r, y + Math.sin(a) * r, 2); }
   AMB.scare(x, y, 8, true);
   AU.explosion(x, 3, y, 'shell'); if (AU.ctx) { AU.noiseHit({ x, y, buf: AU.brown, type: 'lowpass', f: 140, dec: 5, gain: 1.8, pri: true, rev: .9 }); AU.noiseHit({ x, y, buf: AU.brown, type: 'lowpass', f: 60, dec: 7, gain: 1.2, pri: true, delay: .4, rev: .9 }); }
-  setTimeoutG(2.4, () => RADIO.say('cmd', lost ? `Detonation. We lost ${lost} position${lost > 1 ? 's' : ''} at ground zero${hit ? ` and ${hit} more are badly damaged. Get the engineers on them` : ''}. God help us.` : hit ? `Detonation. Nothing at ground zero, but ${hit} position${hit > 1 ? 's are' : ' is'} badly damaged. Engineers, get moving.` : 'Detonation. It missed everything we have. Lucky.', { col: '#ff8a6a', pri: 3 }));
+  setTimeoutG(2.4, () => RADIO.say('cmd', lost ? `Detonation. We lost ${lost} position${lost > 1 ? 's' : ''} at ground zero${hit ? ` and ${hit} more ${hit > 1 ? 'are' : 'is'} badly damaged. Get the engineers on them` : ''}. God help us.` : hit ? `Detonation. Nothing at ground zero, but ${hit} position${hit > 1 ? 's are' : ' is'} badly damaged. Engineers, get moving.` : 'Detonation. It missed everything we have. Lucky.', { col: '#ff8a6a', pri: 3 }));
   HINTS.add('tsar', 2);
 }
 // the bomb under its parachute, and the circle it will flatten

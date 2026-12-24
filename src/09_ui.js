@@ -1033,7 +1033,10 @@ function onClick(x, y) {
     else floater(wx, wy - 10, 'Out of range', '#ff6a4a', 1, 20);   /* still setting it: try again, or CANCEL */
     return;
   }
-  const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); return; }
+  /* a radio message lies over the map: a building site under it can still be picked (24 Dec: in missions 11 and 21 the last
+     sites before the exit could not be opened while anyone was talking). Its close and locator buttons still win */
+  let h = hitAt(x, y); if (h && /^rad\d/.test(h.id || '') && h.w > 40 && SLOTS.some(s => dist(s[0], s[1], wx, wy) < 24)) h = null;
+  if (h && h.fn) { AU.click(); h.fn(); return; }
   const idx = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32);
   { const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.sel = pj; G.menu = null; AU.click(); return; } }
   if (idx >= 0) { G.sel = null; const t = slotTower(idx); const same = G.menu && ((G.menu.kind === 'build' && G.menu.slot === idx) || (G.menu.kind === 'tower' && G.menu.tower === t)); G.menu = same ? null : t ? { kind: 'tower', tower: t } : { kind: 'build', slot: idx }; UI.armed = null; AU.click(); return; }

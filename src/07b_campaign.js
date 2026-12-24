@@ -64,7 +64,7 @@ const HINTS = {
     // a hint is about something happening now: one left waiting more than 30 s behind others is stale, so drop it
     if (G.hintQ.length > 1) G.hintQ = [G.hintQ[0]].concat(G.hintQ.slice(1).filter(q => (G.t || 0) - q.at < 30));
     const h = G.hintQ[0]; if (!h) return;
-    if (G.hintQ.length > 2 && h.life > NOTE.hold + NOTE.fade) h.life = Math.max(h.t + NOTE.fade, NOTE.hold + NOTE.fade);   // backlog: minimum time each
+    if (G.hintQ.length > 2) h.life = Math.min(h.life, Math.max(h.t + NOTE.fade, NOTE.hold + NOTE.fade));   // backlog: minimum time each, and never longer than it had (it used to be put back every frame, so the card stayed up for good)
     if (h.t >= 0 && h.t < dt * 1.5 && !h.held) { const busy = G.cards.some(c => c.t > NOTE.fade) || G.radio.filter(m => m.t >= 0 && !m.closed && m.t < m.life).length >= 2; if (busy && (G.t || 0) - h.at < 20) { h.t = 0; return; } h.held = true; }   // the manual waits for a quieter moment
     if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
   },
@@ -91,7 +91,7 @@ const HINTS = {
     for (const t of u.towers || []) this.add(t, 1);
     for (const b of u.branches || []) this.add(b, 1);
     for (const a of u.abil || []) this.add(a, 1);
-    for (const f of u.feat || []) if (f !== 'ramx') this.add(f, 1);   // the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
+    for (const f of u.feat || []) if (f !== 'ramx') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
     if (u.maxLv && LV > 0) this.add('maxLv' + u.maxLv, 1);
   },
 };

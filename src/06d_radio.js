@@ -81,7 +81,8 @@ const RADIO = {
     }
     let hov = R0 && UI.mx >= R0[0] && UI.mx <= R0[2] && UI.my >= R0[1] && UI.my <= R0[3];
     /* pointing at a unit through the messages is targeting it, not reading: they stay faded and the click goes through */
-    if (hov && G) { const px = camX() + UI.mx / ZOOM, py = camY() + UI.my / ZOOM; if (G.enemies.some(e => e.alive && dist(e.x, e.y - (e.air ? (e.z || 0) : 0), px, py) < (e.r || 8) + 10) || G.towers.some(t => dist(t.x, t.y, px, py) < 24)) hov = false; }
+    if (hov && G) { const px = camX() + UI.mx / ZOOM, py = camY() + UI.my / ZOOM; if (G.enemies.some(e => e.alive && dist(e.x, e.y - (e.air ? (e.z || 0) : 0), px, py) < (e.r || 8) + 10) || G.towers.some(t => dist(t.x, t.y, px, py) < 24)) hov = false;
+      if (hov && SLOTS.some(s => dist(s[0], s[1], px, py) < 24)) { hov = false; under = true; } }   // pointing at an empty building site: fade, so it shows
     /* while aiming a strike, setting a rally point or with a build menu open, the pointer over the messages means a target
        underneath, so they stay faded (and fade further) instead of coming back */
     const aiming = G && (G.aim || G.rally || G.ceSel || G.menu);

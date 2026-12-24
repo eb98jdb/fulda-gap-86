@@ -36,6 +36,7 @@ Object.assign(TRACKED, { bmd: 1 });
 Object.assign(THREAT_PTS, { at5: 6 }); Object.assign(SPACING, { at5: [2.5, 3.6] });
 HINT_TXT.at5 = ['AT-5 Spandrel', 'Spandrel carriers halt beyond your range and fire wire-guided missiles at your positions, five each. Smoke makes them miss; artillery and air strikes can reach them where they stand.'];
 HINT_TXT.bmd = ['Air-dropped armour', 'An-12s are dropping BMD-1 fighting vehicles behind your line. Air defence can kill them under their parachutes; on the ground they are thin-skinned.'];
+HINT_TXT.frogIntro = ['Soviet missiles', 'From now on the Soviets can fire a tactical missile at one of your positions. A red ring will show where, ten seconds before it lands. Sell the position for a refund, or ride it out and repair.'];
 HINT_TXT.frog = ['Missile strike', 'A Soviet tactical missile is inbound on one of your positions: the red ring shows where. You have ten seconds. Sell the position for a refund, or ride it out and repair.'];
 HINT_TXT.hover = ['Hovercraft landing', 'Soviet naval infantry are coming ashore from Aist hovercraft behind your line. The PT-76s and riflemen head for the nearest road. Hit the hovercraft on the beach while it unloads.'];
 

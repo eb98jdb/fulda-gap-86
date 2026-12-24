@@ -1125,6 +1125,12 @@ CHECKS['the Colt does not land where a position can be built'] = r"""() => { con
   for (let i = 0; i < 6; i++) build(i, 'th'); for (const T of G.towers) for (let k = 0; k < 40; k++) { const f = an2Field(T, { x: WW, y: rand(0, WH) }); if (!f) continue; n++; if (SLOTS.some(q => dist(q[0], q[1], f.x, f.y) < 36)) on++; } }
   if (!n) F.push('no fields found'); if (on > n * .01) F.push(on + ' of ' + n + ' landings are on a building site'); newGame(); return F; }"""
 
+CHECKS['a strike that ends the battle still counts for medals and records'] = r"""() => { const F = [], keep = JSON.stringify(PROGRESS), old = localStorage.getItem(SAVE_KEY); try { loadLevel(4, 7); newGame(); PROGRESS.medals = {}; delete PROGRESS.cs; G.wave = WAVES.length; G.spawning = false; G.countdown = null;
+  const by = { strike: { k: 'a10' } }, L = []; for (let i = 0; i < 12; i++) L.push(spawnEnemy('inf', 0, 600 + i * 5)); for (const e of L) { LASTBY = by; hurt(e, 9999, 'GAU', 'a10'); LASTBY = null; }
+  for (let i = 0; i < 30 * 5 && SCREEN === 'play'; i++) update(1 / 30); if (SCREEN !== 'win') return ['the battle was not won']; if (G.bestStrike !== 12) F.push('best strike ' + G.bestStrike + ', not 12'); if (!PROGRESS.medals.devastator) F.push('no Devastator medal'); if (!PROGRESS.cs || PROGRESS.cs.combos !== 1) F.push('not in the campaign record');
+  const b = G.bonus; for (let i = 0; i < 90; i++) update(1 / 30); if (G.bonus !== b) F.push('paid twice'); }
+  finally { LASTBY = null; if (G.paper) G.paper.closed = true; for (const k in PROGRESS) delete PROGRESS[k]; Object.assign(PROGRESS, JSON.parse(keep)); if (old === null) localStorage.removeItem(SAVE_KEY); else localStorage.setItem(SAVE_KEY, old); SAVE_SEEN = old; newGame(); } return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

@@ -105,11 +105,10 @@ function drawSkyhook(c) {
     if (!o.alive || !o.xt) continue;
     if (o.st === 'xwait' && o.xt.balloon > 0) { // the balloon on its line, swaying
       const b = o.xt.balloon, B = skyBalloon(o), bx = B.x / 2, by = B.y / 2;
-      pline(c, o.x / 2, o.y / 2, bx, by + 4, 'rgba(34,32,24,.85)');
-      c.fillStyle = 'rgba(0,0,0,.22)'; fleck(c, o.x / 2 + 10 * b - 3, o.y / 2 + 4, 7, 3);   // its shadow on the ground
-      const X0 = Math.round(bx) - 4, Y0 = Math.round(by) - 5;   // an olive-drab balloon with a dark outline, readable on grass or snow
-      c.fillStyle = '#14140e'; c.fillRect(X0, Y0 + 1, 9, 7); c.fillRect(X0 + 1, Y0, 7, 9);
-      c.fillStyle = '#5c6440'; c.fillRect(X0 + 1, Y0 + 1, 7, 7); c.fillStyle = '#7c8658'; c.fillRect(X0 + 2, Y0 + 1, 3, 2); c.fillStyle = '#3e4428'; c.fillRect(X0 + 1, Y0 + 6, 7, 1);
+      const lean = .25 + Math.sin(G.t * .8) * .12; pline(c, o.x / 2, o.y / 2, bx, by + 2, 'rgba(34,32,24,.85)');
+      for (const q of [.55, .68, .81]) { const fx = lerp(o.x / 2, bx, q), fy = lerp(o.y / 2, by, q); if (b > .6) { c.fillStyle = '#e0702c'; fleck(c, fx + (Math.sin(G.t * 9 + q * 20) > 0 ? 0 : .5), fy - 1, 3, 1.5); } }   // the marker flags the pilot aims between
+      c.fillStyle = 'rgba(0,0,0,.22)'; fleck(c, o.x / 2 + 10 * b - 5, o.y / 2 + 4, 11 * b, 4 * b);   // its shadow on the ground
+      drawRot(c, SPR.balloon, bx, by, lean + Math.PI, Math.min(3, Math.floor(b * 4)));   // fills out as it goes up, nose to the wind
     }
     if (o.st === 'xlift') { const a = o.xt.plane; if (a) { const f = clamp((G.t - (o.xt.liftT || 0)) / .6, 0, 1), L = SKY_NOSE * (1 - 2 * f); pline(c, (a.x + Math.cos(a.ang) * L) / 2, (a.y + Math.sin(a.ang) * L) / 2, o.x / 2, o.y / 2, 'rgba(34,32,24,.85)'); }   /* the line is in the nose yoke, then slides back to the winch at the tail */ drawRot(c, SPR.sol, o.x / 2, o.y / 2, a ? a.ang + Math.PI / 2 : 0); }
     if (o.st === 'xpara') { const px = o.x / 2, py = (o.y - o.z) / 2, f = o.z / 120;

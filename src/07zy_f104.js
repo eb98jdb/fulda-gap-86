@@ -29,6 +29,7 @@ AIR_ID.f104 = ['F-104G Starfighter', 'Jagdbombergeschwader 34 "Allgäu", Luftwaf
 LOW_AIR.f104 = 1;
 CM.f104 = null;   /* no flares or chaff: its speed is its defence */
 STRIKE_N.f104 = 'F-104 Starfighter';
+HINT_TXT.f104Intro = ['F-104 Starfighter', 'Your Forward Air Controller can now call in West German Starfighters. One very fast pass drops a line of bombs along the road, with little to fear from Shilkas. He uses them now and then on infantry and light vehicles, and keeps the Hogs for tanks.'];
 HINT_TXT.f104 = ['F-104 Starfighter', 'Your Forward Air Controller has called in West German Starfighters. One very fast pass drops a line of bombs along the road, with little to fear from Shilkas. He uses them now and then on infantry and light vehicles, and keeps the Hogs for tanks.'];
 
 function f104Sprite() {

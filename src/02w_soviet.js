@@ -435,10 +435,15 @@ function vxSA8Tur() {
   V.fill(0, 1.3, -.6, .6, 2.6, 3.8, (x, y, z) => D(x, y) <= .58 && Math.abs(z - (3.3 - (x - .65) * .7)) <= .15, (x, y) => D(x, y) > .42 ? SA8_DK : SA8_DISH);
   V.box(.6, .8, -.1, .1, 3.2, 3.55, SA8_DK);   // feed
   for (const s of [-1, 1]) { V.cyl('z', .65, s * .45, 0, .16, 2.8, 3.1, SA8_DISH); V.box(.9, 1.1, s < 0 ? -.5 : .3, s < 0 ? -.3 : .5, 2.7, 3.0, SA8_SCOPE); }   // command dishes and optics at its sides
-  // search radar above and behind: a mast carrying a wide curved aerial
-  V.box(-1.1, -.7, -.2, .2, 2.9, 3.8, SA8_DK);
-  V.fill(-1.8, -.7, -1.05, 1.05, 3.7, 4.2, (x, y) => { const c = -1.35 + y * y * .35; return Math.abs(x - c) <= .24; }, (x, y) => x - (-1.35 + y * y * .35) > .08 || Math.abs(y) > .9 ? SA8_DK : SA8_DISH);
+  V.box(-1.1, -.7, -.2, .2, 2.9, 3.6, SA8_DK); V.cyl('z', -.9, 0, 0, .28, 3.0, 3.3, SA8_BOX);   // the search radar's mast: the aerial on it turns by itself
   return V;
+}
+/* the Gecko's search aerial: a wide curved reflector with its feed in front, going round on the mast behind the missiles */
+const SA8_AERIAL = .9;   // metres behind the turret's middle
+function vxSA8Aerial() {
+  const V = new Vox(-1.3, 1.3, -1.3, 1.3, 4.5), q = y => -.35 + y * y * .4;
+  V.cyl('z', 0, 0, 0, .16, 3.4, 3.8, SA8_DK); V.box(-.3, .7, -.06, .06, 3.7, 3.85, SA8_DK); V.box(.55, .75, -.14, .14, 3.7, 3.95, SA8_LT);
+  V.fill(-.6, .4, -1.15, 1.15, 3.7, 4.3, (x, y) => Math.abs(x - q(y)) <= .17, (x, y) => x - q(y) > .04 ? SA8_DK : Math.abs(y) > 1.02 ? SA8_DK : Math.abs((y + 5) % .4 - .2) < .05 ? SA8_BOX : rgba(176, 182, 156)); return V;
 }
 // ---- BM-21 Grad on Ural-375D, 1986: 7.35 x 2.7 m, long bonnet, cab, and a 40-tube launcher over the rear bogie ----
 const GRAD_G = rgba(103, 110, 66), GRAD_G2 = rgba(90, 97, 58), GRAD_LT = rgba(124, 131, 82), GRAD_DK = rgba(56, 61, 38), GRAD_TUBE = rgba(134, 142, 94), GRAD_NOSE = rgba(150, 146, 112), GRAD_SCOPE = rgba(48, 66, 70);

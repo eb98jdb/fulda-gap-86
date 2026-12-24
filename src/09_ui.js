@@ -518,7 +518,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about';
 function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 177;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 179;
 function drawTitle() {
   if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas Day (08b_xmas.js)
   dim();
@@ -792,10 +792,10 @@ function pickEntity(x, y) {
   for (const j of G.jeeps || []) if (j.alive) tryP(j.x, j.y, 16, { kind: 'jeep', ref: j });
   if (G.how && G.how.st !== 'dead') tryP(G.how.x, G.how.y, 24, { kind: 'how', ref: G.how });
   for (const S of G.ships || []) tryP(S.x, S.y, NAVY[S.k].len * .42, { kind: 'ship', ref: S });
-  for (const a of G.air) { if (a.x === undefined || a.st === 'away') continue; const heli = a.k === 'huey' || a.k === 'apache' || a.k === 'chinook' || a.k === 'uh60' || a.k === 'mh6' || a.k === 'gazelle' || a.k === 'harrier' || a.k === 'ch53'; tryP(a.x, heli ? a.y - a.z * .3 : a.y, heli ? 24 : 30, { kind: 'air', ref: a }); }
+  for (const a of G.air) { if (a.x === undefined || a.st === 'away') continue; tryP(a.x, a.y - airLift(a), AIR_HELI[a.k] ? 24 : 30, { kind: 'air', ref: a }); }
   return best;
 }
-function selPos(S) { const r = S.ref; if (S.kind === 'ship') return G.ships && G.ships.includes(r) ? [r.x, r.y, NAVY[r.k].len / 2] : null; if (S.kind === 'how') return r.st !== 'dead' ? [r.x, r.y, 22] : null; if (S.kind === 'jeep') return r.alive ? [r.x, r.y, 14] : null; if (S.kind === 'enemy') return r.alive ? [r.x, r.y - (r.air ? r.z : 0), Math.max(12, r.r * .7)] : null; if (S.kind === 'air') { if (!G.air.includes(r)) return null; const heli = r.k === 'huey' || r.k === 'apache' || r.k === 'chinook' || r.k === 'gazelle'; return [r.x, heli ? r.y - r.z * .3 : r.y, 24]; }
+function selPos(S) { const r = S.ref; if (S.kind === 'ship') return G.ships && G.ships.includes(r) ? [r.x, r.y, NAVY[r.k].len / 2] : null; if (S.kind === 'how') return r.st !== 'dead' ? [r.x, r.y, 22] : null; if (S.kind === 'jeep') return r.alive ? [r.x, r.y, 14] : null; if (S.kind === 'enemy') return r.alive ? [r.x, r.y - (r.air ? r.z : 0), Math.max(12, r.r * .7)] : null; if (S.kind === 'air') { if (!G.air.includes(r)) return null; return [r.x, r.y - airLift(r), 24]; }
   const live = r.soldiers.filter(s => s.alive && !s.away); if (!live.length || (r.type === 'para' ? !G.squads.includes(r) : !G.towers.includes(r))) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const s of live) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); } return [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(14, (x1 - x0) / 2 + 8, (y1 - y0) / 2 + 8)]; }
 function selCard(S) { return S.kind === 'ship' ? shipCard(S.ref) : S.kind === 'how' ? howCard(S.ref) : S.kind === 'jeep' ? jeepCard(S.ref) : S.kind === 'enemy' ? enemyCard(S.ref) : S.kind === 'air' ? airCard(S.ref) : squadCard(S.ref); }
 // zoomed in past 1.2x, the visible part of the pixel buffer is run through an EPX (Scale2x) pixel-art upscaler
@@ -1033,7 +1033,10 @@ function onClick(x, y) {
     else floater(wx, wy - 10, 'Out of range', '#ff6a4a', 1, 20);   /* still setting it: try again, or CANCEL */
     return;
   }
-  const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); return; }
+  /* a radio message lies over the map: a building site under it can still be picked (24 Dec: in missions 11 and 21 the last
+     sites before the exit could not be opened while anyone was talking). Its close and locator buttons still win */
+  let h = hitAt(x, y); if (h && /^rad\d/.test(h.id || '') && h.w > 40 && SLOTS.some(s => dist(s[0], s[1], wx, wy) < 24)) h = null;
+  if (h && h.fn) { AU.click(); h.fn(); return; }
   const idx = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32);
   { const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.sel = pj; G.menu = null; AU.click(); return; } }
   if (idx >= 0) { G.sel = null; const t = slotTower(idx); const same = G.menu && ((G.menu.kind === 'build' && G.menu.slot === idx) || (G.menu.kind === 'tower' && G.menu.tower === t)); G.menu = same ? null : t ? { kind: 'tower', tower: t } : { kind: 'build', slot: idx }; UI.armed = null; AU.click(); return; }

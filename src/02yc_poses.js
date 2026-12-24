@@ -14,7 +14,7 @@ function manPose(k) {
   return { l: .5, r: -.6, lean: .32, gun: .8, down: .7, knee: true };
 }
 function vxPose(o, k) {
-  const P = manPose(k), L = o.len || 1.8, V = new Vox(-1.75, L + .35, -1.3, 1.3, 3.2), d = P.down || 0, bx = P.lean, sw = P.sway || 0;
+  const P = manPose(k), L = o.len || 1.8, V = new Vox(-1.75 - (o.reach || 0), L + .35 + (o.reach || 0), -1.3 - (o.reach || 0), 1.3 + (o.reach || 0), 3.2 + (o.reach || 0) * .5), d = P.down || 0, bx = P.lean, sw = P.sway || 0;
   const cam = typeof o.b === 'number' ? o.b : vxCamo(o.b, 1.1, o.seed || 5, o.w), dk = typeof o.b === 'number' ? cdark(o.b, .3) : cdark(o.b[0], .3);
   const limb = (x0, y0, x1, y1, r, z0, z1, col) => V.fill(Math.min(x0, x1) - r, Math.max(x0, x1) + r, Math.min(y0, y1) - r, Math.max(y0, y1) + r, z0, z1, (x, y) => { const dx = x1 - x0, dy = y1 - y0, t = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - x0 - dx * t, y - y0 - dy * t) <= r; }, col);
   for (const [s, f, up] of [[-1, P.l, P.ll || 0], [1, P.r, P.rl || 0]]) {   // a leg to each boot; the one behind shows its sole as it lifts
@@ -52,12 +52,30 @@ function vxFallen(o, k) {
   if (o.pack) { V.box(-.75, .1, -.42, .42, .6, 1.1, o.pack[2]); V.box(-.75, .1, -.08, .08, 1.1, 1.2, cdark(o.pack[2], .35)); } if (o.web) for (const s of [-1, 1]) V.box(-.7, .4, s * .5 - .1, s * .5 + .1, .6, .95, o.web);
   limb(.35, -.45, 1.15, -1, .2, 0, .55, cam); hand(1.28, -1.1, 0); limb(.35, .5, .1, 1.15, .2, 0, .55, cam); hand(.05, 1.3, 0); gun(.35, 1.35, -.25 * 1, 0); manHead(V, o, .98, .04, 1.65); return V;
 }
+/* a sapper at work. 0 to 3 digging: poised, blade driven in, a load lifted, thrown aside. 4 to 6 a sledgehammer: over his shoulder,
+   coming over, struck home. 7 and 8 on one knee, both hands on what he is setting in the ground */
+const WORK = { dig: 0, swing: 4, set: 7, n: 9 };
+function vxWork(o, k) {
+  const V = vxPose({ ...o, len: 0, reach: 1.3 }, k === 1 || k === 6 || k >= 7 ? POSE.crouch : POSE.aim), wood = MAN.shovel;
+  /* a pole from one place to another, each given as x, y, height */
+  const pole = (a, b, r, col) => V.fill(Math.min(a[0], b[0]) - r, Math.max(a[0], b[0]) + r, Math.min(a[1], b[1]) - r, Math.max(a[1], b[1]) + r, Math.min(a[2], b[2]) - r, Math.max(a[2], b[2]) + r, (x, y, z) => { const u = b.map((v, i) => v - a[i]), q = [x - a[0], y - a[1], z - a[2]], t = clamp((q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2 || 1), 0, 1); return Math.hypot(...q.map((v, i) => v - u[i] * t)) <= r; }, col);
+  if (k < 4) {
+    const [a, b] = [[[.1, .5, 2], [2.1, 0, 1]], [[.3, .4, 1.9], [1.9, 0, .4]], [[.3, .3, 1.7], [2, -.7, 1.7]], [[.3, .1, 1.8], [.9, -1.8, 2.2]]][k], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], e = [b[0] + u[0] * .3, b[1] + u[1] * .3]; pole(a, b, .11, wood);
+    V.fill(e[0] - .6, e[0] + .6, e[1] - .6, e[1] + .6, Math.max(0, b[2] - .1), b[2] + .15, (x, y) => { const p = (x - e[0]) * u[0] + (y - e[1]) * u[1], q = -(x - e[0]) * u[1] + (y - e[1]) * u[0]; return Math.abs(p) < .4 && Math.abs(q) < .3 - Math.max(0, p) * .3; }, MAN.steel); if (k === 2) V.dome(e[0], e[1], .4, .4, .32, b[2], b[2] + .5, 2, rgba(96, 72, 46));
+  } else if (k < 7) {
+    const [a, b] = [[[.3, .35, 2.2], [-.9, .55, 3.3]], [[.5, .3, 2.4], [1.5, .2, 3.3]], [[.6, .2, 1.7], [2, 0, 1.1]]][k - 4]; pole(a, b, .11, wood); V.box(b[0] - .2, b[0] + .2, b[1] - .4, b[1] + .4, b[2] - .2, b[2] + .25, MAN.steel);
+  } else { V.box(1.15, 1.55, -.3 + (k - 7) * .2, .3 + (k - 7) * .1, .1, .5 - (k - 7) * .2, rgba(70, 74, 52)); }
+  return V;
+}
+const workSet = o => vxSet(p => vxWork(o, Math.round(p * WORK.n)), WORK.n, { shadowA: 80 });
 /* all the poses of one kind of man as sprite sets: the walk set, with the fallen ones hung on it */
 function menSet(o) {
   const s = vxSet(p => vxPose(o, Math.round(p * POSE.n)), POSE.n, { shadowA: 80 }); s.men = true; s.down = vxSet(p => vxFallen(o, Math.round(p * 4)), 4, { shadowA: 70 }); return s;
 }
 /* tank crews: black padded helmets and overalls on one side, olive suits and CVC helmets on the other */
-Object.assign(MEN, { crewS: { b: rgba(74, 76, 80), h: rgba(40, 40, 42), hat: 'pad', len: 0 }, crewN: { b: rgba(92, 102, 68), h: rgba(72, 78, 58), hat: 'pad', len: 0 } });
+Object.assign(MEN, { crewS: { b: rgba(74, 76, 80), h: rgba(40, 40, 42), hat: 'pad', len: 0 }, crewN: { b: rgba(92, 102, 68), h: rgba(72, 78, 58), hat: 'pad', len: 0 },
+  /* airmen who have ejected: no rifle, a white flying helmet; sage green and a survival vest on our side, blue-grey with an orange life jacket on theirs */
+  pilotN: { b: rgba(98, 112, 78), h: rgba(222, 222, 212), web: rgba(58, 62, 44), len: 0 }, pilotS: { b: rgba(88, 104, 130), h: rgba(226, 226, 220), web: rgba(214, 112, 44), collar: rgba(214, 112, 44), len: 0 } });
 // ------------------------------ guns that recoil, launchers that rise ------------------------------
 /* A turret with its gun at rest, half way back and right back. The gun is whatever sticks out narrow ahead of the turret; recoiling, it slides
    back into it. Missile launchers, clusters of tubes and very short guns have nothing to slide and keep their one picture */
@@ -67,6 +85,12 @@ function gunSet(make) {
   const back = Math.round(clamp(L * .16, .2, .6) / VX_RES), root = i + 1;
   const s = vxSet(p => { const M = make(0), q = Math.round(p * 3 / 2 * back); if (!q) return M; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx; for (let x = root; x < nx; x++) M.c[o + x] = x + q < nx ? M.c[o + x + q] : 0; } return M; }, 3); s.gun = true; return s;
 }
+/* a gun with several barrels: at rest, then those on the left run back, then those on the right. Barrels start at x0 and lie beyond y0 of the middle */
+function rapidSet(make, x0, y0 = 0) {
+  const s = vxSet(p => { const V = make(0), f = Math.round(p * 3), { nx, ny, nz, c } = V; if (!f) return V; const i0 = Math.round((x0 - V.x0) / VX_RES), q = 3;
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const y = V.y0 + (j + .5) * VX_RES; if (Math.abs(y) < y0 || (y < 0) !== (f === 1)) continue; const o = (k * ny + j) * nx; for (let i = i0; i < nx; i++) c[o + i] = i + q < nx ? c[o + i + q] : 0; } return V; }, 3); s.rapid = true; return s;
+}
+const stepSet = (make, n) => vxSet(p => make(Math.round(p * n)), n);   // a model made at n numbered stages
 /* a launcher box level, and in steps up to a (radians) */
 function tipSet(make, a, n = 5) { let K = null; const s = vxSet(p => { const q = Math.round(p * n); if (!q) return make(0); if (!K) { K = vxSkin(make(0)); K.cz = 12; } return vxTip(K, q / (n - 1) * a); }, n); s.tip = true; return s; }
 /* what is left of a position with no vehicle: a burnt tripod, split crates, a tube and tins thrown about */

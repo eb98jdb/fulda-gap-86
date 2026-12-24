@@ -114,7 +114,5 @@ function drawAn2Air(c) {
     const px = e.x / 2, py = (e.y - e.z) / 2; drawRot(c, SPR.an2.hull, px, py, e.ang); an2Prop(c, e, px, py);
   }
 }
-function an2Prop(c, e, px, py) {
-  const nx = px + Math.cos(e.ang) * 15, ny = py + Math.sin(e.ang) * 15, s = Math.sin(e.ang), co = Math.cos(e.ang);
-  c.strokeStyle = 'rgba(30,30,26,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(nx - s * 6, ny + co * 6); c.lineTo(nx + s * 6, ny - co * 6); c.stroke();
-}
+/* the four blades seen edge-on: each goes long and short as it comes round */
+function an2Prop(c, e, px, py) { edgeProp(c, px + Math.cos(e.ang) * 14.6, py + Math.sin(e.ang) * 14.6, e.ang, 4.8, G.t * 27 + e.id, 2); }

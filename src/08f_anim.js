@@ -3,10 +3,10 @@
 // man or vehicle moved since the last picture, a muzzle flash next to him, a unit that was there and is now dead. The
 // battle never reads any of it, and nothing here uses the dice, so battles run exactly as they did.
 // ---------------------------------------------------------------------------
-const ANIM = { g: null, t: -1, dt: 0, U: new Map(), shots: [], down: [], crew: [], silk: [], chutes: new Map(), bld: new WeakMap(), bits: [], W: new WeakMap() };
+const ANIM = { frame: 0, g: null, t: -1, dt: 0, U: new Map(), shots: [], down: [], crew: [], silk: [], chutes: new Map(), bld: new WeakMap(), bits: [], W: new WeakMap() };
 function animReset() { ANIM.g = G; ANIM.t = -1; ANIM.U.clear(); ANIM.chutes.clear(); ANIM.shots.length = ANIM.down.length = ANIM.crew.length = ANIM.silk.length = ANIM.bits.length = 0; ANIM.W = new WeakMap(); ANIM.bld = new WeakMap(); }
 /* called by FX.muzzle: somebody fired at x, y along ang */
-function animShot(x, y, ang) { const S = ANIM.shots; if (S.length > 60) S.shift(); S.push(x, y, ang); if (S.length > 180) S.splice(0, 3); }
+function animShot(x, y, ang) { const S = ANIM.shots; S.push(x, y, ang); if (S.length > 180) S.splice(0, 3); }
 /* what is known of one unit: v speed, d distance covered, shot time of its last shot and n shots since it changed magazines, stop and go when it last stopped or
    set off, moved how long it has been moving */
 function animUnit(u, x, y, set, r = 4) {
@@ -18,7 +18,7 @@ function animUnit(u, x, y, set, r = 4) {
 const animGone = u => u.alive === false && !(u.hp > 0);
 /* once per picture: match flashes to whoever fired, and see who has gone */
 function animSee() {
-  if (ANIM.g !== G) animReset(); if (ANIM.t === G.t) return; ANIM.dt = clamp(G.t - ANIM.t, 0, .25); ANIM.t = G.t; const S = ANIM.shots;
+  if (ANIM.g !== G) animReset(); ANIM.frame++; if (ANIM.t === G.t) return; ANIM.dt = clamp(G.t - ANIM.t, 0, .25); ANIM.t = G.t; const S = ANIM.shots;
   for (let i = 0; i < S.length; i += 3) { let b = null, bd = 1e9; for (const [u, M] of ANIM.U) { const dx = S[i] - M.x, dy = S[i + 1] - M.y, d = dx * dx + dy * dy, R = M.r * 3.4 + 8; if (d > R * R || d > bd) continue; if (Math.abs(angD(M.r > 6 && u.tang !== undefined ? u.tang : u.ang || 0, S[i + 2])) > .7) continue; bd = d; b = M; } if (b) { b.shot = G.t; b.sa = S[i + 2]; b.n++; } }
   S.length = 0;
   for (const [u, M] of ANIM.U) {
@@ -77,13 +77,19 @@ function hullRock(M, heavy) {
   if (heavy && s < .7) { const a = -heavy * Math.exp(-5 * s) * Math.sin(Math.min(s, .7) * 15); x += Math.cos(M.sa) * a; y += Math.sin(M.sa) * a; }
   const h = M.h || 0; if (b < .8) { const a = .7 * Math.exp(-4.5 * b) * Math.sin(b * 12); x += Math.cos(h) * a; y += Math.sin(h) * a; } if (g < .6) { const a = -.6 * Math.exp(-5 * g) * Math.sin(g * 11); x += Math.cos(h) * a; y += Math.sin(h) * a; } return [x, y];
 }
-const gunFrame = (S, s, heavy) => S && S.gun ? s < (heavy ? .09 : .05) ? 2 : s < (heavy ? .3 : .1) ? 1 : 0 : 0;
+const gunFrame = (S, s, heavy) => S && S.rapid ? (s < .14 ? 1 + (Math.floor(G.t * 22) & 1) : 0) : S && S.gun ? s < (heavy ? .09 : .05) ? 2 : s < (heavy ? .3 : .1) ? 1 : 0 : 0;
 /* an enemy on the ground: his men in their poses, his vehicles rocking on their tracks and their guns running back */
 function drawEnemy(c, e, S) {
   if (S.hull.men) { const M = animUnit(e, e.x, e.y, S.hull), s = G.t - M.shot, a = s < 1.2 && M.v < 9 && e.tang !== undefined ? e.tang : e.ang; e.ph = manFrame(M, { low: e.supp > 0 }); drawRot(c, S.hull, e.x / 2, e.y / 2, a, e.ph); return; }
   const M = animUnit(e, e.x, e.y, S, e.def.r), nph = S.hull.fr.length, big = e.arm >= 3; M.h = e.ang; e.ph = ((Math.floor(e.d / 2.5) % nph) + nph) % nph;
   const [rx, ry] = hullRock(M, big ? 1.5 : 0); drawVehicle(c, S, e.x + rx * 2, e.y + ry * 2, e.ang, e.tang, e.ph, 0, gunFrame(S.tur, G.t - M.shot, big));
 }
+/* The missile men: each launcher remembers its own last shot. The kick, a moment watching it go, the empty tube off, a new one on */
+function tubeFrame(M, q, t) {
+  const T = M.tubes || (M.tubes = [-99, -99]); if (M.shot > T.at0 || T.at0 === undefined) { T.at0 = M.shot; T[M.n % 2 === 1 ? 0 : 1] = M.shot; } const s = G.t - T[q]; return s < .14 ? 1 : s < .75 ? 0 : s < 1.5 ? 2 : s < 2.2 && (t.cd === undefined || t.cd > .25) ? 3 : 0;
+}
+/* the TOW carrier's hammerhead jolts at each launch, and after every second one swings back to be loaded */
+const itvFrame = (M, s, t) => s < .12 ? 1 : M.n % 2 === 0 && M.n > 0 && s > .9 && s < 2.6 && t.cd > .3 ? 2 : 0;
 // ------------------------------ things being destroyed ------------------------------
 /* a new wreck: what it looked like a moment ago, whether anyone got out, and where it will burn */
 function animWreck(w) {
@@ -116,6 +122,18 @@ function drawWreckFire(c, w) {
   const P = [[-5 * big, 1.5], [1, -1], [4.5 * big, 2]]; for (let i = 0; i < 3; i++) { const [a, b] = P[i], q = k * (i === 1 ? 1 : .72) * (.85 + .2 * Math.sin(G.t * 5 + i * 2 + W.id)); if (t > 4 + i * 2.6 && i !== 1) continue; const jet = t < .55 ? 7 * (1 - t / .55) : 0; flame(c, x + ca * a - sa * b, y + sa * a + ca * b + 1, (6.5 * q + jet) * Math.sqrt(big), (3.4 * q + jet * .12) * Math.sqrt(big), W.id % 7 + i); }
   if (big >= 1.2) for (let j = 0; j < 3; j++) { const at = 1.2 + hash2(W.id, j, 31) * 5, d = t - at; if (d > 0 && d < .3) { flame(c, x + ca * 1, y + sa * 1, 15 * (1 - d / .3) * Math.sqrt(big), 3.4, j * 3 + 1); } }
 }
+/* a building on fire: a bed of embers and low flames along the rubble or out through the roof, each burning a few seconds in one place,
+   sinking and coming up in another, all of them dying down together as the fire runs out */
+function drawFire(c, b) {
+  if (!inShot(c, b.x / 2, b.y / 2, Math.max(b.W, b.D) + 12)) return;
+  const W = b.W / 2, H = b.D / 2, low = b.st === 'rubble', k = clamp(b.fire / 9, .25, 1), n = clamp(Math.round(W * H / 26), 3, 11), id = Math.round(b.x * 3 + b.y * 5), X = b.x / 2, Y = b.y / 2, F = [];
+  if (low) for (let i = 0; i < n * 3; i++) { const g = .5 + .5 * Math.sin(G.t * (2 + hash2(i, id, 51) * 3) + i * 2.1); c.fillStyle = `rgba(255,${Math.round(90 + g * 90)},30,${(.25 + g * .5) * k})`; fleck(c, X + (hash2(i, id, 52) - .5) * W * 1.6, Y + (hash2(i, id, 53) - .5) * H * 1.5, 1, 1); }
+  for (let i = 0; i < n; i++) {
+    const T = 2.2 + hash2(i, id, 54) * 2.4, u = G.t / T + hash2(i, id, 55), m = Math.floor(u), f = u - m, up = Math.min(1, f * 5, (1 - f) * 4) * k * (.6 + .4 * hash2(m, i + id, 56)); if (up < .12) continue;
+    F.push([X + (hash2(m * 7 + i, id, 57) - .5) * W * 1.5, Y + (hash2(m * 5 + i, id, 58) - .5) * H * (low ? 1.4 : 1) - (low ? 0 : H * .2), up, i]);
+  }
+  F.sort((p, q) => p[1] - q[1]); for (const [x, y, up, i] of F) { c.fillStyle = `rgba(255,140,40,${.13 * up})`; const w = Math.round(5 * up) + 2; c.fillRect(Math.round(x) - w, Math.round(y) - 1, w * 2, 2); flame(c, x, y + 1, (3 + hash2(i, id, 59) * 3.2) * up * (low ? 1 : 1.35), (2.2 + hash2(i, id, 60) * 1.4) * Math.sqrt(up), i + id % 7); }
+}
 /* A building coming down. What it looked like is remembered while it stands; when it falls, the roof drops into the walls column by column and the
    dust rolls out, over the rubble that is already there. Returns true once there is nothing left to show */
 function drawCollapse(c, b, img, x, y) {
@@ -131,6 +149,12 @@ function animGround(c) { drawSilk(c); drawFallen(c); drawBailed(c); }
 const CREWS = new WeakMap(), CREWPOST = [[[-16, 10], [-19, 1], [-11, 15]], [[15, 12], [19, 3], [10, 16]]];
 /* a puff that works in both pictures: r art pixels, a how solid */
 function animPuff(c, x, y, r, a, rgb) { if (a < .03) return; if (c === HD.c) { trailPuff(c, x, y, r, a, rgb); return; } c.fillStyle = `rgba(${rgb},${a.toFixed(2)})`; const R = Math.max(1, Math.round(r)), X = Math.round(x), Y = Math.round(y); if (R < 2) { c.fillRect(X - 1, Y - 1, 2, 2); return; } c.fillRect(X - R + 1, Y - R, 2 * R - 2, 2 * R); c.fillRect(X - R, Y - R + 1, 2 * R, 2 * R - 2); }
+/* smoke going up from a fire, worked out from the clock alone: no dice, and it stands still while the game is paused */
+function driftSmoke(c, x, y, seed, o = {}) {
+  const n = o.n || 9, a = o.a ?? .5; for (let i = 0; i < n; i++) { const u = G.t / (o.life || 1.8) + i / n, f = u % 1, k = Math.floor(u) * n + i, h = hash2(k, seed, 81) - .5; animPuff(c, x + h * (o.w || 8) + f * (3 + h * 5), y + (hash2(k, seed, 82) - .5) * (o.h || 3) - f * (o.up || 16), (o.r || 2) * (.6 + f * 1.5), (1 - f) * Math.min(1, f * 6) * a, o.rgb || '58,54,50'); }
+}
+/* a coin tossed many times a second by the clock, for things that flicker */
+const flicker = (seed, p = .5, hz = 30) => hash2(Math.floor(G.t * hz), seed, 83) < p;
 /* the blast out of the back of a missile tube: a tongue of flame, then a fan of dust */
 function backblast(c, x, y, a, s, k) {
   if (s > 1.1) return; const B = a + Math.PI, f = s / 1.1; if (s < .09) for (let i = 0; i < 3; i++) glowOrDot(c, x + Math.cos(B) * (2 + i * 2) * k, y + Math.sin(B) * (2 + i * 2) * k, (1.6 - i * .4) * k);

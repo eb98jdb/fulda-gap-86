@@ -82,15 +82,16 @@ function wxUpdate(dt) {
   while (F.length < wantF) F.push({ x: Math.random() * PW, y: Math.random() * PH, sp: rand(14, 34), ph: rand(0, TAU), s: Math.random() < .2 ? 2 : 1 });
   if (F.length > wantF) F.length = wantF;
   const [wdx, wdy] = windXY(), wind = -wdx * 1.1;
-  for (const f of F) { f.ph += dt * 2; f.y += f.sp * (1 + WXV.storm) * dt; f.x += (Math.sin(f.ph) * 6 - wind) * dt; if (f.y > PH) { f.y = -2; f.x = Math.random() * PW; } if (f.x < -4) f.x += PW + 8; }
+  for (const f of F) { f.ph += dt * 2; f.y += f.sp * (1 + WXV.storm) * dt; f.x += (Math.sin(f.ph) * 6 - wind) * dt; if (f.y > PH) { f.y = -2; f.x = Math.random() * PW; } if (f.x < -4) f.x += PW + 8; else if (f.x > PW + 4) f.x -= PW + 8; }
   WXV.ox += dt * 6; WXV.fx1 += dt * 3.5; WXV.fx2 += dt * 7;
   // rain
   const want = Math.round(WXV.rain * 820), D = WXV.drops;
-  while (D.length < want) D.push({ x: Math.random() * (PW + 80), y: Math.random() * PH, gy: Math.random() * PH, sp: rand(260, 340), l: randi(3, 5) });
+  const slant = .22 + WXV.storm * .3, over = d => { d.x += slant * (d.gy - d.y); return d; };   // each drop starts far enough upwind to land anywhere on the map, corners too
+  while (D.length < want) D.push(over({ x: Math.random() * (PW + 8), y: Math.random() * PH, gy: Math.random() * PH, sp: rand(260, 340), l: randi(3, 5) }));
   if (D.length > want) D.length = want;
   for (const d of D) {
-    d.y += d.sp * dt; d.x -= d.sp * (.22 + WXV.storm * .3) * dt;
-    if (d.y >= d.gy) { if (WXV.splash.length < 260) WXV.splash.push({ x: d.x, y: d.gy, t: 0 }); d.y = -rand(0, 30); d.gy = Math.random() * PH; d.x = Math.random() * (PW + 80); }
+    d.y += d.sp * dt; d.x -= d.sp * slant * dt;
+    if (d.y >= d.gy) { if (WXV.splash.length < 260) WXV.splash.push({ x: d.x, y: d.gy, t: 0 }); d.y = -rand(0, 30); d.gy = Math.random() * PH; d.x = Math.random() * (PW + 8); over(d); }
   }
   for (const s of WXV.splash) s.t += dt; WXV.splash = WXV.splash.filter(s => s.t < .12);
   // lightning

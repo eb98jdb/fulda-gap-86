@@ -171,7 +171,7 @@ function drawFrog(c) {
       c.fillStyle = 'rgba(255,60,40,.85)'; c.fillRect(Math.round(cx) - 5, Math.round(cy), 11, 1); c.fillRect(Math.round(cx), Math.round(cy) - 5, 1, 11); c.restore();
       if (f.t < 1.1) {   // the missile coming down out of the sky
         const z = f.t / 1.1 * 160, mx = f.x / 2 + z * .35, my = f.y / 2 - z;
-        c.fillStyle = 'rgba(230,230,220,.5)'; for (let i = 1; i < 10; i++) c.fillRect(Math.round(mx + i * 1.4), Math.round(my - i * 4), 2, 3);
+        for (let i = 16; i > 0; i--) { const q = i / 16, w = Math.sin(i * 2.4 + f.x) * q * 1.6; animPuff(c, mx + i * 1.05 + 1 + w, my - i * 3 - 2, .8 + q * 2.6, .5 * (1 - q) + .05, '236,232,224'); }   // a thin trail that spreads and fades
         if (frogFine(c, mx, my)) continue;
         c.fillStyle = '#d8dcd4'; c.fillRect(Math.round(mx) - 1, Math.round(my) - 4, 2, 6); c.fillStyle = '#ffd070'; c.fillRect(Math.round(mx) - 1, Math.round(my) - 6, 2, 2);
       }

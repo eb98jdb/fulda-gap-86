@@ -128,7 +128,7 @@ function drawOpaTower(c) {
     c.fillStyle = '#2a2622'; c.fillRect(x - 3, y - 10, 7, 12); c.fillStyle = '#4a443c'; c.fillRect(x - 3, y - 10, 2, 12);
     for (const [dx, dy] of [[-9, -2], [6, -4], [-5, 4], [9, 3]]) { c.fillStyle = '#3a342c'; c.fillRect(x + dx, y + dy, 4, 2); }
     }
-    if (Math.random() < .3) FX.blob(O.x + rand(-6, 6), O.y - 16, RAMP.smoke, 1, rand(4, 7), rand(1.4, 2.2), { a: .6 });
+    driftSmoke(c, x, y - 8, 5, { up: 22, a: .55 });
     return;
   }
   const H = 44, f = O.hp / O.max, cy = y - H - 9;
@@ -144,11 +144,11 @@ function drawOpaTower(c) {
   c.fillStyle = dk; c.fillRect(x - 9, cy - 1, 19, 12); c.fillStyle = st; c.fillRect(x - 8, cy, 17, 10);
   c.fillStyle = '#1a2228'; c.fillRect(x - 7, cy + 2, 15, 4); c.fillStyle = '#6a8aa0'; for (let k = -7; k < 8; k += 4) c.fillRect(x + k, cy + 2, 1, 1);   // glass with a glint
   }
-  if (f < .5) { c.fillStyle = '#1a1612'; c.fillRect(x - 6, cy + 1, 5, 6); c.fillStyle = '#e8702a'; if (Math.random() < .5) c.fillRect(x - 4, cy + 4, 1, 1); }
+  if (f < .5) { c.fillStyle = '#1a1612'; c.fillRect(x - 6, cy + 1, 5, 6); c.fillStyle = '#e8702a'; if (flicker(3)) c.fillRect(x - 4, cy + 4, 1, 1); }
   if (!fine) { c.fillStyle = '#4a5040'; c.fillRect(x - 10, cy - 3, 21, 3); c.fillStyle = '#8e9682'; c.fillRect(x - 10, cy - 3, 21, 1);   // roof
   pline(c, x - 6, cy - 3, x - 6, cy - 13, '#c8c8b8'); pline(c, x + 7, cy - 3, x + 7, cy - 9, '#c8c8b8'); }   // whip antennas
   const sw = Math.round(Math.sin(G.t * 2) * 1); c.fillStyle = '#c8281e'; c.fillRect(x + 8, cy - 9 + sw, 4, 1); c.fillStyle = '#f0e6c8'; c.fillRect(x + 8, cy - 8 + sw, 4, 1); c.fillStyle = '#2a3a8a'; c.fillRect(x + 8, cy - 9 + sw, 2, 2);
-  if (f < .35 && Math.random() < .25) FX.blob(O.x + rand(-8, 8), O.y - (H + 6) * 2, RAMP.smoke, 1, rand(3, 6), rand(1.2, 2), { a: .55 });
+  if (f < .35) driftSmoke(c, x, y - H - 6, 5);
 }
 // world-space overlay: the tower's view, its health bar, a pulse while it calls fire
 function drawOpaOverlay() {

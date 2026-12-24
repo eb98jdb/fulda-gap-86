@@ -295,8 +295,8 @@ function drawCeWork(c) {
     if (S && C.st === 'work') {
       const sx = S.x / 2, sy = S.y / 2, a = (S.ang || 0) + Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a);
       if (C.kind === 'wire') {   // stakes first, then the concertina unrolled along them
-        for (let k = -3; k <= 3; k++) { const px = Math.round(sx + ux * k * 3), py = Math.round(sy + uy * k * 3); c.fillStyle = '#4a3a24'; c.fillRect(px, py - 2, 1, 3); }
-        const L = Math.round(7 * f); for (let k = -3; k < -3 + L; k++) { const px = Math.round(sx + ux * k * 3), py = Math.round(sy + uy * k * 3); c.fillStyle = '#9a9a90'; c.fillRect(px, py - 1, 3, 1); c.fillStyle = '#c8c8bc'; c.fillRect(px + 1, py - 2, 1, 1); }
+        for (let k = -3; k <= 3; k++) { const px = Math.round(sx + ux * k * 3), py = Math.round(sy + uy * k * 3); c.fillStyle = '#4a3a24'; if (c === HD.c) hdRod(c, sx + ux * k * 3 + .5, sy + uy * k * 3 - .5, Math.PI / 2, 3, .6, '#6a5232'); else c.fillRect(px, py - 2, 1, 3); }
+        const L = Math.round(7 * f); for (let k = -3; k < -3 + L; k++) { if (c === HD.c) { for (let r = 0; r < 3; r++) { const X = sx + ux * (k + r / 3) * 3 + .5, Y = sy + uy * (k + r / 3) * 3 - .5; for (let e = 0; e < 7; e++) { const q = e / 7 * TAU, w = (e + 1) / 7 * TAU, at = z => [X + Math.cos(z) * 1.3 * ux - Math.sin(z) * 1.9 * uy, Y + Math.cos(z) * 1.3 * uy + Math.sin(z) * 1.9 * ux]; hdLineThin(c, ...at(q), ...at(w), e < 4 ? '#c8c8bc' : '#7c7c72'); } } continue; } const px = Math.round(sx + ux * k * 3), py = Math.round(sy + uy * k * 3); c.fillStyle = '#9a9a90'; c.fillRect(px, py - 1, 3, 1); c.fillStyle = '#c8c8bc'; c.fillRect(px + 1, py - 2, 1, 1); }
       } else if (C.kind === 'apm') {   // mines going in one at a time, little spoil heaps beside them
         const n = Math.round(APM_MINES * f); let sd = 97; const rr = () => ((sd = (sd * 16807) % 2147483647) & 1023) / 1023;
         for (let k = 0; k < APM_MINES; k++) { const px = Math.round(sx + (rr() - .5) * 18), py = Math.round(sy + (rr() - .5) * 10); if (k < n) { if (mineletFine(c, px + 1, py + .5)) continue; c.fillStyle = '#3a3a2c'; c.fillRect(px, py, 2, 1); c.fillStyle = '#6a5a3a'; c.fillRect(px + 2, py, 1, 1); } else if (k < n + 2) { c.fillStyle = '#c8b030'; c.fillRect(px, py, 1, 1); } }   // yellow tape marks the next holes
@@ -305,13 +305,34 @@ function drawCeWork(c) {
         const n = Math.round(5 * f); for (let k = 0; k < n; k++) { const kk = (k - 2) * 4, px = Math.round(sx + ux * kk - uy * 4), py = Math.round(sy + uy * kk + ux * 4); if (toothFine(c, px + 1, py + 1)) continue; c.fillStyle = '#9a968c'; c.fillRect(px, py, 2, 2); c.fillStyle = '#c4c0b4'; c.fillRect(px, py, 1, 1); }
       }
     }
-    // the men: walking in a file, or spread round the job, bobbing as they dig and hammer
-    for (let i = 0; i < 3; i++) {
-      const off = C.st === 'work' ? [[-6, -3], [5, 2], [0, 6]][i] : [[0, 0], [-5, 4], [5, 7]][i];
-      const bob = C.st === 'work' ? (Math.sin(C.wk * 3 + i * 2) > .3 ? 1 : 0) : (Math.sin(C.wk + i) > 0 ? 1 : 0);
-      const px = (C.x + off[0]) / 2, py = (C.y + off[1]) / 2 + bob * .5, ang = C.st === 'work' ? Math.atan2((S ? S.y : C.y) - C.y - off[1], (S ? S.x : C.x) - C.x - off[0]) : Math.atan2((C.st === 'back' ? t.y : (S ? S.y : C.y)) - C.y, (C.st === 'back' ? t.x : (S ? S.x : C.x)) - C.x);
-      drawRot(c, SPR.sol, px, py, ang);
-      if (C.st === 'work' && bob && i === 0 && Math.random() < .3) { c.fillStyle = '#e8e0c0'; c.fillRect(Math.round(px + Math.cos(ang) * 3), Math.round(py + Math.sin(ang) * 3), 1, 1); }   // a shovel or a mallet catching the light
-    }
+    drawSappers(c, t, C, S, f);
+  }
+}
+
+/* the three men: in a file on the way there and back; on the job one digs or hammers at the next place, one kneels on the far side
+   setting the last piece, and the third fetches from the stack. Each walks to where he is needed, so they never share a spot */
+const SAPPERS = new WeakMap();
+function sapperPlaces(C, S) {   // where each piece of the obstacle goes, art pixels from the site
+  const a = (S.ang || 0) + Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a), P = [];
+  if (C.kind === 'wire') for (let k = -3; k <= 3; k++) P.push([ux * k * 3, uy * k * 3]);
+  else if (C.kind === 'apm') { let sd = 97; const rr = () => ((sd = (sd * 16807) % 2147483647) & 1023) / 1023; for (let k = 0; k < APM_MINES; k++) P.push([(rr() - .5) * 18, (rr() - .5) * 10]); }
+  else for (let k = -2; k <= 2; k++) P.push([ux * k * 4 - uy * 4, uy * k * 4 + ux * 4]);
+  return { P, ux, uy };
+}
+function drawSappers(c, t, C, S, f) {
+  let K = SAPPERS.get(t); if (!K) SAPPERS.set(t, K = [0, 1, 2].map(i => ({ x: C.x / 2 - i * 4, y: C.y / 2, ang: 0, trip: 0 }))); const busy = C.st === 'work' && S, go = C.st === 'back' ? [t.x, t.y] : S ? [S.x, S.y] : [t.x, t.y], fa = Math.atan2(go[1] - C.y, go[0] - C.x), W = busy && sapperPlaces(C, S), n = W ? Math.min(W.P.length - 1, Math.floor(f * W.P.length)) : 0, sx = busy ? S.x / 2 : 0, sy = busy ? S.y / 2 : 0;
+  if (busy) { const px = sx - W.uy * 15, py = sy + W.ux * 15; if (!hdPic(c, 'stack' + C.kind, px, py, 10, 8, R => { R.rect(1, 1.5, 8, 5, .3, hx('#5a4a30')); for (let i = 0; i < 6; i++) R.ell(2.4 + (i % 3) * 2.5, 3 + Math.floor(i / 3) * 2.2, 1.05, .95, 1.6, C.kind === 'wire' ? hx('#9a9a90') : C.kind === 'apm' ? hx('#5a6040') : hx('#a8a498'), .5); })) { c.fillStyle = '#5a4a30'; c.fillRect(Math.round(px) - 4, Math.round(py) - 2, 8, 5); c.fillStyle = C.kind === 'apm' ? '#5a6040' : '#a8a498'; c.fillRect(Math.round(px) - 3, Math.round(py) - 1, 6, 2); } }   // the stack they draw from
+  for (let i = 0; i < 3; i++) {
+    const u = K[i]; let tx, ty, look = fa, act = -1, load = false;
+    if (!busy) { tx = C.x / 2 - Math.cos(fa) * i * 7; ty = C.y / 2 - Math.sin(fa) * i * 7; }
+    else if (i < 2) { const q = W.P[clamp(n - i, 0, W.P.length - 1)], s = i ? -1 : 1, off = i && n === 0 ? W.P.length > 5 ? 6 : 5 : 0; tx = sx + q[0] + W.uy * 5 * s * -1 + W.ux * off; ty = sy + q[1] + W.ux * 5 * s + W.uy * off; look = Math.atan2(sy + q[1] - ty, sx + q[0] - tx); act = i ? WORK.set : C.kind === 'wire' ? WORK.swing : WORK.dig; }
+    else { const out = u.trip % 2 === 0; load = out; const q = W.P[n], px = sx - W.uy * 15, py = sy + W.ux * 15; tx = out ? sx + q[0] - W.uy * 11 - W.ux * 8 : px + W.ux * 7; ty = out ? sy + q[1] + W.ux * 11 - W.uy * 8 : py + W.uy * 7; look = Math.atan2((out ? sy + q[1] : py) - ty, (out ? sx + q[0] : px) - tx); act = WORK.set; }
+    const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy), go1 = d > .6; if (d > 60) { u.x = tx; u.y = ty; } else if (go1) { const v = Math.min(d, ANIM.dt * (busy ? 17 : 38)); u.x += dx / d * v; u.y += dy / d * v; look = Math.atan2(dy, dx); u.at = G.t; } else if (i === 2 && busy && G.t - (u.at || 0) > 1.1) { u.trip++; u.at = G.t; }
+    u.ang += angD(u.ang, look) * Math.min(1, ANIM.dt * 9); const M = animUnit(u, u.x * 2, u.y * 2, SPR.sapN), x = u.x, y = u.y;
+    if (go1 || act < 0) { const fr = M.v > 5 ? POSE.walk + Math.floor(M.d / 21 * 6) % 6 : POSE.walk; drawRotSh(c, SPR.sapN, x + 1, y + 1, u.ang, fr); drawRot(c, SPR.sapN, x, y, u.ang, fr); if (load) { const X = x + Math.cos(u.ang) * 3, Y = y + Math.sin(u.ang) * 3; c.fillStyle = C.kind === 'wire' ? '#9a9a90' : C.kind === 'apm' ? '#5a6040' : '#a8a498'; const col = c.fillStyle; c.fillStyle = '#1c1c16'; fleck(c, X - 2, Y - 1.5, 4, 3); c.fillStyle = col; fleck(c, X - 1.5, Y - 1, 3, 2); } continue; }
+    const p = ((G.t + i * .4 + t.id * .3) / (act === WORK.dig ? 1.5 : 1)) % 1, k = act === WORK.dig ? [0, 1, 1, 2, 3, 3][Math.floor(p * 6)] : act === WORK.swing ? 4 + [0, 0, 1, 2, 2][Math.floor(p * 5)] : 7 + (p < .5 ? 0 : 1);
+    drawRotSh(c, SPR.sapWork, x + 1, y + 1, u.ang, k); drawRot(c, SPR.sapWork, x, y, u.ang, k);
+    if (k === 3) { c.fillStyle = '#6a5030'; for (let e = 0; e < 5; e++) { const q = (p - .667) * 3, a = u.ang - 1.2 - hash2(e, i, 4) * .6, r = 4 + q * (4 + hash2(e, 2, 5) * 4); fleck(c, x + Math.cos(a) * r, y + Math.sin(a) * r - Math.sin(q * Math.PI) * 2.5, 1, 1); } }   // the earth he throws
+    if (k === 6 && p < .75) { c.fillStyle = '#ffe9b0'; fleck(c, x + Math.cos(u.ang) * 5, y + Math.sin(u.ang) * 5, 1, 1); }
   }
 }

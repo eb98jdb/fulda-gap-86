@@ -113,6 +113,6 @@ function drawFoxbatMissiles(c) {
     for (const p of m.trail) { c.fillStyle = `rgba(236,232,224,${(p.a * .55).toFixed(3)})`; c.fillRect(Math.round(p.x / 2) - 1, Math.round(p.y / 2), 2, 2); }
     if (!m.done) { c.fillStyle = '#fff4c0'; c.fillRect(Math.round(m.x / 2) - 1, Math.round(m.y / 2) - 1, 2, 2); }
   }
-  for (const a of G.air) if (a.k === 'e3' && a.hurt && !a.down && Math.random() < .5) FX.blob(a.x + rand(-4, 4), a.y + rand(-4, 4), RAMP.smoke, 1.5, rand(3, 5), rand(1, 1.6), { a: .6 });
+  for (const a of G.air) if (a.k === 'e3' && a.hurt && !a.down) for (let i = 0; i < 26; i++) { const f = (G.t * .9 + i / 26) % 1, d = 16 + f * 100, h = hash2(i, 5, 87) - .5; animPuff(c, a.x / 2 - Math.cos(a.ang) * d - Math.sin(a.ang) * h * (2 + f * 7), a.y / 2 - Math.sin(a.ang) * d + Math.cos(a.ang) * h * (2 + f * 7), 1.6 + f * 4, (1 - f) * .6, '58,54,50'); }
 }
 HINT_TXT.foxbat = ['MiG-25 Foxbat', 'The fastest thing in the sky, in two versions. The MiG-25RB reconnaissance jet photographs your positions: if it gets away, their artillery and FROGs are far more accurate for over a minute. The MiG-25PD interceptor hunts your AWACS: two missile hits bring the Sentry down. Air defence on its track, or Eagles up, are the answer.'];

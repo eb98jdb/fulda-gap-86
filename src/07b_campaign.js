@@ -305,11 +305,12 @@ function planeBreakUp(a) {
     const wingRc = s => ({ x0: W.x0, x1: W.x1, y0: s > 0 ? W.hw : -Hd / 2, y1: s > 0 ? Hd / 2 : -W.hw });
     if (r < .24) { const s = sg(); a.mode = 'wing'; a.side = s; a.spin = s * rand(1.4, 2); a.rollV = s * rand(4, 6); piece(wingRc(s), [-sn * s * 70, c * s * 70]); }
     else if (r < .42) { a.mode = 'wings'; a.dur = 1.5; a.spin = sg() * rand(.3, .6); a.rollV = sg() * rand(7, 10); for (const s of [-1, 1]) piece(wingRc(s), [-sn * s * 90, c * s * 90]); }
-    else { a.mode = 'tail'; a.spin = sg() * rand(.5, 1); a.rollV = sg() * rand(1, 2); a.pitchV = rand(4, 6.5); const tx = Math.round(Wd * (a.k === 'an12' ? .22 : .26)); piece({ x0: 0, x1: tx, y0: -Hd / 2, y1: Hd / 2 }, [-c * a.spd * .45, -sn * a.spd * .45]); }
+    else { a.mode = 'tail'; a.spin = sg() * rand(.5, 1); a.rollV = sg() * rand(1, 2); a.pitchV = rand(4, 6.5); const tx = W.tail || Math.round(Wd * (a.k === 'an12' ? .22 : .26));   // the Sentry's wings and tail break clear of its rotodome
+      piece({ x0: 0, x1: tx, y0: -Hd / 2, y1: Hd / 2 }, [-c * a.spd * .45, -sn * a.spd * .45]); }
   } else { a.mode = 'tumble'; a.spin = sg() * rand(.8, 1.4); a.rollV = sg() * rand(2.5, 4); }
   a.wing = a.pieces[0];
 }
-const WINGCUT = { e3: { x0: 17, x1: 44, hw: 4 }, an12: { x0: 26, x1: 46, hw: 4 }, su25: { x0: 13, x1: 28, hw: 6 }, mig23: { x0: 10, x1: 29, hw: 4 }, su22: { x0: 10, x1: 30, hw: 4 } };
+const WINGCUT = { e3: { x0: 22, x1: 53, hw: 9, tail: 13 }, an12: { x0: 26, x1: 46, hw: 4 }, su25: { x0: 13, x1: 28, hw: 6 }, mig23: { x0: 10, x1: 29, hw: 4 }, su22: { x0: 10, x1: 30, hw: 4 } };
 // a crashing aircraft (or a torn-off wing) hits whatever is under it: towers, our soldiers and theirs.
 // w scales it: 1 a jet, 1.6 an An-12, 2.4 the Bear, ~.7 a helicopter, .35 a wing or tail section
 function crashImpact(x, y, w = 1) {
@@ -341,7 +342,7 @@ function updPlaneCrash(a, dt) {   // a.lost: one of ours, steered clear of the p
   FX.explode(a.x, a.y, 2.6, { metal: true }); FX.scorch(a.x, a.y, 30); FX.debris(a.x, a.y, 26, { pow: 1.6, burnP: .7 });
   setTimeoutG(.25, () => FX.explode(a.x + rand(-30, 30), a.y + rand(-20, 20), 1.6));
   TF.ignite(a.x, a.y, 1.6); G.shake = Math.min(24, G.shake + 16);
-  G.wrecks.push({ x: a.x, y: a.y, ang: a.ang, set: SPR.bmp.wreck, t: 0, big: 2.2 });
+  G.wrecks.push({ x: a.x, y: a.y, ang: a.ang, set: planeRuin(a), t: 0, big: 2.2 });
   return false;
 }
 HINT_TXT.an12 = ['Transport shot down', 'An-12s fly a straight line to the drop zone. Air Defence on that line can shoot them down before the paratroopers jump.'];

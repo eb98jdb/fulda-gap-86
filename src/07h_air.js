@@ -1,15 +1,15 @@
 // ---------------------------------------------------------------------------
-// AIR WAR: Soviet Su-25 / MiG-23 strikes on your positions, and F-15 Eagles
+// AIR WAR: Soviet Su-25, Su-17 (su22 in the code) and MiG-27 (mig23) strikes on your positions, and F-15 Eagles
 // that your infantry call to kill Hinds and enemy jets
 // ---------------------------------------------------------------------------
 const SOVJET = {
   su25: { name: 'Su-25 "Frogfoot"', unit: '368th Assault Aviation Regiment, 16th Air Army', hp: 520, spd: 220, bounty: 80, attack: 'rockets' },
-  mig23: { name: 'MiG-23BN "Flogger-H"', unit: '911th Fighter-Bomber Regiment, 16th Air Army', hp: 320, spd: 400, bounty: 70, attack: 'bombs' },
-  su22: { name: 'Su-22M4 "Fitter-K"', unit: '20th Guards Fighter-Bomber Regiment, 16th Air Army', hp: 420, spd: 330, bounty: 75, attack: 'bombs' },
+  mig23: { name: 'MiG-27 "Flogger"', unit: '296th Fighter-Bomber Regiment, 16th Air Army, Altenburg', hp: 320, spd: 400, bounty: 70, attack: 'bombs' },
+  su22: { name: 'Su-17M4 "Fitter-K"', unit: '730th Fighter-Bomber Regiment, 16th Air Army, Neuruppin', hp: 420, spd: 330, bounty: 75, attack: 'bombs' },
 };
-const PLANE_NAME = { an12: 'An-12 transport', su25: 'Su-25 Frogfoot', mig23: 'MiG-23 Flogger', su22: 'Su-22 Fitter' };
+const PLANE_NAME = { an12: 'An-12 transport', su25: 'Su-25 Frogfoot', mig23: 'MiG-27 Flogger', su22: 'Su-17 Fitter' };
 Object.assign(AIR_ID, { su22: [SOVJET.su22.name + ' (enemy)', SOVJET.su22.unit], f14: ['F-14A Tomcat', 'US Navy fighter squadron, carrier air wing in the North Sea'], phantom: ['Phantom FGR.2', 'No. 92 Squadron, RAF Germany, Wildenrath'], tornado: ['Tornado GR.1', 'No. 17 Squadron, RAF Germany, Brüggen'], su25: [SOVJET.su25.name + ' (enemy)', SOVJET.su25.unit], mig23: [SOVJET.mig23.name + ' (enemy)', SOVJET.mig23.unit], f15: ['F-15C Eagle', '36th Tactical Fighter Wing, Bitburg'] });
-HINT_TXT.sovAir = ['Soviet air strikes', 'Su-25s rocket your positions low and slow; Su-22s and MiG-23s make fast bombing runs. Air Defence along their approach can shoot them down, and your infantry will call F-15s to hunt them.'];
+HINT_TXT.sovAir = ['Soviet air strikes', 'Su-25s rocket your positions low and slow; Su-17s and MiG-27s make fast bombing runs. Air Defence along their approach can shoot them down, and your infantry will call F-15s to hunt them.'];
 HINT_TXT.f15 = ['F-15 Eagles', 'Your infantry call fighters themselves when Hinds or Soviet jets threaten them: usually F-15 Eagles, sometimes US Navy Tomcats or RAF Phantoms. They hunt aircraft only, with Sidewinders, and Sparrows (Skyflash on the RAF Phantoms).'];
 // ------------------------- Soviet strike aircraft ----------------------------
 function updSovAir(dt) {
@@ -28,7 +28,7 @@ function launchSovJet(kind, T, warned) {
   const y0 = clamp(T.y + rand(-260, 260), 40, WH - 40), ang = Math.atan2(T.y - y0, T.x - (WW + 200));
   G.air.push({ k: kind, enemy: true, isPlane: true, x: WW + 200, y: y0, sx: WW + 200, sy: y0, ux: Math.cos(ang), uy: Math.sin(ang), ang, p: 0, spd: D.spd, tgt: T, fired: false, hp: Math.round(D.hp * DIFF.hpLevel), max: Math.round(D.hp * DIFF.hpLevel), alive: true, air: true, r: 22, z: 0, arm: 1 });
   AU.jet(WW, T.x, kind === 'mig23' ? 2.5 : kind === 'su22' ? 3 : 4);
-  RADIO.say('scout', kind === 'su25' ? pick(['Frogfoot inbound from the east, low and slow!', 'Su-25 coming in on the deck! Air defence, wake up!']) : kind === 'su22' ? pick(['Fitter inbound! Su-22, swing wings, loaded with bombs!', 'Sukhoi Fitter on a bombing run from the east!']) : pick(['Fast mover! MiG-23 heading for our positions!', 'Flogger inbound, he is going to bomb us!']), { col: '#ff8a6a', pri: 2 });
+  RADIO.say('scout', kind === 'su25' ? pick(['Frogfoot inbound from the east, low and slow!', 'Su-25 coming in on the deck! Air defence, wake up!']) : kind === 'su22' ? pick(['Fitter inbound! Su-17, swing wings, loaded with bombs!', 'Sukhoi Fitter on a bombing run from the east!']) : pick(['Fast mover! MiG-27 heading for our positions!', 'Flogger inbound, he is going to bomb us!']), { col: '#ff8a6a', pri: 2 });
 }
 // Soviet infantry who spot one of your jeeps get on the radio and call air onto it
 function updJeepSpotting(dt) {
@@ -85,7 +85,7 @@ function updF15Calls(dt) {
   const msg = jets.length ? 'Enemy jets over us! Get some fighters up here!' : pick(['Hinds overhead! Requesting air cover!', 'Gunships chewing us up, we need fighters!']);
   if (caller.type === 'para') paraSay(caller, msg, { pri: 2 }); else tsay(caller, msg, { gap: 0, pri: 2 });
   for (let i = 0; i < 2; i++) G.air.push({ k: 'f15', spr: V.spr, id: V.id, cs: V.id === 'f14' && i === 1 ? 'COUGAR' : V.cs,   /* the Wolfpack lead's wingman flies as Cougar */ nm: V.nm, ccol: V.col, x: -150 - i * 60, y: clamp(caller.ry + rand(-200, 200) + i * 50, 40, WH - 40), ang: 0, spd: V.spr === 'phantom' ? 400 : 430, st: 'in', msl: 4, mcd: rand(.3, .8), t: 0, kills: 0, i });
-  RADIO.say(V.cs, pick(V.hi), { col: V.col, pri: 2, delay: 1 });
+  RADIO.say(V.cs, pick(jets.length ? [{ WOLFPACK: 'Wolfpack is feet dry over Germany. Phoenix and Sidewinders, coming to help.', 'PHANTOM FLIGHT': 'RAF Phantom pair on station. We will sort out those jets.' }[V.cs] || 'Eagle flight is in the area. We have your air.'] : V.hi), { col: V.col, pri: 2, delay: 1 });
   AU.jet(-100, caller.rx, 2.5); HINTS.add('f15');
 }
 function updF15(a, dt) {
@@ -174,7 +174,7 @@ function tornadoSprite() {
   rafIns(pm, 16, cy - 11); rafIns(pm, 16, cy + 11);
   return finish(pm, .2, .3);
 }
-// Su-22M4 'Fitter-K': single engine, nose intake with a shock cone, swing outer wings, big fin
+// Su-17M4 'Fitter-K': single engine, nose intake with a shock cone, swing outer wings, big fin
 function su22Sprite() {
   const pm = new PM(48, 40), cy = 20, g = (x, y) => { const n = vnoise(x * .2 + 7, y * .2, 75); return n > .62 ? hexc('#5a6440') : n > .42 ? hexc('#8a7c58') : hexc('#9a9a84'); }, dk = hexc('#2e3226');
   pm.poly([[5, cy - 3], [36, cy - 3], [44, cy - 2], [47, cy], [44, cy + 2], [36, cy + 3], [5, cy + 3]], g);

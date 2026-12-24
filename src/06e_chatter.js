@@ -35,7 +35,7 @@ const CHAT = {
   kill(e) {
     const by = e.by; e.by = null;
     if (by && by.strike) { by.strike.kills = (by.strike.kills || 0) + 1; if (by.strike.k === 'gazelle') gazelleKill(by.strike, e); return; }
-    if (by && by.mine) { RADIO.say('sapper', pick([`Mine strike ${placeName(e.x, e.y)}! ${cap(NAME1[e.type])} is burning.`, `Boom! Mine got ${NAME1[e.type]} ${placeName(e.x, e.y)}.`]), { key: 'mine', gap: 8, pri: 0 }); return; }
+    if (by && by.mine) { RADIO.say('sapper', pick([`Mine strike ${placeName(e.x, e.y)}! ${e.def.r <= 6 ? 'They have men down.' : cap(NAME1[e.type]) + ' is burning.'}`, `Boom! Mine got ${NAME1[e.type]} ${placeName(e.x, e.y)}.`]), { key: 'mine', gap: 8, pri: 0 }); return; }
     if (!by || !by.type) return;
     const at = placeName(e.x, e.y), s = SHORT[e.type];
     if (by.type === 'para') { if (e.arm >= 2) paraSay(by, `LAW hit! ${s} burning ${at}!`, { key: 'paraK', gap: 10, pri: 0 }); return; }
@@ -43,7 +43,7 @@ const CHAT = {
     if ((e.type === 'inf' || e.type === 'vdv') && Math.random() > .08) return;
     if ((e.type === 'brdm' || e.type === 'bmp' || e.type === 'btr70') && Math.random() > .45) return;
     const L = e.type === 'hind' ? [`Splash one Hind! It went in ${at}.`, `Hind down! Hind down ${at}!`] :
-      e.type === 'inf' ? ['Got some of them. They are going to ground.', 'Dismounts down on the road.'] :
+      e.def.r <= 6 ? ['Got some of them. They are going to ground.', 'Dismounts down on the road.'] :
         [`Target! ${s} burning ${at}.`, `Good hit, ${s} is brewing up ${at}.`, `${s} destroyed ${at}. Looking for the next one.`, `Scratch one ${s}!`];
     tsay(by, pick(L), { k: 'k', gap: 8 });
   },
@@ -75,8 +75,8 @@ const CHAT = {
   },
   waveClear() {
     const burning = G.wrecks.filter(w => w.t < 12).length;
-    RADIO.say('scout', pick([`Road is clear. I count ${burning || 'several'} burning hulks out there.`, 'Nothing moving on either road. For now.', 'Quiet out front. Dust settling.']), { pri: 1 });
-    RADIO.say('cmd', pick([`Good work. Rearm and refit, next wave in ${plu(Math.ceil(G.countdown || 20), 'second')}.`, 'Hold what you have. Get ammunition forward.', 'Casualties to the rear. Next wave is forming up.', 'Bravo Zulu, all stations. Redistribute ammunition and report LACE.', 'Good shooting. Sitrep at niner-zero seconds, then stand to.']), { pri: 1 });
+    RADIO.say('scout', pick([burning > 1 ? `Road is clear. I count ${burning} burning hulks out there.` : burning ? 'Road is clear. I count one burning hulk out there.' : 'Road is clear. Nothing left out there.', BASE_PATHS === 2 ? 'Nothing moving on either road. For now.' : 'Nothing moving out there. For now.', 'Quiet out front. Dust settling.']), { pri: 1 });
+    RADIO.say('cmd', pick([`Good work. Rearm and refit, next wave in ${plu(Math.ceil(G.countdown || 20), 'second')}.`, 'Hold what you have. Get ammunition forward.', 'Casualties to the rear. Next wave is forming up.', 'Outstanding work, all stations. Redistribute ammunition and report LACE.', 'Good shooting. Sitrep at niner-zero seconds, then stand to.']), { pri: 1 });
   },
 };
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }

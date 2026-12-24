@@ -66,7 +66,7 @@ function updFPF(dt) {
   if (F.clock > 1.2 && F.clock - dt <= 1.2) floater(F.x, F.y - 40, 'FINAL PROTECTIVE FIRE', '#ff4a3a', 3, 24);
   if (!F.shots.length && F.clock > FPF.dur + .5) {
     const k = F.src.kills || 0;
-    RADIO.say('cmd', k ? pick([`${F.cs} is gone. So are ${k} of the enemy who were on top of them.`, `Strike assessment: ${k} destroyed around the last position of ${F.cs}. Nobody came out of that.`]) : `${F.cs} is gone. Whatever was on top of them got away. That was for nothing.`, { pri: 2 });
+    RADIO.say('cmd', k ? pick([k === 1 ? `${F.cs} is gone. So is one of the enemy who were on top of them.` : `${F.cs} is gone. So are ${k} of the enemy who were on top of them.`, `Strike assessment: ${k} destroyed around the last position of ${F.cs}. Nobody came out of that.`]) : `${F.cs} is gone. Whatever was on top of them got away. That was for nothing.`, { pri: 2 });
     G.stats && (G.stats.fpf = (G.stats.fpf || 0) + 1);
     G.fpf = null;
   }

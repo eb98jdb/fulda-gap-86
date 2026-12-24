@@ -3,7 +3,7 @@ from fgpaths import ROOT, CHROME
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 HTML = sys.argv[1] if len(sys.argv) > 1 else 'out/fulda-gap-86.html'
-JS = r"""()=>__TD.ev(`(()=>{ const NEED={'Hinds overhead':['hind'],'Shilkas cover the armour':['shilka'],'T-80s identified':['t80'],'Paratroopers in the air':['vdv','bmd'],'Air assault':['hip'],'GUARDS COMMAND TANK SIGHTED':['boss','bossSpot','bossCmd'],'BMPs moving up':['bmp','btr70'],'Scout cars probing the gap':['brdm']};
+JS = r"""()=>__TD.ev(`(()=>{ const NEED={'Hinds overhead':['hind'],'Shilkas cover the armour':['shilka'],'T-80s identified':['t80'],'Paratroopers in the air':['vdv','bmd'],'Air assault':['hip'],'GUARDS COMMAND TANK SIGHTED':['boss'],'COMMAND GROUP SIGHTED':['bossCmd'],'ARTILLERY SPOTTER SIGHTED':['bossSpot'],'BMPs moving up':['bmp','btr70'],'Scout cars probing the gap':['brdm']};
   const bad=[], seen={}, met=[];
   for (let lv=0; lv<LEVELS.length; lv++) { loadLevel(lv, 5); newGame(); UNL=unlockedAt(lv);
     for (let n=1;n<=WAVES.length;n++) { const s=waveSub(n), ty=new Set(WAVES[n-1].map(g=>g[1])); seen[s]=(seen[s]||0)+1; if (NEED[s] && !NEED[s].some(t=>ty.has(t))) bad.push(lv+1+'/'+n+' '+s); if (!s) bad.push(lv+1+'/'+n+' empty'); }

@@ -18,7 +18,7 @@ const F104 = {
   share: .5, shareHog: .35, // how often Nail sends one instead of the Phantoms on a soft bunch, and instead of a Hog on anything up to a BMP
   pair: .35,               // how often two come
   say: {
-    cast: ['Allgäu One, Starfighter out of Memmingen. One pass, very fast. Keep your heads down.', 'Blackhorse, Allgäu One. Running in low along the road. Bombs in five seconds.', 'Allgäu One, target in sight. You will hear us when we are gone.'],
+    cast: ['Allgäu One, Starfighter out of Memmingen. One pass, very fast.', 'Blackhorse, Allgäu One. Running in low along the road. Bombs in five seconds.', 'Allgäu One, target in sight. You will hear us when we are gone.'],
     pair: ['Allgäu flight, two Starfighters. One pass each, straight down the road.', 'Blackhorse, Allgäu One with a wingman. Two sticks of bombs, coming now.'],
     good: ['Good bombs, they are burning. Allgäu One is going home.', 'Direct hits on the road. Allgäu One, returning to Memmingen.'],
     none: ['Bombs away, no good hits. We only get one pass.'],

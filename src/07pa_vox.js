@@ -47,9 +47,9 @@ const VOX = {
     for (const [re, to] of this.SAY[v] || []) s = s.replace(re, to);
     return s.replace(/\b([AM]?)C-130(s?)\b/g, (m, a, p) => (a ? a + '-' : '') + 'C one-thirt' + (p ? 'ies' : 'y'))   /* "see one-thirty" (James, 22 Dec), not "one hundred thirty" */
       .replace(/\bBRDMs\b/g, 'B-R-D-Ms').replace(/\bBRDM\b/g, 'B-R-D-M').replace(/\bT-(\d\d)s\b/g, (m, d) => 'T-' + this.num(d).replace(/y$/, 'ie') + 's')
-      .replace(/\bTOWs\b/g, 'tows').replace(/Wenigentaft/g, 'Wennigen-taft').replace(/\b([A-Z])([A-Z]{4,})\b/g, (m, a, b) => a + b.toLowerCase()).replace(/\s+/g, ' ').trim();
+      .replace(/\bTOWs\b/g, 'tows').replace(/\bASAT\b/g, 'A-sat').replace(/\bLACE\b/g, 'lace').replace(/Wenigentaft/g, 'Wennigen-taft').replace(/\b([A-Z])([A-Z]{4,})\b/g, (m, a, b) => a + b.toLowerCase()).replace(/\s+/g, ' ').trim();
   },
-  sentences(txt) { return String(txt).replace(/\s+/g, ' ').trim().split(/(?<=[.!?])\s+/).filter(Boolean); },
+  sentences(txt) { return String(txt).replace(/\s+/g, ' ').trim().split(/(?<=[.!?])(?<!\b(?:St|Hann)\.)\s+/).filter(Boolean); },
   // a sentence split at numbers and place names; punctuation after a place stays with the place
   parts(sen) {
     const names = (typeof PLACES !== 'undefined' ? PLACES : []).map(p => p[0]).filter(Boolean).sort((a, b) => b.length - a.length);

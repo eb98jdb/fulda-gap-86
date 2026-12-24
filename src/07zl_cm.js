@@ -6,7 +6,7 @@
 //   NATO:   A-10A, F-111 / Tornado, AC-130H, AV-8 / Harrier, CF-18 and UH-60A carry flares and chaff;
 //           the AH-1 Cobra and CH-53 carry flares (M130 / ALE-39); the AH-64 carries chaff and an IR jammer
 //           (counted as flares); the Huey, Chinook, MH-6, Gazelle and the transport C-130s carry none.
-//   Soviet: Su-25 (256 flares), Su-22M4, MiG-23BN and the Mi-24 Hind have ASO-2V flare packs, the jets
+//   Soviet: Su-25 (256 flares), Su-17M4, MiG-27 and the Mi-24 Hind have ASO-2V flare packs, the jets
 //           chaff too; Mi-8 Hips and the Mi-26 carry flares; the MiG-25 and Tu-95 rely on chaff and
 //           jamming; the An-2 and An-12 carry nothing.
 // ---------------------------------------------------------------------------

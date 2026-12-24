@@ -17,7 +17,7 @@ function updNight(dt) {
   const tgt = firstOf(G.enemies.filter(e => e.alive && !e.air)); if (!tgt) return;
   const q = pathAt(tgt.P, Math.min(tgt.P.len, tgt.d + rand(40, 120)));
   G.flares.push({ x: q.x + rand(-30, 30), y: q.y + rand(-20, 20), z: 110, t: 0 }); AU.noiseHit({ x: q.x, f: 1800, dec: .1, gain: .25, rev: .4 });
-  if (!G.flareSaid) { G.flareSaid = true; RADIO.say('mortar', 'Illumination, over the road. Lighting them up.', { pri: 0 }); }
+  if (!G.flareSaid) { G.flareSaid = true; RADIO.say('MORTAR', 'Illumination, over the road. Lighting them up.', { pri: 0 }); }
 }
 function nightVision(mark) { for (const f of G.flares || []) mark(f.x, f.y, 170); for (const w of G.wrecks) if (w.t < 12) mark(w.x, w.y, 70); for (const t of TF.burning) mark(t.x, t.y, 60); }
 let NIGHT_CV = null;

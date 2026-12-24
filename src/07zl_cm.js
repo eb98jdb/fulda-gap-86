@@ -37,7 +37,7 @@ function drawFlares(c) {
   G.cmFl = L.filter(f => G.t - f.t0 < f.life);
   for (const f of G.cmFl) {
     const t = G.t - f.t0; if (t < 0) continue; const k = 1 - t / f.life, x = f.x0 + f.vx * t * (1 - t * .3), y = f.y0 + f.vy * t * (1 - t * .3) + 22 * t * t;
-    if (Math.random() < .5) FX.blob(x, y, RAMP.smokeL, 1, rand(2, 4), rand(1, 1.8), { a: .55 });
+    for (let q = Math.min(t, 1.1); q > .02; q -= .07) { const u = t - q; animPuff(c, (f.x0 + f.vx * u * (1 - u * .3)) / 2, (f.y0 + f.vy * u * (1 - u * .3) + 22 * u * u) / 2 - q * 3, .8 + q * 1.7, .5 * (1 - q / 1.1), '206,204,196'); }   // the smoke it leaves along its path
     if (c === HD.c) { glowPoint(c, x / 2, y / 2, 3, k); continue; }
     const px = Math.round(x / 2), py = Math.round(y / 2);
     c.fillStyle = `rgba(255,214,120,${(.45 * k).toFixed(2)})`; c.fillRect(px - 2, py - 2, 4, 4);

@@ -341,7 +341,7 @@ function updPlaneCrash(a, dt) {   // a.lost: one of ours, steered clear of the p
   FX.explode(a.x, a.y, 2.6, { metal: true }); FX.scorch(a.x, a.y, 30); FX.debris(a.x, a.y, 26, { pow: 1.6, burnP: .7 });
   setTimeoutG(.25, () => FX.explode(a.x + rand(-30, 30), a.y + rand(-20, 20), 1.6));
   TF.ignite(a.x, a.y, 1.6); G.shake = Math.min(24, G.shake + 16);
-  G.wrecks.push({ x: a.x, y: a.y, ang: a.ang, set: SPR.bmp.wreck, t: 0, big: 2.2 });
+  G.wrecks.push({ x: a.x, y: a.y, ang: a.ang, set: planeRuin(a), t: 0, big: 2.2 });
   return false;
 }
 HINT_TXT.an12 = ['Transport shot down', 'An-12s fly a straight line to the drop zone. Air Defence on that line can shoot them down before the paratroopers jump.'];

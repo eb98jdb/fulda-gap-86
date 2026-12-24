@@ -100,11 +100,15 @@ function doorFrame(k, a) {
   if (!DOORS[k]) return 0; let M = DOOR_K.get(a); if (!M) DOOR_K.set(a, M = { k: 0, t: G.t }); const dt = clamp(G.t - M.t, 0, .25); M.t = G.t; M.k = clamp(M.k + (doorWant(k, a) ? dt : -dt) * 1.5, 0, 1); return Math.round(M.k * (DOOR_N - 1));
 }
 function drawDoors(c, k, a, x, y, over, f) { if (!f) return; const S = doorSets(k)[over ? 'over' : 'under']; if (S) drawRot(c, S, x, y, a.ang, f); }
+/* how far up the screen something that hovers is drawn above the spot it is over */
+const airLift = a => AIR_HELI[a.k] ? (a.z || 0) * .3 : 0;
 // ------------------------------ falling aircraft ------------------------------
 /* A shot-down aircraft and every piece torn off it is its own block model, turned over as it falls so its side and its belly show.
    The model is cut the way planeBreakUp cut the picture (rectangles in art pixels, measured from the picture's middle). It takes
    three pictures to get ready, and until then drawDowned shows the old level picture. */
 const FALLS = new WeakMap(), FALL_N = 20;
+/* what is left of it on the ground: its own model, burnt out, with the wings snapped off short */
+function planeRuin(a) { const S = SPR[a.spr] || SPR[a.k]; if (!S || !S.vox || !S.make) return SPR.bmp.wreck; return S.burnt || (S.burnt = ruinSet(() => { const V = S.make(0), w = V.ny * VX_RES / 2; voxCut(V, -99, 99, w * .56, 99); voxCut(V, -99, 99, -99, -w * .36); return V; }, { kind: 'plane' }, { soft: 1 })); }
 function voxPart(V, x0, x1, y0, y1, z0 = 0, z1 = 1e9) {   // the blocks inside, as a model about the middle of the box
   const r = VX_RES, i0 = Math.max(0, Math.round((x0 - V.x0) / r)), i1 = Math.min(V.nx, Math.round((x1 - V.x0) / r)), j0 = Math.max(0, Math.round((y0 - V.y0) / r)), j1 = Math.min(V.ny, Math.round((y1 - V.y0) / r)), nx = i1 - i0, ny = j1 - j0; if (nx < 1 || ny < 1) return null;
   const P = { x0: V.x0 + i0 * r - (x0 + x1) / 2, y0: V.y0 + j0 * r - (y0 + y1) / 2, nx, ny, nz: V.nz, c: new Uint32Array(nx * ny * V.nz) }; let n = 0;

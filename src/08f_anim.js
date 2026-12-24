@@ -6,7 +6,7 @@
 const ANIM = { frame: 0, g: null, t: -1, dt: 0, U: new Map(), shots: [], down: [], crew: [], silk: [], chutes: new Map(), bld: new WeakMap(), bits: [], W: new WeakMap() };
 function animReset() { ANIM.g = G; ANIM.t = -1; ANIM.U.clear(); ANIM.chutes.clear(); ANIM.shots.length = ANIM.down.length = ANIM.crew.length = ANIM.silk.length = ANIM.bits.length = 0; ANIM.W = new WeakMap(); ANIM.bld = new WeakMap(); }
 /* called by FX.muzzle: somebody fired at x, y along ang */
-function animShot(x, y, ang) { const S = ANIM.shots; if (S.length > 60) S.shift(); S.push(x, y, ang); if (S.length > 180) S.splice(0, 3); }
+function animShot(x, y, ang) { const S = ANIM.shots; S.push(x, y, ang); if (S.length > 180) S.splice(0, 3); }
 /* what is known of one unit: v speed, d distance covered, shot time of its last shot and n shots since it changed magazines, stop and go when it last stopped or
    set off, moved how long it has been moving */
 function animUnit(u, x, y, set, r = 4) {
@@ -148,6 +148,12 @@ function animGround(c) { drawSilk(c); drawFallen(c); drawBailed(c); }
 const CREWS = new WeakMap(), CREWPOST = [[[-16, 10], [-19, 1], [-11, 15]], [[15, 12], [19, 3], [10, 16]]];
 /* a puff that works in both pictures: r art pixels, a how solid */
 function animPuff(c, x, y, r, a, rgb) { if (a < .03) return; if (c === HD.c) { trailPuff(c, x, y, r, a, rgb); return; } c.fillStyle = `rgba(${rgb},${a.toFixed(2)})`; const R = Math.max(1, Math.round(r)), X = Math.round(x), Y = Math.round(y); if (R < 2) { c.fillRect(X - 1, Y - 1, 2, 2); return; } c.fillRect(X - R + 1, Y - R, 2 * R - 2, 2 * R); c.fillRect(X - R, Y - R + 1, 2 * R, 2 * R - 2); }
+/* smoke going up from a fire, worked out from the clock alone: no dice, and it stands still while the game is paused */
+function driftSmoke(c, x, y, seed, o = {}) {
+  const n = o.n || 9, a = o.a ?? .5; for (let i = 0; i < n; i++) { const u = G.t / (o.life || 1.8) + i / n, f = u % 1, k = Math.floor(u) * n + i, h = hash2(k, seed, 81) - .5; animPuff(c, x + h * (o.w || 8) + f * (3 + h * 5), y + (hash2(k, seed, 82) - .5) * (o.h || 3) - f * (o.up || 16), (o.r || 2) * (.6 + f * 1.5), (1 - f) * Math.min(1, f * 6) * a, o.rgb || '58,54,50'); }
+}
+/* a coin tossed many times a second by the clock, for things that flicker */
+const flicker = (seed, p = .5, hz = 30) => hash2(Math.floor(G.t * hz), seed, 83) < p;
 /* the blast out of the back of a missile tube: a tongue of flame, then a fan of dust */
 function backblast(c, x, y, a, s, k) {
   if (s > 1.1) return; const B = a + Math.PI, f = s / 1.1; if (s < .09) for (let i = 0; i < 3; i++) glowOrDot(c, x + Math.cos(B) * (2 + i * 2) * k, y + Math.sin(B) * (2 + i * 2) * k, (1.6 - i * .4) * k);

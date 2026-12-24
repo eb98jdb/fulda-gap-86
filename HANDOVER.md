@@ -93,6 +93,7 @@ Read this first. It replaces re-reading old conversations.
   - Engineers at work: `drawSappers` (`07m_engineers.js`). Weapon pictures while firing: `gunFrame`, `tubeFrame`, `itvFrame` (`08f_anim.js`); `rapidSet` and `stepSet` make the pictures.
   - Wrecks: `ruinSet` gives three looks, `wreckLook(w)` picks one by where the wreck first stood, so the picture painted on the ground is the same one. Fires in buildings: `drawFire`; the fire puffs in `BLD.update` are only sparks now.
   - Ships: a model for each gun barrel (`shipBarrel`, `GUNK.bar`), turning radars (`SHIP_AERIALS`), bow wave and wash (`HULLS`, `bowFine`, `wakeFine`), the landing ship's ramp and derrick arms (`lstRamp`, `lstBow`). A new ship needs a line in `SHIP_AERIALS` and `HULLS`. SA-8 and PRP-3 aerials turn (`drawAerial`).
+  - Drawing faults found by the line-by-line read of build 176, fixed with them: a graphics reset now repaints `LIGHT_SPR`, the climbing F-15 and the doors (a new store of pictures needs a line in `CANVAS_GUARD.rebuild`); smoke and flicker drawn each frame come from the clock (`driftSmoke`, `flicker`), so nothing piles up while paused; snow and rain cover the whole map; `airLift` is how far up a hovering aircraft is drawn (brackets, heat, picking); an aircraft leaves its own wreck (`planeRuin`), not a BMP's.
 
 ## James's decisions (keep)
 - British English. Ask before changes when he asks for confirmation; mock-ups before look changes.

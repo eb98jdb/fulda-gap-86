@@ -45,7 +45,7 @@ function drawLaser(c, p) {
   c.globalAlpha = .9 * fade; c.fillStyle = '#ff6a4a';   // pulses running down it
   const ph = (G.t * 260) % 22;
   for (let d = ph; d < L; d += 22) for (let k = 0; k < 5; k++) { const f = (d + k) / L; if (f > 1) break; fleck(c, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 1, 1); }
-  if (poor) { c.globalAlpha = .3 * fade; for (let k = 0; k < 6; k++) { const f = Math.random(), ox = rand(-3, 3), oy = rand(-2, 2); fleck(c, x0 + (x1 - x0) * f + ox, y0 + (y1 - y0) * f + oy, 1, 1); } }   // scattered by cloud
+  if (poor) { c.globalAlpha = .3 * fade; for (let k = 0; k < 6; k++) { const u = Math.floor(G.t * 30), f = hash2(u, k, 89), ox = hash2(u, k, 90) * 6 - 3, oy = hash2(u, k, 91) * 4 - 2; fleck(c, x0 + (x1 - x0) * f + ox, y0 + (y1 - y0) * f + oy, 1, 1); } }   // scattered by cloud
   // the sparkle on the target: a pulsing cross with a white heart
   const s = 1 + (Math.floor(G.t * 14) % 2), tx = Math.round(x1), ty = Math.round(y1);
   c.globalAlpha = fade; c.fillStyle = '#ff3a2a'; c.fillRect(tx - s - 1, ty, 2 * s + 3, 1); c.fillRect(tx, ty - s - 1, 1, 2 * s + 3);
@@ -167,9 +167,9 @@ function paintWorld() {
       else { c.fillStyle = p.k === 'bomb' ? '#4a4a3a' : '#2a2a22'; c.fillRect(sx, sy, 2, 2); c.fillStyle = '#8a8a70'; c.fillRect(sx, sy, 1, 1); }
     } else if (p.k === 'missile' || p.k === 'shturm' || p.k === 'sam') {
       if (p.wire) { c.globalAlpha = .35; pline(c, p.ox / 2, p.oy / 2, p.x / 2, p.y / 2, '#d0d0c0'); c.globalAlpha = 1; }
-      if (c === HD.c) { drawMissileFine(c, p, Math.random() < .5); continue; }
+      if (c === HD.c) { drawMissileFine(c, p, flicker((p.ox || p.ang * 50) | 0)); continue; }
       const sx = p.x / 2, sy = p.y / 2; c.fillStyle = '#e8e4d0'; fleck(c, sx, sy, 1, 1); fleck(c, sx - Math.cos(p.ang), sy - Math.sin(p.ang), 1, 1);
-      c.fillStyle = Math.random() < .5 ? '#fff6c0' : '#ffaa30'; fleck(c, sx - Math.cos(p.ang) * 2, sy - Math.sin(p.ang) * 2, 1, 1);
+      c.fillStyle = flicker((p.ox || p.ang * 50) | 0) ? '#fff6c0' : '#ffaa30'; fleck(c, sx - Math.cos(p.ang) * 2, sy - Math.sin(p.ang) * 2, 1, 1);
     }
   }
   FX.draw(c, 1); drawBits(c);
@@ -256,7 +256,7 @@ function thermHeat(c, k) {
   for (const e of G.enemies) { if (!e.alive) continue; const y = e.y - (e.air ? e.z : 0); if (e.arm >= 1 || e.air) { const bx = e.x - Math.cos(e.ang) * e.r * .35, by = y - Math.sin(e.ang) * e.r * .35; heat(c, bx, by, e.r * .7 + 4, .95 * fl); heat(c, e.x, y, e.r * .6 + 3, .55); } else heat(c, e.x, y, 5, 1); }
   for (const t of G.towers) { if (t.lifted) continue; if (t.type !== 'trench') { heat(c, t.x - Math.cos(t.hullAng) * 8, t.y - 4 - Math.sin(t.hullAng) * 8, 12, .75); heat(c, t.x, t.y - 4, 10, .4 + t.recoil); } }
   for (const q of G.towers.concat(G.squads)) for (const so of q.soldiers) if (so.alive && !so.away && !so.inB) heat(c, so.x, so.y - (so.z || 0), 5, 1);
-  for (const a of G.air) { if (a.x === undefined || a.st === 'away') continue; const heli = a.k === 'huey' || a.k === 'apache' || a.k === 'chinook'; heat(c, a.x, heli ? a.y - a.z * .3 : a.y, heli ? 10 : 14, .7); if (a.k === 'chinook' && a.t && a.st === 'carry') heat(c, a.t.x, a.t.y, 9, .5); }
+  for (const a of G.air) { if (a.x === undefined || a.st === 'away') continue; const up = airLift(a); heat(c, a.x, a.y - up, up || ROTORS[a.k] ? 10 : 14, .7); if (a.k === 'chinook' && a.t && a.st === 'carry') heat(c, a.t.x, a.t.y, 9, .5); }
   for (const w of G.wrecks) { const f = w.t < 9 ? 1 : clamp(1 - (w.t - 9) / 14, 0, 1); heat(c, w.x, w.y, 9 + 5 * (w.big || 1), f * .9); }
   for (const t of TF.burning) heat(c, t.x, t.y, t.r * .7 + 4, .9);
   for (const p of G.proj) if (p.k === 'missile' || p.k === 'rocket' || p.k === 'shturm' || p.k === 'sam' || p.k === 'grad' || ((p.k === 'hrocket' || p.k === 'hydra') && p.t >= 0)) heat(c, p.x, p.y - (p.z || 0), 3, 1);
@@ -302,13 +302,13 @@ function thermalPass(c, k) {
   if (!THERM.lut) thermInit();
   if (THERM.mode === 'lut') return thermalLUT(c, k);
   // compositing only, no pixel readback: desaturate, crush, then add heat on top
-  if (!THERM.nz) { THERM.nz = mkCanvas(PW, PH); const nx = THERM.nz.getContext('2d'), id = nx.createImageData(PW, PH); for (let i = 0; i < id.data.length; i += 4) { const v = 90 + Math.random() * 165; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = (Math.floor(i / 4 / PW) % 2) ? 0 : 14; } nx.putImageData(id, 0, 0); }
+  if (!THERM.nz) { THERM.nz = mkCanvas(PW, PH); const nx = THERM.nz.getContext('2d'), id = nx.createImageData(PW, PH); for (let i = 0; i < id.data.length; i += 4) { const v = 90 + hash2(i >> 2, 7, 92) * 165; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = (Math.floor(i / 4 / PW) % 2) ? 0 : 14; } nx.putImageData(id, 0, 0); }
   c.save(); c.globalAlpha = k;
   c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, PW, PH);
   c.globalCompositeOperation = 'multiply'; c.fillStyle = '#3c3c3a'; c.fillRect(0, 0, PW, PH);
   c.restore();
   thermHeat(c, k);
-  c.save(); c.globalAlpha = k; c.globalCompositeOperation = 'lighter'; c.drawImage(THERM.nz, (Math.random() * 40 | 0) - 20, (Math.random() * 2 | 0) * 2); c.restore();
+  c.save(); c.globalAlpha = k; c.globalCompositeOperation = 'lighter'; c.drawImage(THERM.nz, (hash2(Math.floor(G.t * 30), 1, 93) * 40 | 0) - 20, (hash2(Math.floor(G.t * 30), 2, 93) * 2 | 0) * 2); c.restore();
 }
 function thermalLUT(c, k) {
   thermHeat(c, 1);
@@ -316,12 +316,12 @@ function thermalLUT(c, k) {
   if (!THERM.lut32) {
     const L = THERM.lut, le = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1; THERM.lut32 = new Uint32Array(256);
     for (let i = 0; i < 256; i++) THERM.lut32[i] = le ? (255 << 24 | L[i * 3 + 2] << 16 | L[i * 3 + 1] << 8 | L[i * 3]) >>> 0 : (L[i * 3] << 24 | L[i * 3 + 1] << 16 | L[i * 3 + 2] << 8 | 255) >>> 0;
-    THERM.noise = new Int8Array(8192); for (let i = 0; i < 8192; i++) THERM.noise[i] = (Math.random() * 10 - 5) | 0;
+    THERM.noise = new Int8Array(8192); for (let i = 0; i < 8192; i++) THERM.noise[i] = (hash2(i, 9, 92) * 10 - 5) | 0;
   }
   const W = c === HD.c ? HD.cur.w * HD.d : PW, H = c === HD.c ? HD.cur.h * HD.d : PH, img = c.getImageData(0, 0, W, H), d = img.data, u = new Uint32Array(d.buffer), L32 = THERM.lut32, N = THERM.noise, n = u.length;
   if (k >= 1) {
     for (let i = 0, o = 0; i < n; i++, o += 4) u[i] = L32[(d[o] * 77 + d[o + 1] * 150 + d[o + 2] * 29) >> 8];
-    const off = (Math.random() * 8192) | 0;
+    const off = (hash2(Math.floor(G.t * 30), 3, 93) * 8192) | 0;
     for (let y = 0; y < H; y += 2) { const r = y * W * 4; for (let x = 0; x < W; x++) { const o = r + x * 4, nz = N[(off + y * 7 + x) & 8191]; d[o] += nz; d[o + 1] += nz; d[o + 2] += nz; } }
   } else {
     const L = THERM.lut, ki = 1 - k;

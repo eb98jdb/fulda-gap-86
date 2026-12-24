@@ -222,7 +222,14 @@ function vxRuin(A, v, o) {
   /* a pit: cut down by d from the top inside the test, black at the bottom */
   const pit = (cx, cy, w, l, d, test) => { const t = top(cx, cy); if (t < .5) return 0; V.fill(cx - l, cx + l, cy - w, cy + w, Math.max(.2, t - d), t + .7, test, 0); V.fill(cx - l, cx + l, cy - w, cy + w, 0, Math.max(.2, t - d), test, HOLE); return t; };
   const hatch = (x, y, q, lid) => { const t = pit(x, y, q, q, .5, (X, Y) => Math.hypot(X - x, Y - y) <= q); if (t) { V.cyl('z', x, y, 0, q + .1, t - .1, t + .1, VXC.metal); V.cyl('z', x, y, 0, q, t - .1, t + .2, 0); const Y = y + lid * (q + .16); V.fill(x - q, x + q, Y - .09, Y + .09, t, t + q * 1.7, (X, Y0, z) => Math.hypot(X - x, z - t - q * .85) <= q, VXC.steel); } };   // thrown open, its lid standing beside it
-  const shift = (test, by) => { const B = c.slice(); for (let i = 0; i < nx; i++) { const x = V.x0 + (i + .5) * r, d = Math.round(by(x) / r); for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const p = (k * ny + j) * nx + i; if (test(x, (k + .5) * r) && B[p]) c[p] = 0; } for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const p = (k * ny + j) * nx + i, J = j + d; if (d === d && test(x, (k + .5) * r) && B[p] && J >= 0 && J < ny) c[(k * ny + J) * nx + i] = B[p]; } } };
+  /* blocks inside the test moved sideways by by(x). Row by row, as they lie in memory: going column by column took a Tu-95 wreck a third of a second */
+  const shift = (test, by) => {
+    const B = c.slice(), D = new Int32Array(nx), I = []; for (let i = 0; i < nx; i++) D[i] = Math.round(by(V.x0 + (i + .5) * r) / r);
+    for (let k = 0; k < nz; k++) {
+      I.length = 0; for (let i = 0; i < nx; i++) if (test(V.x0 + (i + .5) * r, (k + .5) * r)) I.push(i); if (!I.length) continue;
+      for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx; for (const i of I) c[o + i] = 0; }
+      for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx; for (const i of I) { const q = B[o + i], J = j + D[i]; if (q && J >= 0 && J < ny) c[(k * ny + J) * nx + i] = q; } }
+    } };
   const K = o.kind, W = y1 - .05;
   if (o.ring !== undefined) {   // the turret has gone: an empty ring, the fighting compartment open to the sky
     const x = o.ring, R = Math.min(1, W - .55), t = pit(x, 0, R, R, .9, (X, Y) => Math.hypot(X - x, Y) <= R); V.fill(x - R - .14, x + R + .14, -R - .14, R + .14, t - .2, t + .1, (X, Y) => { const d = Math.hypot(X - x, Y); return d > R && d <= R + .14; }, VXC.metal);

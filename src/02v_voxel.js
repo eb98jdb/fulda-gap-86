@@ -56,7 +56,7 @@ function vxBaked(set, p) {
   if (set.bk[p]) return set.bk[p]; const V = set.make(p / set.fr.length); if (V.Hm) return (set.bk[p] = V);   /* tipped models come as a height map already */
   if (V.pipes) set.pipes = V.pipes;
   const nx = V.nx, ny = V.ny, nz = V.nz, r = VX_RES, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = nz - 1; k >= 0; k--) { const c = V.c[(k * ny + j) * nx + i]; if (c) { Hm[j * nx + i] = (k + 1) * r; Cm[j * nx + i] = c; break; } }
+  for (let k = nz - 1, n = nx * ny; k >= 0; k--) for (let o = 0, q = k * n; o < n; o++, q++) if (V.c[q] && !Cm[o]) { Hm[o] = (k + 1) * r; Cm[o] = V.c[q]; }   // layer by layer from the top, as the blocks lie in memory
   if (set.char) vxBurn(Hm, Cm, nx, ny, set.ruin ? p : 0);
   for (let q = 0; q < set.soft; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 1.6) { s += g; m++; } } Hm[o] = s / m; } }   // aircraft skins: a curve one block high at a time is smoothed, so tapering bodies don't show terraces
   return (set.bk[p] = vxField(Hm, Cm, nx, ny, V.x0, V.y0));

@@ -117,7 +117,8 @@ function voxPart(V, x0, x1, y0, y1, z0 = 0, z1 = 1e9) {   // the blocks inside, 
   for (let k = 0; k < V.nz; k++) if ((k + .5) * r >= z0 && (k + .5) * r < z1) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = V.c[(k * V.ny + j + j0) * V.nx + i + i0]; if (c) { P.c[(k * ny + j) * nx + i] = c; n++; } } return n ? P : null;
 }
 function voxCut(V, x0, x1, y0, y1, z0 = 0) {   // the same blocks taken out of it
-  const r = VX_RES; for (let k = Math.round(z0 / r); k < V.nz; k++) for (let j = 0; j < V.ny; j++) { const y = V.y0 + (j + .5) * r; if (y < y0 || y > y1) continue; for (let i = 0; i < V.nx; i++) { const x = V.x0 + (i + .5) * r; if (x >= x0 && x <= x1) V.c[(k * V.ny + j) * V.nx + i] = 0; } }
+  const r = VX_RES; let i0 = 0, i1 = V.nx; while (i0 < i1 && V.x0 + (i0 + .5) * r < x0) i0++; while (i1 > i0 && V.x0 + (i1 - .5) * r > x1) i1--;
+  for (let k = Math.round(z0 / r); k < V.nz; k++) for (let j = 0; j < V.ny; j++) { const y = V.y0 + (j + .5) * r; if (y < y0 || y > y1) continue; const o = (k * V.ny + j) * V.nx; for (let i = i0; i < i1; i++) V.c[o + i] = 0; }
 }
 /* scraps the cut left hanging in the air go: only the biggest connected part, seen from above, is kept */
 function voxTidy(V) {

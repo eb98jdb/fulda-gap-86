@@ -37,7 +37,7 @@ function mlrsPlan(x, y, cur) {
 }
 // the road's direction of travel at an enemy (a unit off the road gets the line from the launcher to it)
 function mlrsAxis(e, t) {
-  if (e.P && e.d !== undefined && !e.para) { const a = pathAt(e.P, Math.max(0, e.d - 8)), b = pathAt(e.P, Math.min(e.P.len, e.d + 8)), L = Math.hypot(b.x - a.x, b.y - a.y); if (L > 1) return [(b.x - a.x) / L, (b.y - a.y) / L]; }
+  if (e.P && e.d !== undefined && !e.para && !offRoad(e)) { const a = pathAt(e.P, Math.max(0, e.d - 8)), b = pathAt(e.P, Math.min(e.P.len, e.d + 8)), L = Math.hypot(b.x - a.x, b.y - a.y); if (L > 1) return [(b.x - a.x) / L, (b.y - a.y) / L]; }
   const L = Math.max(1, dist(t.x, t.y, e.x, e.y)); return [(e.x - t.x) / L, (e.y - t.y) / L];
 }
 // where rocket i of n lands: spread evenly along the part of the pattern that has targets in it, with a little scatter

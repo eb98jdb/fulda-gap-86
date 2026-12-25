@@ -1341,6 +1341,39 @@ CHECKS['refugees cost at most one life a wave in missions 1 to 4'] = r"""() => {
     G.wave = 0; die(2); G.wave = 1; die(2); want(1, 4, 'before and in wave 1'); G.wave = 2; die(3); want(2, 7, 'in wave 2'); if (G.civDead !== 7) F.push(m + 'counted ' + G.civDead + ' dead, not 7'); }
   loadLevel(0, 7); newGame(); if (G.civLifeWave !== undefined) F.push('the limit carries over to a new game'); return F; }"""
 
+CHECKS['shells are aimed at men off the road, not at the road'] = r"""() => { const F = [], rnd = Math.random; try { let q = 5; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647;
+  loadLevel(15, 7); newGame(); G.supply = 1e6; for (let i = 0; i < SLOTS.length; i += 3) { const t = build(i, 'arty'); upgrade(t); upgrade(t); }
+  const still = () => { G.spawns = []; G.spawning = false; G.countdown = 1e9; G.wave = 1; for (const t of G.towers) { t.thp = t.tmax; t.supT = 0; } }; still();
+  for (let i = 0; i < 8; i++) spawnEnemy('hip', i % PATHS.length, 60 + i * 40);
+  let n = 0, near = 0; const seen = new Set(); for (let i = 0; i < 90 * 30; i++) { update(1 / 30); still(); for (const p of G.proj) if (p.k === 'shell' && !seen.has(p)) { seen.add(p); n++; if (G.enemies.some(e => e.alive && !e.air && dist(p.x1, p.y1, e.x, e.y) < 60)) near++; } }
+  if (n < 8) F.push('only ' + n + ' shells fired'); else if (near < n * .8) F.push('only ' + near + ' of ' + n + ' shells went near a man');
+  /* walking across the fields: he is led, but not past the place he is going to */
+  loadLevel(15, 7); newGame(); still(); const t = build(0, 'arty'), e = spawnEnemy('spz', 0, 200); e.x = t.x + 260; e.y = t.y; e.free = { t, sab: 0, done: 0, life: 50 }; for (let i = 0; i < 6; i++) update(1 / 30);
+  const [ax, ay] = predict(e, 2); for (let i = 0; i < 60; i++) update(1 / 30); if (dist(ax, ay, e.x, e.y) > 25) F.push('two seconds ahead he is ' + Math.round(dist(ax, ay, e.x, e.y)) + ' px from where the guns expect him');
+  const [bx, by] = predict(e, 60); if (dist(bx, by, t.x, t.y) > 40) F.push('led past the position he is walking to');
+  const c = spawnEnemy('hip', 0, 60); an2Convert(c); c.an2.st = 'wait'; c.an2.wait = 99; c.an2.riders = [{ alive: true }]; c.air = false; c.x = t.x - 200; c.y = t.y; const [cx, cy] = predict(c, 2); if (dist(cx, cy, c.x, c.y) > 5) F.push('a Colt on the ground is missed by ' + Math.round(dist(cx, cy, c.x, c.y)) + ' px');
+  const r = spawnEnemy('t72', 0, 300); update(1 / 30); const w = pathAt(r.P, r.d + r.cs * 2), ln = riverLane(w, r.lane), [rx, ry] = predict(r, 2); if (dist(rx, ry, w.x + w.nx * ln, w.y + w.ny * ln) > .01) F.push('a tank on the road is not led along it'); }
+  finally { Math.random = rnd; newGame(); } return F; }"""
+
+CHECKS['Dustoff does not leave a trench short of men for longer than usual'] = r"""() => { const F = [], rnd = Math.random; try { let q = 9; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647;
+  for (const hurtOnly of [false, true]) { loadLevel(8, 7); newGame(); G.supply = 1e6; G.wave = 1; const t = build(0, 'trench'), still = () => { G.spawns = []; G.spawning = false; G.countdown = 1e9; G.resupT = 1e9; }, run = s => { for (let i = 0; i < s * 30; i++) { update(1 / 30); still(); } }; still(); run(4);
+    const so = t.soldiers[0], N = t.st.soldiers, m = hurtOnly ? 'wounded man: ' : 'dead man: '; launchHuey(t, 'dustoff'); const h = G.air.find(a => a.k === 'huey'); if (hurtOnly) so.hp = so.max * .3;
+    let g = 0; while (h.st !== 'hover' && g++ < 900) { update(1 / 30); still(); } if (!hurtOnly) killSoldier(so); while (!h.aboard.length && g++ < 1200) { update(1 / 30); still(); }
+    if (!h.aboard.includes(so)) { F.push(m + 'not taken aboard'); continue; }
+    let s = 0; while (!so.alive && s < 60) { update(1 / 30); still(); s += 1 / 30; } if (s > t.st.respawn + .5) F.push(m + 'place empty for ' + s.toFixed(1) + ' s, normally ' + t.st.respawn);
+    so.hp = so.max * .5; while (G.air.includes(h) && g++ < 3000) { update(1 / 30); still(); } if (t.soldiers.length !== N || t.soldiers.some(o => !o.alive || o.away)) F.push(m + 'the trench is not whole afterwards'); if (so.hp < so.max) F.push(m + 'the helicopter brought nobody fit back'); }
+  /* a parachute squad gets no replacements: its men come back only by helicopter */
+  loadLevel(8, 7); newGame(); G.wave = 1; const p = { type: 'para', st: { respawn: 1e9, soldiers: 1, hp: 80, dmg: 1, rate: 1, shoot: 1, leash: 1 }, x: 400, y: 400, rx: 400, ry: 400, soldiers: [] }; p.soldiers.push({ x: 400, y: 400, alive: false, away: true, hp: 0, max: 80, deadT: 1e9, target: null, cd: 1, ang: 0, walk: 0, i: 0, ox: 0, oy: 0, tower: p }); for (let i = 0; i < 900; i++) updTrench(p, 1 / 30); if (p.soldiers[0].alive) F.push('a paratrooper came back by himself'); }
+  finally { Math.random = rnd; newGame(); } return F; }"""
+
+CHECKS['the numbers stand still once the battle has ended'] = r"""() => { const F = [], sc = SCREEN, rnd = Math.random, P0 = JSON.stringify(PROGRESS); try { for (const r of ['lose', 'win']) { let q = 4; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647;
+    loadLevel(5, 7); newGame(); SCREEN = 'play'; G.supply = 1e5; for (let i = 0; i < 6; i++) build(i, ['th', 'trench', 'arty'][i % 3]); startWave(); for (let i = 0; i < 40 * 30; i++) update(1 / 30); G.lives = r === 'win' ? 20 : 0; G.endT = -1e9; endGame(r);
+    const look = () => JSON.stringify([G.kills, G.killsBy, G.killsW, Math.round(G.dmgAll), G.supply, G.lives, G.wave, G.waveLog.length, G.civDead, G.lostTowers, (G.ev || []).length, G.towers.map(t => [t.kills, Math.round(t.dealt || 0), t.rank])]), a = look();
+    for (let i = 0; i < 12; i++) spawnEnemy('inf', i % PATHS.length, 200 + i * 30); const spare = G.enemies.length; let died = 0; for (const e of G.enemies.slice(0, 3)) { hurt(e, 1e5, 'AP', 'x'); died++; }
+    for (let i = 0; i < 40 * 30; i++) update(1 / 30); const b = look(); if (a !== b) F.push(r + ': ' + a.slice(0, 60) + ' became ' + b.slice(0, 60)); if (G.enemies.length >= spare) F.push(r + ': the battle behind the screen stopped'); }
+    newGame(); const e = spawnEnemy('inf', 0, 200); hurt(e, 1e5, 'AP', 'x'); if (G.kills !== 1) F.push('a new battle does not count kills'); }
+  finally { Math.random = rnd; SCREEN = sc; const o = JSON.parse(P0); for (const k in PROGRESS) if (!(k in o)) delete PROGRESS[k]; Object.assign(PROGRESS, o); saveProgress(PROGRESS); newGame(); } return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

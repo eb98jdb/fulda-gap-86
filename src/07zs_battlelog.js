@@ -3,7 +3,7 @@
 // G.ev holds one entry per breakthrough ('leak'), lost position ('lost'), call-in ('call') and Soviet re-tasking ('adapt').
 // aarTurn() finds the turning point: the wave that cost the most lives, and what broke through after which position fell.
 // ---------------------------------------------------------------------------
-function evLog(o) { if (!G || G.tut) return; const L = G.ev || (G.ev = []); o.t = Math.round(G.t); o.w = o.w || Math.max(1, G.wave); L.push(o); if (L.length > 400) L.splice(0, 100); /* endless runs: keep the log short */ }
+function evLog(o) { if (!G || G.tut || G.over) return; const L = G.ev || (G.ev = []); o.t = Math.round(G.t); o.w = o.w || Math.max(1, G.wave); L.push(o); if (L.length > 400) L.splice(0, 100); /* endless runs: keep the log short */ }
 /* the enemy types doing the work around a spot: the two that bring the most threat within r */
 function evNear(x, y, r = 230) {
   const m = {};

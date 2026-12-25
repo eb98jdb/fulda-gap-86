@@ -114,8 +114,16 @@ function vehKey(t) {
   if (t.type === 'th') return t.branch === 'A' ? 'abrams' : t.branch === 'B' ? 'bradley' : 'itv';
   return t.branch === 'B' ? 'm60' : t.branch === 'A' ? 'milan' : null;
 }
+// off his road: Spetsnaz, men from a hovercraft walking up to a road, a Colt down in a field, a hovercraft itself
+function offRoad(e) { if (e.free || e.join) return true; const q = pathAt(e.P, e.d); return dist(q.x, q.y, e.x, e.y) > 60; }
+// where he will be in T seconds: along the road, or straight on at his present pace if he is off it (24 Dec: shells for a man in
+// the fields used to go to the road he came from), and no further than the place he is walking to
 function predict(e, T) {
   if (e.stopped || e.air) return [e.x, e.y];
+  if (offRoad(e)) {
+    const v = Math.hypot(e.vx || 0, e.vy || 0); if (v < 1) return [e.x, e.y];
+    const L = e._goal ? Math.min(v * T, dist(e.x, e.y, e._goal[0], e._goal[1])) : v * T; return [e.x + e.vx / v * L, e.y + e.vy / v * L];
+  }
   const p = pathAt(e.P, e.d + e.cs * T), ln = e.air ? e.lane : riverLane(p, e.lane); return [p.x + p.nx * ln, p.y + p.ny * ln];
 }
 function aimTurn(t, tx, ty, dt, rate = 6, tol = .25) { const want = Math.atan2(ty - (t.y - 4), tx - t.x); t.ang = turnTo(t.ang, want, rate * dt); return Math.abs(angDiff(t.ang, want)) < tol; }
@@ -265,6 +273,7 @@ function updTrench(t, dt) {
   const s = t.st, bo = t.boost && t.boost.t > 0 ? t.boost.w : null, mega = bo === 'mega', rm = (bo === 'saw' || mega) ? .5 : 1;
   if (t.boost) { t.boost.t -= dt; if (t.boost.t <= 0) t.boost = null; }
   for (const so of t.soldiers) {
+    if (so.away && !so.temp && s.respawn < 1e6 && (so.deadT -= dt) <= 0) { so.away = false; so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; }   /* a trench's replacement comes up on time while the wounded man is away (24 Dec: Dustoff used to keep his place empty for 25 s instead of 10) */
     if (so.z > 0 || so.away) continue;
     if (so.board && so.alive) { const h = G.air.find(a => a.k === 'huey' && a.tgt === t && !a.evac); if (h) { const d = dist(so.x, so.y, h.hx, h.hy + 16), k = Math.min(1, 60 * dt / Math.max(d, 1)); so.x += (h.hx - so.x) * k; so.y += (h.hy + 16 - so.y) * k; so.ang = Math.atan2(h.hy - so.y, h.hx - so.x); so.walk += 60 * dt; continue; } so.board = false; }
     if ((bo === 'm203' || mega) && so.alive) { so.gl = (so.gl ?? rand(0, 1.5)) - dt; if (so.gl <= 0) { const g = firstOf(inRange(so.x, so.y, 160, e => !e.air)); if (g) { so.gl = rand(2.2, 2.8); const T = .45 + dist(so.x, so.y, g.x, g.y) / 400; G.proj.push({ k: 'shell', x0: so.x, y0: so.y, x1: g.x + rand(-8, 8), y1: g.y + rand(-8, 8), t: 0, T, H: 18, dmg: 28, splash: 30, p: .45 }); FX.muzzle(so.x, so.y, Math.atan2(g.y - so.y, g.x - so.x), .5, true); AU.noiseHit({ x: so.x, f: 700, dec: .08, gain: .3, rev: .2 }); } } }
@@ -500,12 +509,12 @@ function hueyHover(a) {
     else { RADIO.say(a.call, `${n} riflemen on the ground with a LAW each. They are yours for the next while.`, { col: a.col, pri: 1 }); usay(t, pick(['Fresh legs! Welcome to the party.', 'Got the new guys, putting them on the line.'])); }
   } else if (a.trip === 1) {
     // dead are stretchered aboard, walking wounded who reached the LZ climb in
-    for (const so of t.soldiers) if (!so.temp && !so.away && (!so.alive || so.board)) { if (so.alive && dist(so.x, so.y, a.hx, a.hy + 16) > 30) continue; so.away = true; so.board = false; so.alive = false; so.deadT = 1e9; a.aboard.push(so); }
+    for (const so of t.soldiers) if (!so.temp && !so.away && (!so.alive || so.board)) { if (so.alive && dist(so.x, so.y, a.hx, a.hy + 16) > 30) continue; so.away = true; so.board = false; if (so.alive) so.deadT = t.st.respawn; so.alive = false; a.aboard.push(so); }
     for (const so of t.soldiers) so.board = false;
     floater(a.hx, a.hy - 20, `DUSTOFF: ${a.aboard.length} WOUNDED ABOARD`, '#ff9a8a', 2.2, 18);
     RADIO.say(a.call, a.aboard.length ? `${a.aboard.length} aboard. Heading for the aid station, back in a few minutes.` : 'Nobody at the LZ? Lifting off.', { col: a.col, pri: 1 });
   } else {
-    for (const so of a.aboard) { so.away = false; so.alive = true; so.hp = so.max; so.x = a.hx + rand(-10, 10); so.y = a.hy + 16 + rand(-4, 4); so.target = null; so.deadT = 0; }
+    for (const so of a.aboard) { so.hp = so.max; if (so.alive && !so.away) continue;   /* his place was filled meanwhile: he takes over from the replacement where that man stands */ so.away = false; so.alive = true; so.x = a.hx + rand(-10, 10); so.y = a.hy + 16 + rand(-4, 4); so.target = null; so.deadT = 0; }
     FX.puffDust(a.hx, a.hy + 16, 12, 1.2); floater(a.hx, a.hy - 20, `${a.aboard.length} RETURNED, PATCHED UP`, '#a8e070', 2.2, 18);
     RADIO.say(a.call, pick(['Dustoff Three back with your boys. Stitched up and fighting fit.', 'Returning your wounded. The medics say they are good to go.']), { col: a.col, pri: 1 });
     usay(t, pick(['Good to have you back!', 'They are back on the line.']));
@@ -540,7 +549,7 @@ function updHuey(a, dt) {
       const t = a.tgt, ok = t.type === 'para' ? (!t.gone && G.squads.includes(t)) : G.towers.includes(t);
       if (!ok) { // unit gone: hand them to the nearest trench instead, or they go home
         const alt = heloTargets()[0]; if (!alt) return false;
-        for (const so of a.aboard) { const i = a.tgt.soldiers.indexOf(so); if (i >= 0) a.tgt.soldiers.splice(i, 1); so.tower = alt; so.temp = 45; so.ox = rand(-20, 20); so.oy = rand(-14, 14); alt.soldiers.push(so); }
+        for (const so of a.aboard) { const i = a.tgt.soldiers.indexOf(so); if (i >= 0) a.tgt.soldiers.splice(i, 1); so.tower = alt; so.away = true; so.alive = false; so.temp = 45; so.ox = rand(-20, 20); so.oy = rand(-14, 14); alt.soldiers.push(so); }
         a.tgt = alt; a.hx = alt.rx; a.hy = alt.ry - 10;
       }
       a.trip = 2; a.st = 'in'; a.exY = undefined; a.smoked = false; a.x = -80; a.y = clamp(a.hy + rand(-160, 160), 40, WH - 40); a.ang = Math.atan2(a.hy - a.y, a.hx - a.x);
@@ -993,11 +1002,11 @@ function update(dt) {
     if (!(G.igb && G.igb.hold)) G.waveClock += dt;   // at Point Alpha nothing comes through until the wire is blown
     while (G.spawns.length && G.spawns[0].t <= G.waveClock && !(G.igb && G.igb.hold)) { const s = G.spawns.shift(); if (s.type === 'drop') sovietDrop(s.n, s.path, false, s.kind); else spawnEnemy(s.type, s.path); }
     if (!G.spawns.length) { G.spawning = false; if (G.wave < WAVES.length) { G.countdown = 22; adaptWave(G.wave); hindWarn(WAVES[G.wave]); } }
-  } else if (G.countdown !== null) { G.countdown -= dt; if (G.countdown <= 0) { G.countdown = 0; startWave(); } }
+  } else if (G.countdown !== null && !G.over) { G.countdown -= dt; if (G.countdown <= 0) { G.countdown = 0; startWave(); } }
   // shilka aura
   const sh = G.enemies.filter(e => e.alive && e.type === 'shilka');
   for (const e of G.enemies) e.aura = !e.air && sh.some(s => dist(s.x, s.y, e.x, e.y) <= 95);
-  for (const e of G.enemies) if (e.alive) updEnemy(e, dt);
+  for (const e of G.enemies) if (e.alive) { const x = e.x, y = e.y; updEnemy(e, dt); e.vx = (e.x - x) / dt; e.vy = (e.y - y) / dt; }   /* his real pace, for predict */
   for (const t of G.towers) if (!t.lifted) updTower(t, dt);
   updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updRamxCalls(dt); updBossExtras(dt); updNight(dt); updTutorial(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
   CHAT.update();
@@ -1044,6 +1053,7 @@ function update(dt) {
   for (const f of G.floaters) { f.t += dt; f.y -= 22 * dt; } G.floaters = G.floaters.filter(f => f.t < f.life);
   for (const c of G.cards) { c.age = (c.age || 0) + dt; if (!c.hov) c.t -= dt; } G.cards = G.cards.filter(c => c.t > 0);
   if (G.banner) { G.banner.t += dt; if (G.banner.t > 3) G.banner = null; }
+  if (G.over) holdScore();
   // end conditions
   if (G.endT === null) {
     if (G.lives <= 0) { G.endT = 1.8; G.result = 'lose'; }
@@ -1067,10 +1077,26 @@ function stragglers(dt) {
   RADIO.say('scout', 'The last of them are pulling back east. The line holds.', { col: '#a8e070', pri: 2 });
 }
 function starsFor(l) { return l >= 18 ? 3 : l >= 10 ? 2 : 1; }
+// The battle goes on behind the end screen as a moving picture, but nothing in it counts any more: the numbers on the screen, in the
+// report and in the newspaper stay as they were when the mission ended (24 Dec: they used to go on climbing, 18 kills to 29 in half a minute)
+const SCORE = ['kills', 'lives', 'supply', 'dmgAll', 'wave', 'civDead', 'lostTowers', 'breaches', 'nukeDeath'], TALLY = ['killsBy', 'killsW', 'dmgBy', 'dmgW'];
+function closeScore() {
+  const O = { v: {}, m: {}, t: G.t, towers: G.towers.slice(), sold: (G.sold || []).slice(), lost: (G.lostPos || []).slice(), own: [] };
+  for (const k of SCORE) O.v[k] = Array.isArray(G[k]) ? G[k].slice() : G[k];
+  for (const k of TALLY) O.m[k] = Object.assign({}, G[k]);
+  for (const t of new Set(O.towers.concat(O.sold, O.lost, G.squads))) O.own.push([t, t.kills, t.dealt, t.rank]);
+  G.over = O;
+}
+function holdScore() {
+  const O = G.over; for (const k of SCORE) G[k] = O.v[k];
+  for (const k of TALLY) G[k] = Object.assign({}, O.m[k]);
+  for (const [t, k, d, r] of O.own) { t.kills = k; t.dealt = d; t.rank = r; }
+}
 function endGame(r) {
   SCREEN = r; G.menu = null; G.aim = null; G.rally = null;
   updStrikes(true);   /* a strike that ends the battle is paid and counted before the medals and records are */
   statRecord(r); G.newMedals = awardMedals(r); if (!G.tut) try { makePaper(r); } catch (e) { G.paper = null; } rosterSave(); if (G.endless) G.endRank = endlessRecord();
+  closeScore();
   RADIO.say('cmd', r === 'win' ? (LV === LAST && !G.endless ? 'REFORGER armour is crossing the Rhine. The Federal Republic holds. Outstanding, Blackhorse.' : `${LEVELS[LV].name} is holding. Good work, Blackhorse. Stand by for new orders.`) : `All stations, fall back along ${exitName(LEVELS[LV])}. The line is broken.`);
   if (r === 'win') { const s = G.opa ? opaStars(starsFor(G.lives)) : starsFor(G.lives); G.stars = s; if (!G.tut && !G.endless && s > (PROGRESS.stars[LV] || 0)) { PROGRESS.stars[LV] = s; saveProgress(PROGRESS); } AU.horn(); }
 }

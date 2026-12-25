@@ -734,14 +734,14 @@ function drawEnd(win) {
   if (UI.aar) drawAAR();
 }
 function drawAAR() {
-  const x = 150, w = 980, D = REP.dmg; let y = 190, h = 518; panel(x, y, w, h, .98);
-  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${D ? fmtDmg(G.dmgAll || 0) + ' damage' : plu(G.kills, 'kill')}  ·  ${Math.round(G.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + 20, y + 54, 18, '#a8a088');
+  const x = 150, w = 980, D = REP.dmg, E = G.over || { t: G.t, towers: G.towers, sold: G.sold || [], lost: G.lostPos || [] }; let y = 190, h = 518; panel(x, y, w, h, .98);
+  T('AFTER-ACTION REPORT', x + 20, y + 26, 26, '#ffd84a', 'left', FH, 1); T(`${G.endless ? 'Endless' : missionLabel()}  ·  ${D ? fmtDmg(G.dmgAll || 0) + ' damage' : plu(G.kills, 'kill')}  ·  ${Math.round(E.t / 60)} min${G.civDead ? `  ·  ${G.civDead} civilian${G.civDead > 1 ? 's' : ''} killed` : ''}`, x + 20, y + 54, 18, '#a8a088');
   repToggle(x + w - 264, y + 10, 244, 40); y += 28; h -= 28;   /* the heading takes two lines, with the switch beside it */
   // positions
-  const val = t => (D ? t.dealt : t.kills) || 0, pos = G.towers.concat(G.sold || [], G.lostPos || []).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => val(b) - val(a)).slice(0, 11);
+  const val = t => (D ? t.dealt : t.kills) || 0, pos = E.towers.concat(E.sold, E.lost).filter((t, i, a) => a.indexOf(t) === i).sort((a, b) => val(b) - val(a)).slice(0, 11);
   T('POSITION', x + 20, y + 62, 15, '#8a8a74', 'left', FH, 1); T(D ? 'DAMAGE' : 'KILLS', x + 386, y + 62, 15, '#8a8a74', 'right', FH, 1); T('RANK', x + 400, y + 62, 15, '#8a8a74', 'left', FH, 1);
   const mx = Math.max(1, ...pos.map(val));
-  pos.forEach((t, i) => { const yy = y + 88 + i * 28; const gone = G.towers.includes(t) ? '' : (G.lostPos || []).includes(t) ? 'lost' : 'sold', nw = gone ? 112 : 150; T(towerCall(t), x + 20, yy, fitFont(towerCall(t), 134, 18, FH), '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), nw, 17, FU, 11), '#a8a088'); if (gone) T(gone, x + 312, yy, 15, gone === 'lost' ? '#ff7a5a' : '#c8a850', 'right'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 318, yy - 5, 24, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 318, yy - 5, 24 * val(t) / mx, 10); T(D ? fmtDmg(val(t)) : String(val(t)), x + 386, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
+  pos.forEach((t, i) => { const yy = y + 88 + i * 28; const gone = E.towers.includes(t) ? '' : E.lost.includes(t) ? 'lost' : 'sold', nw = gone ? 112 : 150; T(towerCall(t), x + 20, yy, fitFont(towerCall(t), 134, 18, FH), '#f0e6c8', 'left', FH, 1); T(towerName(t), x + 160, yy, fitFont(towerName(t), nw, 17, FU, 11), '#a8a088'); if (gone) T(gone, x + 312, yy, 15, gone === 'lost' ? '#ff7a5a' : '#c8a850', 'right'); ctx.fillStyle = '#4a4024'; ctx.fillRect(x + 318, yy - 5, 24, 10); ctx.fillStyle = '#c8a850'; ctx.fillRect(x + 318, yy - 5, 24 * val(t) / mx, 10); T(D ? fmtDmg(val(t)) : String(val(t)), x + 386, yy, 18, '#e8e0c8', 'right'); T(RANKS[t.rank || 0].name, x + 400, yy, 17, (t.rank || 0) ? '#ffd84a' : '#8a8a74'); });
   if (!pos.length) T('No positions built.', x + 20, y + 90, 18, '#a8a088');
   // waves
   const cx = x + 500, cw = w - 520, cy = y + 80, ch = 196, L = G.waveLog, n = L.length;

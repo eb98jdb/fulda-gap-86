@@ -1374,6 +1374,12 @@ CHECKS['the numbers stand still once the battle has ended'] = r"""() => { const 
     newGame(); const e = spawnEnemy('inf', 0, 200); hurt(e, 1e5, 'AP', 'x'); if (G.kills !== 1) F.push('a new battle does not count kills'); }
   finally { Math.random = rnd; SCREEN = sc; const o = JSON.parse(P0); for (const k in PROGRESS) if (!(k in o)) delete PROGRESS[k]; Object.assign(PROGRESS, o); saveProgress(PROGRESS); newGame(); } return F; }"""
 
+CHECKS['a hovercraft going home finds the gap between the ships'] = r"""() => { const F = [], sc = SCREEN; try { for (const [li, ks, x] of [[28, [['bb', 971], ['lha', 1310]], 1036], [28, [['bb', 700]], 700], [26, [['dd', 700], ['lha', 1000], ['lst', 1300]], 1000]]) {
+    loadLevel(li, 6); newGame(); SCREEN = 'play'; G.wave = 1; G.ships = []; G.navyPlan = {}; for (const [k, sx] of ks) spawnShip(k, { st: 'station', x: sx, stX: sx, y: laneY(sx) });
+    const e = spawnEnemy('aist', 0, 0); e.x = x; e.y = coastY(x) + 6; e.ang = e.tang = -Math.PI / 2; e.hp = e.max = 1e9; e.aist = { st: 'out', bx: x, by: e.y, ox: x, q: [], ut: 0, t: 61 };
+    let i = 0; for (; i < 90 * 30 && e.alive; i++) { update(1 / 30); G.spawns = []; G.spawning = false; G.countdown = 1e9; G.lives = 20; } if (e.alive) F.push('mission ' + (li + 1) + ': still there after 90 s at ' + Math.round(e.x) + ',' + Math.round(e.y)); } }
+  finally { SCREEN = sc; newGame(); } return F; }"""
+
 
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')

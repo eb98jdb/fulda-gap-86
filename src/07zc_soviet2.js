@@ -223,8 +223,8 @@ function updAist(e, dt) {
     if (!A.q.length && A.ut <= -1.5) { A.st = 'out'; A.ox = e.x + rand(-200, 200); }
   } else {
     const ty = -140, d = dist(e.x, e.y, A.ox, ty), stuck = (A.t || 0) > 60;   // a ship lying across its way out once held one there for 23 minutes, and the mission with it (24 Dec)
-    e.ang = turnTo(e.ang, stuck ? Math.atan2(ty - e.y, A.ox - e.x) : aistHeading(e, A.ox, ty), .9 * dt); e.tang = e.ang;
-    const sp = Math.min(e.spd, 15 + (A.t = (A.t || 0) + dt) * 12) * (stuck ? 1 : aistGiveWay(e)); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(25); skirtSpray(e, dt);
+    e.ang = turnTo(e.ang, stuck ? aistWayOut(e, A) : aistHeading(e, A.ox, ty), .9 * dt); e.tang = e.ang;
+    const sp = Math.min(stuck ? 40 : e.spd, 15 + (A.t = (A.t || 0) + dt) * 12) * (stuck ? 1 : aistGiveWay(e)); e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(25); skirtSpray(e, dt);
     if (e.y < -100 || d < 10) { e.alive = false; e.left = true; }
   }
 }
@@ -242,6 +242,18 @@ function aistHeading(e, tx, ty) {
     if (ax * (px - e.x) + ay * (py - e.y) > 0) { const sd = (-ay * ox + ax * oy) >= 0 ? 1 : -1; ax += -oy * sd * w * .8; ay += ox * sd * w * .8; }   // round the side, not into it
   }
   return Math.atan2(ay, ax);
+}
+// held up for a minute on its way home: it goes along the beach to the nearest gap between the ships, then straight out through it.
+// Steering straight for the open sea was not enough: with a battleship in the way the two hulls only pushed each other back for good (25 Dec)
+function aistGapClear(e, x) { const L = AIST_HULL.W + 8; return !seaVessels().some(o => o.v !== e && hullPts(o).some(p => Math.abs(p[0] - x) < L + o.W)); }
+function aistWayOut(e, A) {
+  if (A.gx === undefined || !aistGapClear(e, A.gx)) {
+    A.gx = undefined; A.up = false;
+    for (let k = 0; k < WW / 10 && A.gx === undefined; k++) for (const x of [e.x + k * 10, e.x - k * 10]) if (x > 40 && x < WW - 40 && aistGapClear(e, x)) { A.gx = x; break; }
+  }
+  if (A.gx === undefined) return aistHeading(e, A.ox, -140);   // no gap at all just now: keep trying, the ships move
+  const by = coastY(A.gx) + 24; if (Math.abs(e.x - A.gx) < 12) A.up = true; else if (Math.abs(e.x - A.gx) > 40) A.up = false;
+  return A.up ? Math.atan2(-70, A.gx - e.x) : Math.atan2(by - e.y, A.gx - e.x);
 }
 // slow down when another hull is close across the bow
 function aistGiveWay(e) {

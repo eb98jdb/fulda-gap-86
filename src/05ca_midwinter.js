@@ -33,7 +33,7 @@ const MIDWINTER = {
   start() { AU.keep(() => this._start()); },
   _start() {
     const c = AU.ctx; if (!c || this.playing) return;
-    this.playing = true; this.step = 0; this.next = this.t0 = c.currentTime + .15; this.last = 0;
+    this.playing = true; this.step = 0; this.next = this.t0 = c.currentTime + .15; this.last = 0; this.dk = 1;
     this.out = c.createGain(); this.out.gain.setValueAtTime(.0001, c.currentTime); this.out.gain.exponentialRampToValueAtTime(this.LEVEL, c.currentTime + 2); this.out.connect(AU.gMusic);
     /* a long, dark hall of its own (tablets share the game's shorter one) */
     this.wet = c.createGain(); this.wet.gain.value = 1;
@@ -60,7 +60,10 @@ const MIDWINTER = {
   update(want) {
     if (!AU.ctx) return;
     if (want && AU.on && !this.playing) this.start(); else if ((!want || !AU.on) && this.playing) this.stop();
-    if (this.playing && this.rs) this.rs.gain.value = .8 * AU.vol.music;
+    /* the carol drops back while somebody is speaking on the radio (08bb_xmasradio.js) and comes up again afterwards */
+    const N = XMAS.net, dk = N.live && (N.now ? N.now.spoken : N.ln > 0) ? .5 : 1;   /* and stays back between the lines of one exchange */
+    if (this.playing && dk !== this.dk) { this.dk = dk; const c = AU.ctx, g = this.out.gain; g.cancelScheduledValues(c.currentTime); g.setTargetAtTime(this.LEVEL * dk, c.currentTime, dk < 1 ? .15 : .5); }
+    if (this.playing && this.rs) this.rs.gain.value = .8 * AU.vol.music * this.dk;
   },
   // how many beats of the tune have been heard, for anything on screen that keeps time (the tree lights)
   beat() { return this.playing && AU.ctx.state === 'running' ? Math.max(0, (AU.ctx.currentTime - this.t0) * this.BPM / 60) : null; },

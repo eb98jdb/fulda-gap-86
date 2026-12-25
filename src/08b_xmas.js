@@ -227,7 +227,7 @@ function xmDraw(c, t) {
   for (let i = 0; i < 46; i++) { const a = .45 + .55 * Math.sin(t * (.7 + hash2(i, 3, 121) * 1.7) + i * 2.4); if (a > .05) { c.globalAlpha = a; px(hash2(i, 1, 121) * W, hash2(i, 2, 121) ** 1.4 * 165, 1, 1, i % 7 ? '#dce8ff' : '#ffe6c4'); } }
   c.globalAlpha = 1;
   // an unidentified contact with eight legs in the air crosses the stars every minute and a half
-  { const q = (t + 62) % 88;
+  { const q = XMAS.SLEIGH(t);
     if (q < 26) {
       const x = W + 40 - q / 26 * (W + 90), y = 146 - Math.sin(q / 26 * Math.PI) * 26, ink = '#03060e';
       for (let k = 0; k < 4; k++) { const ax = x + k * 6, ay = y + Math.sin(q * 2 + k * .7), s = Math.floor(q * 7 + k) % 2; px(ax, ay, 4, 2, ink); px(ax - 1, ay - 2, 2, 2, ink); px(ax, ay + 2, 1, s ? 2 : 1, ink); px(ax + 3, ay + 2, 1, s ? 1 : 2, ink); }

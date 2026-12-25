@@ -20,32 +20,36 @@ XMAS.RADIO = [
     ['OP ALPHA', 'Done, Six. He is waving.']],
 ];
 XMAS.CALLS = { THUNDER: '#ffd970', 'OP ALPHA': '#9fd08a', 'ROYAL ANGLIANS': '#f0a090', GRENZSCHUTZ: '#8fd8c8', BLACKHORSE: '#ffb060', SKYGUARD: '#9cc4ff' };
-// ex and ln: the exchange and line that come next; wait: seconds until then; now: the line on the net; heard: spoken, not just shown
-XMAS.net = { ex: 0, ln: 0, wait: 6, now: null, heard: false, blink: -9 };
-XMAS.SLEIGH = t => (t + 62) % 88;   // seconds into the contact's crossing, which takes 26 (xmDraw)
-// can a line be spoken? null means not yet: the clips are still coming
+// ex and ln: the exchange and line that come next; wait: seconds until then; now: the line on the net; live: voices could be heard a moment ago
+XMAS.net = { ex: 0, ln: 0, wait: 4, now: null, live: false, blink: -9 };
+XMAS.off = 62; XMAS.SLEIGH = t => (t + XMAS.off) % 88;   // seconds into the contact's crossing, which takes 26 (xmDraw)
+// can a line be spoken? null means not yet: the clips are still coming. The greetings play whatever the spoken radio setting was left at
+// (James, 25 Dec, who had to switch it on to hear them); turning it to Off during Christmas silences them until the page is next opened
+XMAS.quiet = false;
 XMAS.voiced = function () {
   if (typeof VOX === 'undefined') return false;
-  VOX.load('xmas'); if (!VOX.packs.xmas || TTS.mode < 2 || !AU.on || !AU.ctx || AU.ctx.state !== 'running' || VOX.packs.xmas === -1) return false;
+  VOX.load('xmas'); if (!VOX.packs.xmas || this.quiet || !AU.on || !AU.ctx || AU.ctx.state !== 'running' || VOX.packs.xmas === -1) return false;
   return VOX.voiceFor('OP ALPHA') ? true : null;
 };
 XMAS.radio = function (dt) {
   const N = this.net, L = N.now;
-  if (!this.scr(SCREEN)) { if (L) { if (L.spoken) VOX.stop(); N.now = null; N.ln = 0; N.wait = 6; } return; }
+  if (!this.scr(SCREEN)) { if (L) { if (L.spoken) VOX.stop(); } N.now = null; N.live = false; N.ex = N.ln = 0; N.wait = 4; return; }
   this.strike(new Date());
   const v = this.voiced();
-  if (v && !N.heard && (N.ex || N.ln || L)) { N.ex = N.ln = 0; N.now = null; N.wait = 3; N.heard = true; return; }   // the sound has just come on: begin again, so the greetings are heard
+  /* the sound has just come on, or come back after the phone was locked or another app used: begin again, so the greetings are heard */
+  if (v && !N.live) { if (L && L.spoken) VOX.stop(); N.live = true; N.ex = N.ln = 0; N.now = null; N.wait = 3; return; }
+  if (v === false) N.live = false;
   if (L) {
     L.t += dt; if (L.spoken && !v) L.spoken = false;   // muted half-way: the text stays for its reading time
     if (L.spoken ? L.t < .6 || VOX.busy() : L.t < L.read) return;
     N.now = null; const X = this.RADIO[N.ex]; if (++N.ln < X.length) { N.wait = .7; return; }
-    if (N.ex === 2) N.blink = this.t; N.ln = 0; N.ex = (N.ex + 1) % this.RADIO.length; N.wait = N.ex ? 20 : 300; return;
+    if (N.ex === 2) N.blink = this.t; N.ln = 0; N.ex = (N.ex + 1) % this.RADIO.length; N.wait = N.ex ? 8 : 60; return;
   }
   N.wait -= dt; if (N.wait > 0 || v === null || this.bell > 0) return;
   if (!v && SCREEN !== 'title') return;   // text alone waits for the screen it is shown on
-  if (N.ex === 1 && !N.ln) { const q = this.SLEIGH(this.t); if (q < 3 || q > 9) return; }
+  if (N.ex === 1 && !N.ln) { const q = this.SLEIGH(this.t); if (q >= 26) this.off = 88 - this.t % 88; if (q < 3 || q > 9) return; }   // called up if it is not in the sky
   if (N.ex === 2 && !N.ln && this.t - N.blink > 9) { N.blink = this.t; N.wait = 2.4; return; }
-  const [from, text] = this.RADIO[N.ex][N.ln]; if (v) N.heard = true;
+  const [from, text] = this.RADIO[N.ex][N.ln];
   N.now = { from, text, t: 0, read: 2 + text.length * .055, spoken: !!v && VOX.speak(text, { from, force: true }) };
 };
 // the tower's searchlight goes dark twice

@@ -23,7 +23,7 @@ const TTS = {
     [/^Incoming|Shell warning|Rounds inbound/i, 'Incoming!'], [/broke through|We have a breach|getting past us/i, 'Breach! Breach!'], [/Spetsnaz/i, 'Spetsnaz!'],
     [/atomic demolition in|Device armed/i, 'Atomic demolition! Heads down!'], [/nuclear strike/i, 'Nuclear strike inbound!'],
     [/Big one! Command T-80|artillery spotter!|regimental HQ/i, 'Command vehicle sighted!'], [/We are about to lose the line/i, 'We are about to lose the line!']],
-  cycle() { this.mode = (this.mode + 1) % 3; try { localStorage.setItem('fuldagap86_voice', String(this.mode)); } catch (e) { } if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') VOX.stop(); if (this.mode) this.speak(this.mode === 1 ? 'Key calls on.' : 'All radio traffic on.', { from: 'cmd' }); },
+  cycle() { this.mode = (this.mode + 1) % 3; if (typeof XMAS !== 'undefined') XMAS.quiet = !this.mode; try { localStorage.setItem('fuldagap86_voice', String(this.mode)); } catch (e) { } if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') VOX.stop(); if (this.mode) this.speak(this.mode === 1 ? 'Key calls on.' : 'All radio traffic on.', { from: 'cmd' }); },
   set(v) { if (!v) { this.mode = 2; this.cycle(); return; } this.mode = 0; this.cycle(); },
   pickVoice(from) {
     const S = window.speechSynthesis; if (!S) return null;

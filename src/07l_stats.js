@@ -33,7 +33,7 @@ function campaignStats() {
   const C = PROGRESS.cs || (PROGRESS.cs = csNew());
   return C;
 }
-// fold this mission's numbers into the campaign record (wins and losses both count; training and endless don't)
+// fold this mission's numbers into the campaign record (wins and losses both count; practice lessons and endless don't)
 function statRecord(r) {
   if (!G || G.tut || G.endless || G.statDone) return; G.statDone = true;
   const C = campaignStats(), add = (o, k, n) => { o[k] = (o[k] || 0) + n; };

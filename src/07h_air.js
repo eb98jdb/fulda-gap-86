@@ -69,7 +69,7 @@ function updSovJet(a, dt) {
 // ------------------------------- F-15 Eagles ---------------------------------
 function airThreats() { return G.enemies.filter(e => e.alive && ROTOR_E[e.type] && e.vis !== false).concat(G.air.filter(a => a.enemy && !a.down && a.k !== 'ramx' && a.x > -40 && a.x < WW + 40)); }
 function updF15Calls(dt) {
-  if (!feat('f15')) return;
+  if (!feat('f15') || G.tut) return;
   G.f15cd = Math.max(0, (G.f15cd || 0) - dt); if (G.f15cd > 0 || G.air.some(a => a.k === 'f15')) return;
   G.f15scan = (G.f15scan || 0) - dt; if (G.f15scan > 0) return; G.f15scan = .5;
   const T = airThreats(); if (!T.length) return;

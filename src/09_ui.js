@@ -401,7 +401,7 @@ function drawInfo(info, avoid) {
 function towerInfo(t) { const I = towerInfo0(t); if (t.type === 'ce') I.lines.splice(2, 0, `Obstacles: ${(G.obst || []).filter(o => o.t === t && !o.crater).length} teeth  ·  ${(G.wire || []).filter(o => o.t === t).length} wire  ·  ${(G.apm || []).filter(o => o.t === t).length} AP minefields (${plu((G.apm || []).filter(o => o.t === t).reduce((a, f) => a + f.n, 0), 'mine')})`); return I; }
 function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${plu((G.engs || []).filter(en => en.home === t).length, 'engineer')} on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(hasTargeting(t) ? ['Targeting: ' + TMODE_NAME[tmode(t)]] : []).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
 /* the right-hand column: field manual on top, NEW THREAT cards under it */
-const rightCol = () => G.cards.length > 0 || !!HINTS.box();
+const rightCol = () => (!G.les && G.cards.length > 0) || !!HINTS.box();
 function drawCards() {
   const hb = HINTS.box(); let y = hb ? hb.y + hb.hh + 8 : 118;
   G.cards.forEach((c, i) => {
@@ -515,7 +515,7 @@ function drawRally() {
   if (UI.mx >= 0) { icon(ICONS.rally, nr.x + 6, nr.y - 14, 2); if (!ok) LAB.aim('Out of range', nr.x, nr.y + 20, 20, '#ff7a5a'); }
 }
 // ------------------------------ SCREENS -----------------------------------
-const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about';
+const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about' || sc === 'training';
 function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
 const GAME_VERSION = 'v1.7.0', GAME_BUILD = 188;
@@ -561,7 +561,7 @@ function drawSelect() {
   button(540, 38, 138, 44, 'ENTER CODE', () => enterCode(), 's_code', 17);
   if (UI.codeMsg && !UI.sp && performance.now() - UI.codeMsg.t < 4000) T(UI.codeMsg.txt, 640, 622, 18, '#ff8a6a', 'center');
   { const tot = PROGRESS.stars.reduce((a, b) => a + b, 0), s = `${tot} / ${LEVELS.length * 3}`; ctx.font = `22px ${FU}`; const tw = ctx.measureText(s).width; T(s, 1152, 60, 22, '#e8e0c8', 'right'); icon(ICONS.star, 1152 - tw - 16, 60, 3); }
-  { const fresh = !PROGRESS.stars.some(s => s > 0), pulse = fresh && Math.floor(performance.now() / 500) % 2; button(686, 38, 124, 44, 'TRAINING', () => { AU.init(); startTutorial(); }, 's_tut', 18, pulse ? '#ffd84a' : '#f0e6c8'); }
+  { const fresh = !PROGRESS.stars.some(s => s > 0), pulse = fresh && Math.floor(performance.now() / 500) % 2; button(686, 38, 124, 44, 'TRAINING', () => { AU.init(); LES.open(); }, 's_tut', 18, pulse ? '#ffd84a' : '#f0e6c8'); }
   button(818, 38, 108, 44, 'ROSTER', () => { UI.sp = UI.sp === 'roster' ? null : 'roster'; }, 's_roster', 18, UI.sp === 'roster' ? '#ffd84a' : '#f0e6c8');
   button(934, 38, 116, 44, 'ENDLESS', () => { UI.sp = UI.sp === 'endless' ? null : 'endless'; }, 's_endless', 18, UI.sp === 'endless' ? '#ffd84a' : '#f0e6c8');
   for (let i = 0; i < LEVELS.length; i++) {
@@ -717,15 +717,14 @@ function drawEnd(win) {
   ctx.fillStyle = win ? 'rgba(6,10,4,.55)' : 'rgba(20,4,2,.6)'; ctx.fillRect(0, 0, LW, LH);
   panel(340, 140, 600, 440, .96);
   T(win ? 'VICTORY' : 'DEFEAT', LW / 2, UI.aar ? 168 : 188, UI.aar ? 34 : 64, win ? '#ffd84a' : '#ff5a3a', 'center', FH, UI.aar ? 2 : 4);   /* above the report when it is open, not behind it */
-  const sub = win ? (G.tut ? 'Training complete. You are ready for Point Alpha.' : G.endless ? 'Every wave they had. The Fulda Gap holds.' : LV === LAST ? 'The Federal Republic holds. Campaign complete.' : `${LEVELS[LV].name} holds.`) : G.nukeDeath ? "It's been a miserable freakin' war. Delta Six out." : 'The line is broken.';
+  const sub = win ? (G.endless ? 'Every wave they had. The Fulda Gap holds.' : LV === LAST ? 'The Federal Republic holds. Campaign complete.' : `${LEVELS[LV].name} holds.`) : G.nukeDeath ? "It's been a miserable freakin' war. Delta Six out." : 'The line is broken.';
   T(sub, LW / 2, 238, fitFont(sub, 540, 32, FU), '#e8e0c8', 'center');
   if (win && !G.endless) { for (let i = 0; i < 3; i++) icon(i < G.stars ? ICONS.star : ICONS.starO, LW / 2 - 70 + i * 70, 296, 6); T(`${G.lives} of 20 lives remaining  ·  ${plu(G.kills, 'kill')}`, LW / 2, 350, 24, '#a8b090', 'center'); }
   else if (G.endless) { T(`Held for ${plu(Math.max(0, G.wave - (win ? 0 : 1)), 'wave')}  ·  ${plu(G.kills, 'kill')}  ·  score ${endlessScore()}`, LW / 2, 300, 26, '#ffd84a', 'center'); T(G.endRank >= 0 && G.endRank < 5 ? `New high score: #${G.endRank + 1} on the table` : 'Not on the high-score table this time', LW / 2, 336, 20, '#a8b090', 'center'); }
   else T(`Reached wave ${G.wave} of ${WAVES.length}  ·  ${plu(G.kills, 'kill')}`, LW / 2, 320, 26, '#a8b090', 'center');
   T('KILLS BY TYPE', LW / 2, 384, 16, '#7a8a70', 'center', FH, 1); drawKillRow(420);
   if (G.bonus) T(`Strike bonuses +${G.bonus} supply  ·  best strike ${plu(G.bestStrike, 'kill')}`, LW / 2, 480, 19, '#ffd84a', 'center');
-  if (win && G.tut) button(400, 504, 230, 60, 'MISSION 1', () => selectLevel(0), 'e_retry', 26);
-  else if (win && LV < LAST && !G.endless) button(400, 504, 230, 60, 'NEXT MISSION', () => selectLevel(LV + 1), 'e_retry', 26);
+  if (win && LV < LAST && !G.endless) button(400, 504, 230, 60, 'NEXT MISSION', () => selectLevel(LV + 1), 'e_retry', 26);
   else if (win && LV === LAST && !G.endless) button(400, 504, 230, 60, 'FINALE', () => startFinale(), 'e_retry', 30);
   else button(400, 504, 230, 60, win ? 'PLAY AGAIN' : 'RETRY', () => restartMission(), 'e_retry', 30);
   button(650, 504, 230, 60, 'MISSIONS', () => goSelect(), 'e_title', 30);
@@ -939,19 +938,20 @@ function draw() {
     button(LW / 2 - 64, 608 + up, 128, 34, G.ceSel ? 'DONE' : 'CANCEL', () => { G.aim = null; G.rally = null; G.ceSel = null; aimClear(); }, 'aim_cancel', 18);
   }
   ctx.restore();
-  if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'about') drawAbout(); else if (SCREEN === 'report') drawCampaignReport();
+  if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'about') drawAbout(); else if (SCREEN === 'training') drawTraining(); else if (SCREEN === 'report') drawCampaignReport();
   else {
     const mi0 = SCREEN === 'play' && G.menu && menuItems(), mp0 = mi0 && menuPos(mi0);
     UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300) || boxHit(UI.infoB, [12, 330, 344, 632 - (UI.hudLift || 0)]) || !!(G.paused && UI.gfxOpen);
     const full = SCREEN !== 'play' && (UI.aar || (G.paper && !G.paper.closed));   /* the newspaper and the report take the whole screen: nothing half hidden behind them */
-    if (!full) { safeDraw('underfire', drawUnderFire); safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('ops', drawOpStrip); safeDraw('minimap', drawMinimap); if (!G.paused) safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel); }
+    if (!full) { safeDraw('underfire', drawUnderFire); if (!G.les) safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('ops', drawOpStrip); safeDraw('minimap', drawMinimap); if (!G.paused && !G.les) safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel); }
     if (SCREEN === 'play' && G.paused) { UI.late = null; drawPause(); }   /* the pause menu lies over the cards, the open menu and the messages: they come back with the battle */
     else if (SCREEN === 'play') {
-      safeDraw('hints', () => HINTS.draw()); if (G.tut) safeDraw('tutorial', drawTutorial); safeDraw('menu', drawMenu); safeDraw('banner', drawBanner);
-      { const h = UI.hover; if (!UI.radioLog && !G.aim && !G.rally && !G.ceSel && !(h && h.wave) && !boxHit(UI.menuR, [340, 106, 940, 226])) drawMedalPop(); }   /* a decoration waits while something is open where it goes */
+      safeDraw('hints', () => HINTS.draw()); safeDraw('lesson', drawLesson); safeDraw('menu', drawMenu); if (!G.les) safeDraw('banner', drawBanner);
+      { const h = UI.hover; if (!G.les && !UI.radioLog && !G.aim && !G.rally && !G.ceSel && !(h && h.wave) && !boxHit(UI.menuR, [340, 106, 940, 226])) drawMedalPop(); }   /* a decoration waits while something is open where it goes */
       const h = UI.hover;
       const mi = G.menu && menuItems(), mp = mi && menuPos(mi), mbox = mp && (mi.build ? [mp[0] - BUILD_R - 30, mp[1] - BUILD_R - 30, mp[0] + BUILD_R + 30, mp[1] + BUILD_R + 52] : [mp[0] - 110, mp[1] - 100, mp[0] + 110, mp[1] + 122]);
-      if (h && h.wave) drawWaveTip(h);
+      if (LES.frozen() && !G.les.L.steps[G.les.step].info) { /* one thing at a time: only the lesson's own card */ }
+      else if (h && h.wave) drawWaveTip(h);
       else if (h && h.info) drawInfo(h.info, mbox);
       else if (G.menu && G.menu.kind === 'tower') drawInfo(towerInfo(G.menu.tower), mbox);
       else if (G.sel && selPos(G.sel)) drawInfo(selCard(G.sel), null);
@@ -1009,6 +1009,7 @@ function idkfa() {
 }
 function cancel() { if (!G) return; if (G.aim || G.rally || G.ceSel || G.menu || G.sel || G.jeepSel) { G.aim = null; G.rally = null; G.ceSel = null; G.menu = null; G.sel = null; G.chinSel = null; G.jeepSel = null; return true; } return false; }
 function onClick(x, y) {
+  if (LES.tap(x, y)) return;   /* a lesson card is up (07f_lessons.js) */
   /* a hit with no fn is a hover-only zone (the after-action wave columns): it shows a card but is not a button */
   if (SCREEN !== 'play' || G.paused) { const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); } return; }
   const wx = wX(x), wy = wY(y);
@@ -1019,7 +1020,7 @@ function onClick(x, y) {
     if (h && h.fn && !/^wave\d/.test(h.id) && inHit(h, x, y, 0)) { AU.click(); h.fn(); return; }
     // clicking one of your positions (or an empty slot) while aiming means you changed your mind: drop the aim and select it
     const onSlot = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32) >= 0, posAbil = G.aim === 'apache' || G.aim === 'chinook';
-    if (onSlot && !posAbil) { G.aim = null; }
+    if (onSlot && !posAbil && !LES.frozen()) { G.aim = null; }   /* in a lesson the lit road is the target, even beside a site */
     else if (UI.touch) { const a = G.aimAt; if (a && Math.hypot(sX(a.x) - x, sY(a.y) - y) < AIM_TAP) { aimFire(); return; } G.aimAt = { x: wx, y: wy }; AU.click(); return; }   // second tap on the marker calls it in
     else { const id = G.aim; if (cast(id, wx, wy)) G.aim = null; else if (G.abil[id] > 0 || (id === 'f111' && abil('f111').nuke && G.nukeUsed)) G.aim = null; return; }
   }
@@ -1032,7 +1033,7 @@ function onClick(x, y) {
     /* a button under the finger is a button, not the road behind it: CANCEL used to move the squad (23 Dec) */
     const h = hitAt(x, y); if (h && h.fn) { AU.click(); h.fn(); return; }
     const t = G.rally, nr = nearestRoad(wx, wy);
-    if (dist(nr.x, nr.y, t.x, t.y) <= 170 && nr.d < 60) { if (G.tut) G.tut.rallied = true; t.rx = nr.x; t.ry = nr.y; for (const so of t.soldiers) { if (so.target && so.target.blocker === so) so.target.blocker = null; so.target = null; } AU.click(); FX.puffDust(nr.x, nr.y, 3, .5); G.rally = null; }
+    if (dist(nr.x, nr.y, t.x, t.y) <= 170 && nr.d < 60) { t.rx = nr.x; t.ry = nr.y; for (const so of t.soldiers) { if (so.target && so.target.blocker === so) so.target.blocker = null; so.target = null; } AU.click(); FX.puffDust(nr.x, nr.y, 3, .5); G.rally = null; }
     else floater(wx, wy - 10, 'Out of range', '#ff6a4a', 1, 20);   /* still setting it: try again, or CANCEL */
     return;
   }
@@ -1054,7 +1055,7 @@ MM.hidden = (() => { try { return localStorage.getItem('fuldagap86_mm') === '1';
 const mmBtn = () => MM.hidden ? [LW - 12 - 64, LH - 12 - 26, 64, 26] : [MM.x + MM.w - 22, MM.y + 2, 20, 18];
 function toggleMM() { MM.hidden = !MM.hidden; AU.click(); try { localStorage.setItem('fuldagap86_mm', MM.hidden ? '1' : '0'); } catch (e) { } }
 const inR = (p, r) => p.x >= r[0] && p.x <= r[0] + r[2] && p.y >= r[1] && p.y <= r[1] + r[3];
-const inMM = p => !MM.hidden && !inR(p, mmBtn()) && p.x >= MM.x && p.x <= MM.x + MM.w && p.y >= MM.y && p.y <= MM.y + MM.h;
+const inMM = p => !MM.hidden && !LES.frozen() && !inR(p, mmBtn()) && p.x >= MM.x && p.x <= MM.x + MM.w && p.y >= MM.y && p.y <= MM.y + MM.h;
 function mmMove(p) { camCentre((p.x - MM.x) / MM.w * WW, (p.y - MM.y) / MM.h * WH); }
 const TOUCH = { pts: new Map(), hold: null, held: false, two: null };
 cvs.addEventListener('pointermove', e => {
@@ -1083,7 +1084,7 @@ document.addEventListener('visibilitychange', () => {
     try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') VOX.stop(); } catch (e) { }
   } else if (AU.ctx) AU.unlock();
 });
-/* the touch controls card: once per device, at the first touch in a mission after the tutorial (iPad review, 19 Dec) */
+/* the touch controls card: once per device, at the first touch in a mission, not in a practice lesson (iPad review, 19 Dec) */
 function touchTips() {
   if (SCREEN !== 'play' || !G || G.tut || !HINTS.add) return;
   try { if (localStorage.getItem('fuldagap86_touchtips')) return; localStorage.setItem('fuldagap86_touchtips', '1'); } catch (e) { if (G.touchTips) return; G.touchTips = true; }
@@ -1126,6 +1127,7 @@ function camUpdate(dt) {
   if (KEYS['='] || KEYS['+']) setZoom(ZOOM * (1 + 1.4 * dt)); if (KEYS['-'] || KEYS['_']) setZoom(ZOOM / (1 + 1.4 * dt));
 }
 function drawMinimap() {
+  if (LES.overMap()) return;
   if (MM.hidden) { const [bx, by, bw, bh] = mmBtn(), hv = isHover('mmshow'); panel(bx, by, bw, bh, 1); if (hv) { ctx.fillStyle = 'rgba(255,216,74,.12)'; ctx.fillRect(bx, by, bw, bh); } T('MAP', bx + bw / 2 - 6, by + bh / 2 + 1, 16, hv ? '#ffe08a' : '#ffd84a', 'center', FH, 0); T('\u25B4', bx + bw - 13, by + bh / 2 + 1, 14, hv ? '#ffe08a' : '#ffd84a', 'center', FH, 0);
     hitR(bx, by, bw, bh, toggleMM, { title: 'Show map', sub: 'Brings back the overview map', lines: ['Key: N'] }, { id: 'mmshow' }); return; }
   if (!MM.img) { MM.img = mkCanvas(MM.w, MM.h); const c = MM.img.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(TERRAIN.canvas, 0, 0, MM.w, MM.h); }
@@ -1168,6 +1170,7 @@ window.addEventListener('keydown', e => {
   if (SCREEN === 'title' && (k === 'enter' || k === ' ')) { AU.init(); SCREEN = 'select'; e.preventDefault(); return; }
   if (SCREEN === 'brief' && k === 'enter') { AU.init(); newGame(); e.preventDefault(); return; }
   if (SCREEN === 'brief' && k === 'escape') { SCREEN = 'select'; return; }
+  if (SCREEN === 'training' && k === 'escape') { if (LES.load === null) goSelect(); return; }
   if (SCREEN === 'select' && k === 'escape') { SCREEN = 'title'; return; }
   if (SCREEN !== 'play') return;
   KEYS[k] = true;
@@ -1257,13 +1260,13 @@ const FAULTS = {};
 const STEP = { max: .05, catchUp: .25 };
 function playSteps(real) {
   const t = clamp(real, 0, STEP.catchUp), n = Math.max(1, Math.ceil(t / STEP.max - 1e-6)), dt = t / n;
-  for (let i = 0; i < n * G.speed && SCREEN === 'play' && !G.paused; i++) update(dt);
+  LES.frame(t); for (let i = 0; i < n * G.speed && SCREEN === 'play' && !G.paused && !LES.frozen(); i++) update(dt);
 }
 function frame(now) {
   const iv = now - lastT, w0 = performance.now(); let dt = (now - lastT) / 1000; lastT = now; dt = Math.min(Math.max(dt, 0), 0.05);
   try {
     const fin = SCREEN === 'finale' || SCREEN === 'credits'; if (SCREEN === 'title' && XMAS.check()) titleInit();   // midnight, or a game left open since yesterday
-    MUSIC.update(MENU_SCR(SCREEN) && !fin && !XMAS.on && !document.hidden); MIDWINTER.update(MENU_SCR(SCREEN) && !fin && XMAS.on && !document.hidden); if (XMAS.on && !document.hidden) XMAS.radio(dt); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden && !(G && G.tut && G.wave === 0));
+    MUSIC.update(MENU_SCR(SCREEN) && !fin && !XMAS.on && !document.hidden); MIDWINTER.update(MENU_SCR(SCREEN) && !fin && XMAS.on && !document.hidden); if (XMAS.on && !document.hidden) XMAS.radio(dt); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden);
     camUpdate(dt); AU.buzzTick(SCREEN === 'play' && G && G.paused ? 1 : dt); AU.loopTick(dt);
     // update and draw are guarded separately: a fault in the simulation must not also stop the screen redrawing
     const u0 = performance.now();

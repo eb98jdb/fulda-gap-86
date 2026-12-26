@@ -1008,7 +1008,7 @@ function update(dt) {
   for (const e of G.enemies) e.aura = !e.air && sh.some(s => dist(s.x, s.y, e.x, e.y) <= 95);
   for (const e of G.enemies) if (e.alive) { const x = e.x, y = e.y; updEnemy(e, dt); e.vx = (e.x - x) / dt; e.vy = (e.y - y) / dt; }   /* his real pace, for predict */
   for (const t of G.towers) if (!t.lifted) updTower(t, dt);
-  updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updRamxCalls(dt); updBossExtras(dt); updNight(dt); updTutorial(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
+  updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updRamxCalls(dt); updBossExtras(dt); updNight(dt); if (G.tut) LES.keep(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
   CHAT.update();
   if (G.countdown !== null && !G.spawning && !G.enemies.length && G.clearedWave !== G.wave && G.wave > 0) { G.clearedWave = G.wave; CHAT.waveClear(); if (G.wave < WAVES.length) AU.sting('clear'); }
   updProj(dt); updMines(dt); updFelling(dt); updObstLife(dt); updEvac(dt); updSnipers(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updPilots(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);

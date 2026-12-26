@@ -2,7 +2,7 @@
 // ADAPTIVE SOVIET COMMANDER (James, 20 Dec): between waves the enemy reads your defence and re-tasks part of the next
 // wave against its weak side. Only types this mission already fields are used, the newest type keeps its late start,
 // and the threat points moved are trimmed (ADAPT.k) so a re-tasked wave is no bigger than the planned one.
-// Off in the tutorial and endless mode; window.__NOADAPT switches it off for soak comparisons.
+// Off in the practice lessons and endless mode; window.__NOADAPT switches it off for soak comparisons.
 // ---------------------------------------------------------------------------
 const ADAPT = { share: { recruit: .15, regular: .25, veteran: .35 }, k: .9, from: 3, effective: true, offRoad: 1 / 3 };   /* effective: count only working positions in reach of the next wave's roads (FG-01); false = spend alone, as on 20 Dec */
 const AD_SOFT = ['inf', 'btr70', 'bmp', 'brdm', 'pt76']   /* sappers are left alone: they build the pontoon bridges */, AD_HEAVY = ['t72', 't64', 't80'], AD_AIR = ['hind', 'hip'];

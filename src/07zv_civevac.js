@@ -38,7 +38,7 @@ function evacRelease(p) { p.sq = null; p.wait = false; p.board = null; p.life = 
 function evacWaiting(t) { return CIV.V.filter(p => p.sq === t && !p.dead && !p.board); }
 // each frame: civilians walk to their squad, squads call, a squad that has fallen lets its civilians go
 function updEvac(dt) {
-  if (!G || !CIV.V.length) return;
+  if (!G || G.tut || !CIV.V.length) return;
   for (const p of CIV.V) {
     if (!p.sq || p.dead) continue;
     if (!G.towers.includes(p.sq) || p.sq.doomed || !p.sq.soldiers.some(so => so.alive && !so.away)) { evacRelease(p); continue; }

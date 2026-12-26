@@ -17,7 +17,7 @@ function aaCover(x, y, m = 0) {   // m: extra room to leave round the edge when 
   return s;
 }
 function airAvoid(e, dt) {
-  if (!heliAware(e)) return;
+  if (!heliAware(e) || G.tut) return;   /* in a practice lesson the Hind must meet the gun */
   /* the last stretch before the exit can't be dodged: crews run straight for it, so the AA guarding the exit always gets its shot (build 123: on Lauterbach Heath a final wave of Hinds slid past every Vulcan) */
   if (e.P && e.lane0 !== undefined && e.d > e.P.len - 300) { e.laneT = e.lane0; e.lane += clamp(e.laneT - e.lane, -45 * dt, 45 * dt); return; }
   e.lane0 = e.lane0 ?? e.lane; e.laneT = e.laneT ?? e.lane;   // until the first look ahead, hold the lane

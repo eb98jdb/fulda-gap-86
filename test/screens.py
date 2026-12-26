@@ -18,7 +18,7 @@ async def main():
           "statRecord && 0; SCREEN='report'; draw(); UI.medals=true; draw(); UI.medals=false;",
           "startFinale(); for(let i=0;i<300;i++){ FIN.t+=1/30; draw(); }",
           "startCredits(); for(let i=0;i<300;i++){ FIN.ct+=1/30; draw(); }",
-          "startTutorial(); for(let i=0;i<30*30;i++){ update(1/30); if(i%30===0) draw(); }",
+          "for (const L of LESSONS) { LES.stage(L); for(let i=0;i<30*8;i++){ playSteps(1/30); if(i%30===0) draw(); } for (let s=0; G.les && !G.les.end; s++) { LES.next(); draw(); if (s > 20) throw new Error('lesson '+L.k+' never ends'); } draw(); } LES.open(); draw();",
           "startEndless(); SCREEN='play'; for(let i=0;i<30*20;i++){ update(1/30); if(i%30===0) draw(); }",
           "loadLevel(0); newGame(); SCREEN='play'; G.lives=0; for(let i=0;i<120;i++) update(1/30); draw();",
         ]

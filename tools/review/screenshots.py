@@ -20,7 +20,7 @@ SHOTS = [
   ('10_pause_menu', "G.paused=true; draw(); 1"),
   ('11_mission_won_report', "G.paused=false; endGame('win'); for(let i=0;i<5;i++) draw(); 1"),
   ('12_after_action', "G.paper && (G.paper.closed=true); UI.aar=true; draw(); 1"),
-  ('13_tutorial', "UI.aar=false; startTutorial(); for(let i=0;i<30*12;i++){ update(1/30); } draw(); 1"),
+  ('13_lesson', "UI.aar=false; LES.stage(LES.get('trench')); for(let i=0;i<30*2;i++){ playSteps(1/30); } draw(); 1"),
 ]
 async def main():
     async with async_playwright() as p:

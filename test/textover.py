@@ -28,8 +28,13 @@ T['menus'] = r"""for (const st of [0, 3]) for (const v of [false, true]) { PROGR
   { const all = n => Object.fromEntries(Object.values(STRIKE_N).slice(0, 12).map((k, i) => [k, n - i * n / 20])), by = n => Object.fromEntries(KILL_ORDER.map((k, i) => [k, n - i * n / 40])), fav = [1, 2, 3, 4, 5].map(i => ({ call: 'STEEL RAIN ' + i, name: TDEF.arty.br.B.name5, kills: 1240 - i, dealt: 905000, rank: 'Hardened', m: 29 }));
     for (const dmgN of [3, 14]) { PROGRESS.cs = { played: 14, won: 12, lost: 2, kills: 16120, dmg: 9210344, dmgN, killsBy: by(9000), dmgBy: by(990000), killsW: all(5800), dmgW: all(4980000), built: { trench: 160 }, abil: { a10: 130 }, calls: { 'KH-11 + Photo Interpreters': 131 }, combos: 210, comboKills: 900, best: { n: 14, src: 'B-52 Arc Light', m: 12 }, livesLost: 80, secs: 21000, nukes: 1, fav, favD: fav, missions: {} };
       SCREEN = 'report'; for (const d of [true, false]) { REP.dmg = d; look('full campaign report ' + d + dmgN); } } PROGRESS.cs = null; }
-  SCREEN = 'report'; look('campaign report'); UI.medals = true; look('medal cabinet'); UI.medals = false;
-  startTutorial(); SCREEN = 'play'; for (let s = 0; s < TUT_STEPS.length; s++) { G.tut.step = s; G.speed = 1 + s % 2; look('training ' + s); }"""
+  SCREEN = 'report'; look('campaign report'); UI.medals = true; look('medal cabinet'); UI.medals = false;"""
+T['lessons'] = r"""for (const done of [false, true]) { PROGRESS.lessons = done ? Object.fromEntries(LESSONS.map(L => [L.k, true])) : {}; PROGRESS.stars.fill(done ? 2 : 0); LES.open(); look('list of lessons'); }
+  for (const tch of [false, true]) for (const L of LESSONS) for (const live of [false, true]) { UI.touch = tch; LES.stage(L); G.les.live = G.les.st.live = live; { const q = pathAt(PATHS[0], 300); G.les.st.road = [q.x, q.y]; } if (live) G.les.step = L.live || 0; UI.mx = -1;
+    for (let q = 0; G.les && !G.les.end && q < 20; q++) { const l = G.les, s = l.L.steps[l.step]; l.t = 2; draw(); for (let i = 0; i < 40 && LES.frozen(); i++) LES.frame(1 / 30); if (G.les !== l || l.end) break; l.t = 2; look((live ? 'live ' : '') + 'lesson ' + L.k + ' step ' + l.step);
+      if (/^br/.test(((UI.prev.find(h => h.id === 'brA')) || {}).id || '') && s.ok) { upgrade(l.st.tw, 'A'); G.menu = null; } else if (!s.next && !s.run) { const a = LES.lit(); if (a) onClick(a[0], a[1]); if (l.step === L.steps.indexOf(s)) { if (a && UI.touch) { draw(); const b = LES.lit(); b && onClick(b[0], b[1]); } } }
+      if (G.les === l && L.steps[l.step] === s && !l.end) LES.next(); }
+    if (G.les && G.les.end) { G.les.t = 2; look((live ? 'live ' : '') + 'lesson ' + L.k + ' rule'); } G.les = null; } UI.touch = false; PROGRESS.stars.fill(0);"""
 T['aiming'] = r"""fight(12); army();
   for (const tch of [false, true]) { UI.touch = tch; for (const lv of [1, 3]) { for (const k in G.abilLv) G.abilLv[k] = Math.min(lv, abMax(k));
     for (const id of ABIL_ORDER) { if (!has('abil', id) || ABIL[id].auto || ABIL[id].instant) continue; G.aim = id;

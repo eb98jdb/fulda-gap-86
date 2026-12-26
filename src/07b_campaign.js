@@ -54,7 +54,7 @@ let HINTS_OFF = (() => { try { return localStorage.getItem('fuldagap86_hints') =
 function toggleHints() { HINTS_OFF = !HINTS_OFF; try { localStorage.setItem('fuldagap86_hints', HINTS_OFF ? 'off' : 'on'); } catch (e) { } if (G) floater(wX(LW / 2), wY(140), HINTS_OFF ? 'FIELD MANUAL REPORTS OFF  (H to turn back on)' : 'FIELD MANUAL REPORTS ON', '#90b8ff', 2.2, 22); AU.click(); }
 const HINTS = {
   add(key, delay = 0) {
-    if (!G || G.tut || !HINT_TXT[key] || (G.hintSeen && G.hintSeen[key])) return;
+    if (!G || G.tut || !HINT_TXT[key] || (G.hintSeen && G.hintSeen[key]) || LES.covers(key)) return;   /* a subject with a lesson coming (07f_lessons.js) is left to it */
     G.hintSeen = G.hintSeen || {}; G.hintSeen[key] = true;
     const [title, text] = typeof HINT_TXT[key] === 'function' ? HINT_TXT[key]() : HINT_TXT[key];   /* some notes are written for what you have on call */ G.hintQ.push({ title, text, t: -delay, life: hintLife(text), at: G.t || 0 });   // time to read it, then it clears itself like the radio
   },
@@ -69,8 +69,8 @@ const HINTS = {
     if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
   },
   /* the manual sits at the top of the right-hand column, above the NEW THREAT cards, in the same card style with its blue stripe (James, 3 Dec) */
-  box() { const h = !HINTS_OFF && G && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const w = 330, x = LW - 12 - w, y = 118, lines = wrap(h.text, w - 32, 18), tl = wrap(h.title.toUpperCase(), w - 32, 20, FH) /* measured in the wide font it is drawn in, or a long title runs out of the box */; return { h, x, y, w, lines, tl, hh: 40 + tl.length * 22 + lines.length * 18 + 10 }; },
-  rect() { if (G && G.tut && TUT_STEPS[G.tut.step]) return [340, 62, 940, 62 + 92 + wrap(TUT_STEPS[G.tut.step].text, 560, 21).length * 22]; const b = this.box(); return b ? [b.x, b.y, b.x + b.w, b.y + b.hh] : null; },
+  box() { const h = !HINTS_OFF && G && !G.les && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const w = 330, x = LW - 12 - w, y = 118, lines = wrap(h.text, w - 32, 18), tl = wrap(h.title.toUpperCase(), w - 32, 20, FH) /* measured in the wide font it is drawn in, or a long title runs out of the box */; return { h, x, y, w, lines, tl, hh: 40 + tl.length * 22 + lines.length * 18 + 10 }; },
+  rect() { const b = this.box(); return b ? [b.x, b.y, b.x + b.w, b.y + b.hh] : null; },
   draw() {
     const b = this.box(); if (!b) return; const { h, x, y, w, lines, tl, hh } = b;
     const a = Math.min(1, h.t * 4, (h.life - h.t) / NOTE.fade); ctx.globalAlpha = clamp(a, 0, 1);
@@ -462,7 +462,7 @@ ENEMY_INFO.hind.weak = 'Vulcans, Stingers, Gepards, Bradleys. Smoke spoils its m
 // facing the enemy's approach. Command-detonated when infantry walks into the
 // kill zone; the squad re-lays them after a while.
 // ---------------------------------------------------------------------------
-const clayCount = t => !feat('claymore') ? 0 : t.branch === 'B' ? 3 : t.level >= 2 ? 2 : 1;
+const clayCount = t => !feat('claymore') || G.tut ? 0 : t.branch === 'B' ? 3 : t.level >= 2 ? 2 : 1;
 function layClaymores(t) {
   const n = clayCount(t), nr = nearestRoad(t.rx, t.ry), P = PATHS[nr.path], out = [];
   for (let i = 0; i < n; i++) {

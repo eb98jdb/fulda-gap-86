@@ -8,7 +8,7 @@ const CALL = {
 };
 const RADIO = {
   say(from, text, o = {}) {
-    if (!G) return;
+    if (!G || G.tut) return;
     G.radioLast = G.radioLast || {};
     // keep the net live: in a heavy fight the queue must never fall far behind the battle, or the radio goes
     // silent while it works through a backlog. Routine chatter is dropped first, then ordinary traffic;

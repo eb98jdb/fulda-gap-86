@@ -375,7 +375,7 @@ function cleanProgress(p) {
   if (!isObj(p) || !Array.isArray(p.stars)) p = { stars: Array(20).fill(0), all: false, diff: 'regular' };
   p.stars = p.stars.map(v => clamp(+v || 0, 0, 3)); if (!Object.hasOwn(DIFFS, p.diff)) p.diff = 'regular';
   const keep = (o, ok) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([k, v]) => ok(v, k))), num = v => Number.isFinite(v);
-  p.medals = keep(p.medals, v => !!v);
+  p.medals = keep(p.medals, v => !!v); p.lessons = keep(p.lessons, v => v === true);
   p.roster = keep(p.roster, (R, k) => isObj(R) && num(R.kills) && typeof R.cmdr === 'string' && /^[a-z]+\d+$/.test(k) && SAVE_POS.includes(k.replace(/\d+$/, '')));
   p.endless = (Array.isArray(p.endless) ? p.endless : []).filter(s => isObj(s) && num(s.score) && num(s.waves) && num(s.kills));
   if (!isObj(p.cs)) delete p.cs;
@@ -399,7 +399,7 @@ function mergeProgress(p, text) {
   p.medals = Object.assign({}, q.medals, p.medals); p.roster = p.roster || {}; for (const k in q.roster) if (!p.roster[k] || q.roster[k].kills > p.roster[k].kills) p.roster[k] = q.roster[k];
   const key = s => [s.score, s.waves, s.kills, s.date, s.diff].join(), have = new Set((p.endless || []).map(key)); p.endless = (p.endless || []).concat(q.endless.filter(s => !have.has(key(s)))).sort((a, b) => b.score - a.score).slice(0, 5);
   if (q.cs && (!p.cs || q.cs.played > p.cs.played)) p.cs = q.cs;
-  if (q.paraSt) p.paraSt = true;
+  if (q.paraSt) p.paraSt = true; p.lessons = Object.assign({}, q.lessons, p.lessons);
 }
 let SAVE_BAD = false;   /* private browsing or full storage: the mission list says so */
 function saveProgress(p) { try { const now = localStorage.getItem(SAVE_KEY); if (now && now !== SAVE_SEEN) mergeProgress(p, now); const t = JSON.stringify(p); localStorage.setItem(SAVE_KEY, t); SAVE_SEEN = t; SAVE_BAD = false; } catch (e) { SAVE_BAD = true; } }

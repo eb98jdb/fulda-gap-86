@@ -394,7 +394,8 @@ function drawInfo(info, avoid) {
   cy += 6;
   for (const l of sub) { cy += 18; T(l, x + pad, cy, 18, '#a8a088'); }
   if (lines.length) cy += 6;
-  for (const l of lines) { cy += 21; const c0 = l[0]; T(l, x + pad, cy, l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? 15 : 20, c0 === '▲' ? '#a8e070' : c0 === '▼' ? '#ffb070' : c0 === '★' ? '#ffd84a' : l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? '#8a8a74' : '#e8e0c8', 'left', l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? FH : FU); }
+  for (const l of lines) { cy += 21; const c0 = l[0]; if (G && G.les && LES.frozen() && / armour /.test(l)) { ctx.fillStyle = 'rgba(255,216,74,.24)'; ctx.fillRect(x + 6, cy - 11, w - 12, 22); }   /* the line the armour lesson is about */
+    T(l, x + pad, cy, l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? 15 : 20, c0 === '▲' ? '#a8e070' : c0 === '▼' ? '#ffb070' : c0 === '★' ? '#ffd84a' : l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? '#8a8a74' : '#e8e0c8', 'left', l === 'WITH THIS UPGRADE:' || l === 'WHAT CHANGES:' ? FH : FU); }
   if (desc.length) cy += 6;
   for (const l of desc) { cy += 19; T(l, x + pad, cy, 19, '#a8b090'); }
 }

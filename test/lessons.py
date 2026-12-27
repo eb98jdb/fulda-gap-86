@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fgpaths import ROOT, CHROME
 from playwright.sync_api import sync_playwright
 PAGE = f'file://{ROOT}/out/fulda-gap-86.html'
-KEYS = ['trench', 'arty', 'th', 'aa', 'a10', 'spec', 'fow']
+KEYS = ['trench', 'up', 'wave', 'arty', 'th', 'aa', 'a10', 'spec', 'fow']
 HELP = r"""(() => { window.F = [];
   window.show = () => { draw(); draw(); };
   window.press = id => { show(); const h = UI.prev.find(q => q.id === id); if (!h) { F.push('no button ' + id); return; } onClick(h.r ? h.cx : h.x + h.w / 2, h.r ? h.cy : h.y + h.h / 2); };
@@ -19,6 +19,7 @@ HELP = r"""(() => { window.F = [];
       if (l.step !== last) { last = l.step; tries = 0; seen.push(last); show(); }
       if (LES.frozen() && l.t > .9) { show();
         if (s.next) press('les_next');
+        else if (s.tags && G.supply < towerCost('trench', 4, 'A')) press('les_later');
         else { const a = LES.lit(); if (!a) { if (++tries > 90) { F.push(name + ': nothing lit in step ' + l.step); return seen; } }
           else { if (!tries++) { const was = [l.step, !!G.menu, G.aim, G.towers.length].join(); onClick(a[0] > 640 ? 330 : 1040, 640); playSteps(1 / 30); if (G.les !== l || [l.step, !!G.menu, G.aim, G.towers.length].join() !== was) F.push(name + ': a tap outside the light did something in step ' + l.step); }
             if (a[1] < 0 || a[1] > LH || a[0] < 0 || a[0] > LW) F.push(name + ': the light is off the screen in step ' + l.step);
@@ -30,11 +31,14 @@ HELP = r"""(() => { window.F = [];
 # what the player has done before each lesson can come up in a real battle
 LIVE = {
   'trench': '',
-  'arty': "const t = build(lesAt(.5, 100), 'trench'); upgrade(t);",
-  'th': "build(lesAt(.5, 100), 'trench');",
-  'aa': "PROGRESS.lessons.a10 = true; build(lesAt(.5, 100), 'trench');",
+  'up': "build(lesAt(.5, 100), 'trench');",
+  'wave': "const t = build(lesAt(.5, 100), 'trench'); upgrade(t);",
+  # no supply at all: headquarters pays for the first one of each (a spender was never taught, build 189)
+  'arty': "const t = build(lesAt(.5, 100), 'trench'); upgrade(t); broke = true;",
+  'th': "build(lesAt(.5, 100), 'trench'); broke = true;",
+  'aa': "PROGRESS.lessons.a10 = true; build(lesAt(.5, 100), 'trench'); broke = true;",
   'a10': "PROGRESS.lessons.aa = true; ",
-  'spec': "const t = build(lesAt(.5, 100), 'trench'); upgrade(t); upgrade(t); G.supply = 300;",
+  'spec': "const t = build(lesAt(.5, 100), 'trench'); upgrade(t); upgrade(t); G.supply = 300; ",
   'fow': "build(lesAt(.6, 100), 'trench'); ",
 }
 
@@ -62,8 +66,8 @@ def play(kind, k):
         elif kind == 'live':
             for seed in (3, 8):
                 pg, c, ev, info, errs = run(b, f"""window.__LESSONS = true; UI.touch = {str(seed == 8).lower()}; PROGRESS.lessons = {{}}; const L = LES.get('{k}');
-                  const start = () => {{ loadLevel(L.m, {seed}); mulberry; newGame(); G.supply = 600; {LIVE[k]} }}; start(); if ('{k}' === 'spec') {{ G.wave = 0; }}
-                  let i = 0; for (; i < 30 * 200 && !(G.les && G.les.k === '{k}'); i++) {{ if (G.les) {{ LES.skip(); }} if (G.t > 3 && G.wave < 3 && waveReady()) startWave(); G.lives = 20; playSteps(1 / 30); }}
+                  let broke = false; const start = () => {{ loadLevel(L.m, {seed}); mulberry; newGame(); G.supply = 600; {LIVE[k]} }}; start(); if ('{k}' === 'spec') {{ G.wave = 0; }}
+                  let i = 0; for (; i < 30 * 200 && !(G.les && G.les.k === '{k}'); i++) {{ if (G.les) {{ LES.skip(); }} if (G.t > 3 && G.wave < ('{k}' === 'wave' ? 1 : 3) && waveReady()) startWave(); if ('{k}' === 'wave' && G.wave > 1 && !G.spawning) for (const e of G.enemies.slice()) killEnemy(e); G.lives = 20; if (broke) G.supply = 0; playSteps(1 / 30); }}
                   if (!G.les) return 'never came up'; const at = Math.round(G.t) + 's wave ' + G.wave; const d0 = G.enemies.map(e => e.d).join(); for (let q = 0; q < 20 && LES.frozen(); q++) playSteps(1 / 30); if (LES.frozen() && G.enemies.map(e => e.d).join() !== d0) F.push('the enemy moved behind the card');
                   const s = follow('live {k}'); if (G.les && G.les.end) press('les_go'); if (G.les) F.push('CARRY ON did not close it'); if (!JSON.parse(localStorage.getItem(SAVE_KEY)).lessons.{k}) F.push('not saved'); const t = G.t; for (let q = 0; q < 60; q++) playSteps(1 / 30); if (!(G.t > t + 1)) F.push('the battle did not start again');
                   if (LES.due(L)) F.push('would play twice'); if (FAULTS.last) F.push(FAULTS.last); return 'came up at ' + at + ', steps ' + s;""")
@@ -75,13 +79,19 @@ def play(kind, k):
               PROGRESS.lessons = {}; go(); if (LES.due(L)) F.push('on for a test robot'); if (!G.hintQ.some(h => h.title === 'Tank-Hunter Post')) F.push('the manual lost its card with lessons off');
               window.__LESSONS = true; go(); if (!LES.due(L)) F.push('not due in a new campaign'); if (G.hintQ.some(h => h.title === 'Tank-Hunter Post')) F.push('the manual says it as well');
               G.wave = LES.FALL; LES.look(); if (!G.hintQ.some(h => h.title === 'Tank-Hunter Post')) F.push('a lesson that never came up is not left to the manual'); G.supply = 600; G.t = 5; spawnEnemy('bmp', 0, 300).vis = true; LES.look(); if (G.les && G.les.k === 'th') F.push('taught again after the manual'); G.les = null;
-              PROGRESS.lessons = { trench: true, arty: true, th: true, a10: true }; loadLevel(3, 3); newGame(); G.supply = 0; G.t = 5; spawnEnemy('hind', 0, 300); LES.look(); if (G.les || !LES.fell(LES.get('aa'))) F.push('a Hind he cannot afford to stop is not left to the manual'); PROGRESS.lessons = {};
+              { const card = n => G.hintQ.some(h => h.title === n), at = () => { PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; PROGRESS.stars.fill(0); go(); G.supply = 0; spawnEnemy('bmp', 0, 300).vis = true; G.t = 5; LES.look(); };
+                at(); if (!G.les || G.supply !== towerCost('th', 1)) F.push('headquarters does not pay for the first tank-hunters'); if (G.les) LES.skip(); if (G.supply !== 0) F.push('skipping the lesson keeps the money'); if (!card('Thick armour needs missiles')) F.push('skipping says nothing at all');
+                PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; go(); LES.look(); G.les = null; if (PROGRESS.lessons.th !== 'owed') F.push('a lesson not yet had is not owed'); PROGRESS.stars[2] = 2; if (!LES.due(LES.get('th'))) F.push('a missed lesson is lost once the mission is won');
+                loadLevel(3, 3); newGame(); spawnEnemy('bmp', 0, 300).vis = true; G.t = 5; LES.look(); if (!G.les || G.les.k !== 'th') F.push('a missed lesson does not come up in the next mission'); G.les = null;
+                PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; PROGRESS.stars.fill(0); go(); WAVES.forEach((w, i) => { WAVES[i] = [[0, 'inf', 1, 1, 0]]; }); G.wave = 1; LES.look(); if (!card('Tank-Hunter Post')) F.push('no BMPs to come, and the manual does not step in'); go();
+                PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true, th: true, aa: true, a10: true }; loadLevel(4, 3); newGame(); { G.supply = 1e4; const t = build(lesAt(.5, 200), 'trench'); upgrade(t); upgrade(t); G.supply = 0; G.t = 5; LES.look(); if (!G.les || G.les.k !== 'spec') F.push('no lesson at level 3 without the supply'); else { LES.next(); G.menu = { kind: 'tower', tower: t }; G.les.t = 1; show(); const b = UI.prev.find(h => h.id === 'les_later'); if (!b) F.push('no way to decide later'); else { press('les_later'); if (!G.les.end || t.level !== 3) F.push('deciding later does not end the lesson'); } } G.les = null; } }
+              PROGRESS.lessons = {};
               PROGRESS.stars[2] = 1; go(); if (LES.due(L)) F.push('plays in a mission already won'); PROGRESS.stars[2] = 0; HINTS_OFF = true; if (LES.due(L)) F.push('plays with the field manual off'); HINTS_OFF = false;
-              PROGRESS.lessons = { trench: true, arty: true }; go(); build(lesAt(.5, 200), 'th'); G.t = 5; LES.look(); if (G.les || !PROGRESS.lessons.th) F.push('teaches what he has already done');
-              PROGRESS.lessons = { trench: true, arty: true }; go(); G.supply = 600; const e = spawnEnemy('bmp', 0, 300); G.t = 5; e.vis = true; LES.look(); if (!G.les) F.push('no lesson with a BMP on the road'); else { G.les.t = 1; show(); press('les_skip'); if (G.les || !PROGRESS.lessons.th) F.push('SKIP LESSON'); }
-              PROGRESS.lessons = { trench: true, arty: true }; go(); G.supply = 600; spawnEnemy('bmp', 0, 300).vis = true; G.t = 5; LES.look(); if (G.les) { G.les.step = 3; G.les.t = 1; G.menu = { kind: 'build', slot: G.les.st.slot }; playSteps(1 / 30); if (G.les.step !== 4) F.push('no step on when the site is open'); cancel(); playSteps(1 / 30); playSteps(1 / 30); if (G.les.step !== 3) F.push('a closed menu leaves it stuck in step ' + G.les.step); }
-              const P = cleanProgress({ stars: [1], lessons: { th: true, x: 'no' } }); if (!P.lessons.th || P.lessons.x) F.push('damaged save');
-              PROGRESS.lessons = { a10: true }; mergeProgress(PROGRESS, JSON.stringify({ v30: true, stars: [0], lessons: { fow: true } })); if (!PROGRESS.lessons.a10 || !PROGRESS.lessons.fow) F.push('two tabs');
+              PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; go(); build(lesAt(.5, 200), 'th'); G.t = 5; LES.look(); if (G.les || PROGRESS.lessons.th !== true) F.push('teaches what he has already done'); if (!G.hintQ.some(h => h.title === 'Thick armour needs missiles')) F.push('built it alone and is told nothing');
+              PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; go(); G.supply = 600; const e = spawnEnemy('bmp', 0, 300); G.t = 5; e.vis = true; LES.look(); if (!G.les) F.push('no lesson with a BMP on the road'); else { G.les.t = 1; show(); press('les_skip'); if (G.les || !PROGRESS.lessons.th) F.push('SKIP LESSON'); }
+              PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; go(); G.supply = 600; spawnEnemy('bmp', 0, 300).vis = true; G.t = 5; LES.look(); if (G.les) { G.les.step = 3; G.les.t = 1; G.menu = { kind: 'build', slot: G.les.st.slot }; playSteps(1 / 30); if (G.les.step !== 4) F.push('no step on when the site is open'); cancel(); playSteps(1 / 30); playSteps(1 / 30); if (G.les.step !== 3) F.push('a closed menu leaves it stuck in step ' + G.les.step); }
+              const P = cleanProgress({ stars: [1], lessons: { th: true, x: 'no', aa: 'owed' } }); if (!P.lessons.th || P.lessons.x || P.lessons.aa !== 'owed') F.push('damaged save');
+              PROGRESS.lessons = { a10: true, fow: 'owed' }; mergeProgress(PROGRESS, JSON.stringify({ v30: true, stars: [0], lessons: { fow: true } })); if (PROGRESS.lessons.a10 !== true || PROGRESS.lessons.fow !== true) F.push('two tabs');
               const lost = G; LES.open(); show(); if (SCREEN !== 'training') F.push('TRAINING does not open'); for (const l of LESSONS) if (!UI.prev.some(h => h.id === 'les_t_' + l.k)) F.push('not on the list: ' + l.k); press('tr_back'); if (SCREEN !== 'select') F.push('BACK');
               if (FAULTS.last) F.push(FAULTS.last);""")
             out += ev('F') + errs

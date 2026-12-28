@@ -1414,6 +1414,22 @@ CHECKS['pop-up cards fit what is happening, and the way you play'] = r"""() => {
     for (const t of [true, false]) { UI.touch = t; for (const k in HINT_TXT) { const c = card(k); if (t && /\bclick\b|\(key \d/i.test(c)) F.push('on a touchscreen: ' + c.slice(0, 60)); } if (!t && !/key 3/.test(card('mines'))) F.push('the key is gone with a keyboard'); }
   } finally { HINTS_OFF = off; UI.touch = th; newGame(); } return F; }"""
 
+# James, 28 Dec: a Hind setting down its squad can be hit by everything on the ground; in the air, only by air defence and Bradleys.
+CHECKS['a Hind landing troops can be hit from the ground'] = r"""() => { const F = [], rnd = Math.random; try { let q = 5; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647;
+  const fight = (what, lands) => { loadLevel(9, 7); newGame(); for (const f of ['stingerCall', 'f15', 'hornet', 'fow']) UNL.feat.delete(f); G.hintQ = []; G.supply = 1e6; G.spawns = []; G.spawning = false; G.countdown = 1e9; G.wave = 1; const P = PATHS[0];
+    let i = -1, bd = 1e9; SLOTS.forEach((s, k) => { const n = nearestRoad(s[0], s[1]); if (n.path === 0 && n.s > P.len * .2 && n.s < P.len * .75 && n.d < bd) { bd = n.d; i = k; } });
+    const at = nearestRoad(SLOTS[i][0], SLOTS[i][1]).s;
+    if (what !== 'shell' && what !== 'jeep') { const [type, br, lv] = what, t = build(i, type); t.level = lv; t.branch = br; refreshTower(t); if (type === 'trench') { const p = pathAt(P, at); t.rx = p.x; t.ry = p.y; for (const so of t.soldiers) { so.x = p.x; so.y = p.y; } } t.built = 99; }
+    const e = spawnEnemy('hind', 0, at, 0, P); G.packs = []; e.pack = null; e.aaAware = false; e.hp = e.max = 1e5; e.fireT = e.atCd = e.rkCd = 1e9; e.drop = lands ? { at, n: 5, k: 0, dt: 0, t: -1 } : null;
+    let low = 0, high = 0, shelled = false; for (let k = 0; k < 30 * 6; k++) { G.enemies = G.enemies.filter(o => o === e); if (!lands) e.d = at; const was = e.hp, z = e.zt ?? 34; update(1 / 30);
+      if (what === 'shell' && !shelled && (!lands || (e.zt ?? 34) < 12)) { shelled = true; splash(e.x, e.y, 60, 100, 'HE', 'arty'); }
+      const lost = was - e.hp; if (z < 20) low += lost; else high += lost; }
+    return [low, high]; };
+  for (const [name, w] of [['riflemen', ['trench', null, 1]], ['MILAN trench', ['trench', 'A', 4]], ['M60 trench', ['trench', 'B', 4]], ['TOW vehicle', ['th', null, 1]], ['Abrams', ['th', 'A', 4]], ['a shell burst', 'shell']]) {
+    const [low] = fight(w, true), [a, b] = fight(w, false); if (!(low > 0)) F.push(name + ' cannot hit it while it lands'); if (a + b > 0) F.push(name + ' hits it in flight'); }
+  const [v] = fight(['aa', null, 1], true); if (!(v > 0)) F.push('a Vulcan cannot hit it while it lands');
+  } finally { Math.random = rnd; newGame(); } return F; }"""
+
 
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side

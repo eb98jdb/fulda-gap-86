@@ -17,6 +17,7 @@ Read this first. It replaces re-reading old conversations.
 - 26 Dec, James ("Ship it", lifting the Christmas freeze for this work): seven lessons (`07f_lessons.js`) replace the nine-step training mission and the field manual cards on the same subjects. See "Lessons" below.
 - 27 Dec, James chose all 17 improvements from the tutorial review (https://claude.ai/artifact/Ap9RhWoCk5BZdqJZDexf8j): nine lessons (upgrading and calling a wave early are new, both mission 1); headquarters pays for the first battery, tank-hunters and Vulcan, up to 350 supply in a first campaign.
 - 28 Dec, James: a position cannot be sold once it has called final protective fire, while a FROG or Scud is about to hit it, or inside the Bear's inner circle (`sellLock` in `07_game.js`). Under jets and artillery it can ("just not missile strikes or bear"). Upgrading a call-in clears its cooldown on purpose: he decided to keep it.
+- 28 Dec, James: while a Hind sets down its squad (about three seconds, `setDown` in `07_game.js`), every ground weapon can hit it, shell bursts included; guns and rocket launchers do not aim at it. A new ground weapon should pick targets with `!outOfReach(e)`, not `!e.air`.
 - Known blockers: none. Open questions for James: the adaptive commander's share (15/25/35%) once on/off soaks are in.
 
 ## Where things are

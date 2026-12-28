@@ -145,7 +145,7 @@ const THREAT = {
   t72: 'Heavy armour shrugs off small arms. Use Tank-Hunters, Dragon teams, mines and the A-10.',
   t80: 'Faster and tougher than the T-72. Needs massed anti-tank fire.',
   shilka: 'Units near a Shilka take half damage from A-10 and F-111 strikes, and its four cannon shred anyone on foot in the open: riflemen, paratroopers, engineers, Special Forces. Kill it first.',
-  hind: 'Flies over trenches. Strafes infantry, rockets positions, fires missiles at vehicles and can land troops. Air Defence and Bradleys can hit it.',
+  hind: 'Flies over trenches. Strafes infantry, rockets positions, fires missiles at vehicles and can land troops. Air Defence and Bradleys can hit it; while it lands troops, so can everything else.',
   vdv: 'Soviet airborne troops dropped behind your line by An-12. Air Defence can shoot them while they descend.',
   boss: 'Huge armour. Its 125mm gun suppresses towers. Throw everything at it.',
 };

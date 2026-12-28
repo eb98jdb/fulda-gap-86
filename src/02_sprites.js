@@ -865,7 +865,6 @@ const ART = {
   rain: ['...kkkk....', '..kSSSSkk..', '.kSSwwSSSSk', 'kssssssssk.', '.kkkkkkkk..', '.B..B..B...', 'B..B..B....', '..B..B..B..'],
   fog: ['...........', 'SSSSSS.SSS.', '...........', '.SSSS.SSSSS', '...........', 'SSS.SSSSSS.', '...........', '.SSSSSS.SSS'],
   storm: ['...kkkk....', '..kssssk...', '.kssddsskk.', 'kssssssssk.', '.kkkyykkk..', '....yy.....', '...yy......', '...y.......'],
-  target: ['...kkk...', '..kwkwk..', '.k..w..k.', 'kw.....wk', 'kwww.wwwk', 'kw.....wk', '.k..w..k.', '..kwkwk..', '...kkk...'],
   para: ['..kkkkk..', '.kgGGGgk.', 'kgGGGGGgk', 'k.k.k.k.k', '.k..k..k.', '..k.k.k..', '...kgk...', '...kGk...', '..kgggk..', '...k.k...'],
   smoke: ['...kkk....', '..kSSSk...', '.kSwwSSk..', 'kSwwSSSSkk', 'kSSSSSSSSk', '.kSSSkkSk.', '..kkk..k..', '..ks......', '..ks......', '..kk......'],
   sat: ['kk..k..kk', 'kBk.k.kBk', 'kBkkSkkBk', 'kBkSSSkBk', 'kBkkSkkBk', 'kBk.k.kBk', 'kk..k..kk', '....k....', '...kYk...'],

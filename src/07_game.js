@@ -107,18 +107,6 @@ const canBlock = (e, t) => e.def.block === 'yes' || (e.def.block === 'at' && t.b
 const setDown = e => e.type === 'hind' && !!e.drop && e.drop.t >= 0 && e.zt < 20;
 const outOfReach = e => e.air && !setDown(e);   // up where only air defence can hit it
 function inRange(x, y, r, f) { const o = []; for (const e of G.enemies) if (e.alive && e.vis !== false && (!f || f(e)) && dist(x, y, e.x, e.y) <= r + e.r * .5) o.push(e); return o; }
-const TMODES = ['first', 'last', 'strong', 'weak', 'armour', 'close'];
-const TMODE_NAME = { first: 'First', last: 'Last', strong: 'Strongest', weak: 'Weakest', armour: 'Armoured', close: 'Closest' };
-const TMODE_DESC = { first: 'Furthest along the road', last: 'Newest arrival', strong: 'Most hit points left', weak: 'Fewest hit points left, finish off the wounded', armour: 'Heaviest armour, then furthest along', close: 'Nearest to the tower' };
-const hasTargeting = t => !(t.type === 'trench' && !t.branch) && t.type !== 'ce' && t.type !== 'dz' && !(t.type === 'arty' && t.branch === 'C'); // the Lance picks its own target; engineers and the DZ do not shoot
-const tmode = t => t.mode || ((t.type === 'th' || (t.type === 'trench' && (t.branch === 'A' || t.branch === 'C'))) ? 'armour' : 'first');
-function pickT(t, l) {
-  if (t.type === 'arty' && (CIV.L.length || CIV.R.length)) l = l.filter(e => !CIV.near(e.x, e.y, 46));   /* guns hold fire where refugees would be caught (build 120) */
-  const m = tmode(t); let b = null, s = Infinity;
-  if (G.thermT > 0 && (t.type === 'th' || t.type === 'arty') && abil('therm').hunt) { const d = l.filter(dangerous); if (d.length) l = d; }   // hunter-killer: worst threat first
-  for (const e of l) { const rem = e.P.len - e.d; const v = m === 'first' ? rem : m === 'last' ? -rem : m === 'strong' ? -e.hp : m === 'weak' ? e.hp : m === 'armour' ? rem - e.arm * 400 : dist(t.x, t.y, e.x, e.y); if (v < s) { s = v; b = e; } }
-  return b;
-}
 const rg = (t, r) => G.thermT > 0 ? r : r * wxRangeMul(t.type, t.branch);
 function firstOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.len - e.d; if (r < s) { s = r; b = e; } } return b; }
 function armourOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.len - e.d - e.arm * 400; if (r < s) { s = r; b = e; } } return b; }
@@ -143,14 +131,6 @@ function predict(e, T) {
   const p = pathAt(e.P, e.d + e.cs * T), ln = e.air ? e.lane : riverLane(p, e.lane); return [p.x + p.nx * ln, p.y + p.ny * ln];
 }
 function aimTurn(t, tx, ty, dt, rate = 6, tol = .25) { const want = Math.atan2(ty - (t.y - 4), tx - t.x); t.ang = turnTo(t.ang, want, rate * dt); return Math.abs(angDiff(t.ang, want)) < tol; }
-/* stay on a target (James, 1 Dec: the Vulcan flicked between targets about every 1.3 s): keep the one we have while it
-   is alive and in the list; after 2 s on it, change only if the targeting mode now clearly prefers another */
-function holdT(t, l) {
-  const L = t.lock;
-  if (L && L.alive && l.includes(L) && (G.t - t.lockT < 2 || pickT(t, l) === L)) return L;
-  const e = pickT(t, l); if (e !== L) { t.lock = e; t.lockT = G.t; } return e;
-}
-
 function updTower(t, dt) {
   const n0 = G.proj.length; LASTBY = t;
   updTower2(t, dt);
@@ -181,7 +161,7 @@ function updTower2(t, dt) {
           const i = sv.N - sv.n - 1; if (i === sv.n1 && sv.second) mlrsSplit(t, sv);   // Full Ripple: the rest of the salvo goes to the second target
           const P = MLRS.plans[sv.plan], [tx, ty] = i < sv.n1 ? mlrsPoint(sv, i, sv.n1) : mlrsPoint(sv, i - sv.n1, sv.N - sv.n1);   // the fire plan lays the rockets along the road (07zu_mlrs.js)
           const [mx, my] = muzzle(t, 8), T = .9 + dist(mx, my, tx, ty) / 550;
-          G.proj.push({ k: 'rocket', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T, H: 40 + dist(mx, my, tx, ty) * .18, dmg: s.dmg * P.mul, splash: P.splash, ty: P.ty, burst: P.burst, tt: 0, art: true });
+          G.proj.push({ k: 'rocket', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T, H: 40 + dist(mx, my, tx, ty) * .18, dmg: s.dmg * P.mul, splash: P.splash, ty: P.ty, burst: P.burst, tt: 0, art: true, at: i < sv.n1 ? sv.e : null });
           FX.muzzle(mx, my, t.ang, 1.2); for (let i = 0; i < 4; i++) FX.blob(mx - Math.cos(t.ang) * 14, my - Math.sin(t.ang) * 14, RAMP.smokeL, 2, 7, rand(1.4, 2.4), { vx: rand(-20, 20) - Math.cos(t.ang) * 40, vy: rand(-20, 20) - Math.sin(t.ang) * 40, drag: 2, a: .7, layer: 0 });
           AU.rocket(t.x); t.recoil = .3;
         }
@@ -189,16 +169,16 @@ function updTower2(t, dt) {
         return;
       }
       if (t.cd > 0) return;
-      const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
+      const e = holdT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
       mlrsStart(t, e);   // how many rockets, and where (07zu_mlrs.js)
       return;
     }
-    const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
+    const e = holdT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
     const T0 = .8 + dist(t.x, t.y, e.x, e.y) / 500, [px, py] = predict(e, T0);
     const ok = aimTurn(t, px, py, dt, 2.5);
     if (t.cd > 0 || !ok) return;
     const [mx, my] = muzzle(t), d = dist(mx, my, px, py), T = .8 + d / 500;
-    G.proj.push({ k: 'shell', x0: mx, y0: my, x1: px, y1: py, t: 0, T, H: 70 + d * .35, dmg: s.dmg, splash: s.splash, p: t.branch === 'A' ? 2.1 : 1 + t.level * .12, dpicm: s.dpicm, art: true });
+    G.proj.push({ k: 'shell', x0: mx, y0: my, x1: px, y1: py, t: 0, T, H: 70 + d * .35, dmg: s.dmg, splash: s.splash, p: t.branch === 'A' ? 2.1 : 1 + t.level * .12, dpicm: s.dpicm, art: true, at: e });
     const bk = t.branch === 'A' ? 1.4 : 1;
     FX.muzzle(mx, my, t.ang, 3 * bk); FX.muzzle(mx + Math.cos(t.ang) * 8, my + Math.sin(t.ang) * 8, t.ang, 2 * bk, false);
     FX.light(mx, my, 160 * bk, .35, 'hot', 1); FX.light(mx, my, 220 * bk, .7, 'warm', .7);
@@ -211,7 +191,7 @@ function updTower2(t, dt) {
   if (t.type === 'aa') {
     const air = inRange(t.x, t.y, rg(t, s.range), e => e.air && airSeen(t, e, rg(t, s.range)));   /* a Colt under the radar is only seen close in */
     if (s.stinger) {
-      const e = pickT(t, air); if (!e) return; const ok = aimTurn(t, e.x, e.y - 30, dt, 8);
+      const e = holdT(t, air); if (!e) return; const ok = aimTurn(t, e.x, e.y - 30, dt, 8);
       if (t.cd > 0 || !ok) return; t.cd = s.reload * wx().stinger + carry(t.cd, step);
       for (let i = 0; i < s.volley; i++) t.queue.push({ d: i * .18, fn: () => { const tg = e.alive ? e : pickT(t, inRange(t.x, t.y, rg(t, s.range), x => x.air)); if (!tg) return; const [mx, my] = muzzle(t, 10); G.proj.push({ k: 'missile', x: mx + (i ? 8 : -8), y: my, ang: t.ang - .5 + i, spd: 160, acc: 900, max: 560, turn: 7, tg, dmg: s.dmg, type: 'GAU', life: 4, light: true }); FX.blob(mx, my, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(t.x); } });
       return;
@@ -243,10 +223,10 @@ function updTower2(t, dt) {
       const e = holdT(t, inRange(t.x, t.y, rg(t, s.range))); if (!e) return;
       const ey = e.y - (e.air ? e.z : 0), ok = aimTurn(t, e.x, ey, dt, 7, .14);
       if (t.cd <= 0 && ok) { t.cd = s.rate + carry(t.cd, step); t.recoil = .3; const [mx, my] = gunMuzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), trNB()); FX.muzzle(mx, my, t.ang, .8); FX.casing(t.x, t.y - 4, t.ang); hurt(e, s.dmg, 'AP', 'gun'); FX.hit(e.x, ey, e.arm || 1, false); AU.bushmaster(t.x); }
-      if (s.tow && t.cd2 <= 0) { const g = pickT(t, inRange(t.x, t.y, rg(t, 200), x => !outOfReach(x))); if (g) { t.cd2 = s.tow.reload + carry(t.cd2, step); fireTOW(t, g, s.tow.dmg); } }
+      if (s.tow && t.cd2 <= 0) { const g = pickT(t, inRange(t.x, t.y, rg(t, 200), x => !outOfReach(x)), { dmg: s.tow.dmg, type: 'AT', slow: true }); if (g) { t.cd2 = s.tow.reload + carry(t.cd2, step); fireTOW(t, g, s.tow.dmg); } }
       return;
     }
-    const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !outOfReach(e))); if (!e) return;
+    const e = holdT(t, inRange(t.x, t.y, rg(t, s.range), e => !outOfReach(e))); if (!e) return;
     const ok = aimTurn(t, e.x, e.y - (e.air ? e.z : 0), dt, 4);
     if (t.cd > 0 || !ok) return; t.cd = s.reload + carry(t.cd, step);
     if (s.abrams) {
@@ -257,11 +237,11 @@ function updTower2(t, dt) {
   }
   if (t.type === 'trench') {
     if (s.milan && t.cd <= 0) {
-        const e = pickT(t, inRange(t.x, t.y, s.milan.night ? s.milan.range : rg(t, s.milan.range), e => !outOfReach(e)));
+        const e = holdT(t, inRange(t.x, t.y, s.milan.night ? s.milan.range : rg(t, s.milan.range), e => !outOfReach(e)));
       if (e) { t.cd = s.milan.cd + carry(t.cd, step); t.mside = (t.mside || 0) ^ 1; const lx = t.x + (t.mside ? 12 : -12), ly = t.y - 8; t.ang = Math.atan2(e.y - ly, e.x - lx); G.proj.push({ k: 'missile', x: lx, y: ly, ox: lx, oy: ly, ang: t.ang, spd: 120, acc: 500, max: 330, turn: 5, tg: e, dmg: s.milan.dmg, type: 'AT', life: 4, wire: true }); FX.muzzle(lx, ly, t.ang, 1); FX.blob(lx - Math.cos(t.ang) * 6, ly - Math.sin(t.ang) * 6, RAMP.smokeL, 2, 6, 1.5, { a: .8 }); AU.missile(t.x); }
     }
     if (s.m60) {
-      const e = pickT(t, inRange(t.x, t.y, rg(t, s.m60.range), e => !outOfReach(e))); if (!e) return;
+      const e = holdT(t, inRange(t.x, t.y, rg(t, s.m60.range), e => !outOfReach(e))); if (!e) return;
       const ey = e.y - (e.air ? e.z : 0), ok = aimTurn(t, e.x, ey, dt, 10);
       if (t.cd > 0 || !ok) return; t.cd = s.m60.rate + carry(t.cd, step);
       const [mx, my] = gunMuzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), Math.random() < .3 ? trNB() : trN()); FX.muzzle(mx, my, t.ang, .4, Math.random() < .2); FX.casing(t.x, t.y, t.ang);

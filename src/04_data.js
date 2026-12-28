@@ -36,7 +36,7 @@ const TDEF = {
     br: {
       A: { name: 'Stinger Section', name5: 'Stinger-POST', cost: 260, cost5: 220, desc: 'Shoulder-launched heat-seeking missiles. Long range and lethal, but air only.' },
       B: { name: 'Gepard Flak', name5: 'Gepard — Improved FCS', cost: 260, cost5: 220, desc: 'Radar-directed twin 35mm guns. Splash against aircraft and armour-piercing rounds against vehicles.' },
-      C: { name: 'HAWK Battery', name5: 'Improved HAWK', cost: 290, cost5: 240, heavy: true, desc: "Heavy radar-guided missiles with the longest reach of any air defence. Transports first, then helicopters. It cannot fire at anything close, so keep a Vulcan near it. Air only." },
+      C: { name: 'HAWK Battery', name5: 'Improved HAWK', cost: 290, cost5: 240, heavy: true, desc: "Heavy radar-guided missiles with the longest reach of any air defence. Transports first, then helicopters. Chaff fools about half of them. It cannot fire at anything close, so keep a Vulcan near it. Air only." },
     },
   },
   ce: {
@@ -97,7 +97,7 @@ function towerMetrics(type, lv, br) {
   else if (type === 'arty') { M.dps = s.mlrs ? s.rockets * s.dmg / s.reload : s.dmg / s.reload; M.splash = s.splash; M.salvo = s.mlrs ? s.rockets * s.dmg : s.dmg; }
   else if (type === 'dz') { M.ops = s.ops; }
   else if (type === 'ce') { M.sites = s.sites; M.slowPct = Math.round((1 - s.slow) * 100); if (s.crater) M.dps = s.crater.dmg / s.crater.cd; if (s.mines) M.mineDmg = s.mines.dmg; if (s.viper) M.blast = s.viper.dmg; }
-  else if (type === 'aa') { M.dps = s.stinger ? s.dmg * s.volley / s.reload : s.dmg / s.rate; if (s.splash) M.splash = s.splash; }
+  else if (type === 'aa') { M.dps = s.stinger ? s.dmg * s.volley / s.reload : s.dmg / (s.rate || s.reload); if (s.splash) M.splash = s.splash; }
   else { M.dps = s.bradley ? s.dmg / s.rate + (s.tow ? s.tow.dmg / s.tow.reload : 0) : s.dmg / s.reload; M.hit = s.bradley ? s.dmg : s.dmg; }
   return M;
 }

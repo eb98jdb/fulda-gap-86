@@ -14,6 +14,7 @@ const HEAVY = {
   steer: 130,       // how far from a dead target the Swingfire gunner can find another
   viper: { fly: 1.5, lie: .6, step: 24, slow: .8, slowT: 4 },   // seconds in the air and on the ground; metres between blasts; what the shock does to the survivors
   lance: { T: 2.4, keep: 90 },   // flight time; how far civilians must be from the aim point beyond the blast
+  chaff: .5,        // the share of HAWK missiles that chaff pulls off, whatever they were fired at (review of build 191: it shot down 27 of 36 An-12s, the Stinger 9). 0 puts it back as it was
   patience: 30,     // seconds a ready Viper or Lance takes to settle for a smaller target
 };
 /* out of sight of tanks and missile crews on the ground */
@@ -35,9 +36,9 @@ function updHawk(t, dt, step) {
   if (t.cd > 0 || !ok) return;
   t.cd = s.reload + carry(t.cd, step); t.shots = (t.shots || 0) + 1;
   const [mx, my] = muzzle(t, 12);
-  G.proj.push({ k: 'missile', x: mx, y: my, ang: t.ang, spd: 120, acc: 700, max: 620, turn: 6, tg: e, dmg: s.dmg, type: 'GAU', life: 5, heavy: true });
+  G.proj.push({ k: 'missile', x: mx, y: my, ang: t.ang, spd: 120, acc: 700, max: 620, turn: 6, tg: e, dmg: s.dmg, type: 'GAU', life: 5, heavy: true, chaff: HEAVY.chaff });
   heavyLaunch(t, mx, my, t.ang, 1.6); AU.missile(t.x, 'tow');
-  if (plane && !plane.engaged) { plane.engaged = true; tsay(t, 'Transport on the scope. Bird away!', { gap: 0, pri: 1 }); }
+  if (plane && !plane.engaged) { plane.engaged = true; if (plane.k === 'an12') tsay(t, 'Transport on the scope. Bird away!', { gap: 0, pri: 1 }); }
 }
 function heavyLaunch(t, x, y, a, k) {
   FX.muzzle(x, y, a, 1.6 * k); FX.light(x, y, 150 * k, .4, 'hot', 1); t.recoil = .6;
@@ -92,9 +93,9 @@ function viperBest(t) {
   return best;
 }
 function updViper(t, dt) {
-  const s = t.st.viper; if (t.vpW === G.wave || !G.wave) return;
-  if ((t.lookT = (t.lookT || 0) - dt) > 0) { t.hvT = (t.hvT || 0) + (t.vpSeen ? dt : 0); return; } t.lookT = .25;
-  const b = viperBest(t), need = heavyWait(t, .25, s.dmg, !!b); t.vpSeen = !!b; if (!b || b.v < need) return;
+  const s = t.st.viper; if (t.vpW === G.wave || !G.wave || builtK(t) < 1) return;
+  if ((t.lookT = (t.lookT || 0) - dt) > 0) return; t.lookT = .25;   /* one look every quarter second: heavyWait counts that time, once */
+  const b = viperBest(t), need = heavyWait(t, .25, s.dmg, !!b); if (!b || b.v < need) return;
   const pts = []; for (let d = 0; d <= s.len; d += HEAVY.viper.step) { const q = pathAt(b.P, Math.min(b.P.len, b.d0 + d), {}); pts.push([q.x, q.y]); }
   if (pts.some(q => CIV.near(q[0], q[1], s.w + 50))) return;   // never with refugees on that stretch
   t.vpW = G.wave; t.hvT = 0; const [x0, y0] = [t.x, t.y - 6], a = Math.atan2(pts[0][1] - y0, pts[0][0] - x0);

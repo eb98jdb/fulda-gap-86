@@ -151,6 +151,7 @@ function updTower2(t, dt) {
   const s = t.st;
   // queued launches (Stinger volley, MLRS ripple)
   if (t.queue.length) { for (const q of t.queue) q.d -= dt; while (t.queue.length && t.queue[0].d <= 0) t.queue.shift().fn(); }
+  if ((s.lance || s.hawk || s.swing) && builtK(t) < 1) return;   /* still driving into position */
   if (s.lance) { updLance(t, dt, step); return; }   /* the heavy upgrades: 07zza_heavy.js */
   if (s.hawk) { updHawk(t, dt, step); return; }
   if (s.swing) { updStriker(t, dt, step); return; }

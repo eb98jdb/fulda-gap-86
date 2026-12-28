@@ -75,8 +75,10 @@ function vxBurn(Hm, Cm, nx, ny, v = 0) {   // v: which look. 0 sooty, 1 burnt fr
 }
 // ---- a model tipped nose-up ----
 /* only the outside of the model matters: its blocks with an open side, as x, y, z, colour */
-function vxSkin(V) {
-  const { nx, ny, nz, c } = V, X = [], N = [], C = []; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (k * ny + j) * nx + i; if (!c[o]) continue; if (i && j && k && i < nx - 1 && j < ny - 1 && k < nz - 1 && c[o - 1] && c[o + 1] && c[o - nx] && c[o + nx] && c[o - nx * ny] && c[o + nx * ny]) continue; 
+function vxSkin(V) { const g = vxSkinning(V); let r; do r = g.next(); while (!r.done); return r.value; }
+function* vxSkinning(V) {   // the same a layer at a time, for a big model made while the game is running
+ 
+  const { nx, ny, nz, c } = V, X = [], N = [], C = []; for (let k = 0; k < nz; k++, yield) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (k * ny + j) * nx + i; if (!c[o]) continue; if (i && j && k && i < nx - 1 && j < ny - 1 && k < nz - 1 && c[o - 1] && c[o + 1] && c[o - nx] && c[o + nx] && c[o - nx * ny] && c[o + nx * ny]) continue; 
     let a = 0, b = 0, d = 0; for (let w = -2; w <= 2; w++) for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const I = i + u, J = j + v, Q = k + w; if (I < 0 || J < 0 || Q < 0 || I >= nx || J >= ny || Q >= nz || !c[o + (w * ny + v) * nx + u]) { a += u; b += v; d += w; } }   /* which way the surface faces: toward the empty blocks around it */
     const l = Math.hypot(a, b, d) || 1; X.push(i, j, k); N.push(a / l, b / l, d / l); C.push(c[o]); }
   return { X: Int16Array.from(X), N: Float32Array.from(N), C: Uint32Array.from(C), nx, ny, nz, V };

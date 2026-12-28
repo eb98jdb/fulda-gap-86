@@ -11,7 +11,7 @@
 // ---------------------------------------------------------------------------
 Object.assign(HD, {
   UP: [1.25, 2.4], DOWN: [1.15, 2.2], FADE: .22,   // zoom at which each level comes in and goes out again, and the length of the fade
-  frame: 0, left: 0, jobs: [[], [], []], bytes: 0, store: new Set(), v: [null, null], cur: null, old: null, tiles: { 2: new Map(), 4: new Map() }, puffs: new Map(), marks: new Map(), md: 4, crowns: new Map(), over: [],
+  frame: 0, left: 0, jobs: [[], [], []], bytes: 0, store: new Set(), v: [null, null], cur: null, old: null, tiles: { 2: new Map(), 4: new Map() }, puffs: new Map(), marks: new Map(), late: [], md: 4, crowns: new Map(), over: [],
   cap() { return [72, 40, 28, 20][QUAL.lv] * 1048576; },
   level() {
     if (!this.on) return 1;
@@ -23,7 +23,7 @@ Object.assign(HD, {
   get(map, key, make, pri, small) {
     let e = map.get(key);
     if (!e) { e = { v: null, n: 0, map, key, gen: make(), used: this.frame, pri }; map.set(key, e); this.jobs[pri].push(e); }
-    e.used = this.frame; if (!e.v && small && this.left > 0) this.run(e, Infinity);
+    e.used = this.frame; if (!e.v && (small && this.left > 0 || this.keeps)) this.run(e, Infinity);
     return e.v;
   },
   run(e, until) {   // true once it is finished
@@ -46,7 +46,7 @@ Object.assign(HD, {
     if (this.bytes <= this.cap()) return; const goal = this.cap() * .75;
     for (const e of [...this.store].sort((a, b) => a.used - b.used)) { if (this.bytes <= goal || e.used >= this.frame - 1) break; this.drop(e); }
   },
-  flush() { for (let i = 0; i < 4; i++) { renderWorld(); this.work(1e9); } renderWorld(); },   // everything in view finished (tests and pictures)
+  flush() { this.layLate(1e9); for (let i = 0; i < 4; i++) { renderWorld(); this.work(1e9); } renderWorld(); },   // everything in view finished (tests and pictures)
   forget() {   // the graphics driver has thrown every canvas away: make it all again
     for (const e of [...this.store]) this.drop(e); for (const Q of this.jobs) { for (const e of Q) e.map.delete(e.key); Q.length = 0; }
     this.bytes = 0; this.v = [null, null]; this.cur = this.old = null; this.marks.clear(); this.puffs.clear(); this.crowns.clear(); NK.clear(); CROWNS.clear(); HD.pics.clear();
@@ -58,7 +58,7 @@ Object.assign(HD, {
   snap(pm) { this.before = pm.d.slice(); if (!this.hard || this.hard.length !== pm.d.length) this.hard = new Uint8Array(pm.d.length); },
   keep(pm) { const a = this.before, H = this.hard; for (let k = 0; k < a.length; k++) if (a[k] !== pm.d[k]) H[k] = 1; this.before = null; },   // built things (rails, fences, slabs, poles) keep their lines: no scatter over them
   veil(pm) { const a = this.before; for (let k = 0; k < a.length; k++) if (a[k] !== pm.d[k]) this.skip[k] = 1; this.before = null; },   // small things drawn afresh close up: their pixels are left out of the ground's colour
-  clean() { this.marks.clear(); this.md = QUAL.lv >= 1 ? 2 : 4; for (const D of [2, 4]) for (const e of [...this.tiles[D].values()]) if (e.touched) this.drop(e); },
+  clean() { this.marks.clear(); this.late.length = 0; this.md = QUAL.lv >= 1 ? 2 : 4; for (const D of [2, 4]) for (const e of [...this.tiles[D].values()]) if (e.touched) this.drop(e); },
   touch(x, y, r) {   // a tree has burnt or come down: repaint the ground round it (art pixels)
     for (const D of [2, 4]) { const T = TILE[D]; for (const e of [...this.tiles[D].values()]) { const [tx, ty] = e.at; if ((tx + 1) * T < x - r || tx * T > x + r || (ty + 1) * T < y - r || ty * T > y + r) continue;
       if (!e.v || e.used < this.frame - 2) { this.drop(e); continue; } e.touched = true; e.gen = tileGen(tx, ty, D); this.jobs[1].push(e); } }
@@ -78,28 +78,46 @@ Object.assign(HD, {
   },
   /* whatever is painted on the ground for good (craters, scorch, tracks, wrecks) goes through here: f(c) draws it once on
      the ordinary ground and once more, finer, on see-through sheets laid over the close-up ground. x, y and r (its reach) in art pixels */
-  mark(x, y, r, f) { if (FX.dctx) f(FX.dctx); this.lay(x, y, r, f); },
+  mark(x, y, r, f) { if (FX.dctx) f(FX.dctx); this.soon(() => this.lay(x, y, r, f)); },
+  /* the finer copies are painted in turn, a few milliseconds a frame: a rocket salvo makes a dozen craters at once, and painting them
+     all on the spot held up the frame (iPad slowdowns, 28 Dec). f must not depend on anything that changes after the call */
+  soon(f) { if (!this.on) return; this.late.push(f); if (this.late.length > 600) this.late.shift()(); },   /* nobody drawing (a test game): the oldest is painted now, so the list stays short */
+  layLate(ms) { const L = this.late; if (!L.length || !this.on) return; const end = performance.now() + ms + L.length / 20; let i = 0; do L[i++](); while (i < L.length && performance.now() < end); L.splice(0, i); },
   lay(x, y, r, f) {   // the finer copy only
-    if (!this.on) return; const M = 64, oc = this.c, od = this.d; this.d = this.md;
+    if (!this.on) return; const M = 64, oc = this.c, od = this.d; this.d = this.md; this.keeps = !!this.cur;   /* it stays for good, so close up its fine picture is made now, even when it lies out of view */
     for (let ty = Math.max(0, Math.floor((y - r) / M)); ty * M < Math.min(PH, y + r + 1); ty++) for (let tx = Math.max(0, Math.floor((x - r) / M)); tx * M < Math.min(PW, x + r + 1); tx++) {
       const k = ty * 1024 + tx; let c = this.marks.get(k);
       if (!c) { c = mkCanvas(M * this.md, M * this.md).getContext('2d'); c.setTransform(this.md, 0, 0, this.md, -tx * M * this.md, -ty * M * this.md); c.imageSmoothingEnabled = false; this.marks.set(k, c); }
       this.c = c; f(c);
     }
-    this.c = oc; this.d = od;
+    this.c = oc; this.d = od; this.keeps = false;
   },
 });
 const TILE = { 2: 64, 4: 32 };   // ground tiles, art pixels square: 128 pixels either way
 const hdSnap = v => Math.round(v * HD.d) / HD.d;   // to the nearest fine pixel
+/* Out of view. The game draws the whole map; close up only a small part of it is seen, and on an iPad every call costs, seen or
+   not (iPad Pro slowdowns, 28 Dec: 80 to 90% of the calls close up landed outside the picture). So the picture's context leaves out
+   whatever falls beyond its edges, and the drawing helpers ask hdOut(c, x, y, reach) first, which saves the working out as well.
+   Both only answer while the context has its plain transform (c.plain): inside a translate or rotate everything is let through.
+   A new helper made of many small rectangles should start with hdOut. */
+const hdBeyond = (c, x, y, w, h) => { const V = HD.cur; return c.plain && V && c === V.cx && (x + w < V.x0 || y + h < V.y0 || x > V.x0 + V.w || y > V.y0 + V.h) && w >= 0 && h >= 0; };
+const hdOut = (c, x, y, r) => { const V = HD.cur; return c.plain === true && V && c === V.cx && (x + r < V.x0 || y + r < V.y0 || x - r > V.x0 + V.w || y - r > V.y0 + V.h); };
+function hdGate(cx) {
+  const st = [], fill = cx.fillRect, save = cx.save, back = cx.restore; cx.plain = false; cx.anew = () => { st.length = 0; cx.plain = true; };
+  cx.save = function () { st.push(this.plain); save.call(this); }; cx.restore = function () { if (st.length) this.plain = st.pop(); back.call(this); };
+  for (const k of ['translate', 'rotate', 'scale', 'transform', 'setTransform', 'resetTransform']) { const f = cx[k]; cx[k] = function (...a) { this.plain = false; return f.apply(this, a); }; }
+  cx.fillRect = function (x, y, w, h) { if (!hdBeyond(this, x, y, w, h)) fill.call(this, x, y, w, h); };
+}
 /* the picture canvas for a level: sized for the widest view that level shows, so a pinch does not make a new one every frame */
 function hdView(slot, D, w, h) {
   let V = HD.v[slot]; const W = Math.max(w, Math.ceil(LW / 2 / HD.DOWN[D >> 2]) + 6) * D, H = Math.max(h, Math.ceil(LH / 2 / HD.DOWN[D >> 2]) + 6) * D;
   if (!V || V.cv.width < w * D || V.cv.height < h * D || V.cv.width > W * 2) {
-    const cv = mkCanvas(W, H), cx = cv.getContext('2d'), di = cx.drawImage;
+    const cv = mkCanvas(W, H), cx = cv.getContext('2d'), di = cx.drawImage; hdGate(cx);
     cx.drawImage = function (img, ...a) {
       if (img === FX.decal || img === TERRAIN.canvas) { if (this.painted !== HD.frame) { this.painted = HD.frame; HD.ground(this, di); } return; }
-      if (a.length > 4) return di.call(this, img, ...a);
-      const w = a.length === 4 ? a[2] : img.width, h = a.length === 4 ? a[3] : img.height, soft = !img.fine && (img.soft || img.width > 200);
+      if (a.length > 4) { if (hdBeyond(this, a[4], a[5], a[6], a[7])) return; return di.call(this, img, ...a); }
+      const w = a.length === 4 ? a[2] : img.width, h = a.length === 4 ? a[3] : img.height; if (hdBeyond(this, a[0], a[1], w, h)) return;   /* before hdUp, so nothing finer is made of what nobody sees */
+      const soft = !img.fine && (img.soft || img.width > 200);
       if (!soft) return di.call(this, img.fine ? img : hdUp(img, HD.d), a[0], a[1], w, h);
       this.imageSmoothingEnabled = true; di.call(this, img, a[0], a[1], w, h); this.imageSmoothingEnabled = false;
     };
@@ -108,7 +126,7 @@ function hdView(slot, D, w, h) {
   V.D = D; V.w = w; V.h = h; return V;
 }
 function renderWorld() {
-  const D = HD.level(); HD.frame++;
+  const D = HD.level(); HD.frame++; HD.layLate(3);
   if (D !== HD.D) {   // the last picture stays on top for a moment and fades
     const V = HD.cur; HD.old = SCREEN === 'play' ? (V ? { cv: V.cv, x0: V.x0, y0: V.y0, D: V.D, slot: V.slot, t: performance.now() } : { cv: pbuf, x0: 0, y0: 0, D: 1, slot: -1, t: performance.now() }) : null; HD.D = D;
   }
@@ -116,7 +134,7 @@ function renderWorld() {
   if (D === 1) { HD.cur = null; HD.c = null; HD.left = 0; paintWorld(); if (HD.on && ZOOM > 1.02 && QUAL.work < 9) { HD.ahead(2, camX() / 2, camY() / 2, vw() / 2, vh() / 2); HD.work(2); HD.trim(); } return; }
   const x0 = Math.floor(camX() / 2) - 2, y0 = Math.floor(camY() / 2) - 2, w = Math.ceil(vw() / 2) + 5, h = Math.ceil(vh() / 2) + 5, V = HD.cur = hdView(HD.old && HD.old.slot === 0 ? 1 : HD.old && HD.old.slot === 1 ? 0 : HD.cur ? HD.cur.slot : 0, D, w, h), c = V.cx, was = pc;
   V.x0 = x0; V.y0 = y0; HD.left = 5; HD.d = D;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#080906'; c.fillRect(0, 0, w * D, h * D); c.setTransform(D, 0, 0, D, -x0 * D, -y0 * D);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#080906'; c.fillRect(0, 0, w * D, h * D); c.setTransform(D, 0, 0, D, -x0 * D, -y0 * D); c.anew();
   pc = c; HD.c = c; try { paintWorld(); } finally { pc = was; HD.c = null; HD.d = 1; }
   if (HD.jobs[1].length) HD.work(Math.max(3, HD.left)); else { HD.ahead(D, x0 - 24, y0 - 24, w + 48, h + 48); if (D === 2 && ZOOM > 2 && !QUAL.lv) HD.ahead(4, x0 + w * .08, y0 + h * .08, w * .84, h * .84); HD.work(Math.min(2, Math.max(.5, HD.left))); }
   HD.trim();
@@ -160,13 +178,14 @@ function* spriteGen(set, p, k, D) {
 function* blockGen(set, p, k, D) { const f = vxFrame(vxBaked(set, p), k / set.n * TAU, set.S * D, VX_PPM * D, set.shc, set.shadowOnly); return { v: [f[0].canvas(), f[1].canvas()], n: (set.S * D) ** 2 * 8 }; }
 const hdFrame = (set, p, k, D) => { const m = set.hd || (set.hd = new Map()), key = D * 65536 + p * 256 + k, e = m.get(key); if (e && e.v) { e.used = HD.frame; return e.v; } return HD.get(m, key, () => (set.vox ? blockGen : spriteGen)(set, p, k, D), 0, set.S * D < 200); };
 function hdRot(c, set, x, y, a, ph, sh) {
-  const S = set.S, D = HD.d, np = set.fr.length, k = rotIndex(set, a), p = (((ph | 0) % np) + np) % np; let f = hdFrame(set, p, k, D);
+  const S = set.S; if (hdOut(c, x, y, S / 2 + 16)) return;   // a little beyond the edge, so it is ready as the view moves
+  const D = HD.d, np = set.fr.length, k = rotIndex(set, a), p = (((ph | 0) % np) + np) % np; let f = hdFrame(set, p, k, D);
   if (!f) for (const q of [1, set.n - 1]) { const e = set.hd.get(D * 65536 + p * 256 + (k + q) % set.n); if (e && e.v) { f = e.v; break; } }   // the next heading round will do for a frame or two
   if (!f) { if (!set.fr[p][k]) rotFrame(set, p, k); f = [set.fr[p][k], set.sh[p][k]]; }
   const di = c.drawImage, i = f[sh]; i.fine = true; di.call(c, i, hdSnap(x - S / 2), hdSnap(y - S / 2), S, S);
 }
 function hdLine(c, x0, y0, x1, y1, col) {   // as pline, in fine pixels: two wide at level 2, three at level 4
-  const D = HD.d, T = D > 2 ? 3 : 2, o = T >> 1; c.fillStyle = col;
+  const D = HD.d, T = D > 2 ? 3 : 2, o = T >> 1; c.fillStyle = col; if (hdOut(c, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2 + 2)) return;
   x0 = Math.floor((x0 + .5) * D); y0 = Math.floor((y0 + .5) * D); x1 = Math.floor((x1 + .5) * D); y1 = Math.floor((y1 + .5) * D);
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, hz = dx >= -dy; let e = dx + dy, n = 0, rx = x0, ry = y0, len = 0;
   const flush = () => { if (len) { if (hz) c.fillRect((sx > 0 ? rx : rx - len + 1) / D, (ry - o) / D, len / D, T / D); else c.fillRect((rx - o) / D, (sy > 0 ? ry : ry - len + 1) / D, T / D, len / D); len = 0; } };
@@ -226,7 +245,8 @@ function hdTree(t, D, SN) {
 }
 // ------------------------------ marks on the ground, close up ------------------------------
 /* a hole with its far wall in the sun, a broken rim of thrown earth, clods and rays round it: crater in 06_fx.js at a finer grain */
-function hdCrater(cx, cy, r, sd) {
+const hdCrater = (cx, cy, r, sd) => HD.soon(() => hdCraterNow(cx, cy, r, sd)), hdScorch = (cx, cy, r) => HD.soon(() => hdScorchNow(cx, cy, r));
+function hdCraterNow(cx, cy, r, sd) {
   if (!HD.on) return; const D = HD.md, R = Math.ceil(r * 1.8), bx = Math.floor(cx - R), by = Math.floor(cy - R), W = (R * 2 + 2) * D, P = new Float32Array(W * W * 4), K = CRATER_C;
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
     const i = bx + (x + .5) / D - cx - .5, j = by + (y + .5) / D - cy - .5, gx = bx * D + x, gy = by * D + y, n = (vnoise(gx * .7 / D, gy * .7 / D, 71) - .5) * .22, d = Math.hypot(i, j * 1.15) / r + n, h = hash2(gx, gy, 72), h2 = hash2(gx >> 1, gy >> 1, 73), sl = (i + j) / (Math.hypot(i, j) || 1) + (h - .5) * .7; let c = null;
@@ -236,7 +256,7 @@ function hdCrater(cx, cy, r, sd) {
   }
   HD.lay(cx, cy, R + 2, c => FX.stamp(bx, by, W, W, P, c));
 }
-function hdScorch(cx, cy, r) {   // soot thick in the middle, thinning to a ragged edge
+function hdScorchNow(cx, cy, r) {   // soot thick in the middle, thinning to a ragged edge
   if (!HD.on) return; const D = HD.md, R = Math.ceil(r) + 1, bx = Math.floor(cx - R), by = Math.floor(cy - R), W = (R * 2 + 2) * D, P = new Float32Array(W * W * 4), K = SCORCH_C;
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
     const i = bx + (x + .5) / D - cx, j = by + (y + .5) / D - cy, gx = bx * D + x, gy = by * D + y, d = Math.hypot(i, j / .8) / r + (vnoise(gx * .5 / D, gy * .5 / D, 74) - .5) * .5; if (d > 1) continue;

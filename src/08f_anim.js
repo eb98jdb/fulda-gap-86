@@ -110,7 +110,7 @@ function drawBits(c) {
 const FLAME = ['#fffbe0', '#ffe27a', '#ffb23a', '#f07420', '#b8401a'];
 /* one tongue of flame: rows of pixels, white-hot low down, orange and ragged at the top, leaning with the wind */
 function flame(c, x, y, h, w, seed) {
-  const e = c === HD.c ? 1 / HD.d : 1, t = G.t * 11, n = Math.round(h / e); if (n < 1) return; const X = Math.round(x / e) * e, Y = Math.round(y / e) * e;
+  const e = c === HD.c ? 1 / HD.d : 1, t = G.t * 11, n = Math.round(h / e); if (n < 1 || hdOut(c, x, y - h / 2, h + w * 2 + 2)) return; const X = Math.round(x / e) * e, Y = Math.round(y / e) * e;
   for (let i = 0; i < n; i++) { const f = i / n, lick = Math.sin(i * e * 1.25 - t + seed * 7) * .5 + Math.sin(i * e * .6 - t * .6 + seed * 3) * .5, W = w * (f < .18 ? .7 + f * 1.7 : (1 - f) ** .75 * 1.12) * (1 + lick * .22), ox = lick * f * w * .55 + f * f * h * .16; if (hash2(i, Math.floor(t * 1.4 + seed), 21) < f * f * .55) continue;
     for (const [q, col] of f < .4 ? [[1, f < .15 ? 2 : 3], [.72, 1], [.4, 0]] : f < .7 ? [[1, 3], [.62, 2], [.3, 1]] : [[1, 4], [.55, 3]]) { const ww = Math.round(W * q / e) * e; if (ww < e) continue; c.fillStyle = FLAME[col]; c.fillRect(Math.round((X + ox - ww / 2) / e) * e, Y - (i + 1) * e, ww, e); } }
 }

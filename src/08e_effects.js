@@ -10,12 +10,12 @@ function fleck(c, x, y, w, h) {
 }
 /* a round patch in rows of fine pixels */
 function hdDisc(c, x, y, r) {
-  const D = HD.d, X = Math.round(x * D), Y = Math.round(y * D), R = r * D, n = Math.floor(R); if (R < 1) { c.fillRect(X / D, Y / D, 1 / D, 1 / D); return; }
+  if (hdOut(c, x, y, r + 1)) return; const D = HD.d, X = Math.round(x * D), Y = Math.round(y * D), R = r * D, n = Math.floor(R); if (R < 1) { c.fillRect(X / D, Y / D, 1 / D, 1 / D); return; }
   let p = -1, y0 = -n; for (let j = -n; j <= n + 1; j++) { const w = j > n ? -2 : Math.round(Math.sqrt(R * R - j * j)); if (w !== p) { if (p >= 0) c.fillRect((X - p) / D, (Y + y0) / D, (p * 2 + 1) / D, (j - y0) / D); p = w; y0 = j; } }
 }
 /* a straight rod of fine pixels, w thick, its middle at x, y */
 function hdRod(c, x, y, a, len, w, col) {
-  const e = 1 / HD.d, n = Math.max(1, Math.round(len * HD.d)), ca = Math.cos(a), sa = Math.sin(a), W = Math.max(e, Math.round(w * HD.d) * e); c.fillStyle = col;
+  const e = 1 / HD.d, n = Math.max(1, Math.round(len * HD.d)), ca = Math.cos(a), sa = Math.sin(a), W = Math.max(e, Math.round(w * HD.d) * e); c.fillStyle = col; if (hdOut(c, x, y, len / 2 + W + 1)) return;
   for (let i = 0; i < n; i++) { const t = (i + .5) * e - len / 2; c.fillRect(hdSnap(x + ca * t - W / 2), hdSnap(y + sa * t - W / 2), W, W); }
 }
 // ------------------------------ shells, rockets and missiles ------------------------------
@@ -52,7 +52,7 @@ function chuteBombFine(c, x, y, big) {
 }
 const shadeM = new Map(), shadeOf = (h, l) => { const q = Math.round(l * 12), k = h + q; let v = shadeM.get(k); if (!v) { const o = hexc(h), n = q > 0 ? clight(o, q / 12) : cdark(o, -q / 12); shadeM.set(k, v = `rgb(${cR(n)},${cG(n)},${cB(n)})`); } return v; };
 /* a line one or two fine pixels wide: wires, cords, aerials */
-function hdLineThin(c, x0, y0, x1, y1, col, w = 1) { const D = HD.d, n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * D)); c.fillStyle = col; for (let i = 0; i <= n; i++) c.fillRect(Math.round((x0 + (x1 - x0) * i / n) * D) / D, Math.round((y0 + (y1 - y0) * i / n) * D) / D, w / D, w / D); }
+function hdLineThin(c, x0, y0, x1, y1, col, w = 1) { const D = HD.d, n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * D)); c.fillStyle = col; if (hdOut(c, (x0 + x1) / 2, (y0 + y1) / 2, n / D / 2 + w + 1)) return; for (let i = 0; i <= n; i++) c.fillRect(Math.round((x0 + (x1 - x0) * i / n) * D) / D, Math.round((y0 + (y1 - y0) * i / n) * D) / D, w / D, w / D); }
 // ------------------------------ markers ------------------------------
 function hpBarFine(c, x, y, w, f) {
   x = hdSnap(x - w / 2); y = hdSnap(y); const e = 1 / HD.d, W = Math.max(e, hdSnap(w * f)), col = f > .6 ? ['#7ad04a', '#b0f07c', '#4c9430'] : f > .3 ? ['#e8c040', '#ffe48a', '#a88020'] : ['#e8402a', '#ff8a70', '#9c2416'];
@@ -96,13 +96,13 @@ function paintBeast(R, a, kind, v, a0, ph, body) {
 }
 /* feet move with the ground covered; standing ones graze, look up and turn their heads in their own time */
 function beastFine(c, a, body) {
-  const S = 12, still = a.st !== 'flee' && a.st !== 'walk', k = !a.alive ? 6 : still ? (Math.sin(G.t * .35 + a.var * 60) > .55 ? 5 : 4) : Math.floor(a.walk / (BEAST[a.kind][0] * .55)) & 3, y = (a.y - (a.z || 0)) / 2, d = Math.round(a.ang / TAU * 32) & 31, v = Math.round(a.var * 5) / 5;
+  if (hdOut(c, a.x / 2, (a.y - (a.z || 0) / 2) / 2, 28 + (a.z || 0) / 4)) return true; const S = 12, still = a.st !== 'flee' && a.st !== 'walk', k = !a.alive ? 6 : still ? (Math.sin(G.t * .35 + a.var * 60) > .55 ? 5 : 4) : Math.floor(a.walk / (BEAST[a.kind][0] * .55)) & 3, y = (a.y - (a.z || 0)) / 2, d = Math.round(a.ang / TAU * 32) & 31, v = Math.round(a.var * 5) / 5;
   c.fillStyle = 'rgba(0,0,0,.24)'; hdDisc(c, a.x / 2 + .6, a.y / 2 + .7, BEAST[a.kind][0] * .42); return hdPic(c, `ba${a.kind}|${v}|${body}|${d}|${k}`, a.x / 2, y, S, S, R => { paintBeast(R, a, a.kind, v, d / 32 * TAU, k, body); R.done(.8, .6); R.pm.outline(rgba(20, 16, 12, 190)); });
 }
 /* birds: wings beat from the same clock the ordinary picture uses, and the bigger ones glide */
 const BIRD = { crow: [1.4, .45, 1.9, '#1c1a18', '#34302c'], pigeon: [1.2, .45, 1.5, '#8a8a94', '#b4b4bc'], duck: [1.6, .5, 1.6, '#6a5a3a', '#2a6a3a'], buzzard: [2.2, .55, 3.6, '#4a3a2a', '#7a644a'] };
 function birdFine(c, b) {
-  const K = BIRD[b.kind]; if (!K) return false; const x = b.x / 2, y = (b.y - b.z) / 2, a = Math.atan2(b.vy || 0, b.vx || .01), ca = Math.cos(a), sa = Math.sin(a), [L, w, W, col, hi] = K, dead = b.st === 'dead', sit = b.st === 'sit';
+  const K = BIRD[b.kind]; if (!K) return false; if (hdOut(c, b.x / 2 + b.z * .075, b.y / 2 - b.z * .15, 8 + b.z * .4)) return true; const x = b.x / 2, y = (b.y - b.z) / 2, a = Math.atan2(b.vy || 0, b.vx || .01), ca = Math.cos(a), sa = Math.sin(a), [L, w, W, col, hi] = K, dead = b.st === 'dead', sit = b.st === 'sit';
   if (b.z > 2) { c.fillStyle = 'rgba(0,0,0,.2)'; hdRod(c, (b.x + b.z * .3) / 2, (b.y + b.z * .4) / 2, a + Math.PI / 2, W * 1.2, .5, 'rgba(0,0,0,.2)'); }
   if (sit && b.kind !== 'duck') {   /* on the ground: a round body, folded wings coming to a tail, and a head that pecks now and then; each faces its own way */
     const h = hash2(b.x | 0, b.y | 0, 83), an = h * TAU, A = Math.cos(an), B = Math.sin(an), pk = Math.sin(G.t * (1.3 + h) + h * 40) > .8 ? .3 : 0; c.fillStyle = 'rgba(0,0,0,.26)'; hdDisc(c, x + .4, y + .45, L * .42);
@@ -136,7 +136,7 @@ function surfFine(c, t) {
   }
 }
 /* a curl of water: glints on the swell, whitecaps, bow waves and wakes */
-function foamFine(c, x, y, w, a, rgb = '236,242,244') { const e = 1 / HD.d, n = Math.max(2, Math.round(w / e)); c.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; for (let i = 0; i < n; i++) { const q = i / (n - 1) * 2 - 1; c.fillRect(hdSnap(x) + i * e, hdSnap(y + q * q * .5), e, Math.abs(q) < .5 ? e * 2 : e); } }
+function foamFine(c, x, y, w, a, rgb = '236,242,244') { const e = 1 / HD.d, n = Math.max(2, Math.round(w / e)); if (hdOut(c, x, y, w + 2)) return; c.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; for (let i = 0; i < n; i++) { const q = i / (n - 1) * 2 - 1; c.fillRect(hdSnap(x) + i * e, hdSnap(y + q * q * .5), e, Math.abs(q) < .5 ? e * 2 : e); } }
 /* the wake: two arms of broken foam spreading from the hull and churned water dying away behind the screws */
 /* the shape of each hull at the waterline, art pixels: stern, stem, half width, where the bow starts to narrow, middle line */
 const HULLS = { dd: [-44, 44.6, 6.5, 14, 0], bb: [-70, 70.6, 11.5, 14, 0], lha: [-48, 49.6, 9, 41, -1], lst: [-40, 35, 7.4, 12, 0] };

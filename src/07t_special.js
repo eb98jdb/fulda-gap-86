@@ -336,7 +336,7 @@ function updGB(o, dt) {
   if (o.law > 0) { const t = inRange(o.x, o.y, 120, e => !e.air && e.arm >= 2 && !e.boss && Math.cos(e.ang - Math.atan2(o.y - e.y, o.x - e.x)) < -.3)[0];
     if (t) { o.law--; o.cd = 1.2; o.ang = Math.atan2(t.y - o.y, t.x - o.x); o.firedT = G.t; o.actT = G.t; o.actAt = [t.x, t.y]; o.actK = 'fire'; o.heat += 6; LASTBY = { strike: { k: 'gb', noBonus: true, dz: o.dz } }; G.proj.push({ k: 'missile', x: o.x, y: o.y - 3, ox: o.x, oy: o.y, ang: o.ang, spd: 160, acc: 500, max: 340, turn: 3, tg: t, dmg: 380, type: 'AT', life: 2.5, owner: LASTBY }); FX.muzzle(o.x, o.y, o.ang, 1, true); LASTBY = null;
       if (!o.lawSaid) { o.lawSaid = true; RADIO.say(o.call, 'LAW in the back of a tank. Engine deck is paper thin.', { col: OPS.gb.col, pri: 1 }); } return; } }
-  const soft = inRange(o.x, o.y, 160, e => !e.air && e.arm <= 1);
+  const soft = inRange(o.x, o.y, 160, e => !outOfReach(e) && e.arm <= 1);
   if (!soft.length) { o.cd = .4; return; }
   if (!o.sprung) { o.sprung = true; RADIO.say(o.call, pick(['Ambush, ambush! Initiate!', 'Here they come. Hit them!']), { col: OPS.gb.col, pri: 2 }); }
   const e = firstOf(soft); o.ang = Math.atan2(e.y - o.y, e.x - o.x); o.firedT = G.t; o.actT = G.t; o.actAt = [e.x, e.y]; o.actK = 'fire'; o.heat += 3;

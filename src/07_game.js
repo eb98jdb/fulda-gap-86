@@ -102,6 +102,10 @@ function sell(t) {
   G.menu = null; return true;
 }
 const canBlock = (e, t) => e.def.block === 'yes' || (e.def.block === 'at' && t.branch === 'A');
+/* a Hind setting down its squad: low and hanging still over the road, so everything on the ground can shoot at it, not only air
+   defence (James, 28 Dec). From the moment it is nearly down until it has climbed away again */
+const setDown = e => e.type === 'hind' && !!e.drop && e.drop.t >= 0 && e.zt < 20;
+const outOfReach = e => e.air && !setDown(e);   // up where only air defence can hit it
 function inRange(x, y, r, f) { const o = []; for (const e of G.enemies) if (e.alive && e.vis !== false && (!f || f(e)) && dist(x, y, e.x, e.y) <= r + e.r * .5) o.push(e); return o; }
 const TMODES = ['first', 'last', 'strong', 'weak', 'armour', 'close'];
 const TMODE_NAME = { first: 'First', last: 'Last', strong: 'Strongest', weak: 'Weakest', armour: 'Armoured', close: 'Closest' };
@@ -239,30 +243,30 @@ function updTower2(t, dt) {
       const e = holdT(t, inRange(t.x, t.y, rg(t, s.range))); if (!e) return;
       const ey = e.y - (e.air ? e.z : 0), ok = aimTurn(t, e.x, ey, dt, 7, .14);
       if (t.cd <= 0 && ok) { t.cd = s.rate + carry(t.cd, step); t.recoil = .3; const [mx, my] = gunMuzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), trNB()); FX.muzzle(mx, my, t.ang, .8); FX.casing(t.x, t.y - 4, t.ang); hurt(e, s.dmg, 'AP', 'gun'); FX.hit(e.x, ey, e.arm || 1, false); AU.bushmaster(t.x); }
-      if (s.tow && t.cd2 <= 0) { const g = pickT(t, inRange(t.x, t.y, rg(t, 200), x => !x.air)); if (g) { t.cd2 = s.tow.reload + carry(t.cd2, step); fireTOW(t, g, s.tow.dmg); } }
+      if (s.tow && t.cd2 <= 0) { const g = pickT(t, inRange(t.x, t.y, rg(t, 200), x => !outOfReach(x))); if (g) { t.cd2 = s.tow.reload + carry(t.cd2, step); fireTOW(t, g, s.tow.dmg); } }
       return;
     }
-    const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !e.air)); if (!e) return;
-    const ok = aimTurn(t, e.x, e.y, dt, 4);
+    const e = pickT(t, inRange(t.x, t.y, rg(t, s.range), e => !outOfReach(e))); if (!e) return;
+    const ok = aimTurn(t, e.x, e.y - (e.air ? e.z : 0), dt, 4);
     if (t.cd > 0 || !ok) return; t.cd = s.reload + carry(t.cd, step);
     if (s.abrams) {
-      const [mx, my] = muzzle(t); G.proj.push({ k: 'round', x: mx, y: my, tx: e.x, ty: e.y, tg: e, spd: 1700, dmg: s.dmg });   /* aim point set now, in case the target dies before the round flies */
+      const [mx, my] = muzzle(t); G.proj.push({ k: 'round', x: mx, y: my, tx: e.x, ty: e.y - (e.air ? e.z : 0), tg: e, spd: 1700, dmg: s.dmg });   /* aim point set now, in case the target dies before the round flies */
       FX.muzzle(mx, my, t.ang, 2.4); FX.puffDust(t.x, t.y, 6, 1.4); AU.tankgun(t.x); t.recoil = 1; G.shake = Math.min(10, G.shake + 1.2);
     } else fireTOW(t, e, s.dmg);
     return;
   }
   if (t.type === 'trench') {
     if (s.milan && t.cd <= 0) {
-      const e = pickT(t, inRange(t.x, t.y, s.milan.night ? s.milan.range : rg(t, s.milan.range), e => !e.air));
+        const e = pickT(t, inRange(t.x, t.y, s.milan.night ? s.milan.range : rg(t, s.milan.range), e => !outOfReach(e)));
       if (e) { t.cd = s.milan.cd + carry(t.cd, step); t.mside = (t.mside || 0) ^ 1; const lx = t.x + (t.mside ? 12 : -12), ly = t.y - 8; t.ang = Math.atan2(e.y - ly, e.x - lx); G.proj.push({ k: 'missile', x: lx, y: ly, ox: lx, oy: ly, ang: t.ang, spd: 120, acc: 500, max: 330, turn: 5, tg: e, dmg: s.milan.dmg, type: 'AT', life: 4, wire: true }); FX.muzzle(lx, ly, t.ang, 1); FX.blob(lx - Math.cos(t.ang) * 6, ly - Math.sin(t.ang) * 6, RAMP.smokeL, 2, 6, 1.5, { a: .8 }); AU.missile(t.x); }
     }
     if (s.m60) {
-      const e = pickT(t, inRange(t.x, t.y, rg(t, s.m60.range), e => !e.air)); if (!e) return;
-      const ok = aimTurn(t, e.x, e.y, dt, 10);
+      const e = pickT(t, inRange(t.x, t.y, rg(t, s.m60.range), e => !outOfReach(e))); if (!e) return;
+      const ey = e.y - (e.air ? e.z : 0), ok = aimTurn(t, e.x, ey, dt, 10);
       if (t.cd > 0 || !ok) return; t.cd = s.m60.rate + carry(t.cd, step);
-      const [mx, my] = gunMuzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), e.y + rand(-4, 4), Math.random() < .3 ? trNB() : trN()); FX.muzzle(mx, my, t.ang, .4, Math.random() < .2); FX.casing(t.x, t.y, t.ang);
-      hurt(e, s.m60.dmg, 'SA', 'gun'); e.slowT = 1; e.slowF = Math.max(e.slowT > 0 ? e.slowF : 0, s.m60.slow);
-      if (Math.random() < .25) FX.hit(e.x, e.y, e.arm, false); AU.mg(t.x);
+      const [mx, my] = gunMuzzle(t); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), Math.random() < .3 ? trNB() : trN()); FX.muzzle(mx, my, t.ang, .4, Math.random() < .2); FX.casing(t.x, t.y, t.ang);
+      hurt(e, s.m60.dmg, 'SA', 'gun'); if (!e.air) { e.slowT = 1; e.slowF = Math.max(e.slowT > 0 ? e.slowF : 0, s.m60.slow); }
+      if (Math.random() < .25) FX.hit(e.x, ey, e.arm, false); AU.mg(t.x);
     }
   }
 }
@@ -292,8 +296,8 @@ function updTrench(t, dt) {
     if (so.away && !so.temp && s.respawn < 1e6 && (so.deadT -= dt) <= 0) { so.away = false; so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; }   /* a trench's replacement comes up on time while the wounded man is away (24 Dec: Dustoff used to keep his place empty for 25 s instead of 10) */
     if (so.z > 0 || so.away) continue;
     if (so.board && so.alive) { const h = G.air.find(a => a.k === 'huey' && a.tgt === t && !a.evac); if (h) { const d = dist(so.x, so.y, h.hx, h.hy + 16), k = Math.min(1, 60 * dt / Math.max(d, 1)); so.x += (h.hx - so.x) * k; so.y += (h.hy + 16 - so.y) * k; so.ang = Math.atan2(h.hy - so.y, h.hx - so.x); so.walk += 60 * dt; continue; } so.board = false; }
-    if ((bo === 'm203' || mega) && so.alive) { so.gl = (so.gl ?? rand(0, 1.5)) - dt; if (so.gl <= 0) { const g = firstOf(inRange(so.x, so.y, 160, e => !e.air)); if (g) { so.gl = rand(2.2, 2.8); const T = .45 + dist(so.x, so.y, g.x, g.y) / 400; G.proj.push({ k: 'shell', x0: so.x, y0: so.y, x1: g.x + rand(-8, 8), y1: g.y + rand(-8, 8), t: 0, T, H: 18, dmg: 28, splash: 30, p: .45 }); FX.muzzle(so.x, so.y, Math.atan2(g.y - so.y, g.x - so.x), .5, true); AU.noiseHit({ x: so.x, f: 700, dec: .08, gain: .3, rev: .2 }); } } }
-    if (so.law > 0 && so.alive && (so.lawCd = (so.lawCd || 0) - dt) <= 0) { const a = firstOf(inRange(so.x, so.y, 110, e => !e.air && e.arm >= 2)); if (a) { so.law--; so.lawCd = 2.5; so.ang = Math.atan2(a.y - so.y, a.x - so.x); G.proj.push({ k: 'missile', x: so.x, y: so.y, ang: so.ang, spd: 260, acc: 400, max: 420, turn: 3, tg: a, dmg: 160, type: 'AT', life: 2 }); FX.muzzle(so.x, so.y, so.ang, .9); FX.blob(so.x - Math.cos(so.ang) * 8, so.y - Math.sin(so.ang) * 8, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(so.x, 'law'); } }
+    if ((bo === 'm203' || mega) && so.alive) { so.gl = (so.gl ?? rand(0, 1.5)) - dt; if (so.gl <= 0) { const g = firstOf(inRange(so.x, so.y, 160, e => !outOfReach(e))); if (g) { so.gl = rand(2.2, 2.8); const T = .45 + dist(so.x, so.y, g.x, g.y) / 400; G.proj.push({ k: 'shell', x0: so.x, y0: so.y, x1: g.x + rand(-8, 8), y1: g.y + rand(-8, 8), t: 0, T, H: 18, dmg: 28, splash: 30, p: .45 }); FX.muzzle(so.x, so.y, Math.atan2(g.y - so.y, g.x - so.x), .5, true); AU.noiseHit({ x: so.x, f: 700, dec: .08, gain: .3, rev: .2 }); } } }
+    if (so.law > 0 && so.alive && (so.lawCd = (so.lawCd || 0) - dt) <= 0) { const a = firstOf(inRange(so.x, so.y, 110, e => setDown(e) || (!e.air && e.arm >= 2))); if (a) { so.law--; so.lawCd = 2.5; so.ang = Math.atan2(a.y - so.y, a.x - so.x); G.proj.push({ k: 'missile', x: so.x, y: so.y, ang: so.ang, spd: 260, acc: 400, max: 420, turn: 3, tg: a, dmg: 160, type: 'AT', life: 2 }); FX.muzzle(so.x, so.y, so.ang, .9); FX.blob(so.x - Math.cos(so.ang) * 8, so.y - Math.sin(so.ang) * 8, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(so.x, 'law'); } }
     if (so.organic && so.alive) { so.stCd -= dt; if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so); }   /* the stick's gunner fights as a rifleman and fires his Stinger only when a helicopter is in range (20 Dec: before, he stood idle with no Hinds about) */
     else if (so.stinger !== undefined && so.alive) { stingerSoldier(t, so, dt); continue; }
     if (!so.alive) { so.deadT -= dt; if (so.deadT <= 0) { so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; } continue; }
@@ -321,8 +325,8 @@ function updTrench(t, dt) {
       so.ang = Math.atan2(tg.y - so.y, tg.x - so.x);
       if (so.cd <= 0) { so.cd = s.rate * rm * rand(.9, 1.1); hurt(tg, s.dmg, 'SA', 'sol'); FX.tracer(so.x + Math.cos(so.ang) * 4, so.y + Math.sin(so.ang) * 4, tg.x + rand(-3, 3), tg.y + rand(-3, 3)); FX.muzzle(so.x + Math.cos(so.ang) * 5, so.y + Math.sin(so.ang) * 5, so.ang, .3, false); if (Math.random() < .3) FX.hit(tg.x, tg.y, tg.arm, false); AU.rifle(so.x); }
     } else if (so.cd <= 0) {
-      const e = firstOf(inRange(so.x, so.y, s.shoot * (so.inB ? GAR.range : 1), e => !e.air));
-      if (e) { so.cd = s.rate * rm * rand(.9, 1.1); if (d < 3) so.ang = Math.atan2(e.y - so.y, e.x - so.x); hurt(e, s.dmg * (so.inB ? 1 : .7), 'SA', 'sol'); FX.tracer(so.x, so.y, e.x + rand(-4, 4), e.y + rand(-4, 4)); FX.muzzle(so.x + Math.cos(so.ang) * 5, so.y + Math.sin(so.ang) * 5, so.ang, .3, false); AU.rifle(so.x); }
+      const e = firstOf(inRange(so.x, so.y, s.shoot * (so.inB ? GAR.range : 1), e => !outOfReach(e)));
+      if (e) { so.cd = s.rate * rm * rand(.9, 1.1); if (d < 3) so.ang = Math.atan2(e.y - so.y, e.x - so.x); hurt(e, s.dmg * (so.inB ? 1 : .7), 'SA', 'sol'); FX.tracer(so.x, so.y, e.x + rand(-4, 4), e.y - (e.air ? e.z : 0) + rand(-4, 4)); FX.muzzle(so.x + Math.cos(so.ang) * 5, so.y + Math.sin(so.ang) * 5, so.ang, .3, false); AU.rifle(so.x); }
     }
   }
 }
@@ -410,7 +414,7 @@ function hurt(e, amt, type, src) {
 }
 function splash(x, y, r, amt, type, src) {
   if (G.igb) igbBlast(x, y, r, amt);
-  for (const e of G.enemies) { if (!e.alive || e.air) continue; const d = dist(x, y, e.x, e.y); if (d <= r + e.r * .5) hurt(e, amt * (1 - .5 * clamp(d / r, 0, 1)), type, src); }
+  for (const e of G.enemies) { if (!e.alive || outOfReach(e)) continue; const d = dist(x, y, e.x, e.y); if (d <= r + e.r * .5) hurt(e, amt * (1 - .5 * clamp(d / r, 0, 1)), type, src); }
 }
 const CHAT_COUNTS = e => e.type !== 'boss'; // CHAT.kill credits strike kills for everything but the boss
 function killEnemy(e) {
@@ -755,7 +759,7 @@ function updProj(dt) {
       keep.push(p); continue;
     }
     if (p.k === 'round') {
-      const tg = p.tg; if (tg.alive) { p.tx = tg.x; p.ty = tg.y; }
+      const tg = p.tg; if (tg.alive) { p.tx = tg.x; p.ty = tg.y - (tg.air ? tg.z : 0); }
       const d = dist(p.x, p.y, p.tx, p.ty), st = p.spd * dt;
       if (!isFinite(d)) continue;
       const ox = p.x, oy = p.y;

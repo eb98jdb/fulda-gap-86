@@ -11,13 +11,13 @@
 //   time the limits come down for a minute.
 // ---------------------------------------------------------------------------
 {
+  const PARTS = [34, 24, 16], MUST = [46, 34, 24];   // most parts at once by strain: ordinary sounds, and those marked as important (not kept on AU: a rebuild, 05p, empties its lists)
   const QUIET = 5, base = { ok: AU.ok, room: AU.room, setLoop: AU.setLoop, bed: AU.bed, bedSet: AU.bedSet, play: SFX.play };
   Object.assign(AU, {
     parts: 0,       // sounds started and not finished, music and beds left out
     strain: 0,      // 0 keeping up, 1 and 2: the sound clock has been losing time
     lost: 0,        // how much it has lost since the page opened, in ms (shown on the frame meter)
-    PARTS: [34, 24, 16], MUST: [46, 34, 24],   // most parts at once by strain: ordinary sounds, and those marked as important
-    full(pri) { return this.LITE && this.parts >= (pri ? this.MUST : this.PARTS)[this.strain]; },
+    full(pri) { return this.LITE && this.parts >= (pri ? MUST : PARTS)[this.strain]; },
     ok(key, gap) { return !this.full(true) && base.ok.call(this, key, gap); },   // every sound asks here first
     room(pri, x) { return !this.full(pri) && base.room.call(this, pri, x); },
     // ----- beds: unplugged when silent -----

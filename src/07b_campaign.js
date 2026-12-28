@@ -52,11 +52,13 @@ const HINT_TXT = {
 // field manual reports can be switched off with H (remembered between sessions)
 let HINTS_OFF = (() => { try { return localStorage.getItem('fuldagap86_hints') === 'off'; } catch (e) { return false; } })();
 function toggleHints() { HINTS_OFF = !HINTS_OFF; try { localStorage.setItem('fuldagap86_hints', HINTS_OFF ? 'off' : 'on'); } catch (e) { } if (G) floater(wX(LW / 2), wY(140), HINTS_OFF ? 'FIELD MANUAL REPORTS OFF  (H to turn back on)' : 'FIELD MANUAL REPORTS ON', '#90b8ff', 2.2, 22); AU.click(); }
+/* on a touchscreen the cards say tap, and leave out the keys (James's iPad, 28 Dec) */
+const touchWords = s => UI.touch ? s.replace(/ \((?:key \d|the \+ button)\)/g, m => /key/.test(m) ? '' : m).replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap') : s;
 const HINTS = {
   add(key, delay = 0) {
     if (!G || G.tut || !HINT_TXT[key] || (G.hintSeen && G.hintSeen[key]) || LES.covers(key)) return;   /* a subject with a lesson coming (07f_lessons.js) is left to it */
     G.hintSeen = G.hintSeen || {}; G.hintSeen[key] = true;
-    const [title, text] = typeof HINT_TXT[key] === 'function' ? HINT_TXT[key]() : HINT_TXT[key];   /* some notes are written for what you have on call */ G.hintQ.push({ title, text, t: -delay, life: hintLife(text), at: G.t || 0 });   // time to read it, then it clears itself like the radio
+    const [title, text] = (typeof HINT_TXT[key] === 'function' ? HINT_TXT[key]() : HINT_TXT[key]).map(touchWords);   /* some notes are written for what you have on call */ G.hintQ.push({ title, text, t: -delay, life: hintLife(text), at: G.t || 0 });   // time to read it, then it clears itself like the radio
   },
   update(dt) {
     if (!G.hintQ) return;
@@ -358,7 +360,7 @@ function updPlaneCrash(a, dt) {   // a.lost: one of ours, steered clear of the p
   G.wrecks.push({ x: a.x, y: a.y, ang: a.ang, set: planeRuin(a), t: 0, big: 2.2 });
   return false;
 }
-HINT_TXT.an12 = ['Transport shot down', 'An-12s fly a straight line to the drop zone. Air Defence on that line can shoot them down before the paratroopers jump.'];
+HINT_TXT.an12 = ['Transport shot down', 'Any paratroopers still aboard went down with it. An-12s fly straight to the drop zone, so air defence under that line can catch the next one too.'];
 HINT_TXT.vdvDrop = ['Paratroopers behind you', 'Air Defence can shoot paratroopers under their canopies, and can bring down the An-12 itself if it flies over them. On the ground they head for the exit, so keep a blocker near it.'];
 
 HINT_TXT.multikill = ['Strike bonus', 'Killing three or more enemies with one strike (a salvo, a bomb run, a gun run or a minefield) pays bonus supply. The more you catch at once, the bigger the bonus, so hit them when they bunch up.'];
@@ -453,9 +455,9 @@ function updShturm(p, dt) {
   }
   return true;
 }
-HINT_TXT.hindDrop = ['Air assault', 'Some Hinds land a squad of riflemen behind your line. Shoot the Hind while it hovers low, and keep a trench near the exit to catch the troops.'];
+HINT_TXT.hindDrop = ['Air assault', 'This Hind is landing riflemen on the road, past your forward positions. While it hovers low to let them out, everything on the ground can shoot it, not only air defence. Keep a trench near the exit to stop the men.'];
 HINT_TXT.noAA = ['Hinds inbound', 'Hinds fly over trenches, strafe your infantry, rocket your positions and fire missiles at your vehicles. Build Air Defence on their route; smoke spoils their missiles.'];
-ENEMY_INFO.hind.weak = 'Vulcans, Stingers, Gepards, Bradleys. Smoke spoils its missiles. Some carry 4–6 riflemen to land behind your line.';
+ENEMY_INFO.hind.weak = 'Vulcans, Stingers, Gepards, Bradleys. Smoke spoils its missiles. Some carry 4–6 riflemen to land behind your line: while it sets them down, everything on the ground can hit it.';
 
 // ---------------------------------------------------------------------------
 // CLAYMORES: M18A1 directional mines laid beside the road at the rally point,

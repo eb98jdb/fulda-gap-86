@@ -8,7 +8,7 @@ Object.assign(EDEF, {
   bossCmd: { name: 'BMP Command Group', hp: 3400, spd: 22, arm: 2, bounty: 350, lives: 8, block: 'no', dps: 0, r: 15, boss: true },
 });
 Object.assign(THREAT, {
-  eng: 'Sappers. They stop to lift your mines and Claymores, and on river maps they build a pontoon bridge to open a shortcut. Kill them on the bank.',
+  eng: 'Sappers. They stop to lift your mines and Claymores and to clear trees and rubble off the road. On river maps they build a pontoon bridge. Kill them while they work.',
   bossSpot: 'Artillery observation vehicle. While it lives, Soviet guns fire far more often and harder. Kill it fast.',
   bossCmd: 'Regimental command post. Units near it move faster and shrug off damage. Cannot be blocked.',
 });
@@ -25,7 +25,6 @@ Object.assign(SIGHT, {
   bossSpot: 'Command vehicle with a radar mast, that is an artillery spotter! It is calling fire on us!',
   bossCmd: 'Command BMP with a forest of antennas. That is regimental HQ, and everything around it is moving faster!',
 });
-HINT_TXT.eng = ['Combat engineers', 'Sappers stop to lift your minefields and Claymores, and to cut up trees and shovel rubble off the road. On river maps they head for the bank and build a pontoon bridge, opening a shortcut for everything behind them. Kill them while they work.'];
 HINT_TXT.bridge = ['Pontoon bridge', 'The engineers have bridged the river. Some enemies will now take the shortcut, so cover the new crossing.'];
 HINT_TXT.sovArty = ['Soviet artillery', 'Soviet guns off the map shell your positions. Each barrage gives away the battery: your artillery fires back automatically. Enough counter-battery fire silences it for a while. MLRS and the 8-inch are best at it.'];
 HINT_TXT.bossSpot = ['Artillery spotter', 'The PRP-3 directs Soviet artillery. While it is alive, barrages come three times as often. Kill it first.'];

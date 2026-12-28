@@ -35,9 +35,12 @@ JS = r"""async()=>{ const sleep=ms=>new Promise(r=>setTimeout(r,ms)), F=[];
   if(!heard(B.p)||pk<.005) F.push(`${name} stays silent when it is wanted again (peak ${pk.toFixed(4)})`);
   const to=[...(OUT.get(B.p)||[])]; if(name==='frogs'&&(!to.includes(AU.gAnimal)||to.includes(AU.gFx))) F.push('the frogs are not on the animals volume'); }
  // ---- a pile of big blasts: count what really plays ----
- AU.setOn(true); const base=LIVE.size, X=wX(LW/2), Y=wY(LH/2); let top=0;
- for(let i=0;i<60;i++){ AU.last={}; [()=>AU.howitzer(X,true),()=>AU.explosion(X,3,Y,'cookoff'),()=>AU.tankgun(X,Y),()=>AU.radio(40,i),()=>AU.big16(X,true)][i%5](); top=Math.max(top,LIVE.size-base); if(i%6===5) await sleep(60); }
- if(top>60) F.push(`${top} sound parts at once`); if(top<20) F.push(`only ${top} sound parts at once: big blasts are being lost`);
+ const pile=async when=>{ AU.setOn(true); const base=LIVE.size, X=wX(LW/2), Y=wY(LH/2); let top=0;
+  for(let i=0;i<60;i++){ AU.last={}; [()=>AU.howitzer(X,true),()=>AU.explosion(X,3,Y,'cookoff'),()=>AU.tankgun(X,Y),()=>AU.radio(40,i),()=>AU.big16(X,true)][i%5](); top=Math.max(top,LIVE.size-base); if(i%6===5) await sleep(60); }
+  if(top>60) F.push(`${top} sound parts at once${when}`); if(top<20) F.push(`only ${top} sound parts at once${when}: big blasts are being lost`); return top; };
+ const top=await pile('');
+ /* the same after the sound has been built afresh (AirPods taken out, 05p_revive.js) */
+ if(AU.rebuild){ AU.rebuild(); await sleep(300); LIVE.clear(); await pile(' after a rebuild'); }
  // ---- the sound clock against the real one ----
  if(AU.keepUp){ const real=AU.ctx; let ct=100, now=1e6; AU.ctx={state:'running',get currentTime(){return ct;}}; AU.rev=null; AU.pace=null; AU.strain=0;
   const run=(secs,rate)=>{ for(let i=0;i<secs*2;i++){ now+=500; ct+=.5*rate; AU.keepUp(now,false); } };

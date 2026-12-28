@@ -121,4 +121,4 @@ function drawTsarRing() {
   LAB.map(G.tsar ? `TSAR BOMBA  ${Math.max(0, Math.ceil(G.tsar.T - G.tsar.t))}` : A.early ? 'BEAR EXPECTED (AWACS)' : 'BEAR TARGET', A.x, A.y - BEAR.r1 - 12, 18, G.tsar ? '#ff4a3a' : '#ffa060');
 }
 HINT_TXT.bear = ['Tu-95 Bear', 'A strategic bomber with a special weapon. It flies slowly straight for the biggest cluster of your positions. Air defence and fighters can shoot it down before it reaches the circle.'];
-HINT_TXT.tsar = ['Tsar Bomba', 'Every position inside the inner circle is destroyed and those inside the outer circle are badly damaged. Engineers can repair what is left; sell or rebuild the rest.'];
+HINT_TXT.tsar = ['Tsar Bomba', 'Every position inside the inner circle was destroyed, and those in the outer circle are badly damaged. Engineers can repair the damaged ones. You can build again where the others stood.'];

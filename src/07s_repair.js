@@ -185,4 +185,4 @@ function drawTowerDamage(c) {
     hpBar(c, t.x / 2, t.y / 2 - 16, 18, t.thp / t.tmax);
   }
 }
-HINT_TXT.towerLost = ['Position destroyed', 'Positions wear down under fire. Combat engineer positions send repair teams to fix them, and more teams fix a position faster. Open a damaged position to send every team to it.'];
+HINT_TXT.towerLost = ['Position destroyed', 'You can build on the same ground again. To save the next one, repair it in time: engineers mend positions in their reach, and REPAIR on a damaged position sends every team to it.'];

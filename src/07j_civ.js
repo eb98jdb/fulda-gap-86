@@ -77,19 +77,19 @@ const CIV = {
     this.V = this.V.filter(p => !p.dead);
     this.R = this.R.filter(p => !p.dead);
   },
-  // a blast: s is the explosion size used by FX.explode
-  blast(x, y, s) {
+  // a blast: s is the explosion size used by FX.explode, how is what blew up (blastBy)
+  blast(x, y, s, how) {
     if (!G || SCREEN !== 'play' || (!this.L.length && !this.R.length && !this.V.length && !this.parked().length)) return;
     { const r = 10 + 18 * (s || 1); for (const c of this.P) if (c.st === 'park' && dist(c.x, c.y, x, y) < r * 1.2) { c.st = 'wreck'; c.burn = rand(12, 20); FX.scorch(c.x, c.y, 10); } }
     const r = 10 + 18 * (s || 1), rr = r * 2.2;
     for (const c of this.L) {
       if (c.st === 'gone' || c.st === 'wreck' || c.x === undefined) continue; const d = dist(c.x, c.y, x, y);
-      if (c.k === 'walk') { if (d < r) this.kill(c, c.x, c.y); else if (d < rr) this.scatter(c, x, y); }
-      else if (d < r * 1.2) this.hitVehicle(c, d < r * .6);
+      if (c.k === 'walk') { if (d < r) this.kill(c, c.x, c.y, how); else if (d < rr) this.scatter(c, x, y); }
+      else if (d < r * 1.2) this.hitVehicle(c, d < r * .6, how);
     }
-    for (const p of this.R) { if (p.dead) continue; const d = dist(p.x, p.y, x, y); if (d < r) this.kill(p, p.x, p.y); else if (d < rr) { const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 55; p.vy = Math.sin(a) * 55; p.t = 0; } }
+    for (const p of this.R) { if (p.dead) continue; const d = dist(p.x, p.y, x, y); if (d < r) this.kill(p, p.x, p.y, how); else if (d < rr) { const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 55; p.vy = Math.sin(a) * 55; p.t = 0; } }
     this.R = this.R.filter(p => !p.dead);
-    for (const p of this.V) { if (p.dead || p.t === 0) continue; const d = dist(p.x, p.y, x, y);   /* the shell that sent them running is not the one that kills them */ if (d < r) this.kill(p, p.x, p.y); else if (d < rr) { const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 60; p.vy = Math.sin(a) * 60; } }
+    for (const p of this.V) { if (p.dead || p.t === 0) continue; const d = dist(p.x, p.y, x, y);   /* the shell that sent them running is not the one that kills them */ if (d < r) this.kill(p, p.x, p.y, how); else if (d < rr) { const a = Math.atan2(p.y - y, p.x - x); p.vx = Math.cos(a) * 60; p.vy = Math.sin(a) * 60; } }
     this.V = this.V.filter(p => !p.dead);
   },
   /* villagers running from their houses (James, 20 Dec): out of the front door, away from the danger, and into a
@@ -104,10 +104,10 @@ const CIV = {
   crush(c) {
     c.st = 'wreck'; c.flat = true; c.burn = Math.min(c.burn || 0, 0); if (AU.crush) AU.crush(c.x); FX.puffDust(c.x, c.y, 4, 1);
   },
-  hitVehicle(c, direct) {
+  hitVehicle(c, direct, how) {
     if (c.st !== 'drive') return; c.st = 'wreck'; c.burn = rand(16, 24); FX.scorch(c.x, c.y, 10);
     const n = this.people(c.k);
-    for (let i = 0; i < n; i++) { if (direct && Math.random() < .5) this.kill(null, c.x + rand(-5, 5), c.y + rand(-4, 4)); else this.runner(c.x + rand(-6, 6), c.y + rand(-4, 4), (c.nx || 0) * (i % 2 ? 1 : -1) * 1.3 - .5, (c.ny || 0) * (i % 2 ? 1 : -1) * 1.3); }
+    for (let i = 0; i < n; i++) { if (direct && Math.random() < .5) this.kill(null, c.x + rand(-5, 5), c.y + rand(-4, 4), how); else this.runner(c.x + rand(-6, 6), c.y + rand(-4, 4), (c.nx || 0) * (i % 2 ? 1 : -1) * 1.3 - .5, (c.ny || 0) * (i % 2 ? 1 : -1) * 1.3); }
   },
   kill(p, x, y, how) {
     if (p) { if (p.dead) return; p.dead = true; p.st = 'gone'; }
@@ -117,8 +117,18 @@ const CIV = {
     const w = Math.max(1, G.wave), free = !ENDLESS && LV <= 3 && G.civLifeWave === w;
     G.civDead = (G.civDead || 0) + 1; if (!free) { G.civLifeWave = w; G.lives = Math.max(0, G.lives - 1); }
     floater(x, y - 14, free ? 'CIVILIAN KILLED' : 'CIVILIAN KILLED  −1', '#ffb0a0', 2.2, 18); AU.alarm && AU.alarm();
-    RADIO.say('cmd', how === 'crushed' ? pick(['Their armour ran down civilians on the road!', 'Refugees caught under the tanks. God help them.']) : pick(['Civilians hit! We have civilian casualties!', 'Rounds landed among the refugees!', 'Check fire near the road, there are families out there!']), { col: '#ffb0a0', pri: 2, key: 'civk', gap: 6 });
+    RADIO.say('cmd', pick(this.SAID[how] || this.SAID.shell), { col: '#ffb0a0', pri: 2, key: 'civk', gap: 6 });
   },
+  /* what the radio says of it: the line names what really killed them (James, 28 Dec: a mine killed a refugee and the
+     radio said rounds had landed) */
+  SAID: {
+    crushed: ['Their armour ran down civilians on the road!', 'Refugees caught under the tanks. God help them.'],
+    mine: ['Civilians hit! We have civilian casualties!', 'A mine went off among the refugees!', 'Refugees caught by a mine. God help them.'],
+    wreck: ['Civilians hit! We have civilian casualties!', 'That vehicle blew up right beside the refugees!'],
+    shell: ['Civilians hit! We have civilian casualties!', 'Rounds landed among the refugees!', 'Check fire near the road, there are families out there!'],
+  },
+  // a mine (and the vehicle it sets off), a vehicle blowing up (the test FX.explode uses for its sound), or a shell, bomb or rocket
+  blastBy(s, o = {}) { return o.kind === 'mine' || (LASTBY && LASTBY.mine) ? 'mine' : o.metal && !o.air && s >= 1 ? 'wreck' : 'shell'; },
   // is anyone in harm's way at this point? (for holding fire and the amber aim circle)
   near(x, y, r) { for (const c of this.L) if (c.st !== 'gone' && c.st !== 'wreck' && c.x !== undefined && dist(c.x, c.y, x, y) < r) return true; for (const p of this.R.concat(this.V)) if (dist(p.x, p.y, x, y) < r) return true; return false; },
   reset() { this.L = []; this.R = []; this.D = []; this.V = []; this.t = 1; this.Pof = null; this.parked(); },
@@ -144,6 +154,6 @@ const CIV = {
     for (const p of this.R) { const set = S.p[p.pal % S.p.length], ph = civStep(p.ph); items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); } }); }
   },
 };
-HINT_TXT.civilians = ['Civilians on the roads', 'Refugees are still getting out west. Nobody aims at them, but shells, bombs, rockets, mines and tanks do not choose. Civilians killed cost you a life, but no more than one each wave. The aim circle turns amber when civilians are inside it.'];
+HINT_TXT.civilians = () => ['Civilians on the roads', `Refugees are still getting out west. Nobody aims at them, but shells, bombs, mines and tanks can kill them. ${!ENDLESS && LV <= 3 ? 'A wave in which any are killed costs you one life.' : 'Every one killed costs you a life.'} The aim circle turns amber when any are inside it.`];
 // every explosion in the game goes through FX.explode, so collateral harm is caught there (set up once FX exists)
-if (typeof FX !== 'undefined' && !FX.__civ) { const ex0 = FX.explode; FX.explode = function (x, y, s, o) { try { CIV.blast(x, y, s); } catch (e) { } return ex0.apply(this, arguments); }; FX.__civ = true; }
+if (typeof FX !== 'undefined' && !FX.__civ) { const ex0 = FX.explode; FX.explode = function (x, y, s, o) { try { CIV.blast(x, y, s, CIV.blastBy(s, o)); } catch (e) { } return ex0.apply(this, arguments); }; FX.__civ = true; }

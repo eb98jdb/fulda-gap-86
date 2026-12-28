@@ -16,14 +16,14 @@ function hvHatch(V, x, y, z, r, rim, lid, scopes = true) { V.cyl('z', x, y, 0, r
 MEN.de = { b: rgba(104, 112, 90), h: rgba(70, 82, 52), rim: .58, pack: [.42, .28, rgba(86, 92, 68)], web: rgba(60, 64, 46), len: 1.9 };
 const MILAN_TUBE = rgba(104, 112, 66), MILAN_CAP = rgba(66, 72, 48);
 /* f: 0 on target, 1 the shot, 2 the empty tube thrown clear, 3 the next one going on */
-function vxMilanTur(f = 0) {   // a Milan post: the short fat tube on its low tripod, the gunner behind it and his loader beside him with the next round
+function vxMilanTur(f = 0, men = MEN.de, two = true) {   // a Milan post: the short fat tube on its low tripod, the gunner behind it and his loader beside him with the next round
   const V = new Vox(-3.0, 2.6, -2.2, 1.9, 3.2);
-  vxBody(V, [-1.3, -1.45, -1.3, -1.1][f], -.2, { ...MEN.de, pack: null }, 1);
-  vxBody(V, f === 3 ? -1.0 : -1.8, f === 3 ? -1.1 : -1.45, { ...MEN.de, pack: null, web: null }, -1, f === 3);
+  vxBody(V, [-1.3, -1.45, -1.3, -1.1][f], -.2, { ...men, pack: null }, 1);
+  if (two) vxBody(V, f === 3 ? -1.0 : -1.8, f === 3 ? -1.1 : -1.45, { ...men, pack: null, web: null }, -1, f === 3);
   for (const a of [.55, 2.6, 4.2]) V.fill(-.6, 1.3, -1, 1, 0, 1.2, (x, y, z) => { const r = (1.2 - z) * .75; return Math.hypot(x - .3 - Math.cos(a) * r, y - .3 - Math.sin(a) * r) < .13; }, VXC.metal);
   V.box(0, .6, .1, .5, 1.1, 1.5, VXC.black); V.box(-.1, .4, -.25, .1, 1.3, 1.9, MILAN_CAP); V.box(.3, .5, -.2, .05, 1.5, 1.8, VXC.glass); V.box(-.1, .35, -.3, .1, 1.9, 2.2, VXC.metal);   // the firing post, its sight and the thermal sight on top
   const tube = (dx, y, z) => { V.cyl('x', 0, y, z, .24, -1.1 + dx, 1.5 + dx, MILAN_TUBE); V.cyl('x', 0, y, z, .3, -1.2 + dx, -.8 + dx, MILAN_CAP); V.cyl('x', 0, y, z, .3, 1.3 + dx, 1.6 + dx, MILAN_CAP); };
-  if (f === 2) tube(-1.2, 1.4, .3); else tube(f === 3 ? -.6 : 0, .4, 1.75); if (f !== 3) tube(-1.2, -1.45, 1.9); return V;
+  if (f === 2) tube(-1.2, 1.4, .3); else tube(f === 3 ? -.6 : 0, .4, 1.75); if (f !== 3 && two) tube(-1.2, -1.45, 1.9); return V;
 }
 function vxMilanStack() {   // spare rounds in their tubes, laid on battens
   const V = new Vox(-1.3, 1.3, -.9, .9, 1.2); for (const x of [-.6, .6]) V.box(x - .1, x + .1, -.8, .8, 0, .2, VXC.wood);
@@ -133,6 +133,7 @@ function fillSet(make, n, lo, hi) {
 function heavyInstall() {
   const V = SPR.veh, wr = (make, kind = 'track') => ruinSet(make, { kind });
   V.milanDe = { tur: stepSet(vxMilanTur, 4), barrel: 10 }; V.milanStack = vxSet(vxMilanStack);
+  V.milanGB = { tur: stepSet(f => vxMilanTur(f, MEN.gb), 4), barrel: 10 }; V.milanGB1 = { tur: stepSet(f => vxMilanTur(f, MEN.gb, false), 4), barrel: 10 };   // the Lynx's team, and one man on his own
   V.hawk = { hull: vxSet(vxHawkBase), tur: fillSet(vxHawkTur, 4, .12, .5), tox: 0, barrel: 14, wreck: wr(() => vxJoin(vxHawkBase(), vxHawkTur(1), 0), 'wheel') };
   V.hawkLoader = stepSet(vxHawkLoader, 4); V.hawkRadar = { hull: vxSet(vxHawkRadarBase), tur: vxSet(vxHawkRadar), tox: 0 }; V.hawkShot = vxSet(() => { const M = new Vox(-2.6, 3.0, -.8, .8, 1.2); hvHawk(M, 0, 0, .5); return M; }, 1, { n: 64 });
   V.striker = { hull: vxSet(vxStrikerHull, 3), tur: fillSet(vxStrikerTur, 6, 0, .6), tox: STRIKER_TOX * VX_PPM, barrel: 10, wreck: wr(() => vxJoin(vxStrikerHull(), vxStrikerTur(), STRIKER_TOX)) };

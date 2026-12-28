@@ -66,6 +66,7 @@ const FOW = {
       for (const S of G.ships || []) this.mark(S.x, S.y, 240 * m);
       if (G.wx === 'night') nightVision((x, y, r) => this.mark(x, y, r));
       for (const a of G.air) if (a.k !== 'an12' && !a.enemy && a.x !== undefined) this.mark(a.x, a.y, 210);
+      if (G.lynxTeam && lynxOut(G.lynxTeam)) this.mark(G.lynxTeam.x, G.lynxTeam.y, LYNX.milan.range * m);
       if (G.asat && G.asat.jet) this.mark(G.asat.jet.x, G.asat.jet.y, 210);
       if (G.satScan >= 0) { const sx = G.satScan * WW; for (let j = 0; j < this.gh; j++) for (let i = 0; i < this.gw; i++) if ((i + .5) * this.C < sx) this.vis[j * this.gw + i] = 1; }
       if (G.satT > 0 && G.satScan < 0) this.vis.fill(1);

@@ -281,4 +281,4 @@ function updJoin(e, dt) {
   if (e.def.r > 6 && Math.random() < dt * 8) FX.blob(e.x - Math.cos(e.ang) * e.r, e.y - Math.sin(e.ang) * e.r, RAMP.dust, 1, rand(3, 5), .8, { a: .45 });
   return true;
 }
-function updSov2(dt) { if (!G || G.tut) return; updFrog(dt); updHoverPlan(); updAsat(dt); updAllies(dt); updFPF(dt); updPacks(dt); updOpa(dt); updIgb(dt); }
+function updSov2(dt) { if (!G || G.tut) return; updFrog(dt); updHoverPlan(); updAsat(dt); updAllies(dt); updLynxTeam(dt); updFPF(dt); updPacks(dt); updOpa(dt); updIgb(dt); }

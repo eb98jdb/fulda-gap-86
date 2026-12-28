@@ -7,7 +7,7 @@ function wxAir() {
     a10: has('abil', 'a10') || !!(G && G.opa && !G.opa.dead) || !!dz,   /* OP Alpha's and the DZ's air controllers can call A-10s */
     bomb: has('abil', 'f111') || feat('arclight') || feat('stealth'),
     c130: has('abil', 'para') || feat('spectre'),
-    heli: has('abil', 'apache') || has('abil', 'chinook') || feat('huey') || feat('gazelle'),
+    heli: has('abil', 'apache') || has('abil', 'chinook') || feat('huey') || feat('gazelle') || feat('lynx'),
     sting: has('branches', 'aaA') || feat('stingerCall'),
     hind: has('enemies', 'hind'),
   };

@@ -342,6 +342,7 @@ function zsuTargets() {
   const T = friendlySoldiers().map(u => ({ k: 'sol', u, x: u.x, y: u.y }));
   for (const en of G.engs || []) if (en.alive && !en.gone) T.push({ k: 'eng', u: en, x: en.x, y: en.y });
   for (const o of G.ops || []) { if (!o.alive || opGone(o)) continue; if (opShown(o)) T.push({ k: 'op', u: o, o, x: o.x, y: o.y }); for (const p of o.partisans || []) if (p.alive && !p.hidden && opActive(p)) T.push({ k: 'op', u: p, o, x: p.x, y: p.y }); }
+  if (G.lynxTeam && lynxOut(G.lynxTeam)) for (const m of lynxMen(G.lynxTeam)) if (!m.in) T.push({ k: 'lynx', u: m, x: m.x, y: m.y });
   if (G.how && G.how.st !== 'dead') T.push({ k: 'how', u: G.how, x: G.how.x, y: G.how.y });
   return T;
 }
@@ -349,6 +350,7 @@ function zsuHit(v, k) {
   if (v.k === 'sol') { v.u.hp -= k * garCover(v.u); if (v.u.hp <= 0) killSoldier(v.u); }
   else if (v.k === 'eng') { const en = v.u; en.hp -= k; if (en.hp <= 0) { en.alive = false; en.gone = true; FX.puffDust(en.x, en.y, 4, .6); if (en.home) { en.home.engLost = (en.home.engLost || 0) + 1; en.home.engCd = Math.max(en.home.engCd || 0, 12); tsay(en.home, pick(['Engineer down! The Shilka got him in the open.', 'We lost a sapper out there!']), { k: 'engdn', gap: 12 }); } } }
   else if (v.k === 'op') opHit(v.u, v.o, k, 'shilka');
+  else if (v.k === 'lynx') { v.u.hp -= k * .6; if (v.u.hp <= 0 && G.lynxTeam) milanDown(G.lynxTeam, v.u); }   // lying down behind the launcher
   else if (v.k === 'how') howBlast(v.x, v.y, 10, k * .5);   // the gun takes splinters, the crew dive for cover
 }
 function shilkaSweep(e, dt) {
@@ -860,6 +862,7 @@ function updAir(dt) {
     if (a.k === 'uh60') { if (updUH60(a, dt)) keep.push(a); continue; }
     if (a.k === 'mh6') { if (updMH6(a, dt)) keep.push(a); continue; }
     if (a.k === 'gazelle') { if (updGazelle(a, dt)) keep.push(a); continue; }
+    if (a.k === 'lynx') { if (updLynx(a, dt)) keep.push(a); continue; }   // 07zzc_lynx.js
     if (a.k === 'cf18') { if (updHornet(a, dt)) keep.push(a); continue; }
     if (a.k === 'chinook') { if (updChinook(a, dt)) keep.push(a); continue; }
     if (a.k === 'b52') { if (updB52(a, dt)) keep.push(a); continue; }

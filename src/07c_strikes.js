@@ -66,7 +66,7 @@ function updNukeProj(p, dt) {
 }
 /* everyone of ours who is not in a position: specialists, sniper teams, the howitzer, jeeps and engineers on the road die like the infantry */
 function atomOurs(x, y, r) {
-  opBlast(x, y, r, 1e5); snipBlast(x, y, r, 1e5); howBlast(x, y, r, 1e5);
+  opBlast(x, y, r, 1e5); snipBlast(x, y, r, 1e5); lynxBlast(x, y, r, 1e5); howBlast(x, y, r, 1e5);
   for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r) killJeep(j);
   for (const en of G.engs || []) if (en.alive && !en.gone && dist(en.x, en.y, x, y) < r) { en.alive = false; en.gone = true; if (en.home) { en.home.engLost = (en.home.engLost || 0) + 1; en.home.engCd = Math.max(en.home.engCd || 0, 12); } }
 }

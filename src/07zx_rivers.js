@@ -176,6 +176,7 @@ function riverGuard() {
   for (const o of G.ops || []) { if (o.alive && !(o.z > 0)) riverKeep(o); for (const p of o.partisans || []) if (p.alive) riverKeep(p); }
   for (const p of G.pilots || []) if (!(p.z > 0)) riverKeep(p);
   for (const s of G.snipers || []) if (s.st !== 'in') for (const m of s.men) if (m.alive) riverKeep(m);
+  if (G.lynxTeam && G.lynxTeam.st === 'run') for (const m of lynxMen(G.lynxTeam)) riverKeep(m);
   for (const p of CIV.V) riverKeep(p, true);
   for (const p of CIV.R) riverKeep(p);   // refugees who left the road walk round by the bridge: they used to pile up at the water's edge (24 Dec)
 }

@@ -178,7 +178,7 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 18 */ { branches: ['thC'], enemies: ['at5'] },
   /* 19 */ { branches: ['ceC'] },                                   // the C-141 airlift (C141.from)
   /* 20 */ { branches: ['artyC'], feat: ['frog', 'asat'] },           // and the Tu-95 Bear
-  /* 21 */ { enemies: ['bmd'] },
+  /* 21 */ { enemies: ['bmd'], feat: ['lynx'] },   // Kassel: Soest, the Lynx's base, is just up the road (07zzc_lynx.js)
   /* 22 */ { feat: ['spectre'] },
   /* 23 */ { feat: ['f104'] },                // Nuremberg: the FAC can get the last Luftwaffe Starfighters, from Memmingen just down the road
   /* 24 */ { feat: ['ramx'] },                // the unidentified Soviet stealth fighter (07zz_ramx.js)

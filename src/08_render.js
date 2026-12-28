@@ -143,7 +143,7 @@ function paintWorld() {
   for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away && !so.inB) items.push({ y: so.y, sol: so }); }   /* men inside their house are out of sight (James, 21 Dec) */
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z <= 0) items.push({ y: so.y, sol: so });
   for (const en of G.engs || []) items.push({ y: en.y, sol: en });
-  opItems(items, c); pilotItems(items, c); sniperItems(items, c);
+  opItems(items, c); pilotItems(items, c); sniperItems(items, c); lynxItems(items, c);
   if (G.opa) items.push({ y: G.opa.y, f: () => drawOpaTower(c) });
   if (G.igb) for (const T of G.igb.towers) items.push({ y: T.y, f: () => drawGuardTower(c, T) });
   if (G.igb) drawBreaches(c);
@@ -205,7 +205,7 @@ function paintWorld() {
   }
   // aircraft
   const acS = a => a.spr ? SPR[a.spr] : a.k === 'su22' ? SPR.su22 : a.k === 'a10' ? SPR.a10 : a.k === 'c130' ? SPR.c130 : a.k === 'an12' ? SPR.an12 : a.k === 'b52' ? SPR.b52 : a.k === 'f19' ? SPR.f19 : a.k === 'f15' ? SPR.f15 : a.k === 'su25' ? SPR.su25 : a.k === 'mig23' ? SPR.mig23 : a.k === 'b1' ? SPR.b1 : a.k === 'ac130' ? SPR.ac130 : f111Set(a);
-  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1 }, heS = a => a.k === 'gazelle' ? SPR.gazelle : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : SPR.huey;
+  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1 }, heS = a => a.k === 'gazelle' || a.k === 'lynx' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : SPR.huey;
   const snowy = !!(MAP && MAP.theme === 'winter');
   drawAsat(c); drawSkyhook(c); drawPilotChutes(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
   for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow
@@ -223,6 +223,7 @@ function paintWorld() {
         for (const [u, d] of [[9, 4], [-9, 3]]) for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pline(c, hx + ca * u, hy + sa * u, ...at(u + p * d, q * 2.4), 'rgba(30,28,22,.75)');
       }
       const df = doorFrame(a.k, a); drawDoors(c, a.k, a, hx, hy, false, df); drawRot(c, heS(a), hx, hy, a.ang, animBank(a, a.x, a.y, a.ang, heS(a))); drawDoors(c, a.k, a, hx, hy, true, df);
+      if (a.k === 'lynx') drawTowTubes(c, a, hx, hy);
       drawRotors(c, a.k === 'apache' && a.ah64 ? 'ah64' : a.k, hx, hy, a.ang, a.rot || 0);
       continue;
     }

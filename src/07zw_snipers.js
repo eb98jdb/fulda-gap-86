@@ -139,6 +139,7 @@ function svdTargets() {
   const T = [];
   for (const o of G.ops || []) if (o.alive && !o.para && o.st !== 'out') T.push({ u: o, w: 4, k: 'op' });
   for (const s of G.snipers || []) if (s.st !== 'in') for (const m of s.men) if (m.alive) T.push({ u: m, w: 2.5, k: 'snip' });
+  if (G.lynxTeam && lynxOut(G.lynxTeam)) for (const m of lynxMen(G.lynxTeam)) if (!m.in) T.push({ u: m, w: 2, k: 'lynx' });
   for (const so of friendlySoldiers()) T.push({ u: so, w: so.organic || (so.tower && so.tower.type === 'aa') ? 3 : 1, k: 'so' });
   return T;
 }
@@ -155,6 +156,7 @@ function updSVD(e, dt) {
     FX.tracer(e.x, e.y - 2, u.x, u.y, trS()); FX.muzzle(e.x, e.y - 2, e.tang, .5, false); AU.rifle && AU.rifle(e.x, true); G.svdShots = (G.svdShots || 0) + 1;
     const dmg = SNIP.svdDmg * (best.k === 'so' ? garCover(u) : 1);
     if (best.k === 'op') { u.hp -= dmg; u.hitT = G.t; if (u.hp <= 0) { u.deathBy = 'sniper'; opLost(u); } }
+    else if (best.k === 'lynx') { u.hp -= dmg; if (u.hp <= 0 && G.lynxTeam) milanDown(G.lynxTeam, u); }
     else if (best.k === 'snip') { u.hp -= dmg; if (u.hp <= 0) u.alive = false; }
     else { u.hp -= dmg; if (u.hp <= 0) { killSoldier(u); G.svdKills = (G.svdKills || 0) + 1; } }
     if (!G.svdSaid) { G.svdSaid = true; RADIO.say('cmd', 'Sniper fire! Somebody find that Dragunov.', { pri: 1 }); }

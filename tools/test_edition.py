@@ -6,7 +6,7 @@ The page is the whole game in one file. It borrows the live game's voice packs (
 itself, keeps its own saved campaign (copied from the live one the first time it is opened), counts no visits and never installs itself offline."""
 import os, re, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); name, label = sys.argv[1], sys.argv[2]; out = os.path.join(sys.argv[3] if len(sys.argv) > 3 else R + '/site', name)
-OWN = ['common16']   # packs that only this edition has
+OWN = ['common16', 'common17']   # packs that only this edition has
 s = open(R + '/out/voices/index.html', encoding='utf-8').read()
 
 

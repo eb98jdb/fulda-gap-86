@@ -453,9 +453,9 @@ function updShturm(p, dt) {
   }
   return true;
 }
-HINT_TXT.hindDrop = ['Air assault', 'Some Hinds land a squad of riflemen behind your line. Shoot the Hind while it hovers low, and keep a trench near the exit to catch the troops.'];
+HINT_TXT.hindDrop = ['Air assault', 'Some Hinds land a squad of riflemen behind your line. While it hovers low to let them out, everything on the ground can shoot it, not only air defence. Keep a trench near the exit to catch the troops.'];
 HINT_TXT.noAA = ['Hinds inbound', 'Hinds fly over trenches, strafe your infantry, rocket your positions and fire missiles at your vehicles. Build Air Defence on their route; smoke spoils their missiles.'];
-ENEMY_INFO.hind.weak = 'Vulcans, Stingers, Gepards, Bradleys. Smoke spoils its missiles. Some carry 4–6 riflemen to land behind your line.';
+ENEMY_INFO.hind.weak = 'Vulcans, Stingers, Gepards, Bradleys. Smoke spoils its missiles. Some carry 4–6 riflemen to land behind your line: while it sets them down, everything on the ground can hit it.';
 
 // ---------------------------------------------------------------------------
 // CLAYMORES: M18A1 directional mines laid beside the road at the rally point,

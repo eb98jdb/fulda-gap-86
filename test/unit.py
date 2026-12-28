@@ -7,7 +7,7 @@ and returns a list of problems. Prints one line per check, then PASS or FAIL.
 Add a check whenever a bug is fixed: write it so it fails on the old code, then fix the code.
 """
 from fgpaths import ROOT, CHROME
-import json, os, sys
+import json, os, re, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -175,6 +175,7 @@ CHECKS['MLRS sizes its salvo to the target'] = r"""() => { const F = [];
   /* James, 20 Dec: the MLRS fires 1 to 6 rockets (Full Ripple 1 to 12), enough to kill what is there, reloads per rocket
      fired, and calls a full salvo on the net */
   if (typeof mlrsSize !== 'function') return ['no salvo sizing'];
+  loadLevel(29, 11);   /* the site is chosen on the map the test uses, whichever check ran before it */
   let best = null; SLOTS.forEach((s, i) => PATHS.forEach((p, pi) => { for (let d = 0; d < p.len; d += 10) { const q = pathAt(p, d), dd = Math.hypot(q.x - s[0], q.y - s[1]); if (!best || dd < best.dd) best = { i, pi, d, dd }; } }));
   const run = (lv, kinds, gap) => {
     loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = [];
@@ -1395,6 +1396,23 @@ CHECKS['a position under its own fire, a missile or the Bear cannot be sold'] = 
   finally { newGame(); } return F; }"""
 
 CHECKS['upgrading a call-in makes it ready at once'] = r"""() => { const F = []; try { loadLevel(20, 7); newGame(); for (const id in ABIL_LV) { G.supply = 1e6; if (!(id in G.abilLv)) continue; G.abil[id] = 50; if (upgradeAbil(id) && G.abil[id] !== 0) F.push(id + ' still has ' + G.abil[id] + ' s to wait'); } } finally { newGame(); } return F; }"""
+CHECKS['the radio says what really killed a refugee: a mine, a vehicle blowing up, a shell or a tank'] = r"""() => { const F = [], say = RADIO.say, R = Math.random; let q = 0; const heard = [];
+  try { RADIO.say = (f, t) => { if (/refugee|civilian|families/i.test(t)) heard.push(t); };
+    const go = (how, act) => { for (const seat of ['foot', 'car']) for (q of [0, .4, .8]) { loadLevel(12, 7); newGame(); SCREEN = 'play'; G.wave = 1; G.enemies = []; G.mines = []; CIV.reset(); heard.length = 0; const P = PATHS[0], d = P.len * .4, c = pathAt(P, d);
+        const e = spawnEnemy('t72', 0, d); e.x = c.x; e.y = c.y; if (seat === 'foot') CIV.R.push({ x: c.x + 24, y: c.y, vx: 0, vy: 0, t: 0, ph: 0, pal: 0, ang: 0 }); else CIV.L.push({ k: 'car', st: 'drive', x: c.x + 10, y: c.y, nx: 0, ny: 1, lane: 1 });
+        Math.random = () => q; try { act(c, e); } finally { Math.random = R; } const t = heard[0]; if (!t) F.push(how + ', ' + seat + ': nothing said'); else if (!CIV.SAID[how].includes(t)) F.push(how + ', ' + seat + ': "' + t + '"'); } };
+    go('mine', c => { G.mines.push({ x: c.x, y: c.y, t: 0, dmg: 680 }); updMines(1 / 30); });
+    go('wreck', (c, e) => hurt(e, 1e6, 'AT', 'gun'));
+    go('shell', c => { G.enemies = []; FX.explode(c.x, c.y, 1.6, {}); });
+    if (CIV.SAID.mine.concat(CIV.SAID.wreck).some(t => /round|fire/i.test(t))) F.push('a mine or a wreck is called gunfire');
+  } finally { RADIO.say = say; Math.random = R; } return F; }"""
+CHECKS['pop-up cards fit what is happening, and the way you play'] = r"""() => { const F = [], off = HINTS_OFF, th = UI.touch, card = k => { G.hintQ = []; G.hintSeen = {}; HINTS.add(k); return G.hintQ[0] ? G.hintQ[0].title + ': ' + G.hintQ[0].text : ''; }; HINTS_OFF = false; try {
+    loadLevel(2, 7); newGame(); if (!/one life/.test(card('civilians'))) F.push('mission 3 civilians: ' + card('civilians')); loadLevel(6, 7); newGame(); if (!/Every one killed/.test(card('civilians'))) F.push('mission 7 civilians: ' + card('civilians'));
+    if (firstLevelWith('feat', 'flank') !== 4 || !/From mission 5/.test(THREAT.bmp)) F.push('the BMP card names the wrong mission');
+    loadLevel(15, 7); newGame(); for (const [job, re] of [['recon', /photographing/], ['hunt', /Sentry/]]) { G.hintQ = []; G.hintSeen = {}; launchFoxbat(job, { x: 300, y: 300 }, true); const q = G.hintQ.find(h => /Foxbat/.test(h.title)); if (!q || !re.test(q.text)) F.push('Foxbat ' + job + ': ' + (q && q.text)); }
+    for (const [k, re] of [['an2', /An-2/], ['spz', /Hip/], ['skyhelo', /Black Hawk/], ['skyhook', /balloon/], ['towerLost', /build on the same ground/]]) if (!re.test(card(k))) F.push(k + ': ' + card(k));
+    for (const t of [true, false]) { UI.touch = t; for (const k in HINT_TXT) { const c = card(k); if (t && /\bclick\b|\(key \d/i.test(c)) F.push('on a touchscreen: ' + c.slice(0, 60)); } if (!t && !/key 3/.test(card('mines'))) F.push('the key is gone with a keyboard'); }
+  } finally { HINTS_OFF = off; UI.touch = th; newGame(); } return F; }"""
 
 # James, 28 Dec: a Hind setting down its squad can be hit by everything on the ground; in the air, only by air defence and Bradleys.
 CHECKS['a Hind landing troops can be hit from the ground'] = r"""() => { const F = [], rnd = Math.random; try { let q = 5; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647;
@@ -1414,6 +1432,10 @@ CHECKS['a Hind landing troops can be hit from the ground'] = r"""() => { const F
 
 
 def main():
+    # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side
+    part = re.fullmatch(r'(\d+)/(\d+)', sys.argv[1]) if len(sys.argv) > 1 else None
+    checks = list(CHECKS.items())[int(part[1]) - 1::int(part[2])] if part else list(CHECKS.items())
+    if not checks: sys.exit('no checks in part ' + sys.argv[1])
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0
     with sync_playwright() as p:
@@ -1421,7 +1443,7 @@ def main():
         pg = b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.goto(PAGE); pg.wait_for_timeout(800)
-        for name, js in CHECKS.items():
+        for name, js in checks:
             try: r = pg.evaluate('(s) => __TD.ev(s)', '(' + js + ')()')
             except Exception as ex: r = ['exception: ' + str(ex).splitlines()[0][:160]]
             fails += bool(r)

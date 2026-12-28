@@ -59,7 +59,7 @@ function launchFoxbat(job, E, warned) {
   G.air.push(a); AU.jet(WW, 0, 2.2);
   if (job === 'recon') RADIO.say('scout', pick(['Foxbat! High and very fast, a MiG-25 photographing our positions!', 'Recon Foxbat coming over at Mach two! Get something on it before it gets home with those pictures!']), { col: '#ff8a6a', pri: 2 });
   else RADIO.say('MAGIC', 'Magic, high fast contact from the east, Mach two point five. It is a Foxbat, and it is coming for us!', { col: '#d0c0ff', pri: 3, must: 'cut' });
-  HINTS.add('foxbat');
+  HINTS.add(job === 'hunt' ? 'foxhunt' : 'foxbat');
 }
 // one step of a Foxbat (called from updSovJet)
 function updFoxbat(a, dt) {
@@ -115,4 +115,5 @@ function drawFoxbatMissiles(c) {
   }
   for (const a of G.air) if (a.k === 'e3' && a.hurt && !a.down) for (let i = 0; i < 26; i++) { const f = (G.t * .9 + i / 26) % 1, d = 16 + f * 100, h = hash2(i, 5, 87) - .5; animPuff(c, a.x / 2 - Math.cos(a.ang) * d - Math.sin(a.ang) * h * (2 + f * 7), a.y / 2 - Math.sin(a.ang) * d + Math.cos(a.ang) * h * (2 + f * 7), 1.6 + f * 4, (1 - f) * .6, '58,54,50'); }
 }
-HINT_TXT.foxbat = ['MiG-25 Foxbat', 'The fastest thing in the sky, in two versions. The MiG-25RB reconnaissance jet photographs your positions: if it gets away, their artillery and FROGs are far more accurate for over a minute. The MiG-25PD interceptor hunts your AWACS: two missile hits bring the Sentry down. Air defence on its track, or Eagles up, are the answer.'];
+HINT_TXT.foxbat = ['MiG-25 Foxbat', 'A MiG-25RB is photographing your positions at Mach 2. If it gets home, their artillery and missiles are far more accurate for over a minute. Air defence on its track, or fighters already up, can stop it.'];
+HINT_TXT.foxhunt = ['Foxbat after your AWACS', 'A MiG-25PD interceptor is after your E-3 Sentry. Two missile hits bring the Sentry down, and its warnings with it. Air defence on the Foxbat\'s track, or fighters already up, can stop it.'];

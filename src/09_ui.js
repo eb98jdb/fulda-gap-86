@@ -1076,13 +1076,14 @@ cvs.addEventListener('pointermove', e => {
 });
 cvs.addEventListener('pointercancel', e => { TOUCH.pts.delete(e.pointerId); TOUCH.two = null; if (TOUCH.hold) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; } DRAG.down = false; DRAG.slider = null; });
 cvs.addEventListener('pointerleave', () => { if (UI.touch) return; UI.mx = -1; UI.my = -1; UI.hover = null; UI.hoverSlot = -1; });
-for (const ev of ['touchend', 'click', 'keyup']) window.addEventListener(ev, () => AU.init(), { passive: true, capture: true });
+for (const ev of ['touchend', 'click', 'keyup']) window.addEventListener(ev, () => AU.tap(), { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { // background tab: pause, and stop engines, music and spoken radio droning on
     if (G && SCREEN === 'play') G.paused = true;
     if (AU.ctx && AU.ctx.state === 'running') { try { const p = AU.ctx.suspend(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
     try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') VOX.stop(); } catch (e) { }
-  } else if (AU.ctx) AU.unlock();
+    AU.away();
+  } else AU.back();
 });
 /* the touch controls card: once per device, at the first touch in a mission, not in a practice lesson (iPad review, 19 Dec) */
 function touchTips() {

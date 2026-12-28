@@ -10,6 +10,8 @@
   // level of each animal's recording, matched by ear and meter to its synthesised call (test/sfx.py checks they all play)
   const LV = { cow: .45, sheep: .33, horse: .54, pig: .42, chicken: .3, rooster: .24, rooster2: .24, goose: .36, duck: .2, crow: .34, pigeon: .17,
     deer: .3, boar: .45, buzzard: .4, song: .07, nightingale: .15, owl: .11, gull: .08, dog: .18 };
+  // the farm animals 4 dB down (28 Dec mix fix): a cow close by was louder than a tank gun (test/loudness.py)
+  for (const k of ['cow', 'sheep', 'horse', 'pig', 'chicken', 'rooster', 'rooster2', 'goose', 'duck']) LV[k] *= .63;
   const call = (k, x, gain, o = {}) => SFX.shot(k, AU.out(x, o.rev ?? .3, gain * LV[k]), Object.assign({ fadeOut: .12, len: o.len || 9 }, o));
   const fightNow = () => clamp(G.enemies.filter(e => e.alive && !e.air).length / 22, 0, 1);
   const hour = () => typeof todHour === 'function' ? todHour() : 12;

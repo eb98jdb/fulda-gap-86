@@ -26,6 +26,18 @@ SOURCES = {
     205839: ('205/205839_3848664', 'dendolder', 'Passing Locomotive with freight cars Amsterdam Centraal Station', 'CC0'),
     267927: ('267/267927_5071238', 'Hazmattproductions', 'Freight train passing.wav', 'CC BY 3.0'),
     714978: ('714/714978_1661766', 'felix.blume', 'Freight train passing in desert with horn and slight wind', 'CC0'),
+    # 28 Dec: the ten additions from the 28 Dec sound review
+    205582: ('205/205582_71257', 'qubodup', 'A-10.ogg', 'CC0'),
+    350574: ('350/350574_1181971', 'ycbcr', 'Low passing aeroplane, An-2R (HA-MEN), a bit farther', 'CC BY 4.0'),
+    368666: ('368/368666_1198', 'nicStage', 'chieftanRunCrush2.wav', 'CC BY 4.0'),
+    368667: ('368/368667_1198', 'nicStage', 'chieftanRunCrush1.wav', 'CC BY 4.0'),
+    438520: ('438/438520_2524442', 'craigsmith', 'G33-14-Shell whine and Explosion.wav', 'CC0'),
+    437929: ('437/437929_2524442', 'craigsmith', 'G11-22_B-52 Ejection Seat.wav', 'CC0'),
+    72853: ('72/72853_634166', 'Benboncan', 'Parachute.wav', 'CC BY 4.0'),
+    265459: ('265/265459_4900575', 'GowlerMusic', 'Atomic Explosion and Sub Rumble.wav', 'CC BY 4.0'),
+    349871: ('349/349871_5458968', 'editoredr401', 'ED-R 401 MVPA NE 6-7-16 Tornado Tieffluguebungen', 'CC0'),
+    384361: ('384/384361_984733', 'Ali_6868', 'Digging a Hole and Shovelling Soil/Dirt', 'CC0'),
+    854511: ('854/854511_71257', 'qubodup', 'Mine Clearing Line Charge Launch', 'CC0'),
     156906: ('156/156906_981371', 'Rmutt', 'UH-1 helicopter.wav', 'CC0'),
     157722: ('157/157722_2051721', 'OroborosNZ', 'UH-1 "Huey" Iroquois Helicopter', 'CC BY 4.0'),
     847112: ('847/847112_14079354', 'TSP-Talk', 'Aircraft Flyover (Likely Helicopter) with Rural Ambience - Altenthann', 'CC0'),
@@ -209,6 +221,17 @@ CLIPS = {
     'train1':  dict(src=205839, cut=[(14.0, 12.4)], loop=12.0, band=(30, 7000), rms=-20),   # freight train passing
     'train2':  dict(src=267927, cut=[(6.0, 12.4)], loop=12.0, band=(30, 7000), rms=-20),   # freight train in the country
     'train3':  dict(src=714978, cut=[(3.0, 12.4)], loop=12.0, band=(30, 7000), rms=-20),   # freight train with horn
+    # 28 Dec: the ten additions
+    'gau8':    dict(shots=[(205582, 0.65, 3.3), (205582, 60.6, 2.6), (205582, 64.1, 3.0)], band=(30, 9000), peak=-1, fo=.6),   # real A-10 GAU-8 bursts
+    'an2':     dict(src=350574, cut=[(9.5, 10.4)], loop=10.0, band=(40, 7000), rms=-20),   # An-2 radial engine bed
+    'crushR':  dict(shots=[(368666, 19.2, 2.2), (368666, 25.5, 2.2), (368666, 27.7, 2.2), (368667, 66.1, 2.2), (368667, 69.3, 2.2)], band=(40, 9000), peak=-1, fo=.5),   # Chieftain crushing
+    'shellW':  dict(shots=[(438520, 12.0, 12.0)], band=(30, 9000), peak=-1, fo=2.0),   # a shell whining in, the blast 7.0 s in
+    'eject':   dict(shots=[(437929, 0.9, 2.2), (437929, 4.4, 2.2)], band=(40, 9000), peak=-1, fo=.5),   # ejection seat rocket
+    'chute':   dict(shots=[(72853, 0.0, 1.2)], band=(80, 9000), peak=-1, fo=.3),   # canopy cracking open
+    'nukeR':   dict(shots=[(265459, 0.55, 14.0)], band=(18, 6000), peak=-1, fo=5.0),   # the nuclear blast and its long rumble
+    'tornado': dict(shots=[(349871, 8.6, 9.0)], band=(30, 9000), peak=-1, fo=2.5),   # RAF Tornado at low level
+    'dig':     dict(shots=[(384361, t, .8) for t in (0.05, 1.65, 4.1, 6.15, 8.2, 10.4, 12.45)], band=(80, 9000), peak=-1, fo=.2),   # shovelling
+    'miclic':  dict(shots=[(854511, 0.0, 5.8)], band=(25, 9000), peak=-1, fo=1.5),   # line charge rocket launch (Giant Viper)
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
 PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}

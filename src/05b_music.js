@@ -79,8 +79,8 @@ const MUSIC = {
   pad(t, fs, dur) {
     const c = AU.ctx, lp = AU.filt('lowpass', 700, 1), g = c.createGain(); lp.connect(g); g.connect(this.out);
     lp.frequency.setValueAtTime(500, t); lp.frequency.linearRampToValueAtTime(1300, t + dur * .5); lp.frequency.linearRampToValueAtTime(600, t + dur);
-    for (const f of fs) for (const d of [-9, 0, 9]) this.osc('sawtooth', f, t, dur + 1.2, 0, lp, d);
-    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.075, t + 1.1); g.gain.setValueAtTime(.075, t + dur - .2); g.gain.exponentialRampToValueAtTime(.0001, t + dur + 1.2);
+    for (const f of fs) for (const d of AU.LITE ? [-8, 8] : [-9, 0, 9]) this.osc('sawtooth', f, t, dur + 1.2, 0, lp, d);   /* two voices a note on a tablet, at the same loudness */
+    const a = AU.LITE ? .092 : .075; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(a, t + 1.1); g.gain.setValueAtTime(a, t + dur - .2); g.gain.exponentialRampToValueAtTime(.0001, t + dur + 1.2);
   },
   lead(t, f, dur) {
     const c = AU.ctx, lp = AU.filt('lowpass', 1600, 3), g = c.createGain(); lp.connect(g); g.connect(this.out); g.connect(this.dl);

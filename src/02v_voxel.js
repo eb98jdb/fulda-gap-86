@@ -35,7 +35,12 @@ class Vox {
     return this.fill(cx - rxB, cx + rxF, cy - ry, cy + ry, z0, z1, (x, y, z) => { const u = (x - cx) / (x > cx ? rxF : rxB), v = (y - cy) / ry, q = Math.abs(u) ** p + Math.abs(v) ** p; if (q > 1) return false; return z <= z0 + (z1 - z0) * Math.sqrt(Math.max(0, 1 - q ** (2 / p) * .85)); }, col);
   }
   // a flat plate cut to a polygon in plan
-  plate(pts, z0, z1, col) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return this.fill(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), z0, z1, (x, y) => inPoly(x, y, pts), col); }
+  plate(pts, z0, z1, col) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return this.fill(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), z0, z1, this.outline(pts), col); }
+  // inPoly for fill: the outline is the same at every height, so each place is worked out once (it was the slowest part of a big bomber)
+  // k: points a metre, for a model drawn to another scale (02z_air.js)
+  outline(pts, k = 1) {
+    const M = new Uint8Array(this.nx * this.ny); return (x, y) => { const o = Math.floor((y / k - this.y0) / VX_RES) * this.nx + Math.floor((x / k - this.x0) / VX_RES); if (!M[o]) M[o] = inPoly(x, y, pts) ? 2 : 1; return M[o] === 2; };
+  }
 }
 function inPoly(x, y, P) { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; }
 // camouflage painted in plan: noise picks one of the colours, so the pattern lies across hull and turret alike
@@ -75,8 +80,10 @@ function vxBurn(Hm, Cm, nx, ny, v = 0) {   // v: which look. 0 sooty, 1 burnt fr
 }
 // ---- a model tipped nose-up ----
 /* only the outside of the model matters: its blocks with an open side, as x, y, z, colour */
-function vxSkin(V) {
-  const { nx, ny, nz, c } = V, X = [], N = [], C = []; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (k * ny + j) * nx + i; if (!c[o]) continue; if (i && j && k && i < nx - 1 && j < ny - 1 && k < nz - 1 && c[o - 1] && c[o + 1] && c[o - nx] && c[o + nx] && c[o - nx * ny] && c[o + nx * ny]) continue; 
+function vxSkin(V) { const g = vxSkinning(V); let r; do r = g.next(); while (!r.done); return r.value; }
+function* vxSkinning(V) {   // the same a layer at a time, for a big model made while the game is running
+ 
+  const { nx, ny, nz, c } = V, X = [], N = [], C = []; for (let k = 0; k < nz; k++, yield) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (k * ny + j) * nx + i; if (!c[o]) continue; if (i && j && k && i < nx - 1 && j < ny - 1 && k < nz - 1 && c[o - 1] && c[o + 1] && c[o - nx] && c[o + nx] && c[o - nx * ny] && c[o + nx * ny]) continue; 
     let a = 0, b = 0, d = 0; for (let w = -2; w <= 2; w++) for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const I = i + u, J = j + v, Q = k + w; if (I < 0 || J < 0 || Q < 0 || I >= nx || J >= ny || Q >= nz || !c[o + (w * ny + v) * nx + u]) { a += u; b += v; d += w; } }   /* which way the surface faces: toward the empty blocks around it */
     const l = Math.hypot(a, b, d) || 1; X.push(i, j, k); N.push(a / l, b / l, d / l); C.push(c[o]); }
   return { X: Int16Array.from(X), N: Float32Array.from(N), C: Uint32Array.from(C), nx, ny, nz, V };

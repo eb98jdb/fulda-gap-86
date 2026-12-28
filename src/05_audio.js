@@ -72,7 +72,7 @@ const AU = {
   // so in a long fight the audio thread ran out of time and the sound stuttered. Now each source, when it
   // starts, takes ownership of the nodes built for it and disconnects them a moment after it ends.
   // Long-lived nodes (buses, beds, music sends) are built inside keep() and are never collected.
-  persist: 0, _pend: [], reaped: 0, _trim: 1,
+  persist: 0, _pend: [], reaped: 0, score: false, _trim: 1,
   keep(fn) { this.persist++; try { return fn(); } finally { this.persist--; } },
   reaper() {
     const c = this.ctx, A = this;
@@ -87,7 +87,10 @@ const AU = {
         A._pend.push(n); const st = n.start;
         n.start = function (...b) {
           const own = A._pend; A._pend = [];
-          if (own.length) n.addEventListener('ended', () => setTimeout(() => { for (const x of own) { try { x.disconnect(); } catch (e) { } } A.reaped += own.length; }, 1500));
+          // a jet's crackle starts after its roar and outlasts it on the same panner: leave those wired in longer
+          const late = own.some(x => x.pan) ? 1500 : 400;
+          if (own.length) n.addEventListener('ended', () => setTimeout(() => { for (const x of own) { try { x.disconnect(); } catch (e) { } } A.reaped += own.length; }, late));
+          if (!A.score) { A.parts++; n.addEventListener('ended', () => { if (A.ctx === c) A.parts = Math.max(0, A.parts - 1); }); }   // 05o_voices.js
           return st.apply(n, b);
         };
         return n;

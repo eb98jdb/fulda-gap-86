@@ -31,14 +31,26 @@ function eagleMissile(A, x, y, z) {
   A.fill(x, x + L, y - r, y + r, z - r, z + r, (a, b, c) => { const u = a - x, R = u > L - 3 ? r * Math.sqrt(Math.max(0, 1 - ((u - L + 3) / 3) ** 2)) : u > 7.6 || u < 7 ? r : r * .92; return Math.hypot(b - y, c - z) <= R; }, a => { const u = a - x; return u < .5 || Math.abs(u - 7.3) < .3 || Math.abs(u - 10.2) < .16 ? K : u > L - .8 ? rgba(120, 124, 128) : W; });
   for (const s of [-1, 1]) A.fill(x, x + 2.2, y + (s < 0 ? -2.3 : 0), y + (s < 0 ? 0 : 2.3), z - .16, z + .16, (a, b) => Math.abs(b - y) < 2.2 - Math.max(0, a - x - 1) * 1.2, K); A.fill(x, x + 2.2, y - .16, y + .16, Math.max(0, z - 2.2), z + 1.4, null, K); return A;
 }
-/* the pictures are made one a frame while the jet is on its way in, so nothing stutters when it arrives */
+/* the pictures are made while the jet is on its way in, so nothing stutters when it arrives (eagleWarm); one that is not ready is made on the spot */
 function eaglePic(armed, st, q) {
   const key = (armed ? 100 : 0) + st * 2 + q; let P = EAGLE.pix.get(key); if (P) return P;
   const M = EAGLE.sur || (EAGLE.sur = [null, null]), a = armed ? 1 : 0, K = M[a] || (M[a] = vxSkin(eagleModel(armed))), T = K.tip && K.tip[0] === st ? K.tip[1] : (K.tip = [st, vxTip(K, st / (EAGLE.steps - 1) * EAGLE.top, .012)])[1], D = EAGLE.d[q];
   P = vxFrame(T, 0, EAGLE.S * D, VX_PPM / 2 * D, 0)[0].canvas(); EAGLE.pix.set(key, P); return P;
 }
-function eagleWarm() {
-  const q = HD.c ? 1 : 0; for (let st = 0; st < EAGLE.steps; st++) if (!EAGLE.pix.has(100 + st * 2 + q)) { eaglePic(true, st, q); return; } for (let st = 6; st < EAGLE.steps; st++) if (!EAGLE.pix.has(st * 2 + q)) { eaglePic(false, st, q); return; }
+/* one step at a time: the model, its skin a layer at a time, then each picture in two halves, for up to 4 ms a frame. Making the whole
+   skin in one go stopped the game for a quarter of a second, twice (iPad slowdowns, 28 Dec) */
+function* eagleMaking(q) {
+  const M = EAGLE.sur || (EAGLE.sur = [null, null]);
+  for (const a of [1, 0]) for (let st = a ? 0 : 6; st < EAGLE.steps; st++) {
+    if (EAGLE.pix.has(a * 100 + st * 2 + q)) continue;
+    if (!M[a]) { const V = eagleModel(!!a); yield; const K = yield* vxSkinning(V); M[a] = M[a] || K; }
+    if (!M[a].tip || M[a].tip[0] !== st) { M[a].tip = [st, vxTip(M[a], st / (EAGLE.steps - 1) * EAGLE.top, .012)]; yield; }
+    eaglePic(!!a, st, q); yield;
+  }
+}
+function eagleWarm(ms = 4) {
+  const q = HD.c ? 1 : 0, end = performance.now() + ms; if (EAGLE.pix.size === 0 || EAGLE.for !== q) { if (!EAGLE.job || EAGLE.for !== q) EAGLE.job = eagleMaking(q); EAGLE.for = q; }
+  while (EAGLE.job && performance.now() < end) if (EAGLE.job.next().done) EAGLE.job = null;
 }
 /* one afterburner: rows of pixels behind the nozzle, white at the root, with the shock diamonds a real plume shows; it shortens as it points away from us */
 function eagleBurner(c, x, y, L, w, t, al, e) {

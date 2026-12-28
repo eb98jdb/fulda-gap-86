@@ -166,7 +166,7 @@ Object.assign(AU, {
       const g = c.createGain(); g.gain.value = 0; const p = end(g);
       const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 92; this.chain(o, this.filt('lowpass', 520), g);
       const r = this.src(this.brown, .9); r.loop = true; this.chain(r, this.filt('bandpass', 420, .8), g);
-      o.start(); r.start(); L.wheel = { g, p, o };
+      o.start(); r.start(); L.wheel = { g, p, o, srcs: [o, r] };
     }
     for (const k of ['rotS', 'rotN']) { // helicopter blade slap: noise amplitude-modulated at the blade-pass rate
       const g = c.createGain(); g.gain.value = 0; const p = end(g);
@@ -204,7 +204,7 @@ Object.assign(AU, {
       for (const a of G.air) if (a.x !== undefined && (a.k === 'huey' || a.k === 'uh60' || a.k === 'apache' || (a.k === 'chinook' && !(typeof SFX !== 'undefined' && SFX.has('chin'))) || a.k === 'mh6' || a.k === 'ch53' || a.k === 'gazelle') && a.st !== 'away') add('rotN', this.listen(a.x, a.y).near ** 2, a.x, { huey: 10.8, uh60: 17, apache: 19, chinook: 12, mh6: 34 }[a.k]);
     }
     const tr = acc.track, wh = acc.wheel;
-    this.setLoop(L.track, Math.min(.5, .2 * Math.sqrt(tr[0])), tr[0] ? tr[1] / tr[0] : 0, t); L.track.o.frequency.setTargetAtTime(34 + 8 * Math.min(1, tr[0] / 4), t, .5);
+    this.setLoop(L.track, Math.min(.5, .2 * Math.sqrt(tr[0])), tr[0] ? tr[1] / tr[0] : 0, t); if (!L.track.off) L.track.o.frequency.setTargetAtTime(34 + 8 * Math.min(1, tr[0] / 4), t, .5);
     this.setLoop(L.wheel, Math.min(.22, .09 * Math.sqrt(wh[0])), wh[0] ? wh[1] / wh[0] : 0, t);
     for (const k of ['rotS', 'rotN']) { const a = acc[k]; this.setLoop(L[k], Math.min(.5, a[0] * .45), a[1], t); if (a[2]) L[k].lfo.frequency.setTargetAtTime(a[2], t, .2); }
     const th = MAP && MAP.theme, menu = !live && SCREEN !== 'play', gust = menu ? .06 : th === 'winter' ? .07 : th === 'heath' || th === 'thaw' ? .05 : .03;

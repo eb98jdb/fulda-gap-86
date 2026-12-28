@@ -1380,17 +1380,18 @@ CHECKS['a hovercraft going home finds the gap between the ships'] = r"""() => { 
     let i = 0; for (; i < 90 * 30 && e.alive; i++) { update(1 / 30); G.spawns = []; G.spawning = false; G.countdown = 1e9; G.lives = 20; } if (e.alive) F.push('mission ' + (li + 1) + ': still there after 90 s at ' + Math.round(e.x) + ',' + Math.round(e.y)); } }
   finally { SCREEN = sc; newGame(); } return F; }"""
 
-CHECKS['a position under a called or incoming strike cannot be sold'] = r"""() => { const F = []; try { let t, far;
+CHECKS['a position under its own fire, a missile or the Bear cannot be sold'] = r"""() => { const F = []; try { let t, far;
   const fresh = () => { loadLevel(20, 7); newGame(); G.sart = null; G.sairT = 1e9;   /* no strikes but the ones sent here */ G.supply = 1e6; G.wave = 3; t = build(0, 'aa'); far = null; for (let i = 1; i < SLOTS.length; i++) if (!far || dist(SLOTS[i][0], SLOTS[i][1], t.x, t.y) > dist(far.x, far.y, t.x, t.y)) { if (far) sell(far); far = build(i, 'trench'); } };
   const tryS = (x, name, want) => { const s0 = G.supply; G.menu = { tower: x }; const it = menuItems().items.find(i => i.id === 'sell'); if (it.ok !== want) F.push(name + ': the button says ' + (it.ok ? 'yes' : 'no')); sell(x); const sold = !G.towers.includes(x); if (sold !== want) F.push(name + (sold ? ': sold' : ': could not be sold')); if (!want && G.supply !== s0) F.push(name + ': money came back'); };
-  const run = s => { for (let i = 0; i < s * 30; i++) { update(1 / 30); G.spawns = []; G.spawning = false; G.countdown = 1e9; for (const x of G.towers) x.thp = x.tmax; } };
   fresh(); far.doomed = true; tryS(far, 'final protective fire', false); tryS(t, 'its neighbour', true);
-  for (const k of ['su25', 'su22', 'mig23']) { fresh(); launchSovJet(k, t, true); tryS(t, k, false); tryS(far, k + ', another position', true); G.air.find(a => a.k === k).hp = 1e9; const lim = G.t + 60; while (G.air.some(a => a.k === k) && G.t < lim) { G.air.forEach(a => { if (a.k === k) a.hp = 1e9; }); run(1); } if (G.towers.includes(t)) tryS(t, k + ' gone', true); }
-  fresh(); launchSovJet('su25', t, true); G.air.find(a => a.k === 'su25').down = true; tryS(t, 'su25 shot down', true);
-  fresh(); G.awacsT = 60; launchSovJet('su25', t); tryS(t, 'su25 the Sentry has seen coming', false);
+  const frog = (x, y) => ({ x, y, t: 10, K: frogKind(), tw: t, said: 0 });
+  fresh(); G.frogs = [frog(t.x + 10, t.y)]; tryS(far, 'a missile, far away', true); tryS(t, 'a missile', false); G.frogs[0].hit = true; tryS(t, 'the missile landed', true);
+  fresh(); G.frogs = [frog(t.x + 160, t.y)]; tryS(t, 'a missile falling wide', true);
+  for (const k of ['su25', 'su22', 'mig23']) { fresh(); launchSovJet(k, t, true); tryS(t, k, true); }   /* James: jets and artillery do not stop a sale */
   fresh(); G.awacsT = 0; G.bearAim = { x: t.x + 60, y: t.y }; tryS(t, 'the Bear', false); tryS(far, 'the Bear, far away', true); G.tsar = { x: t.x + 60, y: t.y, z: 130, t: 0, T: 7, vx: 0 }; G.bearAim = null; tryS(t, 'its bomb', false); G.tsar = null; tryS(t, 'the Bear gone', true);
-  fresh(); launchRamx(t); tryS(t, 'the stealth fighter', false);
-  fresh(); G.proj.push({ k: 'sshell', barrage: { t, hit: false } }); tryS(t, 'a barrage', false); G.proj = []; tryS(t, 'the barrage over', true); }
+  fresh(); launchRamx(t); tryS(t, 'the stealth fighter', true);
+  fresh(); G.proj.push({ k: 'sshell', barrage: { t, hit: false } }); tryS(t, 'a barrage', true); G.proj = [];
+  for (const k of ['frog', 'frogIntro']) if (/sell the position/i.test(HINT_TXT[k][1])) F.push('the field manual still says to sell'); }
   finally { newGame(); } return F; }"""
 
 CHECKS['upgrading a call-in makes it ready at once'] = r"""() => { const F = []; try { loadLevel(20, 7); newGame(); for (const id in ABIL_LV) { G.supply = 1e6; if (!(id in G.abilLv)) continue; G.abil[id] = 50; if (upgradeAbil(id) && G.abil[id] !== 0) F.push(id + ' still has ' + G.abil[id] + ' s to wait'); } } finally { newGame(); } return F; }"""

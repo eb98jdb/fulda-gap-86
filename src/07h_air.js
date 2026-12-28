@@ -23,7 +23,7 @@ function updSovAir(dt) {
   HINTS.add('sovAir');
 }
 function launchSovJet(kind, T, warned) {
-  if (!warned && awacsWarn(kind, T.x, T.y, () => launchSovJet(kind, T, true))) { T.airDue = G.t + 11; return; }
+  if (!warned && awacsWarn(kind, T.x, T.y, () => launchSovJet(kind, T, true))) return;
   const D = SOVJET[kind];
   const y0 = clamp(T.y + rand(-260, 260), 40, WH - 40), ang = Math.atan2(T.y - y0, T.x - (WW + 200));
   G.air.push({ k: kind, enemy: true, isPlane: true, x: WW + 200, y: y0, sx: WW + 200, sy: y0, ux: Math.cos(ang), uy: Math.sin(ang), ang, p: 0, spd: D.spd, tgt: T, fired: false, hp: Math.round(D.hp * DIFF.hpLevel), max: Math.round(D.hp * DIFF.hpLevel), alive: true, air: true, r: 22, z: 0, arm: 1 });
@@ -54,7 +54,7 @@ function updSovJet(a, dt) {
   planeAA(a, dt); if (a.down) return true;
   const t = a.tgt, d = dist(a.x, a.y, t.x, t.y);
   if (!a.fired && d < (a.k === 'su25' ? 230 : 140)) {
-    a.fired = true; a.firedT = G.t; const salvo = { hit: false, t };
+    a.fired = true; const salvo = { hit: false, t };
     if (a.k === 'su25') {
       for (let i = 0; i < 10; i++) G.proj.push({ k: 'hrocket', x0: a.x, y0: a.y, z0: 30, x1: t.x + rand(-36, 36), y1: t.y + rand(-28, 28), t: -i * .07, T: .6, x: a.x, y: a.y, z: 30, tt: 0, salvo });
       for (let k = 0; k < 8; k++) setTimeoutG(.4 + k * .06, () => { if (a.down) return; const [gx, gy] = airGun(a); FX.tracer(gx, gy, t.x + rand(-20, 20), t.y + rand(-16, 16), trS()); });

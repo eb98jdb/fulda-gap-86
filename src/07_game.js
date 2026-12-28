@@ -82,17 +82,12 @@ function upgrade(t, branch) {
 function sellCond(t) { if (!t.tmax) return 1; const d = clamp(1 - t.thp / t.tmax, 0, 1); return 1 - d * d; }
 function sellValue(t) { return Math.round(t.spent * .6 * sellCond(t)); }
 function sellLines(t, extra) { const c = sellCond(t), L = [`Returns ${sellValue(t)} supply`]; if (c < .995) L.push(`Damage: ${Math.round(t.thp)} / ${t.tmax} condition, refund ${Math.round(c * 100)}% of full value`); if (extra) L.push(extra); return L; }
-// Why this position cannot be sold just now, or null (James, 28 Dec): it has called final protective fire on itself, or a Soviet strike
-// is already on its way to it. Selling used to give the money back and leave the strike to fall on empty ground
+// Why this position cannot be sold just now, or null (James, 28 Dec): it has called final protective fire on itself, a FROG or Scud is
+// about to land on it, or it is where the Bear's bomb will fall. Under jets and artillery he wants it sold as usual
 function sellLock(t) {
   if (t.doomed) return 'It has called final protective fire on itself';
+  const f = (G.frogs || []).find(f => !f.hit && dist(f.x, f.y, t.x, t.y) <= f.K.r + 20); if (f) return `A ${f.K.name} missile is about to hit it`;
   const B = G.tsar || G.bearAim; if (B && dist(B.x, B.y, t.x, t.y) < BEAR.r1) return 'It is inside the circle the Bear\'s bomb will flatten';
-  for (const a of G.air) if (a.tgt === t && a.enemy && !a.down) {
-    if (a.k === 'ramx' ? a.st === 'in' : SOVJET[a.k] && !(a.fired && G.t > a.firedT + 2)) return `${a.k === 'ramx' ? 'A Soviet fighter' : 'A ' + PLANE_NAME[a.k]} is attacking it`;
-  }
-  if (t.airDue > G.t) return 'Soviet aircraft are on their way to it';
-  if (G.proj.some(p => p.from === 'ramx' && p.tg === t)) return 'A missile is on its way to it';
-  if (G.proj.some(p => p.barrage && p.barrage.t === t)) return 'Soviet shells are falling on it';
   return null;
 }
 const sellItem = (t, dy, extra) => { const why = sellLock(t), refund = sellValue(t);

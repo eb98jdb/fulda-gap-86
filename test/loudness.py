@@ -1,7 +1,8 @@
 """The sound mix (28 Dec mix fix): each sound is played beside the listener in the real game, with the background
 beds silenced, and its energy measured. Holds the balance the 28 Dec sound review asked for: a building coming down is
 no louder than the huge explosion, a cow close by is quieter than a tank gun, the tank gun is not far under an
-ordinary shell landing, and the battleship's guns stay the loudest without towering over everything. Prints PASS or FAIL."""
+ordinary shell landing, the battleship's guns stay the loudest without towering over everything, and (28 Dec
+additions) the HAWK and Lance launches stay under an 8-inch gun and a crushed car under a tank gun. Prints PASS or FAIL."""
 from fgpaths import ROOT, CHROME
 import asyncio, math
 from playwright.async_api import async_playwright
@@ -20,7 +21,8 @@ JS = r"""async()=>{
    const buf=await off.startRendering(); let s=0,pk=0; for(let ch=0;ch<2;ch++){ const d=buf.getChannelData(ch); for(let i=0;i<d.length;i++){ s+=d[i]*d[i]; const a=Math.abs(d[i]); if(a>pk)pk=a; } }
    return [s/SR/2,pk]; }
  /* the same with nothing played: the floor every take is measured above */
- const T={ tank:[()=>AU.tankgun(X,Y),2], exp:[()=>AU.explosion(X,1,Y),3], huge:[()=>AU.explosion(X,3,Y),4], collapse:[()=>AU.collapse(X,1),5], b16:[()=>AU.big16(X,true),4], cow:[()=>AU.animal('cow',X),2.5] };
+ const T={ tank:[()=>AU.tankgun(X,Y),2], exp:[()=>AU.explosion(X,1,Y),3], huge:[()=>AU.explosion(X,3,Y),4], collapse:[()=>AU.collapse(X,1),5], b16:[()=>AU.big16(X,true),4], cow:[()=>AU.animal('cow',X),2.5],
+  how8:[()=>AU.howitzer(X,true),3], lance:[()=>AU.lanceLaunch(X),3], hawk:[()=>AU.hawkLaunch(X),3], crush:[()=>AU.crush(X),2.5] };
  const out={};
  for(const [k,[fn,secs]] of Object.entries(T)){ const [e0]=await meas(()=>{},secs); let e=0,pk=0; seed=7; const N=8; for(let i=0;i<N;i++){ const m=await meas(fn,secs); e+=Math.max(1e-12,m[0]-e0)/N; pk=Math.max(pk,m[1]); } out[k]={e:10*Math.log10(e), pk:20*Math.log10(pk)}; }
  return out; }"""
@@ -39,6 +41,9 @@ async def main():
     if r['tank']['e'] < r['exp']['e'] - 3: F.append('the tank gun is more than 3 dB under an ordinary explosion')
     # the battleship's two takes are fixed and the render is offline, so its level is the same every run (-12.8 dB;
     # -10.6 before the fix, when it sat 3 dB from clipping in the real game)
+    # the ten additions (28 Dec): the heavy test units' rockets stay under the 8-inch guns; a crushed car under a tank gun
+    if max(r['lance']['e'], r['hawk']['e']) > r['how8']['e'] - 3: F.append('a HAWK or Lance launch is as loud as an 8-inch gun')
+    if r['crush']['e'] > r['tank']['e'] - 6: F.append('a crushed car is nearly as loud as a tank gun')
     if r['b16']['e'] > -11.8: F.append('the battleship guns are louder than -11.8 dB')
     if r['b16']['e'] < max(v['e'] for k, v in r.items() if k != 'b16') - 1: F.append('the battleship guns are no longer the loudest sound')
     F += ['page error: ' + e for e in errs]

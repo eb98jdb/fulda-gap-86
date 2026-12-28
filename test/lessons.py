@@ -37,7 +37,8 @@ LIVE = {
   'arty': "const t = build(lesAt(.5, 100), 'trench'); upgrade(t); broke = true;",
   'th': "build(lesAt(.5, 100), 'trench'); broke = true;",
   'aa': "PROGRESS.lessons.a10 = true; build(lesAt(.5, 100), 'trench'); broke = true;",
-  'a10': "PROGRESS.lessons.aa = true; ",
+  # clear skies: the forecast is random, and fog on wave 5 grounds the A-10, so about 1 battle in 10 has no lesson ('rules' tests the fog)
+  'a10': "PROGRESS.lessons.aa = true; G.forecast.fill('clear'); ",
   'spec': "const t = build(lesAt(.5, 100), 'trench'); upgrade(t); upgrade(t); G.supply = 300; ",
   'fow': "build(lesAt(.6, 100), 'trench'); ",
 }
@@ -90,6 +91,9 @@ def play(kind, k):
               PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; go(); build(lesAt(.5, 200), 'th'); G.t = 5; LES.look(); if (G.les || PROGRESS.lessons.th !== true) F.push('teaches what he has already done'); if (!G.hintQ.some(h => h.title === 'Thick armour needs missiles')) F.push('built it alone and is told nothing');
               PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; go(); G.supply = 600; const e = spawnEnemy('bmp', 0, 300); G.t = 5; e.vis = true; LES.look(); if (!G.les) F.push('no lesson with a BMP on the road'); else { G.les.t = 1; show(); press('les_skip'); if (G.les || !PROGRESS.lessons.th) F.push('SKIP LESSON'); }
               PROGRESS.lessons = { trench: true, up: true, wave: true, arty: true }; go(); G.supply = 600; spawnEnemy('bmp', 0, 300).vis = true; G.t = 5; LES.look(); if (G.les) { G.les.step = 3; G.les.t = 1; G.menu = { kind: 'build', slot: G.les.st.slot }; playSteps(1 / 30); if (G.les.step !== 4) F.push('no step on when the site is open'); cancel(); playSteps(1 / 30); playSteps(1 / 30); if (G.les.step !== 3) F.push('a closed menu leaves it stuck in step ' + G.les.step); }
+              { const fogged = wx => { PROGRESS.lessons = { aa: true, th: true, trench: true, up: true, wave: true, arty: true }; PROGRESS.stars.fill(0); loadLevel(3, 3); newGame(); G.wx = wx; for (let i = 0; i < 6; i++) spawnEnemy('inf', 0, 200 + i * 10).vis = true; G.t = 5; LES.look(); }, card = () => G.hintQ.some(h => h.title === HINT_TXT.a10[0]);
+                fogged('clear'); if (!G.les || G.les.k !== 'a10') F.push('no A-10 lesson with a column in clear weather'); G.les = null;
+                fogged('fog'); if (G.les) F.push('an A-10 lesson in fog, with the A-10 grounded'); if (card()) F.push('fog: the manual speaks before the lesson has had its chance'); G.wave = LES.FALL; LES.look(); if (G.les || !card()) F.push('fog to the end: the A-10 is not left to the manual'); G.les = null; }
               const P = cleanProgress({ stars: [1], lessons: { th: true, x: 'no', aa: 'owed' } }); if (!P.lessons.th || P.lessons.x || P.lessons.aa !== 'owed') F.push('damaged save');
               PROGRESS.lessons = { a10: true, fow: 'owed' }; mergeProgress(PROGRESS, JSON.stringify({ v30: true, stars: [0], lessons: { fow: true } })); if (PROGRESS.lessons.a10 !== true || PROGRESS.lessons.fow !== true) F.push('two tabs');
               const lost = G; LES.open(); show(); if (SCREEN !== 'training') F.push('TRAINING does not open'); for (const l of LESSONS) if (!UI.prev.some(h => h.id === 'les_t_' + l.k)) F.push('not on the list: ' + l.k); press('tr_back'); if (SCREEN !== 'select') F.push('BACK');

@@ -18,6 +18,8 @@ def sub(a, b, n=1):
 
 sub("const SAVE_KEY = 'fuldagap85_campaign';", f"const SAVE_KEY = 'fuldagap85_campaign_{name}';\n/* test edition: its own campaign, starting from a copy of the live one, which it never writes to */\ntry {{ if (localStorage.getItem(SAVE_KEY) === null) {{ const live = localStorage.getItem('fuldagap85_campaign'); if (live) localStorage.setItem(SAVE_KEY, live); }} }} catch (e) {{ }}")
 sub("const GAME_VERSION = 'v1.7.0'", f"const GAME_VERSION = '{label}'")
+# the release that carries this page is one build on from the code it is made from (release.yml), so the page shows that number
+b = int(re.search(r'GAME_BUILD = (\d+);', s).group(1)); sub(f'GAME_BUILD = {b};', f'GAME_BUILD = {b + 1};')
 sub("s.src = 'voice/'", "s.src = '../voice/'"); sub("fetch('voice/'", "fetch('../voice/'")
 sub("due: host => /^(www\\.)?fuldagap\\.cc$/.test(host)", "due: host => false")
 sub("fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store' })", "Promise.resolve({ ok: false })")

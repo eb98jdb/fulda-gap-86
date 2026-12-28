@@ -72,8 +72,8 @@ function placePic(pm, D) {
 HD.pics = new Map();
 /* paint(R) once, then draw it with its middle at x, y (art pixels). False when this is not the close-up picture, or it is not made yet */
 function hdPic(c, key, x, y, w, h, paint) {
-  if (c !== HD.c || !HD.on) return false; const D = HD.d;
-  const v = HD.get(HD.pics, key + '|' + D, function* () { const R = new Rel(w, h); paint(R); yield; return placePic(R.done(), D); }, 0, true); if (!v) return false;
+  const get = (D, pri) => { const e = HD.pics.get(key + '|' + D); if (pri === 0 && !(e && e.v)) pri = HD.first(c, x, y, w); return HD.get(HD.pics, key + '|' + D, function* () { const R = new Rel(w, h); paint(R); yield; return placePic(R.done(), D); }, pri, true); };
+  if (HD.warm && HD.near(x, y)) get(HD.warm, 2); if (c !== HD.c || !HD.on) return false; const v = get(HD.d, 0); if (!v) return false;
   c.drawImage(v, hdSnap(x - w / 2), hdSnap(y - h / 2), w, h); return true;
 }
 const angKey = a => Math.round(a / TAU * 64), keyAng = k => k / 64 * TAU;   // headings to a sixty-fourth of a turn: enough for things that do not move

@@ -238,14 +238,14 @@ function rotIndex(set, a) { let k = Math.round(a / TAU * set.n) % set.n; if (k <
 // sets made the old way (the voxel trial) keep their frames in one strip
 const rotXY = (set, k) => set.cols ? [(k % set.cols) * set.S, Math.floor(k / set.cols) * set.S] : [k * set.S, 0];
 function drawRot(c, set, x, y, a, ph = 0) {
-  if (c === HD.c) return hdRot(c, set, x, y, a, ph, 0);
+  if (c === HD.c) return hdRot(c, set, x, y, a, ph, 0); if (HD.warm) { hdSoon(set, a, ph, x, y); HD.skip1 = true; }
   const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.fr.length) + set.fr.length) % set.fr.length;
   if (set.lazy) { if (!set.fr[p][k]) rotFrame(set, p, k); c.drawImage(set.fr[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
   const img = set.fr[p];
   const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 function drawRotSh(c, set, x, y, a, ph = 0) {
-  if (c === HD.c) return hdRot(c, set, x, y, a, ph, 1);
+  if (c === HD.c) return hdRot(c, set, x, y, a, ph, 1); if (HD.warm) { hdSoon(set, a, ph, x, y); HD.skip1 = true; }
   const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.sh.length) + set.sh.length) % set.sh.length;
   if (set.lazy) { if (!set.sh[p][k]) rotFrame(set, p, k); c.drawImage(set.sh[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
   const img = set.sh[p];

@@ -225,7 +225,7 @@ const FAUNA = {
   buzzard: { sz: 2, cols: ['#4a3a2a'] },
 };
 function drawAnimal(c, a) {
-  if (c === HD.c && beastFine(c, a, beastCoat(a))) return;
+  if ((c === HD.c || HD.warm) && beastFine(c, a, beastCoat(a))) return;
   const P = FAUNA[a.kind], x = Math.round(a.x / 2), y = Math.round((a.y - (a.z || 0)) / 2);
   const ca = Math.cos(a.ang), sa = Math.sin(a.ang), dx = Math.abs(ca) > .4 ? Math.sign(ca) : 0, dy = Math.abs(sa) > .4 ? Math.sign(sa) : 0;
   const patch = a.kind === 'cow' && a.var < .65, body = beastCoat(a);

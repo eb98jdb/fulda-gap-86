@@ -9,7 +9,8 @@
 AIR_ID.skyhook = ['MC-130E Combat Talon', '7th Special Operations Squadron, Rhein-Main: Fulton STARS pickup'];
 const SKY = { call: 'TALON 3-1', col: '#b0c8e8', wait: [18, 26], back: [25, 40], max: 2, speed: 210 };
 const opGone = o => !!o.para || o.st === 'xlift' || o.st === 'xaway' || o.st === 'xpara';
-HINT_TXT.skyhook = ['Skyhook extraction', 'A specialist in trouble can call a Fulton extraction, or a Black Hawk when he is near our lines or badly hurt and no Shilka or SAM covers him: a balloon goes up on a line, an MC-130 Combat Talon snatches him off the ground and later drops him back over his drop zone to start again. Until the aircraft arrives he is still exposed. Each specialist can be pulled out twice per mission, and not in weather that grounds the C-130s.'];
+HINT_TXT.skyhook = ['Skyhook extraction', 'A specialist in trouble has called for a pick-up. He sends a balloon up on a line, and an MC-130 Combat Talon snatches him off the ground. Until it comes he can still be hit. Later he is flown back to start again. Each man can be pulled out twice a mission.'];
+HINT_TXT.skyhelo = ['Helicopter pick-up', 'A specialist in trouble has called a Black Hawk to fly him out. Until it lands he can still be hit. Later he is flown back to his drop zone to start again. Each man can be pulled out twice a mission.'];
 
 function updSkyhookCalls(o) {
   if (!o.alive || o.xt || opGone(o) || o.st === 'out' || (o.xtN || 0) >= SKY.max) return;
@@ -27,7 +28,7 @@ function updSkyhookCalls(o) {
   setTimeoutG(2, () => { if (o.alive) RADIO.say(SKY.call, `${SKY.call}, Combat Talon out of Rhein-Main. Inbound for your pickup, about ${Math.round(o.xt ? o.xt.t : 20)} seconds. Get that balloon up when you hear us.`, { col: SKY.col, pri: 2 }); });
   if (how !== 'helo') RADIO.say(o.call, pick([`Request Fulton extraction ${placeName(o.x, o.y)}. Balloon kit ready.`, 'They are closing on me. Requesting skyhook pickup.']), { col: OPS[o.kind].col, pri: 2 });
   if (o.kind === 'gb' && o.partisans.some(p => p.alive)) setTimeoutG(1, () => RADIO.say(o.call, pgOf(o).hide, { col: OPS[o.kind].col, pri: 1 }));
-  HINTS.add('skyhook', 2);
+  HINTS.add(how === 'helo' ? 'skyhelo' : 'skyhook', 2);
 }
 // called from updOps while a specialist is waiting, airborne, away or coming back down; returns true if it handled him
 function updSkyhook(o, dt) {
@@ -51,7 +52,7 @@ function updSkyhook(o, dt) {
     if (X.t <= 0 && !X.drop) { // back over the drop zone
       const home = G.towers.includes(o.home) ? o.home : G.towers.find(t => t.type === 'dz') || G.towers[0];
       if (!home) { o.alive = false; G.ops = G.ops.filter(p => p !== o); RADIO.say('cmd', `${o.call} has been flown out to the rear. No drop zone left to bring him back to.`, { pri: 1 }); return true; }
-      o.home = home; const [x0, y0] = rearEntry(home.x, home.y);
+      o.home = home; if (home.type === 'dz') o.dz = home; const [x0, y0] = rearEntry(home.x, home.y);
       if (X.helo) { X.drop = { k: 'uh60', helo: true, skyhook: o, mode: 'drop', x: x0, y: y0, ang: Math.atan2(home.y - y0, home.x - x0), z: 40, rot: 0, hov: 0, tx: home.x + 26, ty: home.y + 6 }; G.air.push(X.drop); return true; }
       X.drop = { k: 'mc130', spr: 'mc130', id: 'skyhook', skyhook: o, mode: 'drop', x: x0, y: y0, ang: Math.atan2(home.y - y0, home.x - x0), z: 0, spd: SKY.speed * 1.1, alive: true, isPlane: true, tx: home.x, ty: home.y };
       G.air.push(X.drop);

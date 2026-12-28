@@ -403,7 +403,7 @@ function drawInfo(info, avoid) {
   for (const l of desc) { cy += 19; T(l, x + pad, cy, 19, '#a8b090'); }
 }
 function towerInfo(t) { const I = towerInfo0(t); if (t.type === 'ce') I.lines.splice(2, 0, `Obstacles: ${(G.obst || []).filter(o => o.t === t && !o.crater).length} teeth  ·  ${(G.wire || []).filter(o => o.t === t).length} wire  ·  ${(G.apm || []).filter(o => o.t === t).length} AP minefields (${plu((G.apm || []).filter(o => o.t === t).reduce((a, f) => a + f.n, 0), 'mine')})`); return I; }
-function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${plu((G.engs || []).filter(en => en.home === t).length, 'engineer')} on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(hasTargeting(t) ? ['Targeting: ' + TMODE_NAME[tmode(t)]] : []).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
+function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${plu((G.engs || []).filter(en => en.home === t).length, 'engineer')} on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) && t.type !== 'dz' ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(hasTargeting(t) ? ['Targeting: ' + TMODE_NAME[tmode(t)]] : []).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
 /* the right-hand column: field manual on top, NEW THREAT cards under it */
 const rightCol = () => (!G.les && G.cards.length > 0) || !!HINTS.box();
 function drawCards() {
@@ -522,7 +522,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about' || sc === 'training';
 function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 198;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 200;
 function drawTitle() {
   if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas (08b_xmas.js)
   dim();
@@ -1081,13 +1081,14 @@ cvs.addEventListener('pointermove', e => {
 });
 cvs.addEventListener('pointercancel', e => { TOUCH.pts.delete(e.pointerId); TOUCH.two = null; if (TOUCH.hold) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; } DRAG.down = false; DRAG.slider = null; });
 cvs.addEventListener('pointerleave', () => { if (UI.touch) return; UI.mx = -1; UI.my = -1; UI.hover = null; UI.hoverSlot = -1; });
-for (const ev of ['touchend', 'click', 'keyup']) window.addEventListener(ev, () => AU.init(), { passive: true, capture: true });
+for (const ev of ['touchend', 'click', 'keyup']) window.addEventListener(ev, () => AU.tap(), { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { // background tab: pause, and stop engines, music and spoken radio droning on
     if (G && SCREEN === 'play') G.paused = true;
     if (AU.ctx && AU.ctx.state === 'running') { try { const p = AU.ctx.suspend(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
     try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') VOX.stop(); } catch (e) { }
-  } else if (AU.ctx) AU.unlock();
+    AU.away();
+  } else AU.back();
 });
 /* the touch controls card: once per device, at the first touch in a mission, not in a practice lesson (iPad review, 19 Dec) */
 function touchTips() {
@@ -1249,13 +1250,14 @@ const PERF = { on: false, iv: [], up: [], dr: [], show: null, t: 0,
   draw() {
     if (!this.on || !this.show) return; const S = this.show;
     ctx.save(); ctx.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
-    const X0 = Math.round(cvs.width / VIEW.dpr / 2 - 118); ctx.translate(X0, 0); ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 8, 236, 92);   // top centre, clear of the HUD
+    const X0 = Math.round(cvs.width / VIEW.dpr / 2 - 118); ctx.translate(X0, 0); ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 8, 236, 112);   // top centre, clear of the HUD
     ctx.font = '15px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = S.fps >= 57 ? '#8ae070' : S.fps >= 45 ? '#ffd84a' : '#ff6a4a';
     ctx.fillText(`${S.fps.toFixed(0)} fps  (slowest 5%: ${S.low.toFixed(0)})`, 16, 28);
     ctx.fillStyle = '#e8e0c8'; ctx.fillText(`logic ${S.up.toFixed(1)} ms  draw (CPU) ${S.dr.toFixed(1)} ms`, 16, 48);
     ctx.fillText(`worst ${S.worst.toFixed(0)} ms  q${QUAL.lv}  ${cvs.width}x${cvs.height}`, 16, 68);
     ctx.fillText(`puffs ${FX.P.length}  units ${G && G.enemies ? G.enemies.length : 0}  build ${GAME_BUILD}${CANVAS_GUARD.n ? `  gfx resets ${CANVAS_GUARD.n}` : ""}`, 16, 88);
-    if (FAULTS.last) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 100, 236, 52); ctx.fillStyle = '#ff8a6a'; ctx.font = '11px monospace'; const m = `${FAULTS.d || 0}x ${FAULTS.last}`; for (let i = 0; i < 3; i++) ctx.fillText(m.slice(i * 36, i * 36 + 36), 14, 116 + i * 13); }
+    ctx.fillText(`sounds ${AU.parts}  lost ${AU.lost} ms${AU.strain ? `  held back ${AU.strain}` : ''}`, 16, 108);
+    if (FAULTS.last) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 120, 236, 52); ctx.fillStyle = '#ff8a6a'; ctx.font = '11px monospace'; const m = `${FAULTS.d || 0}x ${FAULTS.last}`; for (let i = 0; i < 3; i++) ctx.fillText(m.slice(i * 36, i * 36 + 36), 14, 116 + i * 13); }
     ctx.restore();
   } };
 const FAULTS = {};

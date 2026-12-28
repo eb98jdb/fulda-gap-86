@@ -53,7 +53,7 @@ Object.assign(SIGHT, {
   spz: 'Spetsnaz on the ground! They are heading for our positions!',
 });
 HINT_TXT.grad = ['BM-21 Grad', 'A Grad stops once it is in range and ripples forty rockets into your most crowded group of positions. Kill it on the move.'];
-HINT_TXT.sam = ['Enemy SAMs', 'SA-8 and SA-13 launchers fire at your A-10s, F-111s, Spectre and helicopters. A damaged aircraft does half damage or goes home early. Kill the SAMs first, or call strikes outside their rings.'];
+HINT_TXT.sam = ['Enemy SAMs', 'A missile launcher has arrived. It fires at your aircraft and helicopters: one that is hit does half damage or goes home early. Kill the launcher first, or call strikes outside its ring.'];
 HINT_TXT.spz = ['Spetsnaz', 'A Hip has landed special forces next to one of your positions. They set charges and knock it out for a while, then go for the next. Trench riflemen can block and kill them.'];
 HINT_TXT.kobra = ['Kobra missile', 'The T-64 can fire a radio-guided missile through its gun from beyond your range. Smoke makes it miss.'];
 HINT_TXT.swim = ['Amphibious tanks', 'PT-76s leave the bridge and swim across beside it, so mines and blockers on the bridge do not stop them. Cover the far bank.'];
@@ -271,7 +271,7 @@ function drawSamRings() {
 }
 
 // ------------------------------- BMP dismounts -------------------------------
-// From mission 4 a BMP may stop, drop its rifle section and send it off on foot by a different route:
+// From mission 5 a BMP may stop, drop its rifle section and send it off on foot by a different route:
 // across the fields to another road, or round the flank of a blocked stretch of its own road.
 HINT_TXT.dismount = ['Dismounts', 'BMPs can stop and drop their riflemen, who set off on foot by another route: across the fields to a different road, or round the side of your blocking position. Watch for the dashed red lines.'];
 function footClear(x0, y0, x1, y1) { const n = Math.ceil(dist(x0, y0, x1, y1) / 14); for (let k = 1; k <= n; k++) { /* the far end counts too: it may be the turning point of a flank walk */ const x = lerp(x0, x1, k / n), y = lerp(y0, y1, k / n); if (x < 20 || y < 20 || x > WW - 20 || y > WH - 20) return false; if (wetD(x, y) < 13) return false; if (inPosition(x, y, 12)) return false; } return true; }
@@ -336,6 +336,6 @@ function drawFootRoutes() {
   G.footRoutes = F.filter(f => G.t - f.t0 < 9);
 }
 
-THREAT.bmp = 'Medium armour. From mission 4 it may stop and drop riflemen who go cross-country by another route. Otherwise 2 bail out when it is destroyed.';
+THREAT.bmp = 'Medium armour. Two riflemen bail out when it is destroyed. From mission 5 it may drop its riflemen first, to go round by another route.';
 ENEMY_INFO.bmp.weak = 'TOW, Bradleys, MLRS. Carries a rifle section that may dismount and take another route on foot.';
 const WHEELED = { brdm: 1, btr70: 1, grad: 1, sa8: 1, r145: 1 };

@@ -17,8 +17,10 @@ function statKill(e) { const w = weaponName(e.by); G.killsW = G.killsW || {}; G.
 /* damage (James, 23 Dec): the strength really knocked off an enemy, after armour, counted per weapon, per enemy type and on the position */
 function statDamage(by, type, d) {
   if (!(d > 0)) return; const w = weaponName(by), W = G.dmgW || (G.dmgW = {}), B = G.dmgBy || (G.dmgBy = {}); W[w] = (W[w] || 0) + d; B[type] = (B[type] || 0) + d; G.dmgAll = (G.dmgAll || 0) + d;
-  if (by && !by.mine && !by.strike) by.dealt = (by.dealt || 0) + d;
+  if (by && !by.mine && !by.strike) by.dealt = (by.dealt || 0) + d; const z = dzOf(by); if (z) z.dealt = (z.dealt || 0) + d;
 }
+/* the Drop Zone whose specialist did it, or called it in (James, 28 Dec: "credit it to the drop Zone"). The tables by weapon still name the weapon */
+function dzOf(b) { return (b && (b.strike ? b.strike.dz : b.dz)) || null; }
 const REP = { dmg: false };   // what both after-action reports count: kills, or damage
 const fmtDmg = n => n < 1000 ? String(Math.round(n)) : n < 99950 ? (n / 1000).toFixed(1) + 'k' : n < 999500 ? Math.round(n / 1000) + 'k' : (n / 1e6).toFixed(2) + 'M';
 /* the KILLS / DAMAGE switch: two halves, the one in use lit */

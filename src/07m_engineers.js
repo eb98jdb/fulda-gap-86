@@ -127,7 +127,7 @@ function updWireMines(dt) {
     for (const e of G.enemies) {
       if (!e.alive || e.air || e.para || f.n <= 0 || Math.abs(e.x - f.x) > f.r || Math.abs(e.y - f.y) > f.r || dist(e.x, e.y, f.x, f.y) > f.r) continue;
       const inf = e.def.r <= 6; if (!inf && (e.apf || (e.apf = new Set())).has(f)) continue; if (inf && f.cd > 0) continue;
-      LASTBY = G.towers.includes(f.t) ? f.t : null;
+      LASTBY = G.towers.includes(f.t) ? f.t : f.partisan ? { strike: { k: 'partisan', noBonus: true, dz: f.dz } } : null;
       if (inf) { hurt(e, 1e6, 'SA', 'ce'); f.cd = .35; FX.explode(e.x, e.y, .3, { silent: true, noShake: true, noCrater: true }); AU.noiseHit && AU.ctx && AU.noiseHit({ x: e.x, y: e.y, buf: AU.brown, type: 'lowpass', f: 900, dec: .12, gain: .14 }); }
       else { e.apf.add(f); hurt(e, APM_VEH, 'HE', 'ce'); FX.explode(e.x + rand(-6, 6), e.y + rand(-4, 4), .4, { silent: true, noShake: true, noCrater: true }); }
       LASTBY = null; f.n--;

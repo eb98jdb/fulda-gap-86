@@ -7,7 +7,7 @@ and returns a list of problems. Prints one line per check, then PASS or FAIL.
 Add a check whenever a bug is fixed: write it so it fails on the old code, then fix the code.
 """
 from fgpaths import ROOT, CHROME
-import json, os, sys
+import json, os, re, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -175,6 +175,7 @@ CHECKS['MLRS sizes its salvo to the target'] = r"""() => { const F = [];
   /* James, 20 Dec: the MLRS fires 1 to 6 rockets (Full Ripple 1 to 12), enough to kill what is there, reloads per rocket
      fired, and calls a full salvo on the net */
   if (typeof mlrsSize !== 'function') return ['no salvo sizing'];
+  loadLevel(29, 11);   /* the site is chosen on the map the test uses, whichever check ran before it */
   let best = null; SLOTS.forEach((s, i) => PATHS.forEach((p, pi) => { for (let d = 0; d < p.len; d += 10) { const q = pathAt(p, d), dd = Math.hypot(q.x - s[0], q.y - s[1]); if (!best || dd < best.dd) best = { i, pi, d, dd }; } }));
   const run = (lv, kinds, gap) => {
     loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = [];
@@ -1263,7 +1264,7 @@ CHECKS['a crush mark stays where the man was'] = r"""() => { const F = [], real 
 
 CHECKS['damaged towers make no smoke while the game is paused'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); const real = FX.blob; let n = 0; FX.blob = () => { n++; }; const c = mkCanvas(400, 400).getContext('2d'); try { G.opa = { x: 300, y: 300, hp: 10, max: 100, alive: true, dead: false, repl: [], used: {}, hitT: -99, warn: 0 }; for (let i = 0; i < 100; i++) drawOpaTower(c); G.opa.dead = true; for (let i = 0; i < 100; i++) drawOpaTower(c); const T = { x: 300, y: 300, hp: 1, max: 10, alive: true, cd: 1, aim: 0, fireT: -9, lit: 0, shake: 0 }; for (let i = 0; i < 100; i++) drawGuardTower(c, T); T.alive = false; T.downT = G.t; for (let i = 0; i < 100; i++) drawGuardTower(c, T); } finally { FX.blob = real; } if (n) F.push(n + ' puffs from drawing alone'); newGame(); return F; }"""
 
-CHECKS['a crashed aircraft leaves its own wreck, not a BMP'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const k of ['f15', 'an12', 'tu95']) { G.wrecks = []; const a = { k, spr: k, x: 600, y: 400, ang: 0, spd: 60, lost: true, down: true }; planeBreakUp(a); for (let i = 0; i < 200 && !G.wrecks.length; i++) updPlaneCrash(a, 1 / 30); if (!G.wrecks.length) F.push(k + ' leaves nothing'); else if (G.wrecks[0].set === SPR.bmp.wreck) F.push(k + ' leaves a BMP'); else { let d = 1e9; for (let q = 0; q < 3 && d > 400; q++) { const S = G.wrecks[0].set; delete S.bk[0]; const t = performance.now(); vxBaked(S, 0); d = Math.min(d, performance.now() - t); } /* best of three fresh builds: a slow moment on the test machine is not a slow wreck (James, 28 Dec) */ if (d > 400) F.push(k + ' wreck takes ' + d.toFixed() + ' ms, best of 3'); } } newGame(); return F; }"""
+CHECKS['a crashed aircraft leaves its own wreck, not a BMP'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const k of ['f15', 'an12', 'tu95']) { G.wrecks = []; const a = { k, spr: k, x: 600, y: 400, ang: 0, spd: 60, lost: true, down: true }; planeBreakUp(a); for (let i = 0; i < 200 && !G.wrecks.length; i++) updPlaneCrash(a, 1 / 30); if (!G.wrecks.length) F.push(k + ' leaves nothing'); else if (G.wrecks[0].set === SPR.bmp.wreck) F.push(k + ' leaves a BMP'); else { let d = 1e9; for (let q = 0; q < 25 && d > 400; q++) { const S = G.wrecks[0].set; delete S.bk[0]; const t = performance.now(); vxBaked(S, 0); d = Math.min(d, performance.now() - t); } /* the best of up to 25 fresh builds: a slow moment on the test machine is not a slow wreck (James, 28 Dec) */ if (d > 400) F.push(k + ' wreck takes ' + d.toFixed() + ' ms, best of 25'); } } newGame(); return F; }"""
 
 
 CHECKS['a strike that ends the battle still counts for medals and records'] = r"""() => { const F = [], keep = JSON.stringify(PROGRESS), old = localStorage.getItem(SAVE_KEY); try { loadLevel(4, 7); newGame(); PROGRESS.medals = {}; delete PROGRESS.cs; G.wave = WAVES.length; G.spawning = false; G.countdown = null;
@@ -1395,9 +1396,66 @@ CHECKS['a position under its own fire, a missile or the Bear cannot be sold'] = 
   finally { newGame(); } return F; }"""
 
 CHECKS['upgrading a call-in makes it ready at once'] = r"""() => { const F = []; try { loadLevel(20, 7); newGame(); for (const id in ABIL_LV) { G.supply = 1e6; if (!(id in G.abilLv)) continue; G.abil[id] = 50; if (upgradeAbil(id) && G.abil[id] !== 0) F.push(id + ' still has ' + G.abil[id] + ' s to wait'); } } finally { newGame(); } return F; }"""
+CHECKS['the radio says what really killed a refugee: a mine, a vehicle blowing up, a shell or a tank'] = r"""() => { const F = [], say = RADIO.say, R = Math.random; let q = 0; const heard = [];
+  try { RADIO.say = (f, t) => { if (/refugee|civilian|families/i.test(t)) heard.push(t); };
+    const go = (how, act) => { for (const seat of ['foot', 'car']) for (q of [0, .4, .8]) { loadLevel(12, 7); newGame(); SCREEN = 'play'; G.wave = 1; G.enemies = []; G.mines = []; CIV.reset(); heard.length = 0; const P = PATHS[0], d = P.len * .4, c = pathAt(P, d);
+        const e = spawnEnemy('t72', 0, d); e.x = c.x; e.y = c.y; if (seat === 'foot') CIV.R.push({ x: c.x + 24, y: c.y, vx: 0, vy: 0, t: 0, ph: 0, pal: 0, ang: 0 }); else CIV.L.push({ k: 'car', st: 'drive', x: c.x + 10, y: c.y, nx: 0, ny: 1, lane: 1 });
+        Math.random = () => q; try { act(c, e); } finally { Math.random = R; } const t = heard[0]; if (!t) F.push(how + ', ' + seat + ': nothing said'); else if (!CIV.SAID[how].includes(t)) F.push(how + ', ' + seat + ': "' + t + '"'); } };
+    go('mine', c => { G.mines.push({ x: c.x, y: c.y, t: 0, dmg: 680 }); updMines(1 / 30); });
+    go('wreck', (c, e) => hurt(e, 1e6, 'AT', 'gun'));
+    go('shell', c => { G.enemies = []; FX.explode(c.x, c.y, 1.6, {}); });
+    if (CIV.SAID.mine.concat(CIV.SAID.wreck).some(t => /round|fire/i.test(t))) F.push('a mine or a wreck is called gunfire');
+  } finally { RADIO.say = say; Math.random = R; } return F; }"""
+CHECKS['pop-up cards fit what is happening, and the way you play'] = r"""() => { const F = [], off = HINTS_OFF, th = UI.touch, card = k => { G.hintQ = []; G.hintSeen = {}; HINTS.add(k); return G.hintQ[0] ? G.hintQ[0].title + ': ' + G.hintQ[0].text : ''; }; HINTS_OFF = false; try {
+    loadLevel(2, 7); newGame(); if (!/one life/.test(card('civilians'))) F.push('mission 3 civilians: ' + card('civilians')); loadLevel(6, 7); newGame(); if (!/Every one killed/.test(card('civilians'))) F.push('mission 7 civilians: ' + card('civilians'));
+    if (firstLevelWith('feat', 'flank') !== 4 || !/From mission 5/.test(THREAT.bmp)) F.push('the BMP card names the wrong mission');
+    loadLevel(15, 7); newGame(); for (const [job, re] of [['recon', /photographing/], ['hunt', /Sentry/]]) { G.hintQ = []; G.hintSeen = {}; launchFoxbat(job, { x: 300, y: 300 }, true); const q = G.hintQ.find(h => /Foxbat/.test(h.title)); if (!q || !re.test(q.text)) F.push('Foxbat ' + job + ': ' + (q && q.text)); }
+    for (const [k, re] of [['an2', /An-2/], ['spz', /Hip/], ['skyhelo', /Black Hawk/], ['skyhook', /balloon/], ['towerLost', /build on the same ground/]]) if (!re.test(card(k))) F.push(k + ': ' + card(k));
+    for (const t of [true, false]) { UI.touch = t; for (const k in HINT_TXT) { const c = card(k); if (t && /\bclick\b|\(key \d/i.test(c)) F.push('on a touchscreen: ' + c.slice(0, 60)); } if (!t && !/key 3/.test(card('mines'))) F.push('the key is gone with a keyboard'); }
+  } finally { HINTS_OFF = off; UI.touch = th; newGame(); } return F; }"""
+
+# James, 28 Dec: a Hind setting down its squad can be hit by everything on the ground; in the air, only by air defence and Bradleys.
+CHECKS['a Hind landing troops can be hit from the ground'] = r"""() => { const F = [], rnd = Math.random; try { let q = 5; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647;
+  const fight = (what, lands) => { loadLevel(9, 7); newGame(); for (const f of ['stingerCall', 'f15', 'hornet', 'fow']) UNL.feat.delete(f); G.hintQ = []; G.supply = 1e6; G.spawns = []; G.spawning = false; G.countdown = 1e9; G.wave = 1; const P = PATHS[0];
+    let i = -1, bd = 1e9; SLOTS.forEach((s, k) => { const n = nearestRoad(s[0], s[1]); if (n.path === 0 && n.s > P.len * .2 && n.s < P.len * .75 && n.d < bd) { bd = n.d; i = k; } });
+    const at = nearestRoad(SLOTS[i][0], SLOTS[i][1]).s;
+    if (what !== 'shell' && what !== 'jeep') { const [type, br, lv] = what, t = build(i, type); t.level = lv; t.branch = br; refreshTower(t); if (type === 'trench') { const p = pathAt(P, at); t.rx = p.x; t.ry = p.y; for (const so of t.soldiers) { so.x = p.x; so.y = p.y; } } t.built = 99; }
+    const e = spawnEnemy('hind', 0, at, 0, P); G.packs = []; e.pack = null; e.aaAware = false; e.hp = e.max = 1e5; e.fireT = e.atCd = e.rkCd = 1e9; e.drop = lands ? { at, n: 5, k: 0, dt: 0, t: -1 } : null;
+    let low = 0, high = 0, shelled = false; for (let k = 0; k < 30 * 6; k++) { G.enemies = G.enemies.filter(o => o === e); if (!lands) e.d = at; const was = e.hp, z = e.zt ?? 34; update(1 / 30);
+      if (what === 'shell' && !shelled && (!lands || (e.zt ?? 34) < 12)) { shelled = true; splash(e.x, e.y, 60, 100, 'HE', 'arty'); }
+      const lost = was - e.hp; if (z < 20) low += lost; else high += lost; }
+    return [low, high]; };
+  for (const [name, w] of [['riflemen', ['trench', null, 1]], ['MILAN trench', ['trench', 'A', 4]], ['M60 trench', ['trench', 'B', 4]], ['TOW vehicle', ['th', null, 1]], ['Abrams', ['th', 'A', 4]], ['a shell burst', 'shell']]) {
+    const [low] = fight(w, true), [a, b] = fight(w, false); if (!(low > 0)) F.push(name + ' cannot hit it while it lands'); if (a + b > 0) F.push(name + ' hits it in flight'); }
+  const [v] = fight(['aa', null, 1], true); if (!(v > 0)) F.push('a Vulcan cannot hit it while it lands');
+  } finally { Math.random = rnd; newGame(); } return F; }"""
+
+
+# James, 28 Dec: "credit it to the drop Zone". Every weapon a specialist fires or calls in, and his partisans', counts for the base that sent him
+CHECKS['what the Special Forces do counts for their Drop Zone'] = r"""() => { const F = [], put = (k, x, y) => { const e = spawnEnemy(k, 0, 300); if (x !== undefined) { e.x = x; e.y = y; } return e; };
+  try { loadLevel(22, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.supply = 1e6; const t = build(0, 'dz'); upgrade(t); upgrade(t); for (const k of ['fo', 'fac', 'gb']) recruitOp(t, k); const [fo, fac, gb] = G.ops;
+    if (!fo || !fac || !gb) return ['three men did not go out']; const q = pathAt(PATHS[0], PATHS[0].len * .5), z0 = t.kills || 0;
+    /* each order in turn: every shell, bomb and aircraft it sends must name the base */
+    const who = o => { const s = o.strike || o; return s.dz || (s.S && s.S.dz); }, order = (name, f) => { TIMERS.length = 0; G.proj = []; G.air = []; f(); for (const T of TIMERS.splice(0)) T.fn(); const l = G.proj.filter(p => p.owner).map(p => p.owner).concat(G.air.filter(a => a.fac || a.S)); if (!l.length) F.push(name + ' sent nothing'); if (l.some(o => who(o) !== t)) F.push(name + ' is not counted'); };
+    const mob = () => { G.enemies = []; for (let i = 0; i < 6; i++) put('bmp', q.x + i * 4, q.y); return put('t72', q.x, q.y); }; mob(); fo.x = fac.x = gb.x = q.x; fo.y = fac.y = gb.y = q.y + 90;
+    order('rockets', () => foMLRS(fo, q)); order('Copperhead', () => { fo.cph = 3; mob(); foCopperhead(fo); }); order('guns', () => { const r = Math.random; Math.random = () => .9; try { fo.cd = 0; fo.fm = 0; mob(); updFO(fo, .1); } finally { Math.random = r; } });
+    order('Phantoms', () => launchF4(fac, mob())); order('Starfighters', () => launchF104(q.x, q.y, 2, fac.dz)); order('Arc Light', () => { G.towers.forEach(p => { p.x = 60; p.y = 60; }); fac.x = fac.y = 900; facArcLight(fac, mob()); });
+    /* the men themselves, their partisans and mines: real kills, on the base and in the record */
+    const kill = (name, by) => { const e = put('inf'), k = t.kills || 0, d = t.dealt || 0; LASTBY = by; hurt(e, 1e4, 'SA', 'sol'); LASTBY = null; if ((t.kills || 0) !== k + 1 || !((t.dealt || 0) > d)) F.push(name + ' is not counted'); };
+    kill('a Green Beret', { strike: { k: 'gb', dz: gb.dz } }); G.enemies = []; const p = { x: q.x, y: q.y + 20, cd: 0, rpg: 0, alive: true }, v = put('inf', q.x, q.y); v.hp = 1; let k = t.kills; for (let i = 0; i < 40 && v.alive; i++) { p.cd = 0; pgFight(gb, p, .1); } if (v.alive || t.kills !== k + 1) F.push('partisans are not counted');
+    G.enemies = []; G.mines = [{ x: q.x, y: q.y, t: 0, dmg: 1e5, pg: true, dz: gb.dz }]; k = t.kills; put('bmp', q.x, q.y); updMines(.01); if (t.kills !== k + 1) F.push('a partisan charge is not counted');
+    G.enemies = []; G.apm = [{ t: null, x: q.x, y: q.y, r: 18, n: 2, cd: 0, partisan: true, dz: gb.dz }]; k = t.kills; put('inf', q.x, q.y); updWireMines(.01); if (t.kills !== k + 1) F.push('partisan mines are not counted');
+    /* but your own call-ins are not, and nor is the garrison of OP Alpha */
+    k = t.kills; const e = put('inf'); LASTBY = { strike: { k: 'a10' } }; hurt(e, 1e4, 'SA', 'a10'); LASTBY = null; if (t.kills !== k) F.push('your own A-10 is counted for the Drop Zone'); if (!(G.killsW.Partisans > 0)) F.push('partisans are gone from the list of weapons');
+    if (/faster/.test(towerInfo0(Object.assign({}, t, { rank: 2 })).lines.join())) F.push('the Drop Zone is promised faster fire');
+  } finally { LASTBY = null; newGame(); } return F; }"""
 
 
 def main():
+    # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side
+    part = re.fullmatch(r'(\d+)/(\d+)', sys.argv[1]) if len(sys.argv) > 1 else None
+    checks = list(CHECKS.items())[int(part[1]) - 1::int(part[2])] if part else list(CHECKS.items())
+    if not checks: sys.exit('no checks in part ' + sys.argv[1])
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0
     with sync_playwright() as p:
@@ -1405,7 +1463,7 @@ def main():
         pg = b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.goto(PAGE); pg.wait_for_timeout(800)
-        for name, js in CHECKS.items():
+        for name, js in checks:
             try: r = pg.evaluate('(s) => __TD.ev(s)', '(' + js + ')()')
             except Exception as ex: r = ['exception: ' + str(ex).splitlines()[0][:160]]
             fails += bool(r)

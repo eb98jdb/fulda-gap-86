@@ -110,7 +110,7 @@ function updMilanPair(T, dt) {
 }
 /* whoever gets close shoots at them; they are lying down, and spread the fire between them */
 function milanUnderFire(T, live, dt) {
-  const X = live[0], near = G.enemies.filter(e => e.alive && !e.air && !e.para && dist(e.x, e.y, X.x, X.y) < LYNX.shot && !BLD.blocks(e.x, e.y, X.x, X.y)); if (!near.length) return;
+  const X = live[0], near = G.enemies.filter(e => e.alive && !outOfReach(e) && !e.para && dist(e.x, e.y, X.x, X.y) < LYNX.shot && !BLD.blocks(e.x, e.y, X.x, X.y)); if (!near.length) return;
   T.hitT = G.t; const dps = near.reduce((s, e) => s + Math.min(20, e.def.dps || 10), 0) * LYNX.hurt; for (const m of live) if (!m.in) { m.hp -= dps * dt / live.length; if (m.hp <= 0) milanDown(T, m); }
   if ((T.trT = (T.trT || 0) - dt) <= 0) { T.trT = rand(.12, .3); const e = pick(near), [x, y] = gunTip(e); FX.tracer(x, y, X.x + rand(-9, 9), X.y + rand(-7, 7), trS()); FX.puffDust(X.x + rand(-9, 9), X.y + rand(-7, 7), 1, .5); }
 }

@@ -9,7 +9,10 @@ from playwright.async_api import async_playwright
 JS = r"""async()=>{
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  for(let i=0;i<80&&SFX.state!==2;i++) await sleep(100);
- SCREEN='play'; AU.room=()=>true; AU.sdelay=()=>0; AU.MAXV=999;
+ SCREEN='play'; await sleep(1500);   /* the menu music stops */
+ /* then no more frames: they draw random numbers too, so the takes picked, and the levels, changed from run to run by up to 1.5 dB (28 Dec) */
+ window.requestAnimationFrame=()=>0; await sleep(200);
+ AU.room=()=>true; AU.sdelay=()=>0; AU.MAXV=999;
  for(const k of ['loopTick','extraTick','sceneTick','menuTick']) AU[k]=()=>{};
  const X=wX(LW/2), Y=wY(LH/2), SR=44100, AC=window.AudioContext;
  /* the takes are picked at random: a fixed seed makes every run the same */

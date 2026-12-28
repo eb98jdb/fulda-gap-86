@@ -1395,6 +1395,16 @@ CHECKS['a position under its own fire, a missile or the Bear cannot be sold'] = 
   finally { newGame(); } return F; }"""
 
 CHECKS['upgrading a call-in makes it ready at once'] = r"""() => { const F = []; try { loadLevel(20, 7); newGame(); for (const id in ABIL_LV) { G.supply = 1e6; if (!(id in G.abilLv)) continue; G.abil[id] = 50; if (upgradeAbil(id) && G.abil[id] !== 0) F.push(id + ' still has ' + G.abil[id] + ' s to wait'); } } finally { newGame(); } return F; }"""
+CHECKS['the radio says what really killed a refugee: a mine, a vehicle blowing up, a shell or a tank'] = r"""() => { const F = [], say = RADIO.say, R = Math.random; let q = 0; const heard = [];
+  try { RADIO.say = (f, t) => { if (/refugee|civilian|families/i.test(t)) heard.push(t); };
+    const go = (how, act) => { for (const seat of ['foot', 'car']) for (q of [0, .4, .8]) { loadLevel(12, 7); newGame(); SCREEN = 'play'; G.wave = 1; G.enemies = []; G.mines = []; CIV.reset(); heard.length = 0; const P = PATHS[0], d = P.len * .4, c = pathAt(P, d);
+        const e = spawnEnemy('t72', 0, d); e.x = c.x; e.y = c.y; if (seat === 'foot') CIV.R.push({ x: c.x + 24, y: c.y, vx: 0, vy: 0, t: 0, ph: 0, pal: 0, ang: 0 }); else CIV.L.push({ k: 'car', st: 'drive', x: c.x + 10, y: c.y, nx: 0, ny: 1, lane: 1 });
+        Math.random = () => q; try { act(c, e); } finally { Math.random = R; } const t = heard[0]; if (!t) F.push(how + ', ' + seat + ': nothing said'); else if (!CIV.SAID[how].includes(t)) F.push(how + ', ' + seat + ': "' + t + '"'); } };
+    go('mine', c => { G.mines.push({ x: c.x, y: c.y, t: 0, dmg: 680 }); updMines(1 / 30); });
+    go('wreck', (c, e) => hurt(e, 1e6, 'AT', 'gun'));
+    go('shell', c => { G.enemies = []; FX.explode(c.x, c.y, 1.6, {}); });
+    if (CIV.SAID.mine.concat(CIV.SAID.wreck).some(t => /round|fire/i.test(t))) F.push('a mine or a wreck is called gunfire');
+  } finally { RADIO.say = say; Math.random = R; } return F; }"""
 
 
 def main():

@@ -14,7 +14,7 @@ CI runs the same fast gate on every push and pull request, and `release.yml` wil
 so a red build never reaches Unraid or fuldagap.cc.
 
 ## Rules
-- **Every bug fix gets a test** that fails on the old code. Small rules go in `test/unit.py` (one JS check each);
+- **Every bug fix gets a test** that fails on the old code. Small rules go in `test/unit.py` (one JS check each; `python3 test/unit.py 1/4` runs a quarter);
   bigger behaviour gets its own `test/<name>.py` printing PASS or FAIL.
 - **Every new unit** gets: its entry in `UNLOCKS` (at most 4 new positions, call-ins and enemy types per mission;
   `test/unit.py` enforces it), a line in `FAC_FIRST` in `test/unit.py` if Nail can call it, and a test.

@@ -224,11 +224,12 @@ function vxRuin(A, v, o) {
   const hatch = (x, y, q, lid) => { const t = pit(x, y, q, q, .5, (X, Y) => Math.hypot(X - x, Y - y) <= q); if (t) { V.cyl('z', x, y, 0, q + .1, t - .1, t + .1, VXC.metal); V.cyl('z', x, y, 0, q, t - .1, t + .2, 0); const Y = y + lid * (q + .16); V.fill(x - q, x + q, Y - .09, Y + .09, t, t + q * 1.7, (X, Y0, z) => Math.hypot(X - x, z - t - q * .85) <= q, VXC.steel); } };   // thrown open, its lid standing beside it
   /* blocks inside the test moved sideways by by(x). Row by row, as they lie in memory: going column by column took a Tu-95 wreck a third of a second */
   const shift = (test, by) => {
-    const B = c.slice(), D = new Int32Array(nx), I = []; for (let i = 0; i < nx; i++) D[i] = Math.round(by(V.x0 + (i + .5) * r) / r);
+    const D = new Int32Array(nx), at = [], was = []; for (let i = 0; i < nx; i++) D[i] = Math.round(by(V.x0 + (i + .5) * r) / r);
     for (let k = 0; k < nz; k++) {
-      I.length = 0; for (let i = 0; i < nx; i++) if (test(V.x0 + (i + .5) * r, (k + .5) * r)) I.push(i); if (!I.length) continue;
-      for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx; for (const i of I) c[o + i] = 0; }
-      for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx; for (const i of I) { const q = B[o + i], J = j + D[i]; if (q && J >= 0 && J < ny) c[(k * ny + J) * nx + i] = q; } }
+      let a = 0, b = nx; while (a < b && !test(V.x0 + (a + .5) * r, (k + .5) * r)) a++; while (b > a && !test(V.x0 + (b - .5) * r, (k + .5) * r)) b--;   // the tests are all one end of the model: one run of blocks
+      const L = k * ny * nx; at.length = was.length = 0;
+      for (let j = 0; j < ny; j++) for (let i = a, o = L + j * nx + a; i < b; i++, o++) if (c[o]) { const J = j + D[i]; if (J >= 0 && J < ny) { at.push(L + J * nx + i); was.push(c[o]); } c[o] = 0; }
+      for (let n = 0; n < at.length; n++) c[at[n]] = was[n];
     } };
   const K = o.kind, W = y1 - .05;
   if (o.ring !== undefined) {   // the turret has gone: an empty ring, the fighting compartment open to the sky

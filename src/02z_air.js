@@ -11,14 +11,15 @@ class Air {
   /* y0 and k in the constructor pull everything beyond y0 inward, for the true span without redrawing the wing: Y() */
   /* a rounded body through stations [x, half width, bottom, top] */
   body(S, col, y0 = 0, p = 2) {
-    const at = x => { let i = 0; while (i < S.length - 2 && x > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], t = clamp((x - a[0]) / (b[0] - a[0] || 1), 0, 1); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]; }, w = Math.max(...S.map(s => s[1])), z1 = Math.max(...S.map(s => s[3]));
+    const seen = new Map(), at = x => { let r = seen.get(x); if (!r) seen.set(x, r = cut(x)); return r; };   // the same for every block of a slice
+    const cut = x => { let i = 0; while (i < S.length - 2 && x > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], t = clamp((x - a[0]) / (b[0] - a[0] || 1), 0, 1); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]; }, w = Math.max(...S.map(s => s[1])), z1 = Math.max(...S.map(s => s[3]));
     return this.fill(S[0][0], S[S.length - 1][0], y0 - w, y0 + w, 0, z1, (x, y, z) => { const [hw, b, t] = at(x), m = (b + t) / 2; return hw > .05 && Math.abs((y - y0) / hw) ** p + Math.abs((z - m) / ((t - b) / 2 || 1)) ** p <= 1; }, col);
   }
   /* the same body on both sides */
   pair(y, S, col, p) { y = this.Y(y); return this.body(S, col, y, p).body(S, col, -y, p); }
   /* a flat surface given for the right side, y positive, and mirrored; dihedral: height gained toward the tip */
   wing(P, z, th, col, up = 0) {
-    for (const s of [-1, 1]) { const Q = P.map(([x, y]) => [x, this.Y(y) * s]), xs = Q.map(q => q[0]), ys = Q.map(q => q[1]); this.fill(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), z, z + th + Math.abs(up) * 99, (x, y, k) => { const q = Math.abs(y) * up; return k >= z + q && k <= z + q + th && inPoly(x, y, Q); }, col); } return this;
+    for (const s of [-1, 1]) { const Q = P.map(([x, y]) => [x, this.Y(y) * s]), xs = Q.map(q => q[0]), ys = Q.map(q => q[1]), inside = this.V.outline(Q, this.K); this.fill(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), z, z + th + Math.abs(up) * 99, (x, y, k) => { const q = Math.abs(y) * up; return k >= z + q && k <= z + q + th && inside(x, y); }, col); } return this;
   }
   /* an upright fin: leading and trailing edge at the root, then at the tip; cant leans it outward */
   fin(a, b, c, d, y, z0, z1, col, cant = 0, th = .75) { y = this.Y(y); return this.fill(Math.min(b, d), Math.max(a, c), y - th - Math.abs(cant), y + th + Math.abs(cant), z0, z1, (x, Y, z) => { const t = (z - z0) / (z1 - z0); return x <= lerp(a, c, t) && x >= lerp(b, d, t) && Math.abs(Y - y - cant * t) <= th / 2 + .1; }, col); }

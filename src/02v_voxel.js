@@ -35,7 +35,12 @@ class Vox {
     return this.fill(cx - rxB, cx + rxF, cy - ry, cy + ry, z0, z1, (x, y, z) => { const u = (x - cx) / (x > cx ? rxF : rxB), v = (y - cy) / ry, q = Math.abs(u) ** p + Math.abs(v) ** p; if (q > 1) return false; return z <= z0 + (z1 - z0) * Math.sqrt(Math.max(0, 1 - q ** (2 / p) * .85)); }, col);
   }
   // a flat plate cut to a polygon in plan
-  plate(pts, z0, z1, col) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return this.fill(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), z0, z1, (x, y) => inPoly(x, y, pts), col); }
+  plate(pts, z0, z1, col) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return this.fill(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), z0, z1, this.outline(pts), col); }
+  // inPoly for fill: the outline is the same at every height, so each place is worked out once (it was the slowest part of a big bomber)
+  // k: points a metre, for a model drawn to another scale (02z_air.js)
+  outline(pts, k = 1) {
+    const M = new Uint8Array(this.nx * this.ny); return (x, y) => { const o = Math.floor((y / k - this.y0) / VX_RES) * this.nx + Math.floor((x / k - this.x0) / VX_RES); if (!M[o]) M[o] = inPoly(x, y, pts) ? 2 : 1; return M[o] === 2; };
+  }
 }
 function inPoly(x, y, P) { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; }
 // camouflage painted in plan: noise picks one of the colours, so the pattern lies across hull and turret alike

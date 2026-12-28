@@ -59,7 +59,7 @@
       if (!SFX.has('crickets')) return;
       // a summer night's crickets, as the synthesised ones were (summer and heath maps, after dark, while it is quiet)
       const B = this.bed('crickets', (c, g) => { SFX.loop('crickets', g, 1); });
-      if (B && !B.an) { B.an = 1; this.keep(() => { try { B.p.disconnect(this.gFx); } catch (e) { } B.p.connect(this.gAnimal); }); }   /* on the animals' volume, not the effects' */
+      if (B) B.to = this.gAnimal;   /* on the animals' volume, not the effects' */
       const hr = hour(), th = live ? MAP.theme : '', on = live && (th === 'summer' || th === 'heath') && !(hr > 6 && hr < 19.5) && fightNow() < .5;
       this.bedSet(B, on ? .05 : 0, 0, t, 3);
     },

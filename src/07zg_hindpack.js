@@ -19,7 +19,7 @@ function packJoin(e) {
 // what is worth hunting: troops and positions, less so anything under a Stinger or Gepard umbrella
 function packTargets(P) {
   const out = [], aa = G.towers.filter(t => !t.lifted && t.type === 'aa');
-  const cover = (x, y) => { let s = 0; for (const a of aa) { const r = towerRange('aa', a.level, a.branch); if (dist(a.x, a.y, x, y) < r * .9) s += a.branch === 'A' ? 2.2 : a.branch === 'B' ? 1.8 : 1; } return s; };
+  const cover = (x, y) => { let s = 0; for (const a of aa) { if (a.branch === 'C') continue; const r = towerRange('aa', a.level, a.branch); if (dist(a.x, a.y, x, y) < r * .9) s += a.branch === 'A' ? 2.2 : a.branch === 'B' ? 1.8 : 1; } return s; };
   for (const t of G.towers) {
     if (t.lifted || t.type === 'aa') continue;
     let v = t.type === 'trench' ? 3 : t.type === 'tank' ? 3.2 : t.type === 'arty' ? 3.6 : 2.4;

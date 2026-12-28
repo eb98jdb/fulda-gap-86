@@ -4,12 +4,14 @@
 
 let PLACE_LAST = null;
 function placeName(x, y) { let b = PLACES[0], bd = 1e9; for (const p of PLACES) { const d = dist(x, y, p[1], p[2]); if (d < bd) { bd = d; b = p; } } PLACE_LAST = { x, y, s: b[0] }; return b[0]; }
-const CALLNAME = { dz: 'DESOTO', ce: 'PIONEER', ceA: 'DEMO', ceB: 'SOWER', trench: 'RIFLES', trenchA: 'LANCER', trenchB: 'GUNNER', arty: 'REDLEG', artyA: 'BIG GUN', artyB: 'STEEL RAIN', aa: 'SKYGUARD', aaA: 'STINGER', aaB: 'FALKE', th: 'HAMMER', thA: 'THUNDER', thB: 'WARHORSE' };
+const CALLNAME = { dz: 'DESOTO', ce: 'PIONEER', ceA: 'DEMO', ceB: 'SOWER', trench: 'RIFLES', trenchA: 'LANCER', trenchB: 'GUNNER', arty: 'REDLEG', artyA: 'BIG GUN', artyB: 'STEEL RAIN', aa: 'SKYGUARD', aaA: 'STINGER', aaB: 'FALKE', th: 'HAMMER', thA: 'THUNDER', thB: 'WARHORSE', trenchC: 'LUCHS', aaC: 'HAWKEYE', thC: 'SCARLET', ceC: 'VIPER', artyC: 'LONGBOW' };
 const CALLCOL = { trench: '#c8e090', arty: '#ffb070', aa: '#90d0ff', th: '#a8e070' };
 function towerCall(t) { return `${CALLNAME[t.type + (t.branch || '')]} ${t.num || 1}`; }
 function tsay(t, text, o = {}) { if (t.doomed && o.k !== 'fpf') return; RADIO.say(towerCall(t), text, Object.assign({ at: [t.x, t.y], col: CALLCOL[t.type], key: 't' + t.id + (o.k || ''), gap: o.gap ?? 14, pri: o.pri ?? 0 }, o)); }
 const NAME1 = { inf: 'dismounts', brdm: 'a BRDM', bmp: 'a BMP', t72: 'a T-72', t80: 'a T-80', shilka: 'a Shilka', hind: 'a Hind', vdv: 'paratroopers', boss: 'the command tank' };
 const SHORT = { inf: 'Rifleman', brdm: 'BRDM', bmp: 'BMP', t72: 'T-72', t80: 'T-80', shilka: 'Shilka', hind: 'Hind', vdv: 'Paratrooper', boss: 'command tank' };
+/* the German and British crews of the heavy upgrades have voices of their own (voice/common16.js): fixed lines, no place names */
+const HEAVY_KILL = { trenchC: ['Treffer! It is burning.', 'Direct hit. Next one, please.'], thC: ['Good hit. That one is finished.', 'Target destroyed. Reloading the bin.'], ceC: ['That cleared the road nicely.', 'Good Lord. Look at the state of that road.'] };
 let LASTBY = null;
 const CHAT = {
   build(t) { tsay(t, pick([`In position ${placeName(t.x, t.y)}. Ready.`, `Set ${placeName(t.x, t.y)}, good fields of fire.`, `Dug in ${placeName(t.x, t.y)}.`]), { gap: 0, k: 'b' }); },
@@ -27,6 +29,9 @@ const CHAT = {
       aaA: [`Hind ${at}. Tone! Missile away!`, `Good lock on the Hind ${at}. Firing!`],
       aaB: [`Ziel erfasst! Target locked ${at}, firing.`, `Radar contact ${at}. Engaging.`],
       th: [`Tally ${n} ${at}. TOW away!`, `Tracking ${n} ${at}. Missile on the way.`],
+      trenchC: ['Achtung, tanks. Milan away!', 'Target in the sight. Missile is flying.'],
+      aaC: ['Hinds on the scope, long way out. Bird away!', 'Solid track. Launching.'],
+      thC: ['Swingfire away. Steering it in.', 'They have no idea we are here. Firing.'],
       thA: [`Gunner, sabot, tank! ${cap(n)} ${at}. Fire!`, `Identified ${n} ${at}. On the way!`],
       thB: [`${cap(n)} ${at}, Bushmaster engaging!`, `Twenty-five mike-mike on ${n} ${at}.`],
     }[k];
@@ -42,7 +47,7 @@ const CHAT = {
     if (e.para) { tsay(by, pick(['Got one under the canopy!', 'Hosing the parachutes!']), { k: 'pk', gap: 10 }); return; }
     if ((e.type === 'inf' || e.type === 'vdv') && Math.random() > .08) return;
     if ((e.type === 'brdm' || e.type === 'bmp' || e.type === 'btr70') && Math.random() > .45) return;
-    const L = e.type === 'hind' ? [`Splash one Hind! It went in ${at}.`, `Hind down! Hind down ${at}!`] :
+    const own = HEAVY_KILL[by.type + (by.branch || '')], L = own ? own : e.type === 'hind' ? [`Splash one Hind! It went in ${at}.`, `Hind down! Hind down ${at}!`] :
       e.def.r <= 6 ? ['Got some of them. They are going to ground.', 'Dismounts down on the road.'] :
         [`Target! ${s} burning ${at}.`, `Good hit, ${s} is brewing up ${at}.`, `${s} destroyed ${at}. Looking for the next one.`, `Scratch one ${s}!`];
     tsay(by, pick(L), { k: 'k', gap: 8 });

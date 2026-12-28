@@ -43,6 +43,7 @@ function updEngineers(t, dt) {
     const near = site ? tg.filter(e => dist(e.x, e.y, site.x, site.y) < 60) : [];
     if (site && near.length) { t.cd = s.crater.cd; LASTBY = t; splash(site.x, site.y, s.crater.splash, s.crater.dmg, 'HE', 'ce'); LASTBY = null; FX.explode(site.x, site.y, 1.8, { metal: false }); FX.crater(site.x, site.y, 10); G.obst.push({ t, x: site.x, y: site.y, ang: site.ang, r: 34, slow: .4, life: 12, crater: true }); AU.explosion(site.x, 1.4); tsay(t, pick(['Charges blown! Crater in the road!', 'Firing the cratering charge. Watch your heads!']), { gap: 6 }); }
   }
+  if (s.viper) updViper(t, dt);   // the Giant Viper (07zza_heavy.js)
   // GEMSS: scatter anti-tank mines on the roads in reach
   if (s.mines && t.cd <= 0) {
     const site = pick(mine.length ? mine : t.plan || []); if (site && G.mines.filter(m => m.ce === t).length < s.mines.cap) { t.cd = s.mines.cd; for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, r = rand(4, 18); G.mines.push({ x: site.x + Math.cos(a) * r, y: site.y + Math.sin(a) * r * .6, t: 0, dmg: s.mines.dmg, ce: t }); } FX.puffDust(site.x, site.y, 4, .6); AU.thud && AU.thud(site.x, .3); }

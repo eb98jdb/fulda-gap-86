@@ -16,9 +16,9 @@ const SOV_W = {
 };
 function sovThreat(t, cls) {
   let w = (SOV_W[cls] || SOV_W.armour)[t.type] ?? 1;
-  if (cls === 'armour' && t.type === 'trench' && t.branch === 'A') w = 2.4;   // Dragon teams
+  if (cls === 'armour' && t.type === 'trench' && (t.branch === 'A' || t.branch === 'C')) w = 2.4;   // Dragon teams
   if (cls === 'armour' && t.type === 'aa' && t.branch === 'B') w = 1.3;       // Gepard AP rounds
-  if (cls === 'air' && t.type === 'aa') w = t.branch === 'A' ? 3.4 : t.branch === 'B' ? 3.1 : 2.6;
+  if (cls === 'air' && t.type === 'aa') w = t.branch === 'A' || t.branch === 'C' ? 3.4 : t.branch === 'B' ? 3.1 : 2.6;
   if (cls === 'air' && t.type === 'th' && t.branch === 'B') w = 2;            // the Bradley's 25mm
   return w * (.7 + .15 * (t.level || 1));
 }
@@ -30,6 +30,7 @@ function sovPick(cands, o) {
   let best = null, bs = -1e9;
   for (const t of cands) {
     if (!t || t.lifted || !G.towers.includes(t)) continue;
+    if (o.cls === 'armour' && heavyHidden(t, o.x, o.y)) continue;   // a Striker behind cover: tanks cannot see it from any distance
     const hp = t.thp ?? 100, mx = t.tmax || hp || 1, inc = sovInc(t);
     let s = sovThreat(t, o.cls);
     s += (1 - hp / mx) * 1.6;                                // already damaged

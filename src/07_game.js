@@ -67,13 +67,13 @@ function upgrade(t, branch) {
   if (UNL && t.level + 1 > UNL.maxLv) return false;
   if (t.level === 3 && UNL && !UNL.branches.has(t.type + branch)) return false;
   let br = t.branch;
-  if (t.level === 3) { if (branch !== 'A' && branch !== 'B') return false; br = branch; }
+  if (t.level === 3) { if (!TDEF[t.type].br[branch]) return false; br = branch; }
   const cost = towerCost(t.type, t.level + 1, br); if (G.supply < cost) return false;
   G.supply -= cost; t.spent += cost; t.level++; t.branch = br; refreshTower(t);
   FX.puffDust(t.x, t.y + 6, 8, 1.3); AU.upgrade(t.x); floater(t.x, t.y - (G.menu && G.menu.tower === t ? 118 : 34), towerName(t).toUpperCase(), '#e8e0c0', 1.4, 18);   // above the upgrade ring if it is still open
   if (t.level === 4) t.unit = natoUnit(t);
   if (t.level === 3 && UNL && UNL.maxLv >= 4) HINTS.add('maxLv4');
-  if (t.level === 4) { const L = { trenchA: ['cmd', 'Dragon teams dug in. Tanks will not have it easy on that stretch.'], trenchB: ['cmd', 'Gun nest is up. Sixty in position, plenty of belts.'], artyA: ['arty', 'Eight-inch is laid and ready. Shot, over.'], artyB: ['arty', 'MLRS in position. Grid squares are about to have a very bad day.'], aaA: ['aa', 'Stinger section in position. Weapons free.'], aaB: ['aa', 'Gepard radar is up. Search, track, engage.'], thA: ['tank', 'Abrams platoon set, hull down. Gunner, sabot!'], thB: ['tank', 'Bradleys in position. Bushmasters loaded.'] }[t.type + t.branch]; if (L) tsay(t, L[1], { gap: 0, pri: 1 }); }
+  if (t.level === 4) { const L = { trenchA: ['cmd', 'Dragon teams dug in. Tanks will not have it easy on that stretch.'], trenchB: ['cmd', 'Gun nest is up. Sixty in position, plenty of belts.'], artyA: ['arty', 'Eight-inch is laid and ready. Shot, over.'], artyB: ['arty', 'MLRS in position. Grid squares are about to have a very bad day.'], aaA: ['aa', 'Stinger section in position. Weapons free.'], aaB: ['aa', 'Gepard radar is up. Search, track, engage.'], thA: ['tank', 'Abrams platoon set, hull down. Gunner, sabot!'], thB: ['tank', 'Bradleys in position. Bushmasters loaded.'], trenchC: ['cmd', 'Milan team in position. We see them long before they see us.'], aaC: ['aa', 'Hawk battery is up. Three birds on the rail.'], thC: ['tank', 'Striker is tucked in behind cover, sight well forward.'], ceC: ['cmd', 'Giant Viper is hitched up and ready. One shot a wave, so be patient.'], artyC: ['arty', 'Lance is on the launcher. Give us something worth it.'] }[t.type + t.branch]; if (L) tsay(t, L[1], { gap: 0, pri: 1 }); }
   return true;
 }
 /* what selling returns: 60% of everything spent, less for damage, and the loss grows faster the worse the damage
@@ -94,8 +94,8 @@ function inRange(x, y, r, f) { const o = []; for (const e of G.enemies) if (e.al
 const TMODES = ['first', 'last', 'strong', 'weak', 'armour', 'close'];
 const TMODE_NAME = { first: 'First', last: 'Last', strong: 'Strongest', weak: 'Weakest', armour: 'Armoured', close: 'Closest' };
 const TMODE_DESC = { first: 'Furthest along the road', last: 'Newest arrival', strong: 'Most hit points left', weak: 'Fewest hit points left, finish off the wounded', armour: 'Heaviest armour, then furthest along', close: 'Nearest to the tower' };
-const hasTargeting = t => !(t.type === 'trench' && !t.branch) && t.type !== 'ce' && t.type !== 'dz'; // engineers and the DZ do not shoot
-const tmode = t => t.mode || ((t.type === 'th' || (t.type === 'trench' && t.branch === 'A')) ? 'armour' : 'first');
+const hasTargeting = t => !(t.type === 'trench' && !t.branch) && t.type !== 'ce' && t.type !== 'dz' && !(t.type === 'arty' && t.branch === 'C'); // the Lance picks its own target; engineers and the DZ do not shoot
+const tmode = t => t.mode || ((t.type === 'th' || (t.type === 'trench' && (t.branch === 'A' || t.branch === 'C'))) ? 'armour' : 'first');
 function pickT(t, l) {
   if (t.type === 'arty' && (CIV.L.length || CIV.R.length)) l = l.filter(e => !CIV.near(e.x, e.y, 46));   /* guns hold fire where refugees would be caught (build 120) */
   const m = tmode(t); let b = null, s = Infinity;
@@ -108,11 +108,11 @@ function firstOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.
 function armourOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.len - e.d - e.arm * 400; if (r < s) { s = r; b = e; } } return b; }
 function muzzle(t, len) { const v = SPR.veh[vehKey(t)], ox = (v && (v.from ?? v.tox) || 0) * 2, hx = t.x + Math.cos(t.hullAng) * ox, hy = t.y - 4 + Math.sin(t.hullAng) * ox; const L = len ?? (v ? v.barrel : 12); return [hx + Math.cos(t.ang) * L, hy + Math.sin(t.ang) * L]; }
 function vehKey(t) {
-  if (t.type === 'ce') return 'ace';
-  if (t.type === 'arty') return t.branch === 'A' ? 'm110' : t.branch === 'B' ? 'mlrs' : 'm109';
-  if (t.type === 'aa') return t.branch === 'A' ? 'stinger' : t.branch === 'B' ? 'gepard' : 'm163';
-  if (t.type === 'th') return t.branch === 'A' ? 'abrams' : t.branch === 'B' ? 'bradley' : 'itv';
-  return t.branch === 'B' ? 'm60' : t.branch === 'A' ? 'milan' : null;
+  if (t.type === 'ce') return t.branch === 'C' ? 'viper' : 'ace';
+  if (t.type === 'arty') return t.branch === 'A' ? 'm110' : t.branch === 'B' ? 'mlrs' : t.branch === 'C' ? 'lance' : 'm109';
+  if (t.type === 'aa') return t.branch === 'A' ? 'stinger' : t.branch === 'B' ? 'gepard' : t.branch === 'C' ? 'hawk' : 'm163';
+  if (t.type === 'th') return t.branch === 'A' ? 'abrams' : t.branch === 'B' ? 'bradley' : t.branch === 'C' ? 'striker' : 'itv';
+  return t.branch === 'B' ? 'm60' : t.branch === 'A' ? 'milan' : t.branch === 'C' ? 'milanDe' : null;
 }
 // off his road: Spetsnaz, men from a hovercraft walking up to a road, a Colt down in a field, a hovercraft itself
 function offRoad(e) { if (e.free || e.join) return true; const q = pathAt(e.P, e.d); return dist(q.x, q.y, e.x, e.y) > 60; }
@@ -151,6 +151,9 @@ function updTower2(t, dt) {
   const s = t.st;
   // queued launches (Stinger volley, MLRS ripple)
   if (t.queue.length) { for (const q of t.queue) q.d -= dt; while (t.queue.length && t.queue[0].d <= 0) t.queue.shift().fn(); }
+  if (s.lance) { updLance(t, dt, step); return; }   /* the heavy upgrades: 07zza_heavy.js */
+  if (s.hawk) { updHawk(t, dt, step); return; }
+  if (s.swing) { updStriker(t, dt, step); return; }
   if (t.type === 'arty') {
     if (s.mlrs) {
       if (t.salvo) {
@@ -237,7 +240,7 @@ function updTower2(t, dt) {
   }
   if (t.type === 'trench') {
     if (s.milan && t.cd <= 0) {
-      const e = pickT(t, inRange(t.x, t.y, rg(t, s.milan.range), e => !e.air));
+      const e = pickT(t, inRange(t.x, t.y, s.milan.night ? s.milan.range : rg(t, s.milan.range), e => !e.air));
       if (e) { t.cd = s.milan.cd + carry(t.cd, step); t.mside = (t.mside || 0) ^ 1; const lx = t.x + (t.mside ? 12 : -12), ly = t.y - 8; t.ang = Math.atan2(e.y - ly, e.x - lx); G.proj.push({ k: 'missile', x: lx, y: ly, ox: lx, oy: ly, ang: t.ang, spd: 120, acc: 500, max: 330, turn: 5, tg: e, dmg: s.milan.dmg, type: 'AT', life: 4, wire: true }); FX.muzzle(lx, ly, t.ang, 1); FX.blob(lx - Math.cos(t.ang) * 6, ly - Math.sin(t.ang) * 6, RAMP.smokeL, 2, 6, 1.5, { a: .8 }); AU.missile(t.x); }
     }
     if (s.m60) {
@@ -433,7 +436,7 @@ function killEnemy(e) {
 }
 const TIMERS = [];
 function setTimeoutG(t, fn) { TIMERS.push({ t, fn }); }
-const canSmoke = t => feat('smoke') && t.type !== 'trench' && t.level >= 4 && !(t.type === 'aa' && t.branch === 'A');
+const canSmoke = t => feat('smoke') && t.type !== 'trench' && t.level >= 4 && !(t.type === 'aa' && t.branch !== 'B');
 function smokeCovers(t) { return G.smokes.some(s => s.t < s.life - 1 && dist(s.x, s.y, t.x, t.y) < s.r + 60); }
 function popSmoke(t, auto) {
   if (!canSmoke(t) || t.smokeCd > 0) return false;
@@ -664,7 +667,7 @@ function updEnemy(e, dt) {
     e.dustT -= dt; if (e.dustT <= 0) { e.dustT = WHEELED[e.type] ? .08 : .12; const bx = e.x - Math.cos(e.ang) * e.r, by = e.y - Math.sin(e.ang) * e.r; FX.blob(bx + rand(-3, 3), by + rand(-3, 3), RAMP.dust, 1, rand(3, 6), rand(.6, 1.1), { vx: -Math.cos(e.ang) * 10 + rand(-6, 6), vy: -Math.sin(e.ang) * 10, vz: 6, layer: 0, a: .5 }); if (e.arm >= 2 && Math.random() < .25) FX.blob(bx, by, RAMP.smoke, 1, 3, .8, { vz: 14, a: .5 }); } }
   if (e.type === 'boss') {
     e.sup -= dt;
-    const near = G.towers.filter(t => dist(t.x, t.y, e.x, e.y) <= 240 && !BLD.blocks(e.x, e.y, t.x, t.y));
+    const near = G.towers.filter(t => dist(t.x, t.y, e.x, e.y) <= 240 && !BLD.blocks(e.x, e.y, t.x, t.y) && !heavyHidden(t, e.x, e.y));
     if (near.length && !(e.supT && near.includes(e.supT))) e.supT = sovPick(near, { cls: 'armour', x: e.x, y: e.y, r: 240, dmg: 26 });
     if (e.supT && near.includes(e.supT)) aimAt(e, e.supT.x, e.supT.y, .5, 2);
     if (e.sup <= 0) {
@@ -704,6 +707,7 @@ function updProj(dt) {
     if (p.k === 'nuke') { if (updNukeProj(p, dt)) keep.push(p); continue; }
     if (p.k === 'lgb') { if (updLGB(p, dt)) keep.push(p); continue; }
     if (p.k === 'sshell') { if (updSShell(p, dt)) keep.push(p); continue; }
+    if (p.k === 'lance' || p.k === 'viper') { LASTBY = p.owner || null; if (heavyProj(p, dt)) keep.push(p); LASTBY = null; continue; }
     if (p.k === 'cbshell') { if (updCBShell(p, dt)) keep.push(p); continue; }
     LASTBY = p.owner || null;
     if (p.k === 'shell' || p.k === 'rocket' || p.k === 'bomb') {
@@ -724,7 +728,7 @@ function updProj(dt) {
     }
     if (p.k === 'missile') {
       p.life -= dt; p.spd = Math.min(p.max, p.spd + p.acc * dt);
-      let tg = p.tg && p.tg.alive ? p.tg : null;
+      let tg = p.tg && p.tg.alive ? p.tg : null; if (!tg && p.steer) tg = heavySteer(p);
       if (tg && cmCheckOurMissile(p, tg)) tg = null;   /* flares or chaff may pull it off */
       if (tg) { const ty = tg.y - (tg.air ? tg.z : 0); p.tx = tg.x; p.ty = ty; p.ang = turnTo(p.ang, Math.atan2(ty - p.y, tg.x - p.x), p.turn * dt); }
       p.x += Math.cos(p.ang) * p.spd * dt; p.y += Math.sin(p.ang) * p.spd * dt;

@@ -13,7 +13,7 @@ const heliAware = e => e.aaAware ??= Math.random() < .9;   // some crews blunder
 // how much NATO air defence covers a point (the same weights the Hind packs use). A Bradley's 25 mm reaches helicopters too
 function aaCover(x, y, m = 0) {   // m: extra room to leave round the edge when planning
   let s = 0;
-  for (const a of G.towers) { const aa = a.type === 'aa'; if (a.lifted || !(aa || (a.type === 'th' && a.branch === 'B'))) continue; if (dist(a.x, a.y, x, y) < towerRange(a.type, a.level, a.branch) + m) s += !aa ? .5 : a.branch === 'A' ? 2.2 : a.branch === 'B' ? 1.8 : 1; }
+  for (const a of G.towers) { const aa = a.type === 'aa'; if (a.lifted || (aa && a.branch === 'C') /* a circle this big leaves no way round: crews take their chance with a HAWK */ || !(aa || (a.type === 'th' && a.branch === 'B'))) continue; if (dist(a.x, a.y, x, y) < towerRange(a.type, a.level, a.branch) + m) s += !aa ? .5 : a.branch === 'A' ? 2.2 : a.branch === 'B' ? 1.8 : 1; }
   return s;
 }
 function airAvoid(e, dt) {

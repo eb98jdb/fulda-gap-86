@@ -117,7 +117,7 @@ function updAT5(e, dt, stopped) {
   }
   if (A.hold > 0) { A.hold -= dt; if (A.hold > 0 || A.n <= 0) return A.hold > 0; }
   if (stopped || A.n <= 0 || (A.cd -= dt) > 0) return false;
-  const t = sovPick(G.towers.filter(t => !t.lifted && dist(t.x, t.y, e.x, e.y) < 430 && dist(t.x, t.y, e.x, e.y) > 170), { cls: 'atgm', x: e.x, y: e.y, r: 430, dmg: 24 });
+  const t = sovPick(G.towers.filter(t => !t.lifted && !heavyHidden(t, e.x, e.y) && dist(t.x, t.y, e.x, e.y) < 430 && dist(t.x, t.y, e.x, e.y) > 170), { cls: 'atgm', x: e.x, y: e.y, r: 430, dmg: 24 });
   if (!t) { A.cd = .8; return false; }
   e.kobraT = t; e.aimT = 2.2; return true;
 }

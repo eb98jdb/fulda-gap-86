@@ -262,6 +262,7 @@ function drawFlag(c, px, py, kind, t) {
       let col;
       if (kind === 'us') col = (x < 2 && y < 2) ? ((x + y) % 2 ? '#e8e8e0' : '#2a4a8a') : (y % 2 ? '#e8e8e0' : '#c02a22');
       else if (kind === 'de') col = y === 0 ? '#14120e' : y === 1 ? '#c02a22' : y === 2 ? '#e8b820' : '#e8b820';
+      else if (kind === 'gb') col = y === 1 || x === 2 || x === 3 ? '#c02a22' : (x + y) % 2 ? '#e8e8e0' : '#24407e';
       else col = '#c8281e';
       const shade = Math.sin(t * 7 - x * .9) < -.3 ? .75 : 1; c.globalAlpha = shade; c.fillStyle = col; c.fillRect(px + 1 + x, py + y + off, 1, 1); c.globalAlpha = 1;
     }

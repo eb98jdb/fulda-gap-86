@@ -10,8 +10,8 @@ const AD_SOFT = ['inf', 'btr70', 'bmp', 'brdm', 'pt76']   /* sappers are left al
 function adRole(t) {
   const b = t.branch;
   if (t.type === 'th') return b === 'B' ? [.6, .4, 0] : [1, 0, 0];
-  if (t.type === 'trench') return b === 'A' ? [.6, .4, 0] : [0, 1, 0];
-  if (t.type === 'arty') return b === 'A' ? [.5, .5, 0] : b === 'B' ? [.1, .9, 0] : [.2, .8, 0];
+  if (t.type === 'trench') return b === 'A' ? [.6, .4, 0] : b === 'C' ? [.8, .2, 0] : [0, 1, 0];
+  if (t.type === 'arty') return b === 'A' || b === 'C' ? [.5, .5, 0] : b === 'B' ? [.1, .9, 0] : [.2, .8, 0];
   if (t.type === 'aa') return b === 'B' ? [0, .3, .7] : [0, 0, 1];
   if (t.type === 'ce') return b ? [.65, .35, 0] : [.3, .7, 0];
   return [0, 0, 0];

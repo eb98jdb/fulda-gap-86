@@ -24,6 +24,7 @@ function buildUI() {
   { const cv = mkCanvas(26, 26), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(ICONS.beret, 0, 6, 26, 14); UI.icon.dz = cv; }
   UI.icon.ce = vicon('ace'); UI.icon.ceA = vicon('ace', -.4); UI.icon.ceB = vicon('ace', -1.1);
   UI.icon.aaB = vicon('gepard'); UI.icon.thA = vicon('abrams'); UI.icon.thB = vicon('bradley');
+  UI.icon.trenchC = trenchIcon(x => { drawRot(x, SPR.veh.milanDe.tur, 13, 7, -1.2); }); UI.icon.artyC = vicon('lance'); UI.icon.aaC = vicon('hawk'); UI.icon.thC = vicon('striker'); UI.icon.ceC = vicon('viper', -.4);
   const aicon = (set, a) => { const c = mkCanvas(set.S, set.S), x = c.getContext('2d'); drawRot(x, set, set.S / 2, set.S / 2, a); return c; };
   UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI); UI.icon.mig25 = aicon(SPR.mig25, Math.PI);
   // strike-aircraft badges for the call-in buttons, drawn from the unrotated art, nose up
@@ -263,21 +264,22 @@ function menuItems() {
     return { cx: t.x, cy: t.y, items };
   }
   if ((t.level < 3 || t.level === 4) && t.level + 1 > cap) { const nl = t.level + 1; items.push(lockItem(0, -64, 'up', `Upgrade to level ${nl}`, towerName(t), lvlFor(nl), nl === 4 ? 'Specialisations' : 'Higher upgrade levels unlock as the campaign goes on.')); }
-  else if (t.level === 3 && cap < 4) items.push(lockItem(0, -64, 'up', 'Specialisation', towerName(t), lvlFor(4), 'At level 3 each position can specialise into one of two branches.'));
+  else if (t.level === 3 && cap < 4) items.push(lockItem(0, -64, 'up', 'Specialisation', towerName(t), lvlFor(4), 'At level 3 each position can specialise into one of two branches, and later a third.'));
   else if (t.level < 3 || t.level === 4) {
     const nl = t.level + 1, cost = towerCost(t.type, nl, t.branch);
     const nm = nl <= 3 ? D.names[nl - 1] : D.br[t.branch].name5;
     items.push({ dx: 0, dy: -64, img: ICONS.up, isc: 3, cost, ok: G.supply >= cost, fn: () => upgrade(t, t.branch), gain: headGain(t, nl, t.branch), info: { title: 'Upgrade: ' + nm, sub: `Level ${t.level} → ${nl}`, lines: towerGains(t.type, t.level, t.branch, nl, t.branch).concat(['WITH THIS UPGRADE:']).concat(statLines(t.type, nl, t.branch)), desc: nl === 5 ? D.br[t.branch].desc : D.desc, cost, range: towerRange(t.type, nl, t.branch), wxm: t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch) }, id: 'up' });
   } else if (t.level === 3) {
-    for (const [b, dx] of [['A', -46], ['B', 46]]) { const B = D.br[b], cost = B.cost; if (!has('branches', t.type + b)) { items.push(Object.assign(lockItem(dx, -72, 'br' + b, B.name, 'Specialisation  ·  Level 4', firstLevelWith('branches', t.type + b), B.desc), { label: LOCK_SHORT[t.type + b] || B.name })); continue; } items.push({ dx, dy: -72, img: UI.icon[t.type + b], cost, ok: G.supply >= cost, fn: () => upgrade(t, b), gain: headGain(t, 4, b), info: { title: B.name, sub: 'Specialisation  ·  Level 3 → 4', lines: towerGains(t.type, 3, null, 4, b).concat(['WITH THIS UPGRADE:']).concat(statLines(t.type, 4, b)), desc: B.desc, cost, range: towerRange(t.type, 4, b), wxm: t.type === 'trench' ? 1 : wxRangeMul(t.type, b) }, id: 'br' + b }); }
+    for (const [b, dx, dy] of BR_AT) { const B = D.br[b], cost = B.cost; if (!has('branches', t.type + b)) { items.push(Object.assign(lockItem(dx, dy, 'br' + b, B.name, 'Specialisation  ·  Level 4', firstLevelWith('branches', t.type + b), B.desc), { label: LOCK_SHORT[t.type + b] || B.name })); continue; } items.push({ dx, dy, img: UI.icon[t.type + b], cost, ok: G.supply >= cost, fn: () => upgrade(t, b), gain: headGain(t, 4, b), info: { title: B.name, sub: 'Specialisation  ·  Level 3 → 4', lines: towerGains(t.type, 3, null, 4, b).concat(['WITH THIS UPGRADE:']).concat(statLines(t.type, 4, b)), desc: B.desc, cost, range: towerRange(t.type, 4, b), wxm: t.type === 'trench' ? 1 : wxRangeMul(t.type, b) }, id: 'br' + b }); }
   } else items.push({ dx: 0, dy: -64, img: ICONS.star, isc: 3, label: 'MAX', ok: false, fn: () => { }, info: { title: towerName(t), sub: 'Fully upgraded', lines: statLines(t.type, 5, t.branch), desc: D.br[t.branch].desc }, id: 'max', max: true });
+  const sideY = t.level === 3 && cap >= 4 ? 14 : 0;   // the buttons either side move down to make room for the three specialisations
   if (canSmoke(t)) { const sc = t.smokeCd || 0; items.push({ dx: -64, dy: 0, img: ICONS.smoke, isc: 3, label: sc > 0 ? Math.ceil(sc) + 's' : 'SMOKE', ok: sc <= 0, max: sc > 0, fn: () => popSmoke(t), info: { title: 'Smoke dischargers', sub: 'Level 4+ vehicles', lines: ['Screens the road in front: enemies inside move 35% slower', 'The command tank\'s 125mm misses through smoke', 'Fires by itself if the command tank lays its gun on this tower', 'Recharges in 30s'] }, id: 'smoke' }); }
-  if (hasTargeting(t)) { const m = tmode(t); items.push({ dx: 64, dy: 0, img: ICONS.target, isc: 3, label: TMODE_NAME[m], ok: true, fn: () => { t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); }, info: { title: 'Targeting: ' + TMODE_NAME[m], sub: 'Click or press T to cycle', lines: TMODES.map(k => (k === m ? '▶ ' : '   ') + TMODE_NAME[k] + ' — ' + TMODE_DESC[k]) }, id: 'tgt' }); }
+  if (hasTargeting(t)) { const m = tmode(t); items.push({ dx: sideY ? 76 : 64, dy: sideY, img: ICONS.target, isc: 3, label: TMODE_NAME[m], ok: true, fn: () => { t.mode = TMODES[(TMODES.indexOf(m) + 1) % TMODES.length]; floater(t.x, t.y - 30, 'TARGET: ' + TMODE_NAME[t.mode].toUpperCase(), '#cfe0f0', 1, 18); }, info: { title: 'Targeting: ' + TMODE_NAME[m], sub: 'Click or press T to cycle', lines: TMODES.map(k => (k === m ? '▶ ' : '   ') + TMODE_NAME[k] + ' — ' + TMODE_DESC[k]) }, id: 'tgt' }); }
   const refund = sellValue(t);
   items.push({ dx: 0, dy: 74, img: ICONS.sell, isc: 3, cost: refund, sell: true, ok: true, fn: () => sell(t), info: { title: 'Sell', sub: 'Refund 60% of everything spent, less for damage', lines: sellLines(t) }, id: 'sell' });
   if (t.tmax && t.thp < t.tmax - .5) { const n = (G.engs || []).length, sent = G.repPri === t; items.push({ dx: 72, dy: 78, img: ICONS.wrench, isc: 3, label: sent ? 'COMING' : 'REPAIR', ok: !sent, max: sent, fn: () => sendEngineers(t), info: { title: 'Send engineers', sub: `Condition ${Math.ceil(t.thp)} / ${t.tmax}`, lines: [n ? `All ${n} engineers move here until it is repaired` : feat('huey') ? 'No engineers on the map: a Huey flies a team in' : 'No engineers available yet', 'More engineers on one position repair it faster'] }, id: 'repair' }); }
-  if (t.type === 'ce') items.push({ dx: canSmoke(t) ? -72 : -64, dy: canSmoke(t) ? 78 : 0, /* the smoke button has the left-hand place from level 4: SITE sat on top of it (23 Dec) */ img: ICONS.flag, isc: 3, label: 'SITE', ok: true, fn: () => { G.ceSel = { t, k: 'teeth' }; G.menu = null; G.aim = null; G.rally = null; }, info: { title: 'Site obstacles', sub: 'Choose where the belt goes', lines: ['AP mines, wire and dragon\'s teeth, laid together', 'Click a road in reach; free, about 11 s to lay', 'At the limit, your oldest belt is moved'] }, id: 'cesite' });
-  if (t.type === 'trench') items.push({ dx: -64, dy: 0, img: ICONS.rally, isc: 3, ok: true, fn: () => { G.rally = t; G.menu = null; }, info: { title: 'Set rally point', sub: 'Move the squad', lines: [`${UI.touch ? 'Tap' : 'Click'} a road point near the trench`] }, id: 'rally' });
+  if (t.type === 'ce') items.push({ dx: canSmoke(t) ? -72 : sideY ? -76 : -64, dy: canSmoke(t) ? 78 : sideY, /* the smoke button has the left-hand place from level 4: SITE sat on top of it (23 Dec) */ img: ICONS.flag, isc: 3, label: 'SITE', ok: true, fn: () => { G.ceSel = { t, k: 'teeth' }; G.menu = null; G.aim = null; G.rally = null; }, info: { title: 'Site obstacles', sub: 'Choose where the belt goes', lines: ['AP mines, wire and dragon\'s teeth, laid together', 'Click a road in reach; free, about 11 s to lay', 'At the limit, your oldest belt is moved'] }, id: 'cesite' });
+  if (t.type === 'trench') items.push({ dx: sideY ? -76 : -64, dy: sideY, img: ICONS.rally, isc: 3, ok: true, fn: () => { G.rally = t; G.menu = null; }, info: { title: 'Set rally point', sub: 'Move the squad', lines: [`${UI.touch ? 'Tap' : 'Click'} a road point near the trench`] }, id: 'rally' });
   return { cx: t.x, cy: t.y, items };
 }
 function headGain(t, nl, nb) { const A = towerMetrics(t.type, t.level, t.branch), B = towerMetrics(t.type, nl, nb); const p = Math.round((B.dps / A.dps - 1) * 100); return p > 0 ? `+${p}%` : null; }
@@ -308,9 +310,10 @@ function abilGains(id, lv) {
 }
 function lvlFor(nl) { for (let i = 0; i < UNLOCKS.length; i++) if ((UNLOCKS[i].maxLv || 0) >= nl) return i; return 99; }
 const LOCK_SHORT = { dz: 'Drop Zone', trench: 'Trench', arty: 'M109', aa: 'Vulcan', ce: 'Engineers', th: 'ITV',
-  /* the two branches sit side by side: their full names ran into each other */ trenchA: 'Dragon', trenchB: 'M60', artyA: 'M110', artyB: 'MLRS', aaA: 'Stinger', aaB: 'Gepard', thA: 'Abrams', thB: 'Bradley', ceA: 'Demo', ceB: 'GEMSS' };
+  /* the two branches sit side by side: their full names ran into each other */ trenchA: 'Dragon', trenchB: 'M60', artyA: 'M110', artyB: 'MLRS', aaA: 'Stinger', aaB: 'Gepard', thA: 'Abrams', thB: 'Bradley', ceA: 'Demo', ceB: 'GEMSS', trenchC: 'Milan', artyC: 'Lance', aaC: 'HAWK', thC: 'Striker', ceC: 'Viper' };
 function lockLabel(id, title) { if (id.startsWith('b_')) return LOCK_SHORT[id.slice(2)] || title; if (id === 'up') { const m = /level (\d)/.exec(title); return m ? 'Level ' + m[1] : 'Branch'; } return title; }
 function lockItem(dx, dy, id, title, sub, li, desc) { return { dx, dy, img: ICONS.lock, isc: 3, label: lockLabel(id, title), lmax: 84, ok: false, max: true, fn: () => { }, info: { title, sub: sub + '  ·  LOCKED', lines: [`Unlocks in mission ${li + 1}: ${LEVELS[li] ? LEVELS[li].name : ''}`], desc }, id }; }
+const BR_AT = [['A', -76, -62], ['C', 0, -98], ['B', 76, -62]];   // the three specialisations round the top of the ring, the heavy one in the middle
 const BUILD_R = 86;   // radius of the build ring
 function menuPos(M) {
   if (M.build) { // the build ring surrounds the slot: buttons reach BUILD_R + 26 px each way, their cost labels ~22 px lower
@@ -328,16 +331,17 @@ function menuPos(M) {
     const hr = HINTS.rect && HINTS.rect(); if (hr && cx + RE > hr[0] && cx - RE < hr[2] && cy - RE < hr[3] + 6) cy = Math.max(cy, hr[3] + RE + 8); // field manual tip at the top
     return [cx, cy];
   }
-  let cx = clamp(sX(M.cx), 100, LW - 100), cy = clamp(sY(M.cy), 104, LH - 122);
-  if (cx < 300) cy = Math.max(cy, 296);
-  if (cx < 560) cy = Math.max(cy, 232);
+  const U = M.items.some(i => i.id === 'brC') ? 34 : 0;   // three specialisations reach further up than one button does
+  let cx = clamp(sX(M.cx), 100 + (U && 14), LW - 100 - (U && 14)), cy = clamp(sY(M.cy), 104 + U, LH - 122);
+  if (cx < 300) cy = Math.max(cy, 296 + U);
+  if (cx < 560) cy = Math.max(cy, 232 + U);
   // keep the radial menu (buttons + labels reach ~75px out) clear of the HUD zones
   if (cx < 520) cy = Math.min(cy, LH - 214);            // call-in buttons, bottom-left
   if (cx > 990) cy = Math.min(cy, MM.y - 126);          // minimap, bottom-right
-  if (cx < 560) cy = Math.max(cy, 204);                 // lives/supply/weather panels, top-left
-  if (cx > 1000) cy = Math.max(cy, 208);                // top-right buttons and wave button
+  if (cx < 560) cy = Math.max(cy, 204 + U);                 // lives/supply/weather panels, top-left
+  if (cx > 1000) cy = Math.max(cy, 208 + U);                // top-right buttons and wave button
   /* the status panel and the call-in buttons grow with the mission, so measure them (23 Dec) */
-  if (cx < 446 && UI.crtR) cy = Math.max(cy, UI.crtR[3] + 120);
+  if (cx < 446 && UI.crtR) cy = Math.max(cy, UI.crtR[3] + 120 + U);
   { const top = 606 - (UI.hudLift || 0), right = Math.max(UI.abR2 || UI.abR || 0, 170) + 8; if (cx - 100 < right && cy + 124 > top) { if (cy + 124 - top <= right + 100 - cx && top - 124 >= (UI.crtR ? UI.crtR[3] : 160) + 120) cy = top - 124; else cx = right + 100; } }
   if (rightCol() && cx > 846) cx = Math.min(cx, LW - 12 - 330 - 104); // threat cards
   return [cx, cy];

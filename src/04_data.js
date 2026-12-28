@@ -18,6 +18,7 @@ const TDEF = {
     br: {
       A: { name: 'Dragon Anti-Tank Team', name5: 'Dragon II Hunter Team', cost: 220, cost5: 200, desc: 'M47 Dragon wire-guided missiles, the US infantry platoon\'s own tank killer. These teams are trained to stop tanks and Shilkas on the road.' },
       B: { name: 'M60 Gun Nest', name5: 'Hardened Gun Nest', cost: 220, cost5: 200, desc: 'Four riflemen and a sandbagged M60. Its sustained fire pins and slows whatever comes down the road.' },
+      C: { name: 'Milan Team', name5: 'Milan 2 Team', cost: 240, cost5: 210, heavy: true, desc: "West German Milan missiles that kill armour from well down the road. Their thermal sight keeps its full range at night, in fog and in storms. Long gaps between shots, and only riflemen to hold off infantry: they do not block tanks." },
     },
   },
   arty: {
@@ -26,6 +27,7 @@ const TDEF = {
     br: {
       A: { name: 'M110 8-inch Howitzer', name5: 'M110A2 — DPICM Rounds', cost: 380, cost5: 310, desc: 'The heaviest gun in V Corps. Huge 203mm shells. DPICM rounds scatter bomblets as well.' },
       B: { name: 'M270 MLRS', name5: 'M270 — Full Ripple', cost: 380, cost5: 310, desc: 'Fires a rippled salvo of 227mm rockets laid along the road, and picks its fire plan for the target: airbursts in a wide pattern on troops, a sheaf walked down a mixed column, a converged sheaf of anti-tank bomblets on armour.' },
+      C: { name: 'Lance Missile Battery', name5: 'Lance — Second Launcher', cost: 400, cost5: 320, heavy: true, desc: "One six-metre missile at a time, anywhere on the map, at the thickest group your side can see. It chooses its own target and holds fire near civilians." },
     },
   },
   aa: {
@@ -34,6 +36,7 @@ const TDEF = {
     br: {
       A: { name: 'Stinger Section', name5: 'Stinger-POST', cost: 260, cost5: 220, desc: 'Shoulder-launched heat-seeking missiles. Long range and lethal, but air only.' },
       B: { name: 'Gepard Flak', name5: 'Gepard — Improved FCS', cost: 260, cost5: 220, desc: 'Radar-directed twin 35mm guns. Splash against aircraft and armour-piercing rounds against vehicles.' },
+      C: { name: 'HAWK Battery', name5: 'Improved HAWK', cost: 290, cost5: 240, heavy: true, desc: "Heavy radar-guided missiles with the longest reach of any air defence. Transports first, then helicopters. It cannot fire at anything close, so keep a Vulcan near it. Air only." },
     },
   },
   ce: {
@@ -42,6 +45,7 @@ const TDEF = {
     br: {
       A: { name: 'Demolition Team', name5: 'Demolition Company', cost: 300, cost5: 240, desc: 'Cratering charges buried under the road. When a column bunches up on an obstacle, they blow it: heavy damage and a crater that slows the rest.' },
       B: { name: 'GEMSS Mine Team', name5: 'GEMSS (M128) Company', cost: 300, cost5: 240, desc: 'The Ground Emplaced Mine Scattering System sows anti-tank mines around their obstacles every few seconds.' },
+      C: { name: 'Giant Viper', name5: 'Giant Viper Troop', cost: 310, cost5: 250, heavy: true, desc: "British Royal Engineers. Once a wave a rocket drags a hose full of explosive along the road and the whole length goes up. The survivors are left crawling." },
     },
   },
   th: {
@@ -50,6 +54,7 @@ const TDEF = {
     br: {
       A: { name: 'Abrams Platoon', name5: 'M1A1 120mm', cost: 330, cost5: 260, desc: 'M1 main battle tanks in hull-down positions. Their gun rounds punch through any armour.' },
       B: { name: 'M3 Bradley Section', name5: 'M3 Bradley + TOW', cost: 200, cost5: 260,   /* 330 was the Abrams' price for a quarter of its anti-armour damage (review, 7 Dec) */ desc: 'M3 Cavalry Fighting Vehicles, the scout version of the Bradley used by the 11th ACR. The 25mm Bushmaster shreds light armour and can also hit helicopters. At L5 it adds TOW.' },
+      C: { name: 'Striker with Swingfire', name5: 'Striker Troop', cost: 330, cost5: 260, heavy: true, desc: "British missiles steered from behind cover. Tanks cannot see it to shoot back until they are close, and if its target dies the missile is steered on to another. Slow in flight, and no use at short range." },
     },
   },
 };
@@ -58,25 +63,30 @@ function towerStats(type, lv, br) {
   if (type === 'ce') {
     if (lv <= 3) return [null, { sites: 1, slow: .55, range: 210 }, { sites: 2, slow: .45, range: 225 }, { sites: 3, slow: .38, range: 240, ditch: true }][lv];
     if (br === 'A') return { sites: 3, slow: .35, range: 250, ditch: true, crater: { dmg: lv === 5 ? 340 : 230, splash: 55, cd: lv === 5 ? 11 : 15 } };
+    if (br === 'C') return { sites: 3, slow: .35, range: 250, ditch: true, viper: { dmg: lv === 5 ? 1900 : 1400, len: lv === 5 ? 300 : 230, w: 42, range: lv === 5 ? 400 : 375 } };
     return { sites: 3, slow: .35, range: 250, ditch: true, mines: { dmg: lv === 5 ? 720 : 540, cd: lv === 5 ? 8 : 12, cap: lv === 5 ? 6 : 4 } };
   }
   if (type === 'trench') {
     if (lv <= 3) return [null, { soldiers: 3, hp: 60, dmg: 6, rate: .9, respawn: 10, leash: 85, shoot: 90 }, { soldiers: 3, hp: 90, dmg: 9, rate: .9, respawn: 10, leash: 85, shoot: 95 }, { soldiers: 3, hp: 130, dmg: 12, rate: .85, respawn: 9, leash: 90, shoot: 100 }][lv];
     if (br === 'A') return { soldiers: 3, hp: lv === 5 ? 200 : 170, dmg: 12, rate: .85, respawn: 8, leash: 90, shoot: 100, milan: { dmg: lv === 5 ? 170 : 110, cd: lv === 5 ? 2.0 : 2.6, range: 170 } };
+    if (br === 'C') return { soldiers: 3, hp: lv === 5 ? 170 : 140, dmg: 12, rate: .85, respawn: 9, leash: 90, shoot: 100, milan: { dmg: lv === 5 ? 510 : 330, cd: lv === 5 ? 5.2 : 6.5, range: lv === 5 ? 275 : 255, night: true } };
     return { soldiers: 4, hp: lv === 5 ? 240 : 190, dmg: lv === 5 ? 18 : 15, rate: .8, respawn: 9, leash: 90, shoot: 100, m60: { dmg: lv === 5 ? 10 : 7, rate: lv === 5 ? .10 : .13, range: 150, slow: lv === 5 ? .5 : .35 } };
   }
   if (type === 'arty') {
     if (lv <= 3) return [null, { dmg: 45, splash: 52, reload: 3.0, range: 200 }, { dmg: 72, splash: 55, reload: 3.0, range: 210 }, { dmg: 105, splash: 60, reload: 2.8, range: 220 }][lv];   /* 20 Dec: was 30, 48, 70. Half as much again per shell plus the ARTY armour row, for about 20% more supply: more for the money, not just more */   // blasts ~15% wider: artillery was the weakest tower per supply
     if (br === 'A') return { dmg: 285, splash: 80, reload: 4.0, range: 250, dpicm: lv === 5 };
+    if (br === 'C') return { lance: true, dmg: lv === 5 ? 900 : 650, splash: 115, reload: lv === 5 ? 24 : 30, range: 2400 };
     return { mlrs: true, rockets: lv === 5 ? 12 : 6, interval: .13, dmg: 82, splash: 44, reload: 5.5, range: 300 };   /* pattern and munition per salvo: MLRS.plans in 07zu_mlrs.js */
   }
   if (type === 'aa') {
     if (lv <= 3) return [null, { dmg: 5, rate: .1, range: 170 }, { dmg: 7, rate: .1, range: 175 }, { dmg: 10, rate: .1, range: 190 }][lv];
     if (br === 'A') return { stinger: true, dmg: 240, reload: 1.8, range: 300, volley: lv === 5 ? 2 : 1 };
+    if (br === 'C') return { hawk: true, dmg: lv === 5 ? 950 : 700, reload: lv === 5 ? 4.4 : 5, range: lv === 5 ? 480 : 450, min: 130 };
     return { gepard: true, dmg: lv === 5 ? 36 : 26, splash: 22, rate: .3, range: lv === 5 ? 245 : 210 };
   }
   if (lv <= 3) return [null, { dmg: 80, reload: 2.2, range: 190 }, { dmg: 120, reload: 2.2, range: 190 }, { dmg: 170, reload: 2.2, range: 200 }][lv];
   if (br === 'A') return { abrams: true, dmg: lv === 5 ? 520 : 330, reload: lv === 5 ? 2.2 : 2.4, range: lv === 5 ? 230 : 215 };
+  if (br === 'C') return { swing: true, dmg: lv === 5 ? 1450 : 980, reload: lv === 5 ? 4.6 : 5.2, range: lv === 5 ? 345 : 320, min: 90 };
   return { bradley: true, dmg: 20, rate: .28, range: 190, tow: lv === 5 ? { dmg: 200, reload: 3.0 } : null };
 }
 function towerName(t) { const D = TDEF[t.type]; if (t.level <= 3) return D.names[t.level - 1]; const B = D.br[t.branch]; return t.level === 5 ? B.name5 : B.name; }
@@ -86,7 +96,7 @@ function towerMetrics(type, lv, br) {
   if (type === 'trench') { M.dps = s.soldiers * s.dmg / s.rate + (s.milan ? s.milan.dmg / s.milan.cd : 0) + (s.m60 ? s.m60.dmg / s.m60.rate : 0); M.hp = s.soldiers * s.hp; M.soldiers = s.soldiers; M.respawn = s.respawn; if (s.milan) M.at = s.milan.dmg / s.milan.cd; }
   else if (type === 'arty') { M.dps = s.mlrs ? s.rockets * s.dmg / s.reload : s.dmg / s.reload; M.splash = s.splash; M.salvo = s.mlrs ? s.rockets * s.dmg : s.dmg; }
   else if (type === 'dz') { M.ops = s.ops; }
-  else if (type === 'ce') { M.sites = s.sites; M.slowPct = Math.round((1 - s.slow) * 100); if (s.crater) M.dps = s.crater.dmg / s.crater.cd; if (s.mines) M.mineDmg = s.mines.dmg; }
+  else if (type === 'ce') { M.sites = s.sites; M.slowPct = Math.round((1 - s.slow) * 100); if (s.crater) M.dps = s.crater.dmg / s.crater.cd; if (s.mines) M.mineDmg = s.mines.dmg; if (s.viper) M.blast = s.viper.dmg; }
   else if (type === 'aa') { M.dps = s.stinger ? s.dmg * s.volley / s.reload : s.dmg / s.rate; if (s.splash) M.splash = s.splash; }
   else { M.dps = s.bradley ? s.dmg / s.rate + (s.tow ? s.tow.dmg / s.tow.reload : 0) : s.dmg / s.reload; M.hit = s.bradley ? s.dmg : s.dmg; }
   return M;
@@ -96,31 +106,36 @@ const fmtN = v => Math.abs(v) >= 100 || Number.isInteger(v) ? String(Math.round(
 function towerGains(type, lv, br, nlv, nbr) {
   const A = towerMetrics(type, lv, br), B = towerMetrics(type, nlv, nbr), out = [];
   const row = (k, label, unit = '', lower = false) => { if (A[k] === undefined && B[k] === undefined) return; const a = A[k] || 0, b = B[k] || 0; if (Math.abs(a - b) < .01) return; const better = lower ? b < a : b > a; out.push(`${better ? '▲' : '▼'} ${label}: ${fmtN(a)}${unit} → ${fmtN(b)}${unit}${pctTxt(a, b, lower)}`); };
-  row('ops', 'Operators out at once'); row('sites', 'Obstacles'); row('slowPct', 'Vehicles slowed', '%'); row('mineDmg', 'Mine damage'); row('dps', 'Firepower', ' dmg/s'); row('at', 'Anti-tank', ' dmg/s'); row('salvo', 'Damage per salvo'); row('hit', 'Damage per shot'); row('range', 'Range', ''); row('splash', 'Blast radius', 'px'); row('hp', 'Squad toughness', ' HP'); row('soldiers', 'Soldiers'); row('respawn', 'Replacement time', 's', true);
+  row('ops', 'Operators out at once'); row('sites', 'Obstacles'); row('slowPct', 'Vehicles slowed', '%'); row('mineDmg', 'Mine damage'); row('dps', 'Firepower', ' dmg/s'); row('at', 'Anti-tank', ' dmg/s'); row('salvo', 'Damage per salvo'); row('hit', 'Damage per shot'); row('blast', 'Blast along the road, once a wave'); row('range', 'Range', ''); row('splash', 'Blast radius', 'px'); row('hp', 'Squad toughness', ' HP'); row('soldiers', 'Soldiers'); row('respawn', 'Replacement time', 's', true);
   return out;
 }
-function towerRange(type, lv, br) { const s = towerStats(type, lv, br); return type === 'trench' ? s.leash + 40 : s.range; }
+function towerRange(type, lv, br) { const s = towerStats(type, lv, br); return type === 'trench' ? s.milan && s.milan.night ? s.milan.range : s.leash + 40 : s.viper ? s.viper.range : s.range; }
 function statLines(type, lv, br) {
   const s = towerStats(type, lv, br), L = [];
   if (type === 'trench') {
     L.push(`Soldiers ${s.soldiers}  ·  HP ${s.hp}  ·  Respawn ${s.respawn}s`, `Rifle ${s.dmg} dmg / ${s.rate}s (small arms)`);
-    if (s.milan) L.push(`Dragon ${s.milan.dmg} AT / ${s.milan.cd}s  ·  range ${s.milan.range}  ·  blocks tanks`);
+    if (s.milan && s.milan.night) L.push(`Milan ${s.milan.dmg} AT / ${s.milan.cd}s  ·  range ${s.milan.range} in any weather`);
+    else if (s.milan) L.push(`Dragon ${s.milan.dmg} AT / ${s.milan.cd}s  ·  range ${s.milan.range}  ·  blocks tanks`);
     if (s.m60) L.push(`M60 ${s.m60.dmg} / ${s.m60.rate}s  ·  range ${s.m60.range}  ·  slows ${Math.round(s.m60.slow * 100)}%`);
   } else if (type === 'arty') {
     if (s.mlrs) L.push(`${s.rockets} rockets × ${s.dmg}  ·  fire plan suits the target`, `Salvo every ${s.reload}s  ·  range ${s.range}`);
+    else if (s.lance) L.push(`${s.dmg} HE  ·  splash ${s.splash}  ·  one missile every ${s.reload}s`, 'Range: the whole map  ·  ground only');
     else L.push(`${s.dmg} HE  ·  splash ${s.splash}  ·  reload ${s.reload}s`, `Range ${s.range}  ·  ground only${s.dpicm ? '  ·  +6 bomblets' : ''}`);
   } else if (type === 'dz') {
     L.push(`Up to ${s.ops} operator${s.ops > 1 ? 's' : ''} in the field at once`, `FO ${OPS.fo.cost}  ·  FAC ${OPS.fac.cost}  ·  Green Beret ${OPS.gb.cost} supply each`, 'While a man is out: towers within 220 hit 10% harder');
   } else if (type === 'ce') {
     L.push(`${s.sites} obstacle${s.sites > 1 ? 's' : ''} on the road  ·  vehicles slowed ${Math.round((1 - s.slow) * 100)}%`, `Reach ${s.range}${s.ditch ? '  ·  ditches cross-country routes' : ''}`);
     if (s.crater) L.push(`Cratering charge ${s.crater.dmg} HE  ·  every ${s.crater.cd}s`);
+    if (s.viper) L.push(`Giant Viper ${s.viper.dmg} HE along ${s.viper.len} of road  ·  once a wave`, `Launches up to ${s.viper.range} away`);
     if (s.mines) L.push(`Scatters 2 mines (${s.mines.dmg} AT) every ${s.mines.cd}s  ·  up to ${s.mines.cap}`);
   } else if (type === 'aa') {
     if (s.stinger) L.push(`Stinger ${s.dmg} dmg × ${s.volley}  ·  every ${s.reload}s`, `Range ${s.range}  ·  air only`);
+    else if (s.hawk) L.push(`HAWK ${s.dmg} dmg  ·  every ${s.reload}s`, `Range ${s.range}, nothing closer than ${s.min}  ·  air only`);
     else if (s.gepard) L.push(`35mm ${s.dmg} dmg / ${s.rate}s  ·  splash ${s.splash} vs air`, `Range ${s.range}  ·  air and ground (AP)`);
     else L.push(`20mm ${s.dmg} dmg / ${s.rate}s  ·  range ${s.range}`, `Full damage vs helicopters, half vs ground`);
   } else {
     if (s.abrams) L.push(`120mm/105mm ${s.dmg} AT / ${s.reload}s`, `Range ${s.range}  ·  ground only, prefers armour`);
+    else if (s.swing) L.push(`Swingfire ${s.dmg} AT / ${s.reload}s`, `Range ${s.range}, nothing closer than ${s.min}  ·  ground only`, `Tanks cannot see it beyond ${HEAVY.hide}`);
     else if (s.bradley) { L.push(`25mm ${s.dmg} AP / ${s.rate}s  ·  range ${s.range}`, `Hits helicopters too`); if (s.tow) L.push(`TOW ${s.tow.dmg} AT every ${s.tow.reload}s`); }
     else L.push(`TOW ${s.dmg} AT / ${s.reload}s  ·  range ${s.range}`, `Ground only, prefers armour`);
   }

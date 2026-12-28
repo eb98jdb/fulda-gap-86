@@ -1381,7 +1381,7 @@ CHECKS['a hovercraft going home finds the gap between the ships'] = r"""() => { 
   finally { SCREEN = sc; newGame(); } return F; }"""
 
 CHECKS['a position under a called or incoming strike cannot be sold'] = r"""() => { const F = []; try { let t, far;
-  const fresh = () => { loadLevel(20, 7); newGame(); G.supply = 1e6; G.wave = 3; t = build(0, 'aa'); far = null; for (let i = 1; i < SLOTS.length; i++) if (!far || dist(SLOTS[i][0], SLOTS[i][1], t.x, t.y) > dist(far.x, far.y, t.x, t.y)) { if (far) sell(far); far = build(i, 'trench'); } };
+  const fresh = () => { loadLevel(20, 7); newGame(); G.sart = null; G.sairT = 1e9;   /* no strikes but the ones sent here */ G.supply = 1e6; G.wave = 3; t = build(0, 'aa'); far = null; for (let i = 1; i < SLOTS.length; i++) if (!far || dist(SLOTS[i][0], SLOTS[i][1], t.x, t.y) > dist(far.x, far.y, t.x, t.y)) { if (far) sell(far); far = build(i, 'trench'); } };
   const tryS = (x, name, want) => { const s0 = G.supply; G.menu = { tower: x }; const it = menuItems().items.find(i => i.id === 'sell'); if (it.ok !== want) F.push(name + ': the button says ' + (it.ok ? 'yes' : 'no')); sell(x); const sold = !G.towers.includes(x); if (sold !== want) F.push(name + (sold ? ': sold' : ': could not be sold')); if (!want && G.supply !== s0) F.push(name + ': money came back'); };
   const run = s => { for (let i = 0; i < s * 30; i++) { update(1 / 30); G.spawns = []; G.spawning = false; G.countdown = 1e9; for (const x of G.towers) x.thp = x.tmax; } };
   fresh(); far.doomed = true; tryS(far, 'final protective fire', false); tryS(t, 'its neighbour', true);

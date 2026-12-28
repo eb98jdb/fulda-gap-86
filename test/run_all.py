@@ -73,6 +73,9 @@ def main():
     if not a and not fast: json.dump({n: round(t) for n, t in sorted(took.items())}, open(TIMES, 'w'), indent=0)
     os.makedirs('/tmp/run_all', exist_ok=True)
     for name, _, _, out in fails + blocked: open(f'/tmp/run_all/{name}.log', 'w').write(out)
+    # name what went wrong in the log itself: the full output is a download on GitHub (28 Dec)
+    for name, _, _, out in fails:
+        for l in [l.strip() for l in out.splitlines() if re.search(r'\bFAIL\b.*\S|ERRS \[[^\]]|Error', l) and l.strip() != 'FAIL'][:8]: print(f'    {name}: {l[:400]}')
     print(f'\n{len(res) - len(fails) - len(blocked)} passed, {len(fails)} failed' + (f', {len(blocked)} blocked (the browser or machine could not run them: not a game result)' if blocked else '') + (' (full output in /tmp/run_all/)' if fails or blocked else ''))
     sys.exit(1 if fails or blocked else 0)
 

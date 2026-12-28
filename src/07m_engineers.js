@@ -321,6 +321,7 @@ function sapperPlaces(C, S) {   // where each piece of the obstacle goes, art pi
   return { P, ux, uy };
 }
 function drawSappers(c, t, C, S, f) {
+  const gb = t.branch === 'C', MN = gb ? SPR.sapGB : SPR.sapN, MW = gb ? SPR.sapWorkGB : SPR.sapWork;
   let K = SAPPERS.get(t); if (!K) SAPPERS.set(t, K = [0, 1, 2].map(i => ({ x: C.x / 2 - i * 4, y: C.y / 2, ang: 0, trip: 0 }))); const busy = C.st === 'work' && S, go = C.st === 'back' ? [t.x, t.y] : S ? [S.x, S.y] : [t.x, t.y], fa = Math.atan2(go[1] - C.y, go[0] - C.x), W = busy && sapperPlaces(C, S), n = W ? Math.min(W.P.length - 1, Math.floor(f * W.P.length)) : 0, sx = busy ? S.x / 2 : 0, sy = busy ? S.y / 2 : 0;
   if (busy) { const px = sx - W.uy * 15, py = sy + W.ux * 15; if (!hdPic(c, 'stack' + C.kind, px, py, 10, 8, R => { R.rect(1, 1.5, 8, 5, .3, hx('#5a4a30')); for (let i = 0; i < 6; i++) R.ell(2.4 + (i % 3) * 2.5, 3 + Math.floor(i / 3) * 2.2, 1.05, .95, 1.6, C.kind === 'wire' ? hx('#9a9a90') : C.kind === 'apm' ? hx('#5a6040') : hx('#a8a498'), .5); })) { c.fillStyle = '#5a4a30'; c.fillRect(Math.round(px) - 4, Math.round(py) - 2, 8, 5); c.fillStyle = C.kind === 'apm' ? '#5a6040' : '#a8a498'; c.fillRect(Math.round(px) - 3, Math.round(py) - 1, 6, 2); } }   // the stack they draw from
   for (let i = 0; i < 3; i++) {
@@ -328,11 +329,12 @@ function drawSappers(c, t, C, S, f) {
     if (!busy) { tx = C.x / 2 - Math.cos(fa) * i * 7; ty = C.y / 2 - Math.sin(fa) * i * 7; }
     else if (i < 2) { const q = W.P[clamp(n - i, 0, W.P.length - 1)], s = i ? -1 : 1, off = i && n === 0 ? W.P.length > 5 ? 6 : 5 : 0; tx = sx + q[0] + W.uy * 5 * s * -1 + W.ux * off; ty = sy + q[1] + W.ux * 5 * s + W.uy * off; look = Math.atan2(sy + q[1] - ty, sx + q[0] - tx); act = i ? WORK.set : C.kind === 'wire' ? WORK.swing : WORK.dig; }
     else { const out = u.trip % 2 === 0; load = out; const q = W.P[n], px = sx - W.uy * 15, py = sy + W.ux * 15; tx = out ? sx + q[0] - W.uy * 11 - W.ux * 8 : px + W.ux * 7; ty = out ? sy + q[1] + W.ux * 11 - W.uy * 8 : py + W.uy * 7; look = Math.atan2((out ? sy + q[1] : py) - ty, (out ? sx + q[0] : px) - tx); act = WORK.set; }
+    if (gb && Math.hypot(tx * 2 - t.x, ty * 2 - t.y) < 50) { const q = heavyClear(t, tx * 2, ty * 2, S ? S.x : t.x, S ? S.y : t.y + 14); tx = q[0] / 2 + (i - 1) * 3; ty = q[1] / 2 + i * 2; }   /* round the Giant Viper's trailer, not over it */
     const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy), go1 = d > .6; if (d > 60) { u.x = tx; u.y = ty; } else if (go1) { const v = Math.min(d, ANIM.dt * (busy ? 17 : 38)); u.x += dx / d * v; u.y += dy / d * v; look = Math.atan2(dy, dx); u.at = G.t; } else if (i === 2 && busy && G.t - (u.at || 0) > 1.1) { u.trip++; u.at = G.t; }
-    u.ang += angD(u.ang, look) * Math.min(1, ANIM.dt * 9); const M = animUnit(u, u.x * 2, u.y * 2, SPR.sapN), x = u.x, y = u.y;
-    if (go1 || act < 0) { const fr = M.v > 5 ? POSE.walk + Math.floor(M.d / 21 * 6) % 6 : POSE.walk; drawRotSh(c, SPR.sapN, x + 1, y + 1, u.ang, fr); drawRot(c, SPR.sapN, x, y, u.ang, fr); if (load) { const X = x + Math.cos(u.ang) * 3, Y = y + Math.sin(u.ang) * 3; c.fillStyle = C.kind === 'wire' ? '#9a9a90' : C.kind === 'apm' ? '#5a6040' : '#a8a498'; const col = c.fillStyle; c.fillStyle = '#1c1c16'; fleck(c, X - 2, Y - 1.5, 4, 3); c.fillStyle = col; fleck(c, X - 1.5, Y - 1, 3, 2); } continue; }
+    u.ang += angD(u.ang, look) * Math.min(1, ANIM.dt * 9); const M = animUnit(u, u.x * 2, u.y * 2, MN), x = u.x, y = u.y;
+    if (go1 || act < 0) { const fr = M.v > 5 ? POSE.walk + Math.floor(M.d / 21 * 6) % 6 : POSE.walk; drawRotSh(c, MN, x + 1, y + 1, u.ang, fr); drawRot(c, MN, x, y, u.ang, fr); if (load) { const X = x + Math.cos(u.ang) * 3, Y = y + Math.sin(u.ang) * 3; c.fillStyle = C.kind === 'wire' ? '#9a9a90' : C.kind === 'apm' ? '#5a6040' : '#a8a498'; const col = c.fillStyle; c.fillStyle = '#1c1c16'; fleck(c, X - 2, Y - 1.5, 4, 3); c.fillStyle = col; fleck(c, X - 1.5, Y - 1, 3, 2); } continue; }
     const p = ((G.t + i * .4 + t.id * .3) / (act === WORK.dig ? 1.5 : 1)) % 1, k = act === WORK.dig ? [0, 1, 1, 2, 3, 3][Math.floor(p * 6)] : act === WORK.swing ? 4 + [0, 0, 1, 2, 2][Math.floor(p * 5)] : 7 + (p < .5 ? 0 : 1);
-    drawRotSh(c, SPR.sapWork, x + 1, y + 1, u.ang, k); drawRot(c, SPR.sapWork, x, y, u.ang, k);
+    drawRotSh(c, MW, x + 1, y + 1, u.ang, k); drawRot(c, MW, x, y, u.ang, k);
     if (k === 3) { c.fillStyle = '#6a5030'; for (let e = 0; e < 5; e++) { const q = (p - .667) * 3, a = u.ang - 1.2 - hash2(e, i, 4) * .6, r = 4 + q * (4 + hash2(e, 2, 5) * 4); fleck(c, x + Math.cos(a) * r, y + Math.sin(a) * r - Math.sin(q * Math.PI) * 2.5, 1, 1); } }   // the earth he throws
     if (k === 6 && p < .75) { c.fillStyle = '#ffe9b0'; fleck(c, x + Math.cos(u.ang) * 5, y + Math.sin(u.ang) * 5, 1, 1); }
   }

@@ -69,6 +69,7 @@ function drawTower(c, t) {
   if (t.type === 'dz') { drawDZ(c, t); return; }
   drawBase(c, t); const k = vehKey(t), V = SPR.veh, M = animUnit(t, t.x, t.y, V[k], 12), since = G.t - M.shot, up = builtK(t) >= .62, crewed = t.type !== 'trench' && k !== 'stinger'; if (t.built < BUILDUP + SETTLE) drawBuilders(c, t, crewed);
   if (t.type === 'trench') {
+    if (up && t.branch === 'C') drawMilanStack(c, t);
     if (up && (t.branch === 'A' || t.branch === 'C')) for (const sx of [-12, 12]) { drawRot(c, V[k].tur, (t.x + sx) / 2, (t.y - 8) / 2, t.ang, tubeFrame(M, sx < 0 ? 0 : 1, t)); if (since < 1.1 && (sx < 0) === (M.n % 2 === 1)) backblast(c, (t.x + sx) / 2 - Math.cos(t.ang) * 6, (t.y - 8) / 2 - Math.sin(t.ang) * 6, t.ang, since, 1); }
     if (up && t.branch === 'B') drawRot(c, V.m60.tur, t.x / 2, t.y / 2, t.ang, since < .16 ? 1 + (Math.floor(G.t * 20) & 1) : 0);
   } else if (k === 'stinger') {
@@ -76,10 +77,12 @@ function drawTower(c, t) {
   } else {
     // crew working around the vehicle
     if (builtK(t) >= 1) drawCrew(c, t, k);
-    const v = heavyVeh(t, k), gun = k === 'm109' || k === 'm110' || k === 'abrams', [rx, ry] = hullRock(M, gun ? 1.7 : v.tur && v.tur.gun ? .4 : 0), back = rollIn(t), vx = t.x - Math.cos(t.hullAng) * back * 2, vy = t.y - 4 - Math.sin(t.hullAng) * back * 2, tf = k === 'hawk' ? hawkFrame(t) : v.tur && v.tur.tip ? tipFrame(v.tur, t, M, since < 2.5 || t.cd < 1.2 && G.enemies.length > 0) : k === 'itv' ? itvFrame(M, since, t) : gunFrame(v.tur, since, gun);
+    const H = heavyVeh(t, k, M), v = H.v, ang = H.ang, gun = k === 'm109' || k === 'm110' || k === 'abrams', [rx, ry] = hullRock(M, gun ? 1.7 : H.L ? .9 : v.tur && v.tur.gun ? .4 : 0), back = rollIn(t), vx = t.x - Math.cos(t.hullAng) * back * 2, vy = t.y - 4 - Math.sin(t.hullAng) * back * 2, tf = H.tf !== undefined ? H.tf : v.tur && v.tur.tip ? tipFrame(v.tur, t, M, since < 2.5 || t.cd < 1.2 && G.enemies.length > 0) : k === 'itv' ? itvFrame(M, since, t) : gunFrame(v.tur, since, gun);
     if (since < 1.1 && (k === 'itv' || k === 'mlrs')) backblast(c, t.x / 2 - Math.cos(t.ang) * 9, t.y / 2 - 2 - Math.sin(t.ang) * 9, t.ang, since, k === 'mlrs' ? 1.5 : 1.1);
     if (back > 0) { for (let q = 0; q < 5; q++) { const f = (G.t * 1.7 + q / 5) % 1; animPuff(c, vx / 2 - Math.cos(t.hullAng) * (10 + f * 7) + (hash2(q, t.id, 2) - .5) * 9, vy / 2 - Math.sin(t.hullAng) * (10 + f * 7) + (hash2(q, t.id, 3) - .5) * 7, 1.5 + f * 2.5, (1 - f) * .5, '176,158,120'); } }
-    if (builtK(t) > .3) { drawVehicleSh(c, v, vx, vy, t.hullAng, t.ang); drawVehicle(c, v, vx + rx * 2, vy + ry * 2, t.hullAng, t.ang, back > 0 ? Math.floor(-back * 1.2) : 0, 0, tf); } if (back > 0) return;
+    if (H.L && back <= 0) drawHeavyExtra(c, t, k, H, false);
+    if (builtK(t) > .3) { drawVehicleSh(c, v, vx, vy, t.hullAng, ang); drawVehicle(c, v, vx + rx * 2, vy + ry * 2, t.hullAng, ang, back > 0 ? Math.floor(-back * 1.2) : 0, 0, tf); } if (back > 0) return;
+    if (H.L) drawHeavyExtra(c, t, k, H, true);
     antenna(c, t.x / 2 - Math.cos(t.hullAng) * 7 + Math.sin(t.hullAng) * 3, (t.y - 4) / 2 - Math.sin(t.hullAng) * 7 - Math.cos(t.hullAng) * 3, t.hullAng, 7, t.id, false);
     if (k === 'striker' || k === 'viper') { pline(c, t.x / 2 + 18, t.y / 2 + 8, t.x / 2 + 18, t.y / 2 + 1, '#2a2a24'); drawFlag(c, Math.round(t.x / 2) + 18, Math.round(t.y / 2) + 1, 'gb', G.t + t.id); }
     if (k === 'gepard') { pline(c, t.x / 2 + 18, t.y / 2 + 8, t.x / 2 + 18, t.y / 2 + 1, '#2a2a24'); drawFlag(c, Math.round(t.x / 2) + 18, Math.round(t.y / 2) + 1, 'de', G.t + t.id); }
@@ -149,27 +152,27 @@ function paintWorld() {
   for (const it of items) {
     if (it.e) { const S = it.e.empty ? SPR.gradE : SPR[it.e.type]; drawVehicleSh(c, S, it.e.x, it.e.y, it.e.ang, it.e.tang, it.e.ph, it.e.def.r <= 6 ? 1 : 1.5);
       if (SNOWLIT) drawVehicleSh(c, S, it.e.x, it.e.y, it.e.ang, it.e.tang, it.e.ph, it.e.def.r <= 6 ? .5 : .8); }   // on snow a second, tighter shadow gives every vehicle a dark edge to read against the white
-    else if (it.sol) { const so = it.sol; drawManSh(c, so.gb ? SPR.solGB : SPR.sol, so, so.x, so.y, so.ang, { low: manLow(so), work: so.st === 'work' }); }
+    else if (it.sol) { const so = it.sol; drawManSh(c, so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
   }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) {
     if (it.f) it.f();
-    else if (it.sol) { const so = it.sol; drawMan(c, so.gb ? SPR.solGB : SPR.sol, so, so.x, so.y, so.ang, { low: manLow(so), work: so.st === 'work' }); }
+    else if (it.sol) { const so = it.sol; drawMan(c, so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
     else { const e = it.e, S = e.empty ? SPR.gradE : SPR[e.type]; drawEnemy(c, e, S); drawEnemyExtra(c, e);
       if (e.def.r > 6) { const tx = e.x / 2 + Math.cos(e.ang) * (S.tox || 0), ty = e.y / 2 + Math.sin(e.ang) * (S.tox || 0); antenna(c, tx - Math.cos(e.tang) * 3 - Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 3 + Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 10 : 6, e.id, !e.stopped); if (e.type === 'boss' || e.type === 't80') antenna(c, tx - Math.cos(e.tang) * 4 + Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 4 - Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 12 : 5, e.id + 3, !e.stopped); } if (e.aura && e.type === 'shilka') { c.fillStyle = 'rgba(255,120,80,.5)'; const r = 95 / 2; for (let a = (t * .3) % (TAU / 40); a < TAU; a += TAU / 40) fleck(c, e.x / 2 + Math.cos(a) * r, e.y / 2 + Math.sin(a) * r * .9, 1, 1); } }
   }
   // projectiles
   for (const p of G.proj) {
-    if (p.k === 'viper') { drawViper(c, p); continue; }
-    if (p.k === 'shell' || p.k === 'rocket' || p.k === 'lance' || p.k === 'bomb' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'sshell' || p.k === 'cbshell' || p.k === 'grad') {
+    if (p.k === 'viper') { drawViper(c, p); continue; } if (p.k === 'lance') { drawLanceShot(c, p); continue; }
+    if (p.k === 'shell' || p.k === 'rocket' || p.k === 'bomb' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'sshell' || p.k === 'cbshell' || p.k === 'grad') {
       if (p.t < 0) continue; if (c === HD.c) { drawShotFine(c, p); continue; }
       c.fillStyle = 'rgba(0,0,0,.35)'; fleck(c, p.x / 2, p.y / 2, 2, 1);
       const sx = Math.round(p.x / 2), sy = Math.round((p.y - p.z) / 2);
-      if (p.k === 'lance') { const a = shotAngle(p); pline(c, sx - Math.cos(a) * 3, sy - Math.sin(a) * 3, sx + Math.cos(a) * 3, sy + Math.sin(a) * 3, '#e8e4d0'); c.fillStyle = '#ffd84a'; fleck(c, sx - Math.cos(a) * 4, sy - Math.sin(a) * 4, 2, 2); }
-      else if (p.k === 'rocket' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'grad') { c.fillStyle = '#e8e0c8'; c.fillRect(sx, sy, 2, 1); c.fillStyle = '#ffd84a'; c.fillRect(sx - 1, sy, 1, 1); }
+      if (p.k === 'rocket' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'grad') { c.fillStyle = '#e8e0c8'; c.fillRect(sx, sy, 2, 1); c.fillStyle = '#ffd84a'; c.fillRect(sx - 1, sy, 1, 1); }
       else { c.fillStyle = p.k === 'bomb' ? '#4a4a3a' : '#2a2a22'; c.fillRect(sx, sy, 2, 2); c.fillStyle = '#8a8a70'; c.fillRect(sx, sy, 1, 1); }
     } else if (p.k === 'missile' || p.k === 'shturm' || p.k === 'sam') {
       if (p.wire) { c.globalAlpha = .35; pline(c, p.ox / 2, p.oy / 2, p.x / 2, p.y / 2, '#d0d0c0'); c.globalAlpha = 1; }
+      if (p.heavy) { drawHawkShot(c, p); continue; }
       if (c === HD.c) { drawMissileFine(c, p, flicker((p.ox || p.ang * 50) | 0)); continue; }
       const sx = p.x / 2, sy = p.y / 2; c.fillStyle = '#e8e4d0'; fleck(c, sx, sy, 1, 1); fleck(c, sx - Math.cos(p.ang), sy - Math.sin(p.ang), 1, 1);
       c.fillStyle = flicker((p.ox || p.ang * 50) | 0) ? '#fff6c0' : '#ffaa30'; fleck(c, sx - Math.cos(p.ang) * 2, sy - Math.sin(p.ang) * 2, 1, 1);

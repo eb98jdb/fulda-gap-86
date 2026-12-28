@@ -166,7 +166,7 @@ function glowOrDot(c, x, y, r) { if (c === HD.c) glowPoint(c, x, y, r * 1.8, 1, 
 function drawCrew(c, t, k) {
   let K = CREWS.get(t); if (!K) CREWS.set(t, K = [{ ang: 0 }, { ang: 0 }]); const arty = k === 'm109' || k === 'm110', M = ANIM.U.get(t), s = M ? G.t - M.shot : 99, low = t.supT > 0;
   for (let i = 0; i < 2; i++) {
-    const u = K[i]; let x, y, a, work = false, carry = false, duck = low || s < (arty ? .55 : .25);
+    const u = K[i], S = heavyMen(t); let x, y, a, work = false, carry = false, duck = low || s < (arty ? .55 : .25);
     if (arty && i === 0 && !low) {
       const full = Math.max(1, t.st && t.st.reload || 4), f = clamp(1 - (t.cd || 0) / full, 0, 1), P = [t.x - 17, t.y + 13], B = [t.x - Math.cos(t.ang) * 17, t.y - 4 - Math.sin(t.ang) * 17], q = f < .12 ? 0 : f < .34 ? (f - .12) / .22 : f < .46 ? 1 : f < .72 ? 1 - (f - .46) / .26 : 0;
       x = lerp(B[0], P[0], q); y = lerp(B[1], P[1], q); carry = f >= .44 && f < .8; work = f >= .34 && f < .46 || f >= .74 && f < .86; a = q > 0 && q < 1 ? (f < .4 ? Math.atan2(P[1] - B[1], P[0] - B[0]) : Math.atan2(B[1] - P[1], B[0] - P[0])) : q === 1 ? 2.4 : t.ang; if (f < .12 && s < .6) duck = true;
@@ -175,8 +175,9 @@ function drawCrew(c, t, k) {
       a = q > 0 && q < 1 && L ? Math.atan2(Z[1] - A[1], Z[0] - A[0]) : low ? t.ang + Math.PI : hash2(n, i, t.id) < .55 ? t.ang + Math.sin(G.t * .5 + i * 2) * .35 : Math.atan2(t.y - y, t.x - x); work = !low && q === 0 && hash2(n, i + 5, t.id) < .4;
     }
     if (t.built < BUILDUP + SETTLE) { const [sx, sy] = bagSpot(t, i), q = ease01((t.built - BUILDUP) / SETTLE); if (q < 1) { a = q > 0 ? Math.atan2(y - sy, x - sx) : a; x = lerp(sx, x, q); y = lerp(sy, y, q); work = carry = duck = false; } }   /* the men who laid the bags stand up and walk to their posts */
-    u.ang += angD(u.ang, a) * Math.min(1, ANIM.dt * 9); const C = animUnit(u, x, y, SPR.sol), fr = C.v > 6 ? POSE.walk + Math.floor(C.d / 21 * 6) % 6 : duck ? POSE.crouch : work ? (Math.floor(G.t * 2.4 + i) & 1 ? POSE.load : POSE.load2) : POSE.walk;
-    drawRotSh(c, SPR.sol, x / 2 + 1, y / 2 + 1, u.ang, fr); drawRot(c, SPR.sol, x / 2, y / 2, u.ang, fr);
+    if (t.branch === 'C' && t.built >= BUILDUP + SETTLE) ({ x, y, a, work, carry, duck } = heavyCrew(t, k, i, u, { x, y, a, work, carry, duck }));
+    u.ang += angD(u.ang, a) * Math.min(1, ANIM.dt * 9); const C = animUnit(u, x, y, S), fr = C.v > 6 ? POSE.walk + Math.floor(C.d / 21 * 6) % 6 : duck ? POSE.crouch : work ? (Math.floor(G.t * 2.4 + i) & 1 ? POSE.load : POSE.load2) : POSE.walk;
+    drawRotSh(c, S, x / 2 + 1, y / 2 + 1, u.ang, fr); drawRot(c, S, x / 2, y / 2, u.ang, fr);
     if (carry) { const X = x / 2 + Math.cos(u.ang) * 2.6, Y = y / 2 + Math.sin(u.ang) * 2.6, px = -Math.sin(u.ang), py = Math.cos(u.ang), l = k === 'm110' ? 2.6 : 2.1; if (c === HD.c) { hdRod(c, X, Y, u.ang + Math.PI / 2, l * 2, 1.4, '#23241c'); hdRod(c, X, Y, u.ang + Math.PI / 2, l * 2 - .5, .9, '#7c7a48'); hdRod(c, X + px * l * .7, Y + py * l * .7, u.ang + Math.PI / 2, l * .5, .9, '#c0a030'); } else pline(c, X - px * l, Y - py * l, X + px * l, Y + py * l, '#8a8650'); }
   }
 }
@@ -190,9 +191,9 @@ function drawBuilders(c, t, crewed) {
   const b = t.built; if (b >= BUILDUP && (crewed || b >= BUILDUP + SETTLE)) return; let K = CREWS.get(t); if (!K) CREWS.set(t, K = [{ ang: 0 }, { ang: 0 }]);
   for (let i = 0; i < 2; i++) {
     const u = K[i], q = ease01((b - BUILDUP) / SETTLE), [ox, oy] = bagSpot(t, i, ease01(b / (BUILDUP * .4))), x = lerp(ox, t.x, q * .8), y = lerp(oy, t.y, q * .8), out = Math.atan2(oy - t.y, ox - t.x), a = q > 0 ? out + Math.PI : out; if (b < .1) u.ang = out;
-    u.ang += angD(u.ang, a) * Math.min(1, ANIM.dt * 9); const C = animUnit(u, x, y, SPR.sol), lay = b >= BUILDUP * .4 && b < BUILDUP, beat = Math.floor(b * 5 + i * .5) & 1, fr = lay ? (beat ? POSE.crouch : POSE.kneel) : POSE.walk + Math.floor(C.d / 21 * 6) % 6;
+    u.ang += angD(u.ang, a) * Math.min(1, ANIM.dt * 9); const C = animUnit(u, x, y, heavyMen(t)), lay = b >= BUILDUP * .4 && b < BUILDUP, beat = Math.floor(b * 5 + i * .5) & 1, fr = lay ? (beat ? POSE.crouch : POSE.kneel) : POSE.walk + Math.floor(C.d / 21 * 6) % 6;
     c.save(); if (b > BUILDUP) c.globalAlpha *= clamp((BUILDUP + SETTLE - b) / .3, 0, 1);   /* stepping down into the trench */
-    drawRotSh(c, SPR.sol, x / 2 + 1, y / 2 + 1, u.ang, fr); drawRot(c, SPR.sol, x / 2, y / 2, u.ang, fr);
+    drawRotSh(c, heavyMen(t), x / 2 + 1, y / 2 + 1, u.ang, fr); drawRot(c, heavyMen(t), x / 2, y / 2, u.ang, fr);
     if (lay && !beat) { const X = x / 2 + Math.cos(u.ang) * 3.2, Y = y / 2 + Math.sin(u.ang) * 3.2; if (c === HD.c) { hdRod(c, X, Y, u.ang + Math.PI / 2, 3.4, 1.9, '#5a4c34'); hdRod(c, X, Y, u.ang + Math.PI / 2, 2.9, 1.3, '#b09a70'); } else { c.fillStyle = '#b09a70'; c.fillRect(Math.round(X) - 1, Math.round(Y) - 1, 2, 2); } }
     c.restore();
   }

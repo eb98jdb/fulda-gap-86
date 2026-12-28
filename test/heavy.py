@@ -75,9 +75,27 @@ C['chaff pulls off about half of the HAWK missiles, and nothing else changes'] =
   const share = q => { let n = 0; for (let i = 0; i < 600; i++) if (cmCheckOurMissile({ k: 'missile', x: e.x, y: e.y - (e.z || 0), ...q }, e)) n++; return n / 600; };
   const h = share({ heavy: true, chaff: HEAVY.chaff }), off = share({ heavy: true, chaff: 0 }), tow = share({ wire: true }); if (Math.abs(h - HEAVY.chaff) > .08) F.push('chaff worked on ' + h); if (off || tow) F.push('missiles without a seeker decoyed: ' + off + ', ' + tow);
   H.run(6); t.cd = 0; let m = null; H.run(10, () => m = G.proj.find(p => p.heavy)); if (!m || m.chaff !== HEAVY.chaff) F.push('the HAWK missile does not carry the setting'); G.floaters = []; return F; }"""
-C['every heading of the new block models draws'] = r"""() => { const F = [], V = SPR.veh; for (const k of ['milanDe', 'hawk', 'striker', 'viper', 'viperE', 'lance', 'lanceE']) for (const q of ['hull', 'tur', 'wreck']) { const s = V[k] && V[k][q]; if (!s) { if (!(k === 'milanDe' && q !== 'tur') && !(q === 'tur' && /viper|lanceE/.test(k))) F.push(k + ' has no ' + q); continue; } if (!s.vox) { F.push(k + ' ' + q + ' is not a block model'); continue; }
+C['every heading of the new block models draws'] = r"""() => { const F = [], V = SPR.veh; const all = []; for (const k of ['milanDe', 'hawk', 'striker', 'viper', 'lance', 'hawkRadar']) for (const q of ['hull', 'tur', 'wreck']) all.push([k, q, V[k] && V[k][q]]); for (const k of ['milanStack', 'hawkLoader', 'hawkShot', 'viperShot', 'lanceLoader', 'lanceShot']) all.push([k, 'model', V[k]]);
+  for (const [k, q, s] of all) { if (!s) { if (!(k === 'milanDe' && q !== 'tur') && !(q === 'tur' && k === 'viper') && !(q === 'wreck' && k === 'hawkRadar')) F.push(k + ' has no ' + q); continue; } if (!s.vox) { F.push(k + ' ' + q + ' is not a block model'); continue; }
     for (let h = 0; h < s.n; h += 4) { const f = vxFrame(vxBaked(s, 0), h / s.n * TAU, s.S * 2, VX_PPM * 2, s.shc)[0]; let n = 0; for (let i = 0; i < f.d.length; i++) if (f.d[i]) n++; if (n < 60) { F.push(k + ' ' + q + ': ' + n + ' pixels at heading ' + h); break; } } }
   return F; }"""
+
+
+C['launchers empty as they fire and are filled again before the next shot'] = r"""() => { const F = [], V = SPR.veh;
+  const at = (k, shots, f, R = 10) => heavyLeft({ shots, shotAt: G.t - f * R, cd: Math.max(0, (1 - f) * R), st: { reload: R } }, k).gone; H.start(19);
+  for (const [k, n] of [['hawk', 3], ['striker', 5]]) { for (let i = 0; i < n; i++) if (at(k, i, .5) !== i) F.push(k + ' after ' + i + ' shots: ' + at(k, i, .5) + ' gone'); if (at(k, n, .05) !== n) F.push(k + ' does not look empty after its last shot'); const mid = at(k, n, .65); if (!(mid > 0 && mid < n)) F.push(k + ' is not refilled one at a time: ' + mid); if (at(k, n, 1) !== 0) F.push(k + ' is ready to fire but looks part empty'); }
+  if (at('lance', 1, .1) !== 1 || at('lance', 1, .99) !== 0) F.push('Lance rail');
+  const look = (s, f) => { const B = vxBaked(s, f); return B.Hm.join() + B.Cm.join(); }; for (const [k, n] of [['hawk', 4], ['striker', 6], ['lance', 2]]) { const S = V[k].tur; if (new Set(Array.from({ length: n }, (_, g) => look(S, g * HV_TIPS))).size !== n) F.push(k + ' looks the same with a missile gone'); if (look(S, 0) === look(S, HV_TIPS - 1)) F.push(k + ' does not rise to fire'); }
+  return F; }"""
+C['crews: the right uniforms, and nobody standing on the vehicle or its trailer'] = r"""() => { const F = []; H.start(19);
+  for (const [type, want] of [['trench', 'solDE'], ['aa', 'sol'], ['th', 'solGB'], ['ce', 'solGB'], ['arty', 'sol']]) if (heavyMen({ type, branch: 'C' }) !== SPR[want]) F.push(type + ' uniform');
+  if (heavyMen({ type: 'th', branch: 'B' }) !== SPR.sol || heavyMen(null) !== SPR.sol) F.push('the other units changed uniform');
+  for (const type of ['aa', 'th', 'ce', 'arty']) for (let a = 0; a < TAU; a += .3) { const t = { x: 500, y: 500, type, branch: 'C', hullAng: a }, L = HV_FOOT[vehKey(t)], S = VX_PPM * 2; for (let dx = -40; dx <= 40; dx += 8) for (let dy = -40; dy <= 40; dy += 8) { const [x, y] = heavyClear(t, 500 + dx, 500 + dy), u = ((x - 500) * Math.cos(a) + (y - 496) * Math.sin(a)) / S, v = ((y - 496) * Math.cos(a) - (x - 500) * Math.sin(a)) / S; if (u > L[0] && u < L[1] && Math.abs(v) < L[2]) { F.push(type + ': a man on the vehicle'); dx = dy = 99; a = 99; } } }
+  return F; }"""
+C['drawing them never touches the dice of the battle'] = r"""() => { const F = [], R = Math.random; H.start(19); FOW.on = false; const T = ['aa', 'th', 'ce', 'arty', 'trench'].map((k, i) => H.up(build(i, k), 'C')); H.run(4); const t = T[3];
+  G.proj.push({ k: 'lance', x0: t.x, y0: t.y, x1: t.x + 200, y1: t.y, x: t.x + 50, y: t.y, z: 80, t: .5, T: 2, H: 200, a0: 0 }, { k: 'viper', x: 0, y: 0, x0: t.x, y0: t.y, t: .8, tt: 0, pts: [0, 1, 2, 3, 4].map(i => [t.x + 60 + i * 14, t.y + 40]) }, { k: 'missile', heavy: true, x: t.x, y: t.y, ang: 1, spd: 100 });
+  let n = 0; try { for (const f of [.05, .3, .5, .6, .7, .77, .83, .95]) for (const o of T) { o.shots = o.type === 'aa' ? 3 : o.type === 'th' ? 5 : 1; o.shotAt = G.t - f * (o.st.reload || 1); o.cd = (1 - f) * (o.st.reload || 1); for (const z of [1, 4]) { setZoom(z); camCentre(o.x, o.y); HD.flush(); Math.random = () => { n++; return R(); }; renderWorld(); Math.random = R; } } } finally { Math.random = R; }
+  if (n) F.push(n + ' rolls while drawing'); return F; }"""
 
 
 def main():

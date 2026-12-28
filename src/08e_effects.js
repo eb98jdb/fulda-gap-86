@@ -34,12 +34,11 @@ function motorFine(c, x, y, a, s, hot) {
 }
 function drawShotFine(c, p) {
   const sx = p.x / 2, sy = (p.y - p.z) / 2, a = shotAngle(p); c.fillStyle = 'rgba(0,0,0,.3)'; hdRod(c, sx + .5, p.y / 2 + .5, Math.atan2(p.y1 - p.y0, p.x1 - p.x0), 2, .75, 'rgba(0,0,0,.3)');
-  if (p.k === 'lance') { motorFine(c, sx - Math.cos(a) * 4, sy - Math.sin(a) * 4, a, 2, true); shotFine(c, sx + .5, sy + .5, a, 8, 1.5, SHOTC.missile, 3.2); }
-  else if (p.k === 'rocket' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'grad') { motorFine(c, sx - Math.cos(a) * 1.2, sy - Math.sin(a) * 1.2, a, .9, true); shotFine(c, sx + .5, sy + .5, a, p.k === 'rocket' ? 3.4 : 2.6, .5, p.k === 'grad' || p.k === 'hrocket' ? SHOTC.sov : SHOTC.rocket, 1.25); }
+  if (p.k === 'rocket' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'grad') { motorFine(c, sx - Math.cos(a) * 1.2, sy - Math.sin(a) * 1.2, a, .9, true); shotFine(c, sx + .5, sy + .5, a, p.k === 'rocket' ? 3.4 : 2.6, .5, p.k === 'grad' || p.k === 'hrocket' ? SHOTC.sov : SHOTC.rocket, 1.25); }
   else if (p.k === 'bomb') shotFine(c, sx + .5, sy + .5, a, p.dmg > 90 ? 3 : 2, p.dmg > 90 ? 1 : .75, SHOTC.bomb, p.dmg > 90 ? 1.75 : 1.25); else shotFine(c, sx + .5, sy + .5, a, p.navy === 'bb' ? 3.4 : 2.4, p.navy === 'bb' ? 1.25 : .75, SHOTC.shell);
 }
 function drawMissileFine(c, p, hot) {
-  const x = p.x / 2, y = p.y / 2, ca = Math.cos(p.ang), sa = Math.sin(p.ang), sov = p.k !== 'missile', L = p.heavy ? 5 : p.mav ? 3.6 : p.k === 'sam' ? 3.6 : 2.8; motorFine(c, x - ca * L * .55, y - sa * L * .55, p.ang, p.k === 'sam' ? 1.4 : 1, hot); shotFine(c, x, y, p.ang, L, p.mav ? .75 : .5, sov ? SHOTC.sov : SHOTC.missile, p.mav ? 2 : 1.75);
+  const x = p.x / 2, y = p.y / 2, ca = Math.cos(p.ang), sa = Math.sin(p.ang), sov = p.k !== 'missile', L = p.mav ? 3.6 : p.k === 'sam' ? 3.6 : 2.8; motorFine(c, x - ca * L * .55, y - sa * L * .55, p.ang, p.k === 'sam' ? 1.4 : 1, hot); shotFine(c, x, y, p.ang, L, p.mav ? .75 : .5, sov ? SHOTC.sov : SHOTC.missile, p.mav ? 2 : 1.75);
 }
 /* a puff left behind by a missile high up: lit on one side */
 function trailPuff(c, x, y, r, a, rgb = '236,232,224') { if (a < .02) return; c.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; hdDisc(c, x, y, r); c.fillStyle = `rgba(255,255,255,${(a * .5).toFixed(3)})`; hdDisc(c, x - r * .3, y - r * .3, r * .55); }

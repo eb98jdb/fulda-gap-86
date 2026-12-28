@@ -24,7 +24,7 @@ function buildUI() {
   { const cv = mkCanvas(26, 26), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(ICONS.beret, 0, 6, 26, 14); UI.icon.dz = cv; }
   UI.icon.ce = vicon('ace'); UI.icon.ceA = vicon('ace', -.4); UI.icon.ceB = vicon('ace', -1.1);
   UI.icon.aaB = vicon('gepard'); UI.icon.thA = vicon('abrams'); UI.icon.thB = vicon('bradley');
-  UI.icon.trenchC = trenchIcon(x => { drawRot(x, SPR.veh.milanDe.tur, 13, 7, -1.2); }); UI.icon.artyC = vicon('lance'); UI.icon.aaC = vicon('hawk'); UI.icon.thC = vicon('striker'); UI.icon.ceC = vicon('viper', -.4);
+  UI.icon.trenchC = trenchIcon(x => { drawRot(x, SPR.veh.milanDe.tur, 13, 7, -1.2); }); Object.assign(UI.icon, heavyIcons()); UI.icon.ceC = vicon('viper', -.4);
   const aicon = (set, a) => { const c = mkCanvas(set.S, set.S), x = c.getContext('2d'); drawRot(x, set, set.S / 2, set.S / 2, a); return c; };
   UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI); UI.icon.mig25 = aicon(SPR.mig25, Math.PI);
   // strike-aircraft badges for the call-in buttons, drawn from the unrotated art, nose up

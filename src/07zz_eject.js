@@ -29,7 +29,7 @@ function pilotEject(a) {
   let n = PILOT.jets[a.k]; if (!n || a.ejected) return; a.ejected = true; if (a.spr === 'tornado') n = 2;
   const side = pilotSide(a), s = pilotLZ(a.x + Math.cos(a.ang) * 50, a.y + Math.sin(a.ang) * 50);
   (G.pilots = G.pilots || []).push({ side, crew: n, capsule: a.k === 'f111' && a.spr !== 'tornado', x: a.x, y: a.y, x0: a.x, y0: a.y, lx: s[0], ly: s[1], z: 40, t: 0, st: 'seat', ang: a.ang, walk: 0, sway: erand(0, TAU), tries: 0, wait: 0 });
-  G.pilotsOut = (G.pilotsOut || 0) + n; HINTS.add('pilot', 3);
+  G.pilotsOut = (G.pilotsOut || 0) + n; HINTS.add('pilot', 3); if (AU.eject) AU.eject(a.x, a.y);
   if (side === 'nato') { const c = samCall(a); if (c) RADIO.say(c, epick(PILOT.say.mayday), { pri: 2, key: 'mayday' }); }
 }
 // somewhere open to come down near (x, y): on the map, dry, clear of buildings and positions
@@ -89,7 +89,7 @@ function updPilots(dt) {
   for (const p of G.pilots) {
     p.t += dt; p.sway += dt * 2.2;
     if (p.st === 'seat') {   // the seat's rocket, then the canopy
-      p.z += 150 * dt; FX.blob(p.x, p.y - p.z, RAMP.smokeW, 1, 2, .5, { a: .7 }); if (p.z >= PILOT.top) { p.z = PILOT.top; p.st = 'chute'; }
+      p.z += 150 * dt; FX.blob(p.x, p.y - p.z, RAMP.smokeW, 1, 2, .5, { a: .7 }); if (p.z >= PILOT.top) { p.z = PILOT.top; p.st = 'chute'; if (AU.chute) AU.chute(p.x, p.y); }
     } else if (p.st === 'chute') {
       p.z = Math.max(0, p.z - PILOT.fall * dt); const f = 1 - p.z / PILOT.top; p.x = lerp(p.x0, p.lx, f); p.y = lerp(p.y0, p.ly, f);
       if (p.z <= 0) { p.st = 'down'; p.next = p.t + 2; FX.puffDust(p.x, p.y, 3, .6); }

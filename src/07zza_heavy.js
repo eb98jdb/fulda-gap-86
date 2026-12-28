@@ -37,7 +37,7 @@ function updHawk(t, dt, step) {
   t.cd = s.reload + carry(t.cd, step); heavyShot(t);
   const [mx, my] = muzzle(t, 12);
   G.proj.push({ k: 'missile', x: mx, y: my, ang: t.ang, spd: 120, acc: 700, max: 620, turn: 6, tg: e, dmg: s.dmg, type: 'GAU', life: 5, heavy: true, chaff: HEAVY.chaff });
-  heavyLaunch(t, mx, my, t.ang, 1.6); AU.missile(t.x, 'tow');
+  heavyLaunch(t, mx, my, t.ang, 1.6); AU.hawkLaunch(t.x);
   if (plane && !plane.engaged) { plane.engaged = true; if (plane.k === 'an12') tsay(t, 'Transport on the scope. Bird away!', { gap: 0, pri: 1 }); }
 }
 /* only the drawing reads these: how many it has fired, and when the last one went */
@@ -69,7 +69,7 @@ function updLance(t, dt, step) {
   if (!best) return;
   t.cd = s.reload + carry(t.cd, step); heavyShot(t); t.hvT = 0; const mx = t.x, my = t.y - 8;
   G.proj.push({ k: 'lance', x0: mx, y0: my, x1: best.x, y1: best.y, x: mx, y: my, z: 0, t: 0, T: HEAVY.lance.T, a0: t.ang, H: 170 + dist(mx, my, best.x, best.y) * .2, tt: 0, dmg: s.dmg, splash: s.splash, art: true });
-  heavyLaunch(t, mx, my, t.ang, 2.2); AU.rocket(t.x); AU.missile(t.x, 'tow'); G.shake = Math.min(12, G.shake + 5);
+  heavyLaunch(t, mx, my, t.ang, 2.2); AU.lanceLaunch(t.x); G.shake = Math.min(12, G.shake + 5);
   tsay(t, pick(['Lance is away. Stand clear of the impact area.', 'Missile away. Heads down out there!']), { k: 'lance', gap: 20, pri: 1 });
 }
 function updLanceShot(p, dt) {
@@ -102,7 +102,7 @@ function updViper(t, dt) {
   if (pts.some(q => CIV.near(q[0], q[1], s.w + 50))) return;   // never with refugees on that stretch
   t.vpW = G.wave; t.hvT = 0; const [x0, y0] = [t.x, t.y - 6], a = Math.atan2(pts[0][1] - y0, pts[0][0] - x0);
   G.proj.push({ k: 'viper', x: x0, y: y0, x0, y0, t: 0, tt: 0, pts, dmg: s.dmg, w: s.w });
-  heavyLaunch(t, x0, y0, a, 1.5); AU.rocket(t.x); tsay(t, pick(['Viper away! Get your heads down!', 'Hose is flying. Stand by for a very big bang.']), { k: 'viper', gap: 8, pri: 1 });
+  heavyLaunch(t, x0, y0, a, 1.5); AU.viperLaunch(t.x); tsay(t, pick(['Viper away! Get your heads down!', 'Hose is flying. Stand by for a very big bang.']), { k: 'viper', gap: 8, pri: 1 });
 }
 /* the rocket: out to the near end of the stretch, then along it, dragging the hose */
 function viperHead(p) {

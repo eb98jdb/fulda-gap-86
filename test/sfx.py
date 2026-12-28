@@ -65,12 +65,18 @@ JS = r"""async () => {
     if (AU.beds) for (const k of ['chin', 'tractor', 'train1', 'train2', 'train3']) delete AU.beds[k];
     try { todHour = () => 6; Object.assign(AU.scene || {}, { cock: 0 }); AU.sceneTick(1 / 30); AU.extraTick(1 / 30, true, AU.ctx.currentTime); }
     finally { G.air.splice(G.air.indexOf(ch), 1); CIV.L.splice(CIV.L.indexOf(tc), 1); AMB.train = tr; MAP.theme = th; todHour = tod; AMB.animals.pop(); } };
+  /* the ten additions (28 Dec): A-10 gun, crush, shell whine, ejection, parachute, nuke, Tornado, heavy-unit launches; beds: An-2, digging */
+  const picks5 = () => { for (const f of [() => AU.brrrt(600), () => AU.crush(600), () => AU.freight(0, 600, 2.4), () => AU.eject(600, 300), () => AU.chute(600, 300), () => AU.nuke(600, 300),
+      () => AU.tornado(0, 1280, 2.6), () => AU.hawkLaunch(600), () => AU.lanceLaunch(600), () => AU.viperLaunch(600)]) { AU.last = {}; f(); }
+    const an = { type: 'an2', alive: true, air: true, x: 600, y: 300 }, ce = { type: 'ce', x: 600, y: 300, crew: { st: 'work', x: 600, y: 300 } };
+    G.enemies.push(an); G.towers.push(ce); AU._dig = 0; if (AU.beds) delete AU.beds.an2;
+    try { AU.extraTick(1 / 30, true, AU.ctx.currentTime); } finally { G.enemies.splice(G.enemies.indexOf(an), 1); G.towers.splice(G.towers.indexOf(ce), 1); } };
   const ANIMALS = ['cow', 'sheep', 'horse', 'pig', 'chicken', 'goose', 'duck', 'crow', 'pigeon', 'deer', 'boar', 'buzzard'];
   AU.setLoop = sl; AU.bedSet = bs;
   const played = new Set(), play0 = SFX.play; SFX.play = function (k, ...a) { const s = play0.call(this, k, ...a); if (s) played.add(k); return s; };
   AU.bedSet = function (B, v, ...a) { if (B) asked.set(B.g, Math.max(asked.get(B.g) || 0, v)); return bs.call(this, B, v, ...a); };
   const looped = new Set(), loop0 = SFX.loop; SFX.loop = function (k, ...a) { const s = loop0.call(this, k, ...a); if (s) looped.add(k); return s; };
-  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); more(); picks3(); picks4(); AU.MAXV = mv; SFX.play = play0; SFX.loop = loop0; AU.bedSet = bs;
+  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); more(); picks3(); picks4(); picks5(); AU.MAXV = mv; SFX.play = play0; SFX.loop = loop0; AU.bedSet = bs;
   for (const k of ['thunder', 'foghorn', 'bells', 'press', 'heart']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   for (const k of ['vulcan', 'rain', 'aist']) if (!looped.has(k)) F.push('recording ' + k + ' never looped');
   for (const k of ['fire', 'cookoff', 'b16', 'collapse', 'bricks', 'breech', 'gust', 'klaxon', 'squelch', 'ak']) if (!played.has(k)) F.push('recording ' + k + ' never played');
@@ -78,12 +84,14 @@ JS = r"""async () => {
   const fb = AU.beds && AU.beds.frogs; if (!fb) F.push('no frogs bed'); else if (!((asked.get(fb.g) || 0) > 0)) F.push('no frogs on a quiet thaw night');
   for (const k of ['boom', 'boomH', 'rooster2']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   for (const k of ['chin', 'tractor']) { const B = AU.beds && AU.beds[k]; if (!looped.has(k) || !B || !((asked.get(B.g) || 0) > 0)) F.push('recording ' + k + ' silent next to its vehicle'); }
+  for (const k of ['gau8', 'crushR', 'shellW', 'eject', 'chute', 'nukeR', 'tornado', 'miclic', 'dig']) if (!played.has(k)) F.push('recording ' + k + ' never played');
+  { const B = AU.beds && AU.beds.an2; if (!looped.has('an2') || !B || !((asked.get(B.g) || 0) > 0)) F.push('recording an2 silent next to an An-2'); }
   if (!['train1', 'train2', 'train3'].some(k => AU.beds && AU.beds[k] && (asked.get(AU.beds[k].g) || 0) > 0)) F.push('the troop train is silent');
   for (const k of ANIMALS.concat(['song', 'gull', 'owl', 'nightingale', 'rooster', 'dog'])) if (!played.has(k)) F.push('recording ' + k + ' never played');
   const cb = AU.beds && AU.beds.crickets; if (!cb) F.push('no crickets bed'); else if (!((asked.get(cb.g) || 0) > 0)) F.push('no crickets on a quiet summer night');
   for (const k of ['jetF', 'jetT', 'whistle', 'cannon', 'mg', 'siren', 'heliFar', 'tank', 'arty', 'rocket', 'atgm', 'rpg', 'cannon25', 'rifle', 'impact']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   const saved = SFX.buf; SFX.buf = {};
-  try { fire(); more(); picks3(); picks4(); } catch (e) { F.push('fallback threw: ' + e.message); }
+  try { fire(); more(); picks3(); picks4(); picks5(); } catch (e) { F.push('fallback threw: ' + e.message); }
   SFX.buf = saved;
   return { F, n: keys.length, srcs: Object.values(SFX_DATA).flatMap(d => [].concat(d.src)), credits: SFX_CREDITS, about: ABOUT.map(a => a[1].join(' ')).join(' ') };
 }"""

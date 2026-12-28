@@ -840,7 +840,7 @@ function cast0(id, x, y) {
     const F = abil('f111');
     const raf = Math.random() < .3;   // RAF Germany Tornados share the interdiction work
     G.air.push({ k: 'f111', spr: raf ? 'tornado' : undefined, id: raf ? 'tornado' : undefined, tx: x, ty: y, ux, uy, p: -1000, spd: raf ? 760 : 720, dropped: 0, dropT: 0, n: F.n, dmg: F.dmg, r: F.r });
-    G.abil.f111 = F.cd; AU.jet(x - ux * 800, x + ux * 800, 2.6);
+    G.abil.f111 = F.cd; if (raf && AU.tornado) AU.tornado(x - ux * 800, x + ux * 800, 2.6); else AU.jet(x - ux * 800, x + ux * 800, 2.6);
     if (raf) RADIO.pick('BLACKBIRD 2', ['Tornado pair from Brüggen, running in at two hundred feet. Bombs on your mark.', 'RAF Tornado inbound, wings back, ten seconds to release.', 'Blackbird Two, low level, stand by for the bang.'], { key: 'f111', col: '#c8d8ff' });
     else RADIO.pick('pig', ['Aardvark inbound, terrain following. Cluster on the way.', 'Pig Two-One, ten seconds. Pickle, pickle.', 'Coming in low over the ridge. Bombs on your mark.'], { key: 'f111' }); return true;
   }

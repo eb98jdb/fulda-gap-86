@@ -72,7 +72,7 @@ function atomOurs(x, y, r) {
 }
 function detonateNuke(x, y) {
   const A = ABIL_LV.f111.st.find(s => s.nuke);
-  G.flash = 1.4; G.shake = 40;
+  G.flash = 1.4; G.shake = 40; if (AU.nuke) AU.nuke(x, y);
   G.lives = Math.max(0, G.lives - 5); G.breachT = 1.5;   // a nuclear strike on a West German town: 5 lives
   if (G.lives <= 0) { G.nukeDeath = true; setTimeoutG(1.2, () => RADIO.say('DELTA 6', "It's been a miserable freakin' war. Delta Six out.", { col: '#ff8a6a', pri: 3 })); } livesFloater(5, 2); floater(x, y - 120, '5 LIVES: CIVILIAN CASUALTIES', '#ffb0a0', 3.5, 22); G.nukes = G.nukes || []; G.nukes.push({ x, y, t: 0, shock: 0, R2: A.r2, swept: new Set() });
   LASTBY = { strike: { k: 'b1', noBonus: true } }; // nuclear kills pay bounties but no strike bonus

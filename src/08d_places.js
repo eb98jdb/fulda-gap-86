@@ -72,7 +72,7 @@ function placePic(pm, D) {
 HD.pics = new Map();
 /* paint(R) once, then draw it with its middle at x, y (art pixels). False when this is not the close-up picture, or it is not made yet */
 function hdPic(c, key, x, y, w, h, paint) {
-  if (c !== HD.c || !HD.on) return false; const D = HD.d;
+  if (c !== HD.c || !HD.on) return false; if (hdOut(c, x, y, Math.max(w, h) / 2 + 16)) return true; const D = HD.d;
   const v = HD.get(HD.pics, key + '|' + D, function* () { const R = new Rel(w, h); paint(R); yield; return placePic(R.done(), D); }, 0, true); if (!v) return false;
   c.drawImage(v, hdSnap(x - w / 2), hdSnap(y - h / 2), w, h); return true;
 }

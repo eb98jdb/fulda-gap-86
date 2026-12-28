@@ -1249,13 +1249,14 @@ const PERF = { on: false, iv: [], up: [], dr: [], show: null, t: 0,
   draw() {
     if (!this.on || !this.show) return; const S = this.show;
     ctx.save(); ctx.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
-    const X0 = Math.round(cvs.width / VIEW.dpr / 2 - 118); ctx.translate(X0, 0); ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 8, 236, 92);   // top centre, clear of the HUD
+    const X0 = Math.round(cvs.width / VIEW.dpr / 2 - 118); ctx.translate(X0, 0); ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 8, 236, 112);   // top centre, clear of the HUD
     ctx.font = '15px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = S.fps >= 57 ? '#8ae070' : S.fps >= 45 ? '#ffd84a' : '#ff6a4a';
     ctx.fillText(`${S.fps.toFixed(0)} fps  (slowest 5%: ${S.low.toFixed(0)})`, 16, 28);
     ctx.fillStyle = '#e8e0c8'; ctx.fillText(`logic ${S.up.toFixed(1)} ms  draw (CPU) ${S.dr.toFixed(1)} ms`, 16, 48);
     ctx.fillText(`worst ${S.worst.toFixed(0)} ms  q${QUAL.lv}  ${cvs.width}x${cvs.height}`, 16, 68);
     ctx.fillText(`puffs ${FX.P.length}  units ${G && G.enemies ? G.enemies.length : 0}  build ${GAME_BUILD}${CANVAS_GUARD.n ? `  gfx resets ${CANVAS_GUARD.n}` : ""}`, 16, 88);
-    if (FAULTS.last) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 100, 236, 52); ctx.fillStyle = '#ff8a6a'; ctx.font = '11px monospace'; const m = `${FAULTS.d || 0}x ${FAULTS.last}`; for (let i = 0; i < 3; i++) ctx.fillText(m.slice(i * 36, i * 36 + 36), 14, 116 + i * 13); }
+    ctx.fillText(`sounds ${AU.parts}  lost ${AU.lost} ms${AU.strain ? `  held back ${AU.strain}` : ''}`, 16, 108);
+    if (FAULTS.last) { ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(8, 120, 236, 52); ctx.fillStyle = '#ff8a6a'; ctx.font = '11px monospace'; const m = `${FAULTS.d || 0}x ${FAULTS.last}`; for (let i = 0; i < 3; i++) ctx.fillText(m.slice(i * 36, i * 36 + 36), 14, 116 + i * 13); }
     ctx.restore();
   } };
 const FAULTS = {};

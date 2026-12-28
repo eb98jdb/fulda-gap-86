@@ -91,7 +91,7 @@
       // frogs on a summer, heath or thaw night by the water, while it is quiet (two marshes, looping out of step)
       if (!SFX.has('frogs')) return;
       const B = this.bed('frogs', (c, g) => { SFX.loop('frogs', g, LV.frogs); if (SFX.has('frogs2')) SFX.loop('frogs2', g, LV.frogs * .7); });
-      if (B && !B.an) { B.an = 1; this.keep(() => { try { B.p.disconnect(this.gFx); } catch (e) { } B.p.connect(this.gAnimal); }); }   /* on the animals' volume */
+      if (B) B.to = this.gAnimal;   /* on the animals' volume */
       const hr = hour(), th = live ? MAP.theme : '', wet = live && ((typeof RIVERP !== 'undefined' && RIVERP) || (typeof COAST !== 'undefined' && COAST) || th === 'thaw');
       const on = live && wet && (th === 'summer' || th === 'heath' || th === 'thaw') && !(hr > 6 && hr < 20.5) && fightNow() < .45 && WXV.rain < .3 && WXV.storm < .3;
       this.bedSet(B, on ? .045 : 0, 0, t, 3);

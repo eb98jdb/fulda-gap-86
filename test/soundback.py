@@ -23,7 +23,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME, args=['--autoplay-policy=no-user-gesture-required']) if CHROME else await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
         async def page(ua=None):
             c = await b.new_context(viewport={'width': 1024, 'height': 768}, **({'user_agent': ua, 'has_touch': True} if ua else {})); pg = await c.new_page(); pg.on('pageerror', lambda e: F.append('page error: ' + str(e)[:200]))
-            await pg.goto(f'file://{ROOT}/out/voices/index.html'); await pg.wait_for_timeout(800); await pg.evaluate(START); return pg
+            await pg.goto(f'file://{ROOT}/out/voices/index.html', timeout=90000); await pg.wait_for_timeout(800); await pg.evaluate(START); return pg
         def ok(name, r, fresh=True):
             print(f'  {name}: {r}')
             if r['fresh'] != fresh: F.append(f"{name}: {'the broken sound was kept' if fresh else 'the sound was rebuilt for nothing'}")

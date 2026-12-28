@@ -106,7 +106,7 @@ function vet(t) { return RANKS[t.rank || 0]; }
 function rosterJoin(t) { if (G.endless === undefined) { } const R = rosterOf(t); t.cmdr = R.cmdr; t.rank = rankOf(t); }
 function rosterCheck(t) {
   const r = rankOf(t); if (r <= (t.rank || 0)) return;
-  t.rank = r; floater(t.x, t.y - 44, 'PROMOTED: ' + RANKS[r].name.toUpperCase(), '#ffe08a', 2.2, 20); AU.coin();
+  t.rank = r; floater(t.x, t.y - 44, 'PROMOTED: ' + RANKS[r].name.toUpperCase(), '#ffe08a', 2.2, 20); AU.coin(); if (t.type === 'dz') return;   // the kills are its specialists', so there is no gun crew to praise
   tsay(t, pick([`${towerCall(t)} is ${RANKS[r].name.toLowerCase()} now. ${plu(totalKills(t), 'kill')} and counting.`, `Crew is getting good at this. Rated ${RANKS[r].name.toLowerCase()}.`]), { gap: 0, pri: 1 });
 }
 function rosterSave() {

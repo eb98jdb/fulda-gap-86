@@ -1397,6 +1397,26 @@ CHECKS['a position under its own fire, a missile or the Bear cannot be sold'] = 
 CHECKS['upgrading a call-in makes it ready at once'] = r"""() => { const F = []; try { loadLevel(20, 7); newGame(); for (const id in ABIL_LV) { G.supply = 1e6; if (!(id in G.abilLv)) continue; G.abil[id] = 50; if (upgradeAbil(id) && G.abil[id] !== 0) F.push(id + ' still has ' + G.abil[id] + ' s to wait'); } } finally { newGame(); } return F; }"""
 
 
+# James, 28 Dec: "credit it to the drop Zone". Every weapon a specialist fires or calls in, and his partisans', counts for the base that sent him
+CHECKS['what the Special Forces do counts for their Drop Zone'] = r"""() => { const F = [], put = (k, x, y) => { const e = spawnEnemy(k, 0, 300); if (x !== undefined) { e.x = x; e.y = y; } return e; };
+  try { loadLevel(22, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.supply = 1e6; const t = build(0, 'dz'); upgrade(t); upgrade(t); for (const k of ['fo', 'fac', 'gb']) recruitOp(t, k); const [fo, fac, gb] = G.ops;
+    if (!fo || !fac || !gb) return ['three men did not go out']; const q = pathAt(PATHS[0], PATHS[0].len * .5), z0 = t.kills || 0;
+    /* each order in turn: every shell, bomb and aircraft it sends must name the base */
+    const who = o => { const s = o.strike || o; return s.dz || (s.S && s.S.dz); }, order = (name, f) => { TIMERS.length = 0; G.proj = []; G.air = []; f(); for (const T of TIMERS.splice(0)) T.fn(); const l = G.proj.filter(p => p.owner).map(p => p.owner).concat(G.air.filter(a => a.fac || a.S)); if (!l.length) F.push(name + ' sent nothing'); if (l.some(o => who(o) !== t)) F.push(name + ' is not counted'); };
+    const mob = () => { G.enemies = []; for (let i = 0; i < 6; i++) put('bmp', q.x + i * 4, q.y); return put('t72', q.x, q.y); }; mob(); fo.x = fac.x = gb.x = q.x; fo.y = fac.y = gb.y = q.y + 90;
+    order('rockets', () => foMLRS(fo, q)); order('Copperhead', () => { fo.cph = 3; mob(); foCopperhead(fo); }); order('guns', () => { const r = Math.random; Math.random = () => .9; try { fo.cd = 0; fo.fm = 0; mob(); updFO(fo, .1); } finally { Math.random = r; } });
+    order('Phantoms', () => launchF4(fac, mob())); order('Starfighters', () => launchF104(q.x, q.y, 2, fac.dz)); order('Arc Light', () => { G.towers.forEach(p => { p.x = 60; p.y = 60; }); fac.x = fac.y = 900; facArcLight(fac, mob()); });
+    /* the men themselves, their partisans and mines: real kills, on the base and in the record */
+    const kill = (name, by) => { const e = put('inf'), k = t.kills || 0, d = t.dealt || 0; LASTBY = by; hurt(e, 1e4, 'SA', 'sol'); LASTBY = null; if ((t.kills || 0) !== k + 1 || !((t.dealt || 0) > d)) F.push(name + ' is not counted'); };
+    kill('a Green Beret', { strike: { k: 'gb', dz: gb.dz } }); G.enemies = []; const p = { x: q.x, y: q.y + 20, cd: 0, rpg: 0, alive: true }, v = put('inf', q.x, q.y); v.hp = 1; let k = t.kills; for (let i = 0; i < 40 && v.alive; i++) { p.cd = 0; pgFight(gb, p, .1); } if (v.alive || t.kills !== k + 1) F.push('partisans are not counted');
+    G.enemies = []; G.mines = [{ x: q.x, y: q.y, t: 0, dmg: 1e5, pg: true, dz: gb.dz }]; k = t.kills; put('bmp', q.x, q.y); updMines(.01); if (t.kills !== k + 1) F.push('a partisan charge is not counted');
+    G.enemies = []; G.apm = [{ t: null, x: q.x, y: q.y, r: 18, n: 2, cd: 0, partisan: true, dz: gb.dz }]; k = t.kills; put('inf', q.x, q.y); updWireMines(.01); if (t.kills !== k + 1) F.push('partisan mines are not counted');
+    /* but your own call-ins are not, and nor is the garrison of OP Alpha */
+    k = t.kills; const e = put('inf'); LASTBY = { strike: { k: 'a10' } }; hurt(e, 1e4, 'SA', 'a10'); LASTBY = null; if (t.kills !== k) F.push('your own A-10 is counted for the Drop Zone'); if (!(G.killsW.Partisans > 0)) F.push('partisans are gone from the list of weapons');
+    if (/faster/.test(towerInfo0(Object.assign({}, t, { rank: 2 })).lines.join())) F.push('the Drop Zone is promised faster fire');
+  } finally { LASTBY = null; newGame(); } return F; }"""
+
+
 def main():
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0

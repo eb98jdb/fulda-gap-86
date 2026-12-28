@@ -103,7 +103,7 @@ function recruitOp(t, kind) {
   if (dzOps(t) >= cap) { floater(t.x, t.y - 30, `DZ FULL: ${cap} OPERATOR${cap > 1 ? 'S' : ''} OUT`, '#ff6a4a', 1.6, 18); return false; }
   if (G.supply < D.cost) { floater(t.x, t.y - 30, 'Not enough supply', '#ff6a4a', 1.2, 18); return false; }
   G.supply -= D.cost; G.opN = G.opN || {}; G.opN[kind] = (G.opN[kind] || 0) + 1;
-  const o = { kind, home: t, x: t.x + rand(-6, 6), y: t.y + 8, ang: 0, walk: 0, hp: D.hp, max: D.hp, st: 'out', alive: true, cd: 1, num: G.opN[kind], heat: 0, name: pick(NATO_NAMES), law: kind === 'gb' ? 3 : 0, m203: 0, partisans: [] };
+  const o = { kind, home: t, x: t.x + rand(-6, 6), y: t.y + 8, ang: 0, walk: 0, hp: D.hp, max: D.hp, st: 'out', alive: true, cd: 1, num: G.opN[kind], heat: 0, name: pick(NATO_NAMES), law: kind === 'gb' ? 3 : 0, m203: 0, partisans: [], dz: t };   /* dz: the base his kills and damage count for (07l_stats.js) */
   o.call = `${D.call} ${o.num}`; o.site = opSite(o);
   (G.ops = G.ops || []).push(o); AU.click(); G.menu = null;
   if (G.opDead) { const i = G.opDead.findIndex(d => d.kind === kind && d.home === t), j = i >= 0 ? i : G.opDead.findIndex(d => d.kind === kind); if (j >= 0) G.opDead.splice(j, 1); }   // the replacement fills the gap
@@ -178,7 +178,7 @@ function updFO(o, dt) {
   if (o.home && o.home.level >= 3 && (o.fm = (o.fm || 0) + 1) % 3 === 0) { foMLRS(o, q); return; }   // every third mission from a level 3 base is a rocket ripple
   if (navalCall(o, q)) { o.firedT = G.t - 2; o.actT = G.t; o.actAt = [q.x, q.y]; o.actK = 'navy'; o.heat += 30; return; }   // a warship on the gun line takes the mission
   RADIO.say(o.call, pick([`Fire mission. Troops and vehicles in the open ${placeName(q.x, q.y)}. Battery, six rounds, fire for effect.`, `Adjust fire... on target. Fire for effect, ${placeName(q.x, q.y)}.`]), { col: OPS.fo.col, key: 'fo' + o.num, gap: 0, pri: 1 });
-  for (let i = 0; i < n; i++) setTimeoutG(1.2 + i * .35, () => G.proj.push({ k: 'shell', x0: -60, y0: q.y + rand(-200, 200), x1: q.x + rand(-40, 40), y1: q.y + rand(-30, 30), t: 0, T: 1.6, H: 260, p: 1, dmg: 110, splash: 42, owner: { strike: { k: 'fo', noBonus: true } } }));
+  for (let i = 0; i < n; i++) setTimeoutG(1.2 + i * .35, () => G.proj.push({ k: 'shell', x0: -60, y0: q.y + rand(-200, 200), x1: q.x + rand(-40, 40), y1: q.y + rand(-30, 30), t: 0, T: 1.6, H: 260, p: 1, dmg: 110, splash: 42, owner: { strike: { k: 'fo', noBonus: true, dz: o.dz } } }));
   o.firedT = G.t - 2; o.actT = G.t; o.actAt = [q.x, q.y]; o.actK = 'arty'; o.heat += 30; // the guns are miles away; he is only exposed by his radio
 }
 // the observer works on the Soviet guns too: he plots their flashes, our batteries hit them harder and they stay quiet for longer
@@ -198,8 +198,8 @@ function foCopperhead(o) {
   o.cph--; o.cd = rand(FO_CD[0], FO_CD[1]);
   RADIO.say(o.call, pick(['Fire mission, Copperhead. I am lasing the lead tank.', 'Copperhead, Copperhead. Laser on. Shot, over.']), { col: OPS.fo.col, key: 'fo' + o.num, gap: 0, pri: 2 });
   const fl = 2.4, [px, py] = predict(tg, fl + 1.2);
-  setTimeoutG(1.2, () => G.proj.push({ k: 'shell', x0: -60, y0: py + rand(-200, 200), x1: px, y1: py, t: 0, T: fl, H: 300, p: .6, dmg: 1, splash: 1, owner: { strike: { k: 'fo', noBonus: true } } }));
-  setTimeoutG(1.2 + fl, () => { if (!tg.alive) return; FX.explode(tg.x, tg.y, 1.3); LASTBY = { strike: { k: 'fo', noBonus: true } }; hurt(tg, 700, 'AT', 'arty'); LASTBY = null; });
+  setTimeoutG(1.2, () => G.proj.push({ k: 'shell', x0: -60, y0: py + rand(-200, 200), x1: px, y1: py, t: 0, T: fl, H: 300, p: .6, dmg: 1, splash: 1, owner: { strike: { k: 'fo', noBonus: true, dz: o.dz } } }));
+  setTimeoutG(1.2 + fl, () => { if (!tg.alive) return; FX.explode(tg.x, tg.y, 1.3); LASTBY = { strike: { k: 'fo', noBonus: true, dz: o.dz } }; hurt(tg, 700, 'AT', 'arty'); LASTBY = null; });
   floater(tg.x, tg.y - 26, 'LASED', '#ff4a3a', 3.6, 16);
   o.firedT = G.t - 2; o.actT = G.t; o.actAt = [tg.x, tg.y]; o.actK = 'arty'; o.heat += 25;
   return true;
@@ -215,7 +215,7 @@ function gbDemo(o, P, dP, q) {
 // a level 3 base can get the corps MLRS battery: twelve rockets rippled onto the knot from off the map
 function foMLRS(o, q) {
   RADIO.say(o.call, pick([`Fire mission, rockets. Troops and armour ${placeName(q.x, q.y)}. One launcher, ripple, fire for effect.`, `Rocket mission ${placeName(q.x, q.y)}. Ripple twelve. Fire for effect.`]), { col: OPS.fo.col, key: 'fo' + o.num, gap: 0, pri: 2 });
-  for (let i = 0; i < 12; i++) setTimeoutG(2 + i * .12, () => { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 70, tx = q.x + Math.cos(a) * r, ty = q.y + Math.sin(a) * r, x0 = -80, y0 = q.y + rand(-260, 260); G.proj.push({ k: 'rocket', x0, y0, x1: tx, y1: ty, t: 0, T: 1.4, H: 160, dmg: 95, splash: 40, tt: 0, owner: { strike: { k: 'fo', noBonus: true } } }); });
+  for (let i = 0; i < 12; i++) setTimeoutG(2 + i * .12, () => { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 70, tx = q.x + Math.cos(a) * r, ty = q.y + Math.sin(a) * r, x0 = -80, y0 = q.y + rand(-260, 260); G.proj.push({ k: 'rocket', x0, y0, x1: tx, y1: ty, t: 0, T: 1.4, H: 160, dmg: 95, splash: 40, tt: 0, owner: { strike: { k: 'fo', noBonus: true, dz: o.dz } } }); });
   o.firedT = G.t - 2; o.actT = G.t; o.actAt = [q.x, q.y]; o.actK = 'arty'; o.heat += 30;
 }
 // the base itself: while it has a man out, towers near it get his target reports (checked once a second)
@@ -232,7 +232,7 @@ function updDZSpot(dt) {
 const facCan = k => !UNL || G.endless || ({ a10: true, f111: has('abil', 'f111'), f4: LV >= firstLevelWith('towers', 'dz') + 1, f19: feat('stealth'), arc: feat('arclight'), f104: feat('f104') })[k];
 // Nail's Arc Light: the same three BUFFs as the call-in, but he will not put the box over our own positions
 function facArcLight(o, tg) {
-  const A = ABIL_LV.a10.st[2], S = Object.assign(stripAt(tg.x, tg.y, A.len), { k: 'b52', kills: 0, fac: true });
+  const A = ABIL_LV.a10.st[2], S = Object.assign(stripAt(tg.x, tg.y, A.len), { k: 'b52', kills: 0, fac: true, dz: o.dz });
   if (friendliesInStrip(S, A.w + 30).length) return false;
   for (let i = 0; i < A.planes; i++) G.air.push({ k: 'b52', S, off: (i - 1) * 22, p: -1500 - i * 300, spd: 260, bombs: A.bombs, next: 0, dmg: A.dmg, w: A.w, i, last: i === A.planes - 1 });
   AU.jet(S.cx - S.ux * 900, S.cx + S.ux * 900, 6);
@@ -246,7 +246,7 @@ function facF19(o) {
   const A = Object.assign({}, ABIL_LV.f111.st[1], { bombs: 2 }), tg = f19Targets(A.bombs).filter(e => dist(e.x, e.y, o.x, o.y) < FAC_R);
   if (!tg.length) return false;
   const cx = tg.reduce((s, e) => s + e.x, 0) / tg.length, cy = tg.reduce((s, e) => s + e.y, 0) / tg.length, a = (Math.random() < .5 ? 0 : Math.PI) + rand(-.4, .4);
-  G.air.push({ k: 'f19', tx: cx, ty: cy, ux: Math.cos(a), uy: Math.sin(a), p: -1300, spd: 560, dropped: false, A, kills: 0, tgs: tg, fac: true });
+  G.air.push({ k: 'f19', tx: cx, ty: cy, ux: Math.cos(a), uy: Math.sin(a), p: -1300, spd: 560, dropped: false, A, kills: 0, tgs: tg, fac: true, dz: o.dz });
   AU.jet(cx - Math.cos(a) * 600, cx + Math.cos(a) * 600, 1.4);
   RADIO.say(o.call, `Ghost One, Nail. Night work for you. Heavy armour ${placeName(cx, cy)}. I am lasing.`, { col: OPS.fac.col, pri: 2 });
   for (const e of tg) floater(e.x, e.y - 26, 'LASED', '#ff4a3a', 2.4, 16);
@@ -288,13 +288,13 @@ function updFAC(o, dt) {
   if (wx().a10) {
     RADIO.say(o.call, pick([`Hog One-One, Nail. Target is armour on the road ${placeName(tg.x, tg.y)}. Run in from the west, cleared hot.`, `One Hog inbound. I am marking with smoke, armour fifty metres north of the mark. Cleared hot.`]), { col: OPS.fac.col, pri: 2 });
     /* a single Hog, as the radio now says (James, 1 Dec: two were called but the wingman, 520 m behind on the same line, read as one): one pass hits about as hard as the old pair */
-    G.air.push({ k: 'a10', cx: nr.x, cy: nr.y, ux, uy, p: -880, spd: 400, hit: new Set(), fired: false, ip0: 0, len: 280, dmg: 260, wing: 0, fac: true });
+    G.air.push({ k: 'a10', cx: nr.x, cy: nr.y, ux, uy, p: -880, spd: 400, hit: new Set(), fired: false, ip0: 0, len: 280, dmg: 260, wing: 0, fac: true, dz: o.dz });
     AU.jet(nr.x - ux * 600, nr.x + ux * 600, 3.2);
   } else if (!facCan('f111')) {
     o.cd = 20; if (!o.holdSaid) { o.holdSaid = true; RADIO.say(o.call, wx().night ? 'No Hogs at night. I will keep watching and call them in at first light.' : 'Weather is too bad for the Hogs. Holding until it lifts.', { col: OPS.fac.col, pri: 1 }); } return;
   } else {
     RADIO.say(o.call, `${wx().night ? 'No Hogs at night.' : 'Weather is too bad for the Hogs.'} Aardvark flight, target ${placeName(tg.x, tg.y)}, cleared hot.`, { col: OPS.fac.col, pri: 2 });
-    const a = Math.random() < .5 ? 0 : Math.PI; G.air.push({ k: 'f111', tx: tg.x, ty: tg.y, ux: Math.cos(a), uy: Math.sin(a), p: -1000, spd: 720, dropped: 0, dropT: 0, n: 10, dmg: 70, r: 75, fac: true });
+    const a = Math.random() < .5 ? 0 : Math.PI; G.air.push({ k: 'f111', tx: tg.x, ty: tg.y, ux: Math.cos(a), uy: Math.sin(a), p: -1000, spd: 720, dropped: 0, dropT: 0, n: 10, dmg: 70, r: 75, fac: true, dz: o.dz });
     AU.jet(tg.x - 800, tg.x + 800, 2.6);
   }
   FX.add({ k: 'c', x: o.x, y: o.y, z: 4, vx: (tg.x - o.x) * .8, vy: (tg.y - o.y) * .8, vz: 90, g: 300, life: 1, ramp: ['#e8e0d0', '#c8c0b0'], s: 1 }); // marking round
@@ -334,13 +334,13 @@ function updGB(o, dt) {
   o.cd -= dt; if (o.cd > 0) return;
   /* a LAW up the back of a tank that has driven past: the engine deck is thin */
   if (o.law > 0) { const t = inRange(o.x, o.y, 120, e => !e.air && e.arm >= 2 && !e.boss && Math.cos(e.ang - Math.atan2(o.y - e.y, o.x - e.x)) < -.3)[0];
-    if (t) { o.law--; o.cd = 1.2; o.ang = Math.atan2(t.y - o.y, t.x - o.x); o.firedT = G.t; o.actT = G.t; o.actAt = [t.x, t.y]; o.actK = 'fire'; o.heat += 6; LASTBY = { strike: { k: 'gb', noBonus: true } }; G.proj.push({ k: 'missile', x: o.x, y: o.y - 3, ox: o.x, oy: o.y, ang: o.ang, spd: 160, acc: 500, max: 340, turn: 3, tg: t, dmg: 380, type: 'AT', life: 2.5, owner: LASTBY }); FX.muzzle(o.x, o.y, o.ang, 1, true); LASTBY = null;
+    if (t) { o.law--; o.cd = 1.2; o.ang = Math.atan2(t.y - o.y, t.x - o.x); o.firedT = G.t; o.actT = G.t; o.actAt = [t.x, t.y]; o.actK = 'fire'; o.heat += 6; LASTBY = { strike: { k: 'gb', noBonus: true, dz: o.dz } }; G.proj.push({ k: 'missile', x: o.x, y: o.y - 3, ox: o.x, oy: o.y, ang: o.ang, spd: 160, acc: 500, max: 340, turn: 3, tg: t, dmg: 380, type: 'AT', life: 2.5, owner: LASTBY }); FX.muzzle(o.x, o.y, o.ang, 1, true); LASTBY = null;
       if (!o.lawSaid) { o.lawSaid = true; RADIO.say(o.call, 'LAW in the back of a tank. Engine deck is paper thin.', { col: OPS.gb.col, pri: 1 }); } return; } }
   const soft = inRange(o.x, o.y, 160, e => !e.air && e.arm <= 1);
   if (!soft.length) { o.cd = .4; return; }
   if (!o.sprung) { o.sprung = true; RADIO.say(o.call, pick(['Ambush, ambush! Initiate!', 'Here they come. Hit them!']), { col: OPS.gb.col, pri: 2 }); }
   const e = firstOf(soft); o.ang = Math.atan2(e.y - o.y, e.x - o.x); o.firedT = G.t; o.actT = G.t; o.actAt = [e.x, e.y]; o.actK = 'fire'; o.heat += 3;
-  LASTBY = { strike: { k: 'gb', noBonus: true } };
+  LASTBY = { strike: { k: 'gb', noBonus: true, dz: o.dz } };
   if (o.law > 0 && e.arm === 1 && e.def.r > 6) { o.law--; G.proj.push({ k: 'missile', x: o.x, y: o.y - 3, ox: o.x, oy: o.y, ang: o.ang, spd: 160, acc: 500, max: 340, turn: 3, tg: e, dmg: 260, type: 'AT', life: 2.5, owner: LASTBY }); FX.muzzle(o.x, o.y, o.ang, .9); AU.missile(o.x, 'law'); o.cd = 1.2; RADIO.say(o.call, 'LAW out!', { col: OPS.gb.col, key: 'law' + o.num, gap: 5, pri: 0 }); }
   else if ((o.m203 -= 1) <= 0) { o.m203 = 4; const tx = e.x + rand(-6, 6), ty = e.y + rand(-6, 6); G.proj.push({ k: 'bomb', x0: o.x, y0: o.y, x1: tx, y1: ty, t: 0, T: .55, z0: 20, dmg: 45, splash: 26, src: 'gb', p: .45, owner: LASTBY }); o.cd = .5; AU.noiseHit({ x: o.x, f: 500, dec: .06, gain: .2 }); }
   else { const n = soft.length > 2 ? 3 : 1; for (let k = 0; k < n; k++) { const t2 = soft[k % soft.length]; hurt(t2, soft.length > 2 ? 10 : 14, 'SA', 'gun'); FX.tracer(o.x, o.y, t2.x + rand(-4, 4), t2.y + rand(-4, 4), trN()); } o.cd = soft.length > 2 ? .2 : .45; if (Math.random() < .4) soft.length > 2 ? AU.autocannon(o.x, false) : AU.rifle(o.x); }
@@ -501,7 +501,7 @@ function opBlast(x, y, r, dmg) { for (const o of (G && G.ops) || []) { if (!o.al
 // everyone shoots back at a Spetsnaz team; the observer and the air controller pull out to a new post when found
 function opDefend(o, dt) {
   const hunters = G.enemies.filter(e => e.alive && e.hunter && dist(e.x, e.y, o.x, o.y) < 130);
-  if (hunters.length && o.kind !== 'gb') { o.dcd = (o.dcd || 0) - dt; if (o.dcd <= 0) { o.dcd = rand(.5, .7); const e = hunters[0]; LASTBY = { strike: { k: o.kind, noBonus: true } }; hurt(e, 9, 'SA', 'sol'); LASTBY = null; FX.tracer(o.x, o.y, e.x, e.y, trN()); if (Math.random() < .4) AU.rifle(o.x); } }
+  if (hunters.length && o.kind !== 'gb') { o.dcd = (o.dcd || 0) - dt; if (o.dcd <= 0) { o.dcd = rand(.5, .7); const e = hunters[0]; LASTBY = { strike: { k: o.kind, noBonus: true, dz: o.dz } }; hurt(e, 9, 'SA', 'sol'); LASTBY = null; FX.tracer(o.x, o.y, e.x, e.y, trN()); if (Math.random() < .4) AU.rifle(o.x); } }
   if (o.kind !== 'gb' && o.st === 'op' && (G.t - (o.shelledT || -99) < 1 || G.enemies.some(e => e.alive && e.hunter && dist(e.x, e.y, o.x, o.y) < 200))) {
     o.st = 'out'; o.site = opSite(o); o.heat = Math.max(0, o.heat - 30); o.cd = Math.max(o.cd, 8);
     RADIO.say(o.call, pick(['They are onto me. Displacing to a new OP.', 'Moving! Breaking contact, new position in ten.']), { col: OPS[o.kind].col, key: 'disp' + o.call, gap: 6, pri: 1 });

@@ -418,7 +418,7 @@ function killEnemy(e) {
   const mineJack = !!(e.by && e.by.mine && !e.by.noBonus && e.lastDmg >= e.max * .5);
   if (e.para && e.stick) { e.stick.air++; checkStick(e.stick); }
   e.alive = false; G.supply += e.def.bounty; G.kills++; G.killsBy[e.type] = (G.killsBy[e.type] || 0) + 1; statKill(e);
-  { const b = e.by; if (b && !b.mine && !b.strike) { b.kills = (b.kills || 0) + 1; if (b.slot !== undefined && b.type !== 'para') rosterCheck(b); } if (b && b.strike && !CHAT_COUNTS(e)) b.strike.kills = (b.strike.kills || 0) + 1; if (b) strikeKill(b.strike || b, e); if (b && b.strike && b.strike.ah64 && e.arm >= 3) ah64Cheer(b.strike); }
+  { const b = e.by; if (b && !b.mine && !b.strike) { b.kills = (b.kills || 0) + 1; if (b.slot !== undefined && b.type !== 'para') rosterCheck(b); } if (b && b.strike && !CHAT_COUNTS(e)) b.strike.kills = (b.strike.kills || 0) + 1; { const z = dzOf(b); if (z) { z.kills = (z.kills || 0) + 1; rosterCheck(z); } } if (b) strikeKill(b.strike || b, e); if (b && b.strike && b.strike.ah64 && e.arm >= 3) ah64Cheer(b.strike); }
   if (e === G.boss) G.boss = nextBoss();
   if (e.type !== 'boss') CHAT.kill(e);
   floater(e.x, e.y - 14, '+' + e.def.bounty, '#ffd84a', 1, e.def.bounty >= 30 ? 26 : 20);
@@ -953,7 +953,7 @@ function updMines(dt) {
     m.t += dt; if (m.t > MINE_LIFE) continue; let boom = null;
     for (const e of G.enemies) if (e.alive && !e.air && e.arm >= 1 && dist(e.x, e.y, m.x, m.y) <= e.r * .6 + 6) { boom = e; break; }
     if (boom) {
-      FX.explode(m.x, m.y, 1.6, { metal: true, kind: 'mine' }); G.shake = Math.min(14, G.shake + 5); LASTBY = { mine: true };
+      FX.explode(m.x, m.y, 1.6, { metal: true, kind: 'mine' }); G.shake = Math.min(14, G.shake + 5); LASTBY = { mine: true, dz: m.dz };
       hurt(boom, m.dmg || 680, 'AT', 'mine'); // the full charge goes into the vehicle that set it off
       for (const e of G.enemies) if (e !== boom && e.alive && !e.air && dist(e.x, e.y, m.x, m.y) <= 34 + e.r * .5) hurt(e, (m.dmg || 680) * .3, 'AT', 'mine');
       LASTBY = null; continue;

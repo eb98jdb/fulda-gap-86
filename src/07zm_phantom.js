@@ -34,7 +34,7 @@ function f4Sprite() {
 // called by the FAC: a pair running in along the road through (cx, cy)
 function launchF4(o, tg) {
   const nr = nearestRoad(tg.x, tg.y), sd = Math.random() < .5 ? 1 : -1, ux = Math.cos(nr.ang) * sd, uy = Math.sin(nr.ang) * sd;
-  for (let i = 0; i < 2; i++) G.air.push({ k: 'f4', spr: 'f4', cx: tg.x + ux * (i ? 40 : -40), cy: tg.y - 34 + uy * (i ? 40 : -40),   /* drawn 34 px above its ground track, like the F-111 */ ux, uy, p: -1100 - i * F4.gap, spd: F4.spd, dropped: 0, fac: true, lead: !i, kills: 0 });
+  for (let i = 0; i < 2; i++) G.air.push({ k: 'f4', spr: 'f4', cx: tg.x + ux * (i ? 40 : -40), cy: tg.y - 34 + uy * (i ? 40 : -40),   /* drawn 34 px above its ground track, like the F-111 */ ux, uy, p: -1100 - i * F4.gap, spd: F4.spd, dropped: 0, fac: true, dz: o.dz, lead: !i, kills: 0 });
   AU.jet(tg.x - ux * 900, tg.x + ux * 900, 2.4); setTimeoutG(F4.gap / F4.spd, () => AU.jet(tg.x - ux * 900, tg.x + ux * 900, 2.4));
 }
 function updF4(a, dt) {
@@ -85,7 +85,7 @@ function updNapalm(dt) {
     if (Math.random() < dt * 12 * fade + dt * 2) { const s = rand(-.5, .5) * F4.len, w = rand(-.5, .5) * F4.w * fade; FX.blob(n.x + n.ux * s - n.uy * w, n.y + n.uy * s + n.ux * w, RAMP.fire, 2, rand(3, 7) * (.5 + fade * .5), rand(.4, .8), { vz: rand(20, 50), a: .9 }); }
     if (Math.random() < dt * 6 * fade) FX.blob(n.x + rand(-20, 20), n.y + rand(-12, 12), RAMP.smoke, 4, 12, rand(1.5, 2.5), { vz: 30, a: .5 });
     // everything on the ground inside the strip burns
-    LASTBY = { strike: { k: 'f4', fac: true, src: n.src } };
+    LASTBY = { strike: { k: 'f4', fac: true, src: n.src, dz: n.src && n.src.dz } };
     for (const e of G.enemies) {
       if (!e.alive || e.air) continue;
       const dx = e.x - n.x, dy = e.y - n.y, along = dx * n.ux + dy * n.uy, across = -dx * n.uy + dy * n.ux;

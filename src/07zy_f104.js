@@ -55,8 +55,8 @@ function f104Sprite() {
 }
 
 // n Starfighters along the road through (x, y)
-function launchF104(x, y, n) {
-  const nr = nearestRoad(x, y), ux = Math.cos(nr.ang + Math.PI), uy = Math.sin(nr.ang + Math.PI), S = { k: 'f104', kills: 0 };
+function launchF104(x, y, n, dz) {
+  const nr = nearestRoad(x, y), ux = Math.cos(nr.ang + Math.PI), uy = Math.sin(nr.ang + Math.PI), S = { k: 'f104', kills: 0, dz };
   for (let i = 0; i < n; i++) G.air.push({ k: 'f104', spr: 'f104', S, cx: nr.x, cy: nr.y, ux, uy, p: F104.from - i * F104.gap, spd: F104.spd, next: 0, bombs: F104.bombs, dmg: F104.dmg, len: F104.len, last: i === n - 1, fac: true });
   AU.jet(nr.x - ux * 900, nr.x + ux * 900, 1.9); AU.howl104(nr.x - ux * 900, nr.x + ux * 900);
 }
@@ -65,7 +65,7 @@ function facF104(o, tg) {
   const n = Math.random() < F104.pair ? 2 : 1; o.cd = rand(FAC_CD[0], FAC_CD[1]);
   RADIO.pick(o.call, F104.say.nail, { col: OPS.fac.col, pri: 2 });
   setTimeoutG(2.5, () => RADIO.pick(F104.call, n > 1 ? F104.say.pair : F104.say.cast, { col: F104.col, pri: 1, key: 'f104' }));
-  launchF104(tg.x, tg.y, n); HINTS.add('f104', 3);
+  launchF104(tg.x, tg.y, n, o.dz); HINTS.add('f104', 3);
   FX.add({ k: 'c', x: o.x, y: o.y, z: 4, vx: (tg.x - o.x) * .8, vy: (tg.y - o.y) * .8, vz: 90, g: 300, life: 1, ramp: ['#e8e0d0', '#c8c0b0'], s: 1 });   // marking round
   o.firedT = G.t - 2; o.actT = G.t; o.actAt = [tg.x, tg.y]; o.actK = 'air'; o.heat += 35;
 }

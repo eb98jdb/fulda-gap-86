@@ -10,7 +10,14 @@ const XMAS = {
   on: false, W: 640, H: 360, art: null, cv: null, logo: null, t: 0, lt: 0, FIRE: [203, 279], STAR: [361, 126], LAMP: [118, 160],
   due(now, query) { return window.__XMAS !== undefined ? !!window.__XMAS : /[?&]xmas\b/.test(query) || (now.getMonth() === 11 && now.getDate() >= 24 && now.getDate() <= 26); },
   // true when Christmas has just started or ended, so an open title screen changes over at midnight
-  check() { const was = this.on; this.on = this.due(new Date(), location.search); return was !== this.on; },
+  check() {
+    const was = this.on, cal = this.due(new Date(), location.search); if (this.pick === cal) this.save(null);   // the calendar agrees again: back to automatic, so a choice never outlives its season
+    this.on = window.__XMAS === undefined && this.pick !== null ? this.pick : cal; return was !== this.on;
+  },
+  // the player's own choice on the title's VERSION panel (09h_options.js); null = by the calendar. The open title changes over on its next frame
+  pick: (() => { try { const v = localStorage.getItem('fuldagap86_xmas'); return v === null ? null : v === '1'; } catch (e) { return null; } })(),
+  save(v) { this.pick = v; try { if (v === null) localStorage.removeItem('fuldagap86_xmas'); else localStorage.setItem('fuldagap86_xmas', v ? '1' : '0'); } catch (e) { } },
+  choose(on) { this.save(on); },
   // the menus that show the scene; a briefing keeps the map it is about
   scr(sc) { return this.on && (sc === 'title' || sc === 'select' || sc === 'about'); },
 };

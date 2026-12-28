@@ -21,6 +21,17 @@ SCEN['an open title changes over and back'] = r"""() => { const F = []; let scen
   if (SCREEN !== 'title') F.push('left the title: ' + SCREEN); const n = scenes; window.__XMAS = false; frame(performance.now()); draw(); if (XMAS.on || scenes > n) F.push('still Christmas afterwards');
   XMAS.scene = sc; if (FAULTS.last) F.push(FAULTS.last); return F; }"""
 
+SCEN['the VERSION panel switches it, and a choice lasts until the calendar agrees'] = r"""() => { const F = [], RD = Date; delete window.__XMAS; localStorage.removeItem('fuldagap86_xmas');
+  const day = (m, d) => { const at = new RD(2026, m, d, 12).getTime(); window.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(at); } static now() { return at; } }; };
+  const press = id => { draw(); const h = UI.hits.find(q => q.id === id); if (!h) { F.push('no ' + id); return; } h.fn(); frame(performance.now()); };
+  const see = (want, key, what) => { if (XMAS.on !== want || localStorage.getItem('fuldagap86_xmas') !== key) F.push(what + ': ' + XMAS.on + ' ' + localStorage.getItem('fuldagap86_xmas')); };
+  try { XMAS.pick = null; day(11, 28); XMAS.check(); titleInit(); UI.volOpen = false; press('t_vol'); see(false, null, '28 December');
+    press('v_xmas'); see(true, '1', 'switched on'); if (SCREEN !== 'title' || !UI.volOpen) F.push('left the options'); press('v_xmas'); see(false, null, 'switched off again');
+    press('v_xmas'); day(11, 24); XMAS.check(); see(true, null, 'on, then Christmas Eve'); day(11, 27); XMAS.check(); see(false, null, 'on, then 27 December');
+    day(11, 25); XMAS.check(); press('v_xmas'); see(false, '0', 'switched off on Christmas Day'); day(11, 27); XMAS.check(); see(false, null, 'off, then 27 December');
+    draw(); if (UI.hits.some(h => h.id === 'v_test')) F.push('offers the test version from a file on disk'); } finally { window.Date = RD; localStorage.removeItem('fuldagap86_xmas'); UI.volOpen = false; }
+  if (FAULTS.last) F.push(FAULTS.last); return F; }"""
+
 SCEN['the menu still works'] = r"""() => { const F = []; window.__XMAS = true; XMAS.check(); PROGRESS.stars.fill(3); PROGRESS.cs = { played: 1 }; titleInit(); draw();
   const want = ['deploy', 't_vol', 't_about', 't_fin', 't_cred', 't_rep'], H = UI.hits.filter(h => want.includes(h.id));
   for (const id of want) if (!H.some(h => h.id === id)) F.push('no button ' + id);

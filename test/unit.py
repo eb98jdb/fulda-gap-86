@@ -1263,7 +1263,7 @@ CHECKS['a crush mark stays where the man was'] = r"""() => { const F = [], real 
 
 CHECKS['damaged towers make no smoke while the game is paused'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); const real = FX.blob; let n = 0; FX.blob = () => { n++; }; const c = mkCanvas(400, 400).getContext('2d'); try { G.opa = { x: 300, y: 300, hp: 10, max: 100, alive: true, dead: false, repl: [], used: {}, hitT: -99, warn: 0 }; for (let i = 0; i < 100; i++) drawOpaTower(c); G.opa.dead = true; for (let i = 0; i < 100; i++) drawOpaTower(c); const T = { x: 300, y: 300, hp: 1, max: 10, alive: true, cd: 1, aim: 0, fireT: -9, lit: 0, shake: 0 }; for (let i = 0; i < 100; i++) drawGuardTower(c, T); T.alive = false; T.downT = G.t; for (let i = 0; i < 100; i++) drawGuardTower(c, T); } finally { FX.blob = real; } if (n) F.push(n + ' puffs from drawing alone'); newGame(); return F; }"""
 
-CHECKS['a crashed aircraft leaves its own wreck, not a BMP'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const k of ['f15', 'an12', 'tu95']) { G.wrecks = []; const a = { k, spr: k, x: 600, y: 400, ang: 0, spd: 60, lost: true, down: true }; planeBreakUp(a); for (let i = 0; i < 200 && !G.wrecks.length; i++) updPlaneCrash(a, 1 / 30); if (!G.wrecks.length) F.push(k + ' leaves nothing'); else if (G.wrecks[0].set === SPR.bmp.wreck) F.push(k + ' leaves a BMP'); else { const t = performance.now(); vxBaked(G.wrecks[0].set, 0); const d = performance.now() - t; if (d > 400) F.push(k + ' wreck takes ' + d.toFixed() + ' ms'); } } newGame(); return F; }"""
+CHECKS['a crashed aircraft leaves its own wreck, not a BMP'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const k of ['f15', 'an12', 'tu95']) { G.wrecks = []; const a = { k, spr: k, x: 600, y: 400, ang: 0, spd: 60, lost: true, down: true }; planeBreakUp(a); for (let i = 0; i < 200 && !G.wrecks.length; i++) updPlaneCrash(a, 1 / 30); if (!G.wrecks.length) F.push(k + ' leaves nothing'); else if (G.wrecks[0].set === SPR.bmp.wreck) F.push(k + ' leaves a BMP'); else { let d = 1e9; for (let q = 0; q < 3 && d > 400; q++) { const S = G.wrecks[0].set; delete S.bk[0]; const t = performance.now(); vxBaked(S, 0); d = Math.min(d, performance.now() - t); } /* best of three fresh builds: a slow moment on the test machine is not a slow wreck (James, 28 Dec) */ if (d > 400) F.push(k + ' wreck takes ' + d.toFixed() + ' ms, best of 3'); } } newGame(); return F; }"""
 
 
 CHECKS['a strike that ends the battle still counts for medals and records'] = r"""() => { const F = [], keep = JSON.stringify(PROGRESS), old = localStorage.getItem(SAVE_KEY); try { loadLevel(4, 7); newGame(); PROGRESS.medals = {}; delete PROGRESS.cs; G.wave = WAVES.length; G.spawning = false; G.countdown = null;
@@ -1379,6 +1379,22 @@ CHECKS['a hovercraft going home finds the gap between the ships'] = r"""() => { 
     const e = spawnEnemy('aist', 0, 0); e.x = x; e.y = coastY(x) + 6; e.ang = e.tang = -Math.PI / 2; e.hp = e.max = 1e9; e.aist = { st: 'out', bx: x, by: e.y, ox: x, q: [], ut: 0, t: 61 };
     let i = 0; for (; i < 90 * 30 && e.alive; i++) { update(1 / 30); G.spawns = []; G.spawning = false; G.countdown = 1e9; G.lives = 20; } if (e.alive) F.push('mission ' + (li + 1) + ': still there after 90 s at ' + Math.round(e.x) + ',' + Math.round(e.y)); } }
   finally { SCREEN = sc; newGame(); } return F; }"""
+
+CHECKS['a position under its own fire, a missile or the Bear cannot be sold'] = r"""() => { const F = []; try { let t, far;
+  const fresh = () => { loadLevel(20, 7); newGame(); G.sart = null; G.sairT = 1e9;   /* no strikes but the ones sent here */ G.supply = 1e6; G.wave = 3; t = build(0, 'aa'); far = null; for (let i = 1; i < SLOTS.length; i++) if (!far || dist(SLOTS[i][0], SLOTS[i][1], t.x, t.y) > dist(far.x, far.y, t.x, t.y)) { if (far) sell(far); far = build(i, 'trench'); } };
+  const tryS = (x, name, want) => { const s0 = G.supply; G.menu = { tower: x }; const it = menuItems().items.find(i => i.id === 'sell'); if (it.ok !== want) F.push(name + ': the button says ' + (it.ok ? 'yes' : 'no')); sell(x); const sold = !G.towers.includes(x); if (sold !== want) F.push(name + (sold ? ': sold' : ': could not be sold')); if (!want && G.supply !== s0) F.push(name + ': money came back'); };
+  fresh(); far.doomed = true; tryS(far, 'final protective fire', false); tryS(t, 'its neighbour', true);
+  const frog = (x, y) => ({ x, y, t: 10, K: frogKind(), tw: t, said: 0 });
+  fresh(); G.frogs = [frog(t.x + 10, t.y)]; tryS(far, 'a missile, far away', true); tryS(t, 'a missile', false); G.frogs[0].hit = true; tryS(t, 'the missile landed', true);
+  fresh(); G.frogs = [frog(t.x + 160, t.y)]; tryS(t, 'a missile falling wide', true);
+  for (const k of ['su25', 'su22', 'mig23']) { fresh(); launchSovJet(k, t, true); tryS(t, k, true); }   /* James: jets and artillery do not stop a sale */
+  fresh(); G.awacsT = 0; G.bearAim = { x: t.x + 60, y: t.y }; tryS(t, 'the Bear', false); tryS(far, 'the Bear, far away', true); G.tsar = { x: t.x + 60, y: t.y, z: 130, t: 0, T: 7, vx: 0 }; G.bearAim = null; tryS(t, 'its bomb', false); G.tsar = null; tryS(t, 'the Bear gone', true);
+  fresh(); launchRamx(t); tryS(t, 'the stealth fighter', true);
+  fresh(); G.proj.push({ k: 'sshell', barrage: { t, hit: false } }); tryS(t, 'a barrage', true); G.proj = [];
+  for (const k of ['frog', 'frogIntro']) if (/sell the position/i.test(HINT_TXT[k][1])) F.push('the field manual still says to sell'); }
+  finally { newGame(); } return F; }"""
+
+CHECKS['upgrading a call-in makes it ready at once'] = r"""() => { const F = []; try { loadLevel(20, 7); newGame(); for (const id in ABIL_LV) { G.supply = 1e6; if (!(id in G.abilLv)) continue; G.abil[id] = 50; if (upgradeAbil(id) && G.abil[id] !== 0) F.push(id + ' still has ' + G.abil[id] + ' s to wait'); } } finally { newGame(); } return F; }"""
 
 
 def main():

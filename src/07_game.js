@@ -82,12 +82,24 @@ function upgrade(t, branch) {
 function sellCond(t) { if (!t.tmax) return 1; const d = clamp(1 - t.thp / t.tmax, 0, 1); return 1 - d * d; }
 function sellValue(t) { return Math.round(t.spent * .6 * sellCond(t)); }
 function sellLines(t, extra) { const c = sellCond(t), L = [`Returns ${sellValue(t)} supply`]; if (c < .995) L.push(`Damage: ${Math.round(t.thp)} / ${t.tmax} condition, refund ${Math.round(c * 100)}% of full value`); if (extra) L.push(extra); return L; }
+// Why this position cannot be sold just now, or null (James, 28 Dec): it has called final protective fire on itself, a FROG or Scud is
+// about to land on it, or it is where the Bear's bomb will fall. Under jets and artillery he wants it sold as usual
+function sellLock(t) {
+  if (t.doomed) return 'It has called final protective fire on itself';
+  const f = (G.frogs || []).find(f => !f.hit && dist(f.x, f.y, t.x, t.y) <= f.K.r + 20); if (f) return `A ${f.K.name} missile is about to hit it`;
+  const B = G.tsar || G.bearAim; if (B && dist(B.x, B.y, t.x, t.y) < BEAR.r1) return 'It is inside the circle the Bear\'s bomb will flatten';
+  return null;
+}
+const sellItem = (t, dy, extra) => { const why = sellLock(t), refund = sellValue(t);
+  return why ? { dx: 0, dy, img: ICONS.sell, isc: 3, label: 'LOCKED', ok: false, max: true, grey: true, fn: () => { }, info: { title: 'Cannot sell now', sub: 'Under attack', lines: [why] }, id: 'sell' }
+    : { dx: 0, dy, img: ICONS.sell, isc: 3, cost: refund, sell: true, ok: true, fn: () => sell(t), info: { title: 'Sell', sub: 'Refund 60% of everything spent, less for damage', lines: sellLines(t, extra) }, id: 'sell' }; };
 function sell(t) {
+  if (sellLock(t)) return false;
   const refund = sellValue(t); G.supply += refund; AU.sell(t.x);
   for (const s of t.soldiers) if (s.target && s.target.blocker === s) s.target.blocker = null;
   G.towers = G.towers.filter(x => x !== t); (G.sold || (G.sold = [])).push(t);
   FX.puffDust(t.x, t.y, 14, 1.8); AU.coin(); floater(t.x, t.y - 20, '+' + refund, '#ffd84a');
-  G.menu = null;
+  G.menu = null; return true;
 }
 const canBlock = (e, t) => e.def.block === 'yes' || (e.def.block === 'at' && t.branch === 'A');
 function inRange(x, y, r, f) { const o = []; for (const e of G.enemies) if (e.alive && e.vis !== false && (!f || f(e)) && dist(x, y, e.x, e.y) <= r + e.r * .5) o.push(e); return o; }

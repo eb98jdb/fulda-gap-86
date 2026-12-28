@@ -543,11 +543,11 @@ function titleMenu(y) {
   if (XMAS.on) { const l = `${UI.touch ? 'Tap' : 'Click'} a slot to build  ·  keys 1–8 call-ins  ·  Space pause  ·  H field manual`; T(l, LW / 2, 700, fitFont(l, 640, 19, FU), '#8c9cba', 'center'); }
   else T('US V Corps · 11th Armored Cavalry Regiment "Blackhorse"', LW / 2, 690, 20, '#7a7a64', 'center');
   { const tw = UI.touch ? 'tap' : 'click'; if (!AU.ctx) T(`♪  ${tw} anywhere for ${XMAS.on ? 'the carol' : 'sound'}`, LW / 2, XMAS.on ? 676 : 660, 20, XMAS.on ? '#ffe2a0' : '#a8a088', 'center'); else if (AU.ctx.state !== 'running') T(`♪  sound is ${AU.ctx.state}: ${tw} to restart it`, LW / 2, XMAS.on ? 676 : 660, 20, '#ff9a6a', 'center'); else if (XMAS.on) T('"Earth stood hard as iron, water like a stone"', LW / 2, 676, 20, '#c8d4e8', 'center'); }
-  button(LW - 152, LH - 64, 136, 48, UI.volOpen ? 'CLOSE' : 'AUDIO', () => { UI.volOpen = !UI.volOpen; }, 't_vol', 22);
+  button(LW - 152, LH - 64, 136, 48, UI.volOpen ? 'CLOSE' : 'OPTIONS', () => { UI.volOpen = !UI.volOpen; }, 't_vol', 22);
   button(LW - 296, LH - 64, 136, 48, 'ABOUT', () => startAbout(), 't_about', 22);   /* credits and licences (20 Dec) */
   if (finaleOpen()) { button(16, LH - 64, 136, 48, 'FINALE', () => startFinale(), 't_fin', 22); button(160, LH - 64, 136, 48, 'CREDITS', () => startCredits(), 't_cred', 22); }
   if (PROGRESS.cs && PROGRESS.cs.played) button(16, finaleOpen() ? LH - 120 : LH - 64, 136, 48, 'REPORT', () => { FIN.fromFinale = false; SCREEN = 'report'; }, 't_rep', 22);
-  if (UI.volOpen) drawVolume(LW - 316, LH - 298);
+  if (UI.volOpen) { drawVolume(LW - 316, LH - 298); drawVersions(LW - 316, LH - 304); }   /* 09h_options.js */
   drawInstButton();   // iPhone: how to play full screen (09f_phone.js)
 }
 const THEME_COL = { summer: ['#5a7a34', 'Summer'], heath: ['#7a5a6a', 'Heathland'], autumn: ['#b0702a', 'Autumn'], winter: ['#dfe6ee', 'Winter'], thaw: ['#8a9a78', 'January thaw'] };

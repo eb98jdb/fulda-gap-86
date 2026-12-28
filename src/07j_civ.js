@@ -154,6 +154,6 @@ const CIV = {
     for (const p of this.R) { const set = S.p[p.pal % S.p.length], ph = civStep(p.ph); items.push({ y: p.y, f: () => { drawRotSh(c, set, p.x / 2 + 1, p.y / 2 + 1, p.ang, ph); drawRot(c, set, p.x / 2, p.y / 2, p.ang, ph); } }); }
   },
 };
-HINT_TXT.civilians = ['Civilians on the roads', 'Refugees are still getting out west. Nobody aims at them, but shells, bombs, rockets, mines and tanks do not choose. Civilians killed cost you a life, but no more than one each wave. The aim circle turns amber when civilians are inside it.'];
+HINT_TXT.civilians = () => ['Civilians on the roads', `Refugees are still getting out west. Nobody aims at them, but shells, bombs, mines and tanks can kill them. ${!ENDLESS && LV <= 3 ? 'A wave in which any are killed costs you one life.' : 'Every one killed costs you a life.'} The aim circle turns amber when any are inside it.`];
 // every explosion in the game goes through FX.explode, so collateral harm is caught there (set up once FX exists)
 if (typeof FX !== 'undefined' && !FX.__civ) { const ex0 = FX.explode; FX.explode = function (x, y, s, o) { try { CIV.blast(x, y, s, CIV.blastBy(s, o)); } catch (e) { } return ex0.apply(this, arguments); }; FX.__civ = true; }

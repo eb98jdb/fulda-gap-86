@@ -1405,6 +1405,13 @@ CHECKS['the radio says what really killed a refugee: a mine, a vehicle blowing u
     go('shell', c => { G.enemies = []; FX.explode(c.x, c.y, 1.6, {}); });
     if (CIV.SAID.mine.concat(CIV.SAID.wreck).some(t => /round|fire/i.test(t))) F.push('a mine or a wreck is called gunfire');
   } finally { RADIO.say = say; Math.random = R; } return F; }"""
+CHECKS['pop-up cards fit what is happening, and the way you play'] = r"""() => { const F = [], off = HINTS_OFF, th = UI.touch, card = k => { G.hintQ = []; G.hintSeen = {}; HINTS.add(k); return G.hintQ[0] ? G.hintQ[0].title + ': ' + G.hintQ[0].text : ''; }; HINTS_OFF = false; try {
+    loadLevel(2, 7); newGame(); if (!/one life/.test(card('civilians'))) F.push('mission 3 civilians: ' + card('civilians')); loadLevel(6, 7); newGame(); if (!/Every one killed/.test(card('civilians'))) F.push('mission 7 civilians: ' + card('civilians'));
+    if (firstLevelWith('feat', 'flank') !== 4 || !/From mission 5/.test(THREAT.bmp)) F.push('the BMP card names the wrong mission');
+    loadLevel(15, 7); newGame(); for (const [job, re] of [['recon', /photographing/], ['hunt', /Sentry/]]) { G.hintQ = []; G.hintSeen = {}; launchFoxbat(job, { x: 300, y: 300 }, true); const q = G.hintQ.find(h => /Foxbat/.test(h.title)); if (!q || !re.test(q.text)) F.push('Foxbat ' + job + ': ' + (q && q.text)); }
+    for (const [k, re] of [['an2', /An-2/], ['spz', /Hip/], ['skyhelo', /Black Hawk/], ['skyhook', /balloon/], ['towerLost', /build on the same ground/]]) if (!re.test(card(k))) F.push(k + ': ' + card(k));
+    for (const t of [true, false]) { UI.touch = t; for (const k in HINT_TXT) { const c = card(k); if (t && /\bclick\b|\(key \d/i.test(c)) F.push('on a touchscreen: ' + c.slice(0, 60)); } if (!t && !/key 3/.test(card('mines'))) F.push('the key is gone with a keyboard'); }
+  } finally { HINTS_OFF = off; UI.touch = th; newGame(); } return F; }"""
 
 
 def main():

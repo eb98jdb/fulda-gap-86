@@ -82,7 +82,7 @@ function updAn2(e, dt) {   // returns true while the Colt is off its road
     if (H.dt <= 0 && H.k < AN2.team) {
       H.dt = .7; H.k++; const s = spawnEnemy('spz', e.path, e.d, 0, e.P);
       s.x = e.x - Math.cos(e.ang) * 6 + Math.sin(e.ang) * 7; s.y = e.y - Math.sin(e.ang) * 6 - Math.cos(e.ang) * 7; s.free = { t: H.t, sab: 0, done: 0, life: AN2.life, ride: e }; H.riders.push(s);
-      FX.puffDust(s.x, s.y, 1, .5); if (H.k === 1) HINTS.add('spz', 1);
+      FX.puffDust(s.x, s.y, 1, .5); if (H.k === 1) HINTS.add('an2', 1);
     }
     if (H.k >= AN2.team) H.st = 'wait';
   } else if (H.st === 'wait') {   // engine ticking over until the team is back aboard
@@ -107,6 +107,7 @@ function an2Return(e, F, dt) {
   e._goal = [P.x, P.y]; const a = Math.atan2(P.y - e.y, P.x - e.x); e.ang = turnTo(e.ang, a, 6 * dt); e.tang = e.ang; e.x += Math.cos(a) * e.cs * 1.1 * dt; e.y += Math.sin(a) * e.cs * 1.1 * dt; e.d += e.cs * dt * .2;
   return true;
 }
+HINT_TXT.an2 = ['Spetsnaz by biplane', 'An An-2 Colt has landed two Spetsnaz near one of your positions. They set charges that knock it out for a while, then run back to the plane. It waits for them on the ground, where anything can hit it.'];
 // airborne Colts: shadow on the ground, the plane, and its propeller disc
 function drawAn2Air(c) {
   for (const e of G.enemies) if (e.type === 'an2' && e.alive && e.air && e.vis !== false) {

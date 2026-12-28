@@ -548,7 +548,6 @@ function updFlareShip(a, dt) {
 }
 // positions under a Soviet flare are lit up for their gunners
 const towerLit = t => (G.flares || []).some(f => f.sov && dist(f.x, f.y, t.x, t.y) < 200);
-HINT_TXT.nightMission = ['Night mission', 'Visibility is very short. Flare ships light the road for a while; Soviet flares over your positions let their gunners shoot back harder. Thermal sights are worth their weight in gold tonight.'];
 
 /* the REPLACED confirmation goes on the top layer with a dark backing, like the REPLACE? prompt, so smoke, units and panels can't cover it (build 124) */
 function drawOpMsgs() {

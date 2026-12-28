@@ -522,7 +522,7 @@ function drawRally() {
 const MENU_SCR = sc => sc === 'title' || sc === 'select' || sc === 'brief' || sc === 'finale' || sc === 'credits' || sc === 'report' || sc === 'about' || sc === 'training';
 function dim() { if (XMAS.scr(SCREEN)) XMAS.scene(); ctx.fillStyle = 'rgba(6,8,4,.5)'; ctx.fillRect(0, 0, LW, LH); const g = ctx.createLinearGradient(0, 0, 0, LH); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(.5, 'rgba(0,0,0,.1)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
 // Semver: v1.0.0 = first production release. BUILD = published iteration count (29 to date); bump on every publish.
-const GAME_VERSION = 'v1.7.0', GAME_BUILD = 197;
+const GAME_VERSION = 'v1.7.0', GAME_BUILD = 198;
 function drawTitle() {
   if (XMAS.on) { XMAS.title(); titleMenu(566); return; }   // Christmas (08b_xmas.js)
   dim();
@@ -1080,13 +1080,14 @@ cvs.addEventListener('pointermove', e => {
 });
 cvs.addEventListener('pointercancel', e => { TOUCH.pts.delete(e.pointerId); TOUCH.two = null; if (TOUCH.hold) { clearTimeout(TOUCH.hold.id); TOUCH.hold = null; } DRAG.down = false; DRAG.slider = null; });
 cvs.addEventListener('pointerleave', () => { if (UI.touch) return; UI.mx = -1; UI.my = -1; UI.hover = null; UI.hoverSlot = -1; });
-for (const ev of ['touchend', 'click', 'keyup']) window.addEventListener(ev, () => AU.init(), { passive: true, capture: true });
+for (const ev of ['touchend', 'click', 'keyup']) window.addEventListener(ev, () => AU.tap(), { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { // background tab: pause, and stop engines, music and spoken radio droning on
     if (G && SCREEN === 'play') G.paused = true;
     if (AU.ctx && AU.ctx.state === 'running') { try { const p = AU.ctx.suspend(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
     try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') VOX.stop(); } catch (e) { }
-  } else if (AU.ctx) AU.unlock();
+    AU.away();
+  } else AU.back();
 });
 /* the touch controls card: once per device, at the first touch in a mission, not in a practice lesson (iPad review, 19 Dec) */
 function touchTips() {

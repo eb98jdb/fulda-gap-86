@@ -90,4 +90,4 @@ function updUH60(a, dt) {
 }
 function dustDown(a, dt) { if (Math.random() < dt * 22) { const r = rand(18, 34), an = rand(0, TAU); FX.blob(a.x + Math.cos(an) * r, a.y + 16 + Math.sin(an) * r * .7, RAMP.dust, 1, rand(3, 5), .7, { vx: Math.cos(an) * 60, vy: Math.sin(an) * 40, drag: 3, layer: 0, a: .6 }); } }
 Object.assign(LOW_AIR, { uh60: 1 }); HELI_K.uh60 = 1;
-HINT_TXT.paraLift = ['Air-mobile paratroopers', 'Paratroop squads now stay for the whole mission. They push towards enemies close by, and if nothing is coming their way they call a UH-60 Black Hawk to fly them to the fight.'];
+HINT_TXT.paraLift = ['Paratroopers want a lift', 'With nothing left to fight where they are, your paratroopers have called a Black Hawk to fly them to the fighting. They do this by themselves, and stay for the whole mission.'];

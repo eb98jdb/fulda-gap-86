@@ -284,6 +284,34 @@ function airGazelle() {
   A.fin(-10.6, -13.4, -13.2, -15.4, 0, 2.6, 6.6, c, 0, 1.6).fill(-14.6, -12.4, -.9, .9, 2.8, 5.2, (x, y, z) => Math.hypot(x + 13.5, z - 4) < 1.1, AIRC.dk).wing([[-8.4, .3], [-8.6, 2.6], [-10, 2.6], [-10, .3]], 3, .5, c);   // the fan in the fin
   for (const s of [-1, 1]) A.box(1.2, 2, s > 0 ? 1.6 : -5, s > 0 ? 5 : -1.6, 2.6, 3.2, d); return A.stores(-1.2, 3.9, 5, .5, rgba(120, 116, 82), 1.6).stores(-1.2, 5, 5, .5, rgba(120, 116, 82), 1.6).V;   // HOT launchers
 }
+/* Lynx AH.1 of the Army Air Corps: skids, a wide rounded cabin under a flat engine deck, four TOW tubes each side, and a tail rotor on the
+   left with half a tailplane on the right. True size: nose at 15, tail at -20 */
+function airLynx() {
+  const G0 = rgba(84, 100, 60), K0 = rgba(38, 41, 34), A = new Air(44, 26, 12), c = (x, y) => { const q = x * .4 + y * .34 + vnoise(x * .3 + 50, y * .3 + 50, 83) * 2.2; return ((q % 3) + 3) % 3 < 1.12 ? K0 : vnoise(x * .5 + 9, y * .5 + 9, 84) > .62 ? cdark(G0, .07) : G0; }   /* broad black bands across the green */, d = (x, y) => cdark(c(x, y), .16), tube = rgba(122, 126, 94), rail = rgba(50, 54, 42), warm = rgba(74, 66, 56);
+  airSkids(A, -3.6, 10.6, 3.2); for (const s of [-1, 1]) A.box(10.4, 11.4, s * 3.2 - .25, s * 3.2 + .25, .5, 1.3, AIRC.dk);   // the skids turn up at the front
+  A.body([[-19.2, .55, 4, 5.4], [-12, .85, 3.4, 5.6], [-5, 1.25, 2.6, 5.9], [-2.4, 2.7, 1.5, 6.2], [0, 3.25, 1.2, 6.4], [8, 3.25, 1.2, 6.4], [11.4, 2.8, 1.2, 5.4], [13.8, 1.8, 1.4, 4], [15.4, .6, 1.9, 3]], c, 0, 3);
+  /* flat engine deck: two Gems side by side behind the gearbox, their intakes ahead and short pipes behind */
+  A.pair(1.3, [[-4.4, .75, 5.8, 7.2], [-2.6, 1.15, 5.8, 7.8], [1.4, 1.2, 5.8, 8]], d, 3).body([[.6, 1.5, 6, 8.3], [2.4, 1.7, 6, 8.7], [5.2, 1.5, 6, 8.4], [7.4, .8, 6, 7.2]], d);
+  for (const s of [-1, 1]) {
+    A.box(1.4, 2, s * 2.2 - .55, s * 2.2 + .55, 6.2, 7.6, AIRC.black).box(-5.4, -4.2, s * 1.4 - .55, s * 1.4 + .55, 6, 7.2, AIRC.burnD).box(-5.2, -4.4, s * 1.4 - .3, s * 1.4 + .3, 6.6, 7.25, AIRC.black);   // intakes, exhausts
+    A.paint(-2.2, .4, s * 1.4 - .8, s * 1.4 + .8, (x, y, k) => Math.floor((x + 9) * 1.7) & 1 ? cdark(k, .3) : 0);   // cooling louvres
+    A.paint(-10.4, -5.4, s * .7 - .7, s * .7 + .7, (x, y, k) => cmix(k, warm, clamp((x + 10.4) / 7, 0, .5)));   // soot along the boom
+    A.paint(1.2, 7.4, s * 3 - .4, s * 3 + .4, x => x > 2.4 && x < 4.4 || x > 5 && x < 7 ? AIRC.glass : 0);   // the big windows in the sliding doors
+  }
+  /* cockpit: a deep windscreen in two panes, a roof window over each seat, doors with their own glass */
+  A.glass(9.4, 14.4, 2.35, 3, 6, 0).box(9.4, 14.2, -.18, .18, 4, 6.15, c); for (const s of [-1, 1]) A.paint(7.4, 8.9, s * 1.45 - .75, s * 1.45 + .75, () => rgba(66, 98, 92)).paint(9.1, 11, s * 2.8 - .35, s * 2.8 + .35, () => AIRC.glass);
+  A.box(8.4, 9.8, -1.75, -.55, 6.2, 7.7, K0).box(9.7, 10, -1.55, -.75, 6.5, 7.4, AIRC.glint);   // the TOW sight, on the roof over the gunner in the left seat
+  A.box(14.2, 15, -.5, .5, 1.2, 1.9, AIRC.dk).box(11.8, 12.1, -.12, .12, 6, 7.2, AIRC.dk);   // landing lamp, wiper and pitot post
+  /* the swept tail: tail rotor gearbox on the left, half a tailplane on the right */
+  A.fin(-14.6, -18.4, -18.2, -20.8, 0, 4.6, 10.4, c, 0, 1.1).fill(-20.3, -18, .2, 5.6, 9.8, 10.4, (x, y) => x < -18 - (y - .2) * .12, c).box(-20.2, -19, -1.1, 0, 9, 9.9, AIRC.hub).box(-20.9, -20.6, -.2, .2, 8, 8.5, AIRC.red);
+  /* eight TOWs: four tubes each side on an outrigger, pale tubes with dark mouths */
+  for (const s of [-1, 1]) {
+    A.box(-1.2, .2, s > 0 ? 2.8 : -5.4, s > 0 ? 5.4 : -2.8, 2.9, 3.5, rail).box(-2.8, 2, s * 5.4 - .3, s * 5.4 + .3, 1.8, 4.1, AIRC.black).box(-1, .2, s * 5.4 - .8, s * 5.4 + .8, 4.2, 5, rail);
+    for (const y of [4.55, 6.25]) for (const z of [1.7, 3.3]) { const Y = s * y; A.fill(-3.2, 2.8, Y - .62, Y + .62, z, z + 1.3, (x, q, h) => Math.hypot(q - Y, h - z - .65) <= .64, (x, q, h) => x > 2.2 ? rgba(176, 172, 138) : x < -2.7 ? AIRC.black : x > -1.9 && x < -1.5 || x > 1.1 && x < 1.5 ? rail : h > z + 1 ? clight(tube, .12) : tube); }
+  }
+  A.seam(1.8, 1.9, 1.8, 3.2).seam(7.5, 0, 7.5, 3.2, .26).seam(-2.2, .4, -2.2, 2.6).seam(-11.4, 0, -11.4, .8);
+  return A.round(-13.4, 0, [[.34, rgba(150, 44, 38)], [.78, rgba(44, 58, 104)]]).V;   // the low-visibility Army roundel
+}
 function airHip() {
   const A = new Air(42, 22, 11, 99, 1, 1.36), c = airCamo([rgba(110, 120, 74), rgba(150, 136, 94)], [.56, .44], .16, 68), d = rgba(84, 92, 58);
   A.body([[-19, .5, 3.6, 5.4], [-7.4, 1.3, 2.6, 5.8], [-5, 2.6, 1.6, 6], [12, 2.7, 1.2, 6], [15.4, 2, 1.4, 5], [18.4, .6, 2, 3.4]], c, 0, 2.6).pair(3.3, [[-3, .5, 1.4, 3.2], [-1, 1.1, 1, 3.8], [6, 1.1, 1, 3.8], [8, .5, 1.4, 3.2]], d).pair(1.2, [[-1, .8, 5.6, 7.6], [2, 1.2, 5.6, 8.2], [8, 1.1, 5.6, 8], [9.4, .7, 5.8, 7.4]], d); for (const s of [-1, 1]) A.box(8.8, 9.8, s * 1.2 - .7, s * 1.2 + .7, 6, 7.6, AIRC.black);
@@ -324,7 +352,7 @@ function airInstall() {
   for (const [k, m, a] of [['a10', airA10, 70], ['f111', airF111(), 70], ['f111a', airF111(0), 70], ['f111b', airF111(.28), 70], ['f111c', airF111(.8), 70], ['f111d', airF111(1), 70], ['f4', airF4(false), 70], ['phantom', airF4(true), 60], ['f104', airF104, 60], ['f15', airF15, 60], ['f19', airF19, 60], ['f14', airF14, 60], ['cf18', airCF18, 60], ['tornado', airTornado, 70], ['harrier', airHarrier, 85],
     ['b52', airB52, 60], ['b1', airB1, 70], ['c130', airHerc('c130'), 70], ['ac130', airHerc('ac130'), 70], ['mc130', airHerc('mc130'), 70], ['an12', airHerc('an12'), 70], ['c141', airC141, 60], ['e3', airE3, 50], ['sr71', airSR71, 40], ['tr1', airTR1, 30],
     ['su25', airSu25, 60], ['mig23', airMig23, 60], ['su22', airSu22, 60], ['tu95', airTu95, 70], ['mig25', airMig25, 50], ['ramx', airRamX, 60],
-    ['huey', airHuey(false), 80], ['hueyMed', airHuey(true), 80], ['apache', airCobra, 80], ['ah64', airAH64, 80], ['uh60', airUH60, 80], ['mh6', airMH6(false), 80], ['mh6L', airMH6(true), 80], ['chinook', airChinook, 80], ['ch53', airCH53, 80], ['gazelle', airGazelle, 80]]) put(k, m, a);
+    ['huey', airHuey(false), 80], ['hueyMed', airHuey(true), 80], ['apache', airCobra, 80], ['ah64', airAH64, 80], ['uh60', airUH60, 80], ['mh6', airMH6(false), 80], ['mh6L', airMH6(true), 80], ['chinook', airChinook, 80], ['ch53', airCH53, 80], ['lynx', airLynx, 80], ['gazelle', airGazelle, 80]]) put(k, m, a);
   for (const [k, m] of [['hip', airHip], ['an2', airAn2], ['mi26', airMi26]]) Object.assign(S[k], A.parts[k] = { hull: set(m, 80), wreck: ruinSet(m, { kind: k === 'an2' ? 'plane' : 'heli' }, { soft: 1 }) });
   S.canopy.hd = (A.canopy = { hd: () => canopyFine(false) }).hd; S.canopyS.hd = (A.canopyS = { hd: () => canopyFine(true) }).hd;
   for (const k in S.art) if (S[k] && S[k].vox) { const o = S.art[k]; S.art[k] = airArt(S[k], o.width, o.height); }

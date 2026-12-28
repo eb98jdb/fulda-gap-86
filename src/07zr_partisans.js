@@ -49,8 +49,8 @@ function pgSprites(k) {
 // a partisan's weapons: the group's rifle, then the group's anti-tank weapon if it has one
 function pgFight(o, p, dt) {
   const g = pgOf(o); p.cd -= dt;
-  if (p.cd <= 0 && p.rpg > 0) { const t = firstOf(inRange(p.x, p.y, 115, e => !outOfReach(e) && e.arm >= 1 && e.arm <= g.rpgArm)); if (t) { p.rpg--; p.cd = rand(2.5, 3.5); p.actT = G.t; p.actAt = [t.x, t.y]; const ang = Math.atan2(t.y - p.y, t.x - p.x); LASTBY = { strike: { k: 'partisan', noBonus: true } }; G.proj.push({ k: 'missile', x: p.x, y: p.y - 2, ox: p.x, oy: p.y, ang, spd: 150, acc: 420, max: 300, turn: 2.5, tg: t, dmg: g.rpgDmg, type: 'AT', life: 2.2, owner: LASTBY }); FX.muzzle(p.x, p.y, ang, .8, true); LASTBY = null; o.firedT = G.t; o.heat += 2; return; } }
-  if (p.cd <= 0) { const e = firstOf(inRange(p.x, p.y, g.rng, e => !outOfReach(e) && e.arm <= g.arm)); p.cd = e ? rand(...g.rate) : .5; if (e) { p.actT = G.t; p.actAt = [e.x, e.y]; LASTBY = { strike: { k: 'partisan', noBonus: true } }; hurt(e, g.dmg, 'SA', 'sol'); LASTBY = null; FX.tracer(p.x, p.y, e.x + rand(-3, 3), e.y + rand(-3, 3), trN()); o.firedT = G.t; o.heat += g.rng > 160 ? .5 : 1; } }
+  if (p.cd <= 0 && p.rpg > 0) { const t = firstOf(inRange(p.x, p.y, 115, e => !outOfReach(e) && e.arm >= 1 && e.arm <= g.rpgArm)); if (t) { p.rpg--; p.cd = rand(2.5, 3.5); p.actT = G.t; p.actAt = [t.x, t.y]; const ang = Math.atan2(t.y - p.y, t.x - p.x); LASTBY = { strike: { k: 'partisan', noBonus: true, dz: o.dz } }; G.proj.push({ k: 'missile', x: p.x, y: p.y - 2, ox: p.x, oy: p.y, ang, spd: 150, acc: 420, max: 300, turn: 2.5, tg: t, dmg: g.rpgDmg, type: 'AT', life: 2.2, owner: LASTBY }); FX.muzzle(p.x, p.y, ang, .8, true); LASTBY = null; o.firedT = G.t; o.heat += 2; return; } }
+  if (p.cd <= 0) { const e = firstOf(inRange(p.x, p.y, g.rng, e => !outOfReach(e) && e.arm <= g.arm)); p.cd = e ? rand(...g.rate) : .5; if (e) { p.actT = G.t; p.actAt = [e.x, e.y]; LASTBY = { strike: { k: 'partisan', noBonus: true, dz: o.dz } }; hurt(e, g.dmg, 'SA', 'sol'); LASTBY = null; FX.tracer(p.x, p.y, e.x + rand(-3, 3), e.y + rand(-3, 3), trN()); o.firedT = G.t; o.heat += g.rng > 160 ? .5 : 1; } }
 }
 // a partisan's road work: small mines, a felled tree, or a railwayman's heavy charge
 function pgRoadWork(o, p, dt) {
@@ -60,9 +60,9 @@ function pgRoadWork(o, p, dt) {
   if (Math.random() < (g.fell ?? .3) && pgFellTree(o, p, g)) { if (!o.fellSaid) { o.fellSaid = true; RADIO.say(g.call, pick(['Charge is on a big tree by the road. Fire in the hole!', 'Setting a charge on a tree over the road. Watch this.']), { col: g.col, pri: 1 }); } return; }
   const nr = nearestRoad(p.x, p.y);
   if (nr.d >= 140 || G.enemies.some(e => e.alive && !e.air && dist(e.x, e.y, nr.x, nr.y) < 90)) return;
-  if (g.mine === 'apm') { if ((G.apm || []).some(f => dist(f.x, f.y, nr.x, nr.y) < 50)) return; (G.apm = G.apm || []).push({ t: null, x: nr.x + rand(-8, 8), y: nr.y + rand(-6, 6), ang: nr.ang, r: 18, n: 2, cd: 0, seed: Math.floor(Math.random() * 1e4), partisan: true }); }
+  if (g.mine === 'apm') { if ((G.apm || []).some(f => dist(f.x, f.y, nr.x, nr.y) < 50)) return; (G.apm = G.apm || []).push({ t: null, x: nr.x + rand(-8, 8), y: nr.y + rand(-6, 6), ang: nr.ang, r: 18, n: 2, cd: 0, seed: Math.floor(Math.random() * 1e4), partisan: true, dz: o.dz }); }
   else if (g.mine === 'tree') { if ((G.obst || []).some(f => f.tree && dist(f.x, f.y, nr.x, nr.y) < 80)) return; (G.obst = G.obst || []).push({ t: null, x: nr.x, y: nr.y, ang: nr.ang, r: 34, slow: .45, life: 70, tree: true }); FX.puffDust(nr.x, nr.y, 6, 1); }
-  else if (g.mine === 'charge') { if (G.mines.some(m => m.pg && dist(m.x, m.y, nr.x, nr.y) < 60)) return; G.mines.push({ x: nr.x + rand(-5, 5), y: nr.y + rand(-4, 4), t: -90, dmg: 300, pg: true });   /* a dug-in charge lasts longer than a scattered mine */ }
+  else if (g.mine === 'charge') { if (G.mines.some(m => m.pg && dist(m.x, m.y, nr.x, nr.y) < 60)) return; G.mines.push({ x: nr.x + rand(-5, 5), y: nr.y + rand(-4, 4), t: -90, dmg: 300, pg: true, dz: o.dz });   /* a dug-in charge lasts longer than a scattered mine */ }
   if (!o.mineSaid) { o.mineSaid = true; RADIO.say(g.call, g.mined, { col: g.col, pri: 1 }); }
 }
 for (const k in PGROUP) HINT_TXT['pg_' + k] = ['Partisans: ' + PGROUP[k].name.replace(/^the /, 'The '), PGROUP[k].hint];

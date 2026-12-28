@@ -52,13 +52,13 @@ const FOW = {
   mul() { if (G.thermT > 0) return 1.5; return { clear: 1, overcast: .95, rain: .87, fog: .62, storm: .78, snow: .85, blizzard: .55, night: isNightMission() ? .5 : .55 }[G.wx] || 1; },
   mark(x, y, r) { const C = this.C, gw = this.gw, gh = this.gh, x0 = Math.max(0, Math.floor((x - r) / C)), x1 = Math.min(gw - 1, Math.floor((x + r) / C)), y0 = Math.max(0, Math.floor((y - r) / C)), y1 = Math.min(gh - 1, Math.floor((y + r) / C)); for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const dx = (i + .5) * C - x, dy = (j + .5) * C - y; if (dx * dx + dy * dy <= r * r) this.vis[j * gw + i] = 1; } },
   visAt(x, y) { if (!this.on || G.satT > 0) return true; const i = Math.floor(x / this.C), j = Math.floor(y / this.C); if (i < 0 || j < 0 || i >= this.gw || j >= this.gh) return false; return this.vis[j * this.gw + i] === 1; },
-  vision(t) { return t.type === 'ce' ? 200 : t.type === 'trench' ? 170 : t.type === 'arty' ? 190 : t.type === 'aa' ? (t.branch === 'B' ? 320 : t.branch === 'A' ? 250 : 260) : t.branch === 'A' ? 250 : 230; },
+  vision(t) { return t.type === 'ce' ? 200 : t.branch === 'C' && t.type !== 'arty' ? heavyVision(t) : t.type === 'trench' ? 170 : t.type === 'arty' ? 190 : t.type === 'aa' ? (t.branch === 'B' ? 320 : t.branch === 'A' ? 250 : 260) : t.branch === 'A' ? 250 : 230; },
   update(dt) {
     if (!this.vis) this.init();
     this.tick -= dt;
     if (this.tick <= 0) {
       this.tick = .1; this.vis.fill(0); const m = this.mul();
-      for (const t of G.towers) { this.mark(t.x, t.y, this.vision(t) * m); for (const so of t.soldiers) if (so.alive) this.mark(so.x, so.y, 110 * m); }
+      for (const t of G.towers) { this.mark(t.x, t.y, this.vision(t) * (t.st.milan && t.st.milan.night ? Math.max(1, m) : m)); for (const so of t.soldiers) if (so.alive) this.mark(so.x, so.y, 110 * m); }
       for (const q of G.squads) for (const so of q.soldiers) if (so.alive) this.mark(so.x, so.y, (so.z > 0 ? 200 : 130) * m);
       for (const op of FOW_OPS) this.mark(op[0], op[1], op[2] * m);
       opaVision((x, y, r) => this.mark(x, y, r * m));
@@ -66,6 +66,7 @@ const FOW = {
       for (const S of G.ships || []) this.mark(S.x, S.y, 240 * m);
       if (G.wx === 'night') nightVision((x, y, r) => this.mark(x, y, r));
       for (const a of G.air) if (a.k !== 'an12' && !a.enemy && a.x !== undefined) this.mark(a.x, a.y, 210);
+      if (G.lynxTeam && lynxOut(G.lynxTeam)) this.mark(G.lynxTeam.x, G.lynxTeam.y, LYNX.milan.range * m);
       if (G.asat && G.asat.jet) this.mark(G.asat.jet.x, G.asat.jet.y, 210);
       if (G.satScan >= 0) { const sx = G.satScan * WW; for (let j = 0; j < this.gh; j++) for (let i = 0; i < this.gw; i++) if ((i + .5) * this.C < sx) this.vis[j * this.gw + i] = 1; }
       if (G.satT > 0 && G.satScan < 0) this.vis.fill(1);

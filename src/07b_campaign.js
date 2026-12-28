@@ -14,6 +14,11 @@ const HINT_TXT = {
   thB: ['M3 Bradley section', 'Cavalry Fighting Vehicles: the scout Bradley, with two scouts and extra missiles in the back instead of an infantry squad. Its 25mm cannon shreds light armour and can also hit helicopters.'],
   aaA: ['Stinger section', 'Long-range heat-seeking missiles. Air only, but deadly to Hinds.'],
   aaB: ['Gepard flak', 'West German radar-guided twin 35mm. Hits helicopters and ground targets, and weather does not reduce its range.'],
+  trenchC: ['Milan team', 'The heavy choice for a trench. West German missiles that reach far down the road at night and in fog, with a long wait between shots. They do not block tanks, so keep a rifle trench in front.'],
+  aaC: ['HAWK battery', 'The heavy choice for air defence. It reaches transports and Hinds far off, but cannot fire at anything close. Keep a Vulcan beside it.'],
+  thC: ['Striker with Swingfire', 'The heavy choice for tank-hunters. It fires from behind cover, so tanks cannot shoot back until they are nearly on top of it.'],
+  ceC: ['Giant Viper', 'The heavy choice for engineers. Once a wave, a hose of explosive is laid along the road by rocket and blown.'],
+  artyC: ['Lance missile', 'The heavy choice for artillery. One huge missile every half minute, anywhere on the map, at the thickest group your side can see. Spotters make it better.'],
   mines: ['Minefield (key 3)', 'Lay anti-tank mines on the road. Only vehicles set them off, and they stay armed for 30 seconds, so lay them just ahead of an armoured column.'],
   a10: ['A-10 gun run (key 1)', 'Click a road. The A-10 strafes along it against the flow of traffic, hitting every ground target on the line. Grounded at night and in fog, storms and blizzards.'],
   f111: ['F-111 strike (key 2)', 'Cluster bombs on a circle. It flies in any weather, but rain and storms scatter the bombs.'],
@@ -32,7 +37,7 @@ const HINT_TXT = {
   stingerCall: ['Stinger teams on call', 'Infantry who spot a Hind nearby call a Stinger team forward. The team fires two missiles and then returns to the rear. A reinforced paratrooper platoon also jumps with its own Stinger gunner.'],
   maxLv2: ['Upgrades', 'Click a position to upgrade it. Upgrades cost supply but make the position much stronger.'],
   maxLv3: ['Level 3', 'Positions can now be upgraded to level 3.'],
-  maxLv4: ['Specialisations', 'At level 3, each position can specialise into one of two branches. The choice cannot be undone, so think about what you face.'],
+  maxLv4: ['Specialisations', 'At level 3, each position can specialise into one of two branches, and later in the campaign a third, heavier one. The choice cannot be undone, so think about what you face.'],
   maxLv5: ['Level 5', 'Every specialisation can now take one more upgrade to level 5.'],
   wave: ['Starting a wave', 'Click WAVE in the top right (or the red marker on the road) to send the next wave. Calling it early earns bonus supply.'],
   rain: ['Rain', 'Rain shortens tower range, scatters bombs and slows enemy vehicles in the mud.'],
@@ -142,6 +147,7 @@ function natoUnit(t) {
     arty: `Howitzer Battery, ${acr}`, artyA: '8-inch battery, V Corps Artillery', artyB: 'MLRS battery, V Corps Artillery',
     aa: 'Air Defense Battery, 11th ACR', aaA: 'Stinger section, Air Defense Battery, 11th ACR', aaB: 'Gepard battery, 5th Panzer Division (Bundeswehr)',
     th: `Anti-armour section, Troop ${tr}, ${acr}`, thA: `Tank Company ${TROOP[sq][3]}, ${acr}`, thB: `Troop ${tr}, ${acr} (M3 Bradley)`,
+    trenchC: 'Milan team, Panzergrenadiers, 5th Panzer Division (Bundeswehr)', aaC: 'HAWK battery, 32nd Army Air Defense Command', thC: 'Guided weapons troop, 16th/5th Lancers (British Army)', ceC: 'Royal Engineers, 1st (British) Corps', artyC: 'Lance battery, V Corps Artillery',
   }[k];
 }
 const GB_NAMES = ['Pte Hughes', 'Cpl Bell', 'L/Cpl Davies', 'Pte Walsh', 'Pte McKenzie', 'Pte Evans', 'Pte Doyle', 'L/Cpl Shaw', 'Pte Robson', 'Pte Clarke'];
@@ -250,6 +256,7 @@ function airCard(a) {
   const doing = { harrier: a.st === 'deck' ? (a.sorties > 0 ? 'On deck, rearming' : 'On deck, out of Rockeyes') : a.st === 'lift' ? 'Lifting off vertically' : a.st === 'go' ? 'Attack run with Rockeye cluster bombs' : 'Returning to the ship', ch53: a.st === 'deck' ? 'On deck' : a.st === 'drop' ? 'Landing Marines' : a.st === 'back' || a.st === 'land' ? 'Returning to the ship' : 'Carrying Marines ashore', ah64: apDo, mh6: a.loaded ? `Extracting the Green Light team, ${a.loaded} aboard` : 'Flying in to extract the Green Light team', uh60: 'Air-mobile lift: moving a paratroop squad to the fight', a10: 'Gun run with the GAU-8 30mm cannon', f111: 'Low-level cluster-bomb attack', c130: 'Dropping paratroopers', huey: { resup: 'Ammunition and weapons resupply', ammo: 'Ammunition resupply', eng: 'Bringing in a repair team', troops: 'Bringing in a fire team' }[a.mission], dustoff: 'Casualty evacuation', apache: `Hovering in a battle position, ${Math.max(0, Math.ceil(a.dur || 0))}s left on station`, chinook: 'Sling-load lift of a position', f19: 'Stealth laser-guided bombing run', f15: `Hunting Hinds and enemy jets · ${plu(a.msl ?? 0, 'missile')} left · ${nk(a.kills)}`, b52: 'Arc Light carpet-bombing run from 30,000 feet', b1: 'Delivering a B61 tactical nuclear weapon', ac130: `Left-hand orbit, firing into the target circle${a.dur ? ` · ${Math.ceil(a.dur)}s left` : ''}`, an12: 'Paratroop drop behind our line',
     sr71: 'Photographing the whole sector at Mach 3', tr1: 'Mapping enemy vehicles by radar from 70,000 feet', e3: 'On station, watching for Soviet aircraft', flareship: 'Lighting up the battlefield', c141: 'Dropping paratroopers', snipdrop: 'Flying a sniper team to its hide', civevac: 'Flying villagers to safety' }[k];
   if (a.k === 'gazelle') return { title: I[0], sub: I[1], lines: [a.st === 'hover' ? (a.wire ? 'Popped up, guiding a HOT missile' : 'Hovering behind the trees') : a.st === 'in' ? 'Flying in low' : 'Heading home', `HOT ${a.hot} left · ${nk(a.kills)}`], desc: 'Works on its own. Shilkas and SAMs drive it away.' };
+  if (a.k === 'lynx') return lynxCard(a);
   if (a.k === 'cf18') return { title: I[0], sub: I[1], lines: [a.fired ? 'Off target, climbing away' : 'Rocket and gun pass on the column', nk(a.kills)], desc: 'Works on its own. SAMs with the column will engage it.' };
   return { title: I[0], sub: I[1], lines: (doing ? [doing] : []).concat(a.k === 'apache' ? [a.ah64 ? `Hellfire ${a.hf} · Hydra ${a.hyd} · 30mm · ${nk(a.kills)}` : `TOW AT 280 · 20mm cannon · ${nk(a.kills)}`] : []), desc: a.k === 'an12' ? 'Out of reach for most of your guns. Shoot the paratroopers instead.' : '' };
 }
@@ -262,7 +269,7 @@ function planeAA(a, dt) {
   if (a.hp < a.max * .6 && Math.random() < dt * 30) FX.blob(a.x - a.ux * 20 + rand(-4, 4), a.y - a.uy * 20 + rand(-4, 4), a.hp < a.max * .3 ? RAMP.smoke : RAMP.smokeL, 2, rand(4, 7), rand(1.5, 2.5), { vx: -a.ux * 30, vy: -a.uy * 30, a: .8 });
   if (a.hp < a.max * .3 && Math.random() < dt * 20) FX.blob(a.x - a.ux * 16, a.y - a.uy * 16, RAMP.fire, 2, 1, .2);
   for (const t of G.towers) {
-    if (t.lifted || !(t.type === 'aa' || (t.type === 'th' && t.branch === 'B'))) continue;
+    if (t.lifted || t.st.hawk /* the HAWK looks after itself: updHawk */ || !(t.type === 'aa' || (t.type === 'th' && t.branch === 'B'))) continue;
     const R = rg(t, t.st.range) + 20; if (dist(t.x, t.y, a.x, a.y) > R) continue;
     t.pcd = (t.pcd || 0) - dt; if (t.pcd > 0) continue;
     if (!a.engaged) { a.engaged = true; tsay(t, a.k === 'tu95' ? pick(['The Bear is in range! Everything we have, engage!', 'Big four-engine bomber overhead! Hosing it!']) : a.k === 'an12' ? pick(['Big transport overhead! Engaging!', 'Cub in range, weapons free!', 'Four-engine job, low and slow. Hosing it!']) : pick(['Jet in range, engaging!', 'Fast mover overhead, weapons free!']), { gap: 0, pri: 1 }); }
@@ -370,7 +377,7 @@ HINT_TXT.multikill = ['Strike bonus', 'Killing three or more enemies with one st
 // Shturm ATGMs at vehicles, and landing a squad of motor riflemen.
 // ---------------------------------------------------------------------------
 function friendlySoldiers() { const o = []; for (const q of G.towers.concat(sqAll())) { if (q.lifted) continue; for (const so of q.soldiers) if (so.alive && !so.away && !(so.z > 0)) o.push(so); } return o; }
-function hurtFriendly(x, y, r, dmg) { opBlast(x, y, r, dmg); snipBlast(x, y, r, dmg); howBlast(x, y, r, dmg); opaBlast(x, y, r, dmg); for (const so of friendlySoldiers()) { const d = dist(so.x, so.y, x, y); if (d < r) { so.hp -= dmg * (1 - .5 * d / r) * garCover(so); if (so.hp <= 0) killSoldier(so); } } for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r + 6) { j.hp -= dmg * 1.5; if (j.hp <= 0) killJeep(j); }
+function hurtFriendly(x, y, r, dmg) { opBlast(x, y, r, dmg); snipBlast(x, y, r, dmg); lynxBlast(x, y, r, dmg); howBlast(x, y, r, dmg); opaBlast(x, y, r, dmg); for (const so of friendlySoldiers()) { const d = dist(so.x, so.y, x, y); if (d < r) { so.hp -= dmg * (1 - .5 * d / r) * garCover(so); if (so.hp <= 0) killSoldier(so); } } for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r + 6) { j.hp -= dmg * 1.5; if (j.hp <= 0) killJeep(j); }
   for (const en of G.engs || []) if (en.alive && !en.gone && dist(en.x, en.y, x, y) < r) zsuHit({ k: 'eng', u: en }, dmg * (1 - .5 * dist(en.x, en.y, x, y) / r)); }   // repair teams out on the road are caught by blasts too
 function suppressTower(t, s, why, dmg = s * 10.5) {
   damageTower(t, dmg); if (!G.towers.includes(t)) return;

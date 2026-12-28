@@ -19,7 +19,7 @@ const WX = {
 };
 const WXV = { dark: 0, rain: 0, snow: 0, flakes: [], fog: 0, cloud: .15, storm: 0, drops: [], splash: [], flash: 0, bolt: null, boltT: 0, lightT: 6, ox: 0, fx1: 0, fx2: 0, cloudTex: null, fogTex: null, fogTex2: null };
 function wx() { return (G && WX[G.wx]) || WX.clear; }
-function wxRangeMul(type, br) { return (type === 'aa' && br === 'B') ? 1 : wx().range; }
+function wxRangeMul(type, br) { return (type === 'aa' && (br === 'B' || br === 'C')) ? 1 : wx().range; }
 /* a restart keeps the same map, so it keeps the same weather too (review C-13, 7 Dec) */
 let FC_CACHE = null;
 function forecastFor() { const k = LV + ':' + MAPSEED + ':' + (typeof ENDLESS !== 'undefined' && ENDLESS ? 1 : 0); if (!FC_CACHE || FC_CACHE.k !== k) FC_CACHE = { k, f: makeForecast() }; return FC_CACHE.f.slice(); }

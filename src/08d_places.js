@@ -404,6 +404,7 @@ function flagFine(c, px, py, kind, t) {
     const ph = Math.sin(t * 7 - x * .9), off = hdSnap(ph * .8 * (x / W)), X = px + 1 + x, bar = (y, h, col) => { c.fillStyle = col; c.fillRect(X, py + off + y, e, h); };
     if (kind === 'us') { for (let q = 0; q < 8; q++) bar(q * .5, .5, q % 2 ? '#e8e8e0' : '#c02a22'); if (x < 2.5) { bar(0, 2, '#2a4a8a'); const q = Math.round(x / e); if (q % 2) for (let y = q % 4 === 1 ? .25 : .5; y < 1.9; y += .5) bar(y, e, '#e8e8e0'); } }
     else if (kind === 'de') { bar(0, 1.35, '#14120e'); bar(1.35, 1.3, '#c02a22'); bar(2.65, 1.35, '#e8b820'); }
+    else if (kind === 'gb') { bar(0, H, '#24407e'); const k = Math.abs(x - W / 2) * H / W; bar(clamp(H / 2 - k - .35, 0, H - .7), .7, '#e8e8e0'); bar(clamp(H / 2 + k - .35, 0, H - .7), .7, '#e8e8e0'); bar(1.4, 1.2, '#e8e8e0'); bar(1.65, .7, '#c02a22'); if (Math.abs(x - W / 2) < .7) { bar(0, H, '#e8e8e0'); if (Math.abs(x - W / 2) < .4) bar(0, H, '#c02a22'); } }
     else { bar(0, H, '#c8281e'); if (Math.abs(x - 1.2) < .4) bar(.8, .8 - Math.abs(x - 1.2), '#e8c040'); }
     if (ph < -.2) bar(0, H, `rgba(0,0,0,${(-ph * .3).toFixed(2)})`); else if (ph > .5) bar(0, H, 'rgba(255,255,255,.12)');
   }

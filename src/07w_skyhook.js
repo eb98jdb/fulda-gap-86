@@ -52,7 +52,7 @@ function updSkyhook(o, dt) {
     if (X.t <= 0 && !X.drop) { // back over the drop zone
       const home = G.towers.includes(o.home) ? o.home : G.towers.find(t => t.type === 'dz') || G.towers[0];
       if (!home) { o.alive = false; G.ops = G.ops.filter(p => p !== o); RADIO.say('cmd', `${o.call} has been flown out to the rear. No drop zone left to bring him back to.`, { pri: 1 }); return true; }
-      o.home = home; const [x0, y0] = rearEntry(home.x, home.y);
+      o.home = home; if (home.type === 'dz') o.dz = home; const [x0, y0] = rearEntry(home.x, home.y);
       if (X.helo) { X.drop = { k: 'uh60', helo: true, skyhook: o, mode: 'drop', x: x0, y: y0, ang: Math.atan2(home.y - y0, home.x - x0), z: 40, rot: 0, hov: 0, tx: home.x + 26, ty: home.y + 6 }; G.air.push(X.drop); return true; }
       X.drop = { k: 'mc130', spr: 'mc130', id: 'skyhook', skyhook: o, mode: 'drop', x: x0, y: y0, ang: Math.atan2(home.y - y0, home.x - x0), z: 0, spd: SKY.speed * 1.1, alive: true, isPlane: true, tx: home.x, ty: home.y };
       G.air.push(X.drop);

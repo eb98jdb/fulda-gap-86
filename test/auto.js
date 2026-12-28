@@ -15,7 +15,8 @@
   /* controlled partisan trials (build 124): both arms build the DZ fourth; __GBEARLY sends only a Green Beret, as soon as it can, and replaces him; __NOGB sends nobody */
   const AB = window.__GBEARLY || window.__NOGB; if (AB) { const i = plan.indexOf('dz'); if (i > 3) { plan.splice(i, 1); plan.splice(3, 0, 'dz'); } }
   // specialisations alternate between A and B by build order, so both branches get exercised
-  const brFor = t => (t.num || 1) % 2 ? 'A' : 'B';
+  /* window.__HEAVY = 1 (soak4.py's JS argument): the heavy third choice (07zza_heavy.js) wherever the mission has it */
+  const brFor = t => window.__HEAVY && U.branches.has(t.type + 'C') && (window.__HEAVY === 1 || window.__HEAVY === t.type) ? 'C' : (t.num || 1) % 2 ? 'A' : 'B';
   let bi = 0, oi = 0;
   const dt = 1 / 30; let step = 0, started = false;
   let lostSeen = 0;
@@ -28,7 +29,7 @@
       const nUp = g.towers.reduce((a, t) => a + t.level - 1, 0);
       const wantBuild = bi < plan.length && (g.towers.length < 3 || nUp >= g.towers.length * 1.6 * skill || g.towers.length < 2 + g.wave * .5);
       if (wantBuild) { const type = plan[bi]; while (oi < order.length && T.G.towers.some(t => t.slot === order[oi])) oi++; if (oi >= order.length) { bi = plan.length; continue; } if (T.build(order[oi], type)) { bi++; oi++; continue; } break; }
-      const cand = g.towers.filter(t => t.level < U.maxLv && !(t.type === 'dz' && t.level >= 3) && !(t.level === 3 && t.type !== 'dz' && !U.branches.has(t.type + brFor(t)))).sort((a, b) => a.level - b.level)[0];
+      const cand = g.towers.filter(t => t.level < U.maxLv && !(t.type === 'dz' && t.level >= 3) && !(t.level === 3 && t.type !== 'dz' && !U.branches.has(t.type + brFor(t)))).sort((a, b) => window.__SPEC ? b.level - a.level : a.level - b.level)[0];   /* window.__SPEC = 1: finish one position before starting the next, so the specialisations really get played */
       if (!cand) { if (bi < plan.length) { const type = plan[bi]; while (oi < order.length && T.G.towers.some(t => t.slot === order[oi])) oi++; if (oi < order.length && T.build(order[oi], type)) { bi++; oi++; continue; } } break; }
       if (T.upgrade(cand, cand.level === 3 && cand.type !== 'dz' ? brFor(cand) : cand.branch)) continue; break;
     }

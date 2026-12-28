@@ -51,11 +51,12 @@ function cmChaff(x, y) {
 }
 // a Soviet aircraft or helicopter under one of our missiles (called from the missile update)
 function cmCheckOurMissile(p, tg) {
-  if (p.cmDone || !(p.light || p.seeker) || !(tg.air || tg.isPlane)) return false;   /* only anti-aircraft missiles */
+  if (p.cmDone || !(p.light || p.seeker || p.chaff) || !(tg.air || tg.isPlane)) return false;   /* only anti-aircraft missiles */
   const ty = tg.y - (tg.air && !tg.isPlane ? tg.z : 0); if (dist(p.x, p.y, tg.x, ty) > 70) return false;
   p.cmDone = true; const hx = Math.cos(tg.ang || 0), hy = Math.sin(tg.ang || 0);
-  if (!cmTry(tg, p.seeker !== 'radar', tg.x, ty, hx, hy)) return false;
+  if (p.chaff) { cmChaff(tg.x, ty); if (Math.random() >= p.chaff) return false; }   /* the HAWK (07zza_heavy.js): everything it is fired at drops chaff */
+  else if (!cmTry(tg, p.seeker !== 'radar', tg.x, ty, hx, hy)) return false;
   p.tg = null; p.tx = tg.x - hx * 40 + rand(-12, 12); p.ty = ty - hy * 40 + rand(10, 24);   // it goes for the decoy
-  const C = cmOf(tg); floater(tg.x, ty - 24, C && C.f && p.seeker !== 'radar' ? 'FLARES: MISSILE DECOYED' : C && C.c ? 'CHAFF: MISSILE DECOYED' : 'MISSILE DODGED', '#ffd0a0', 1.4, 16);
+  const C = p.chaff ? { c: 1 } : cmOf(tg); floater(tg.x, ty - 24, C && C.f && p.seeker !== 'radar' ? 'FLARES: MISSILE DECOYED' : C && C.c ? 'CHAFF: MISSILE DECOYED' : 'MISSILE DODGED', '#ffd0a0', 1.4, 16);
   return true;
 }

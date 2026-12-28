@@ -3,7 +3,7 @@ from fgpaths import ROOT, CHROME
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 JS = r"""(seed)=>{ loadLevel(12, seed); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; G.wx='clear';
-  UNL=unlockedAt(LAST); for (const f of ['fow','f15','hornet','gazelle','stingerCall','huey','navy','iowa','spectre','fpf']) UNL.feat.delete(f);
+  UNL=unlockedAt(LAST); for (const f of ['fow','f15','hornet','gazelle','lynx','stingerCall','huey','navy','iowa','spectre','fpf']) UNL.feat.delete(f);
   for (let i=0;i<30;i++) update(1/30);
   for (let s=0;s<SLOTS.length && G.towers.length<4;s++) build(s, s%2?'trench':'th');
   // units out in the fields, well away from any road: a para squad, a jeep, an engineer team

@@ -15,6 +15,7 @@ const ROTORS = {
   ch53: { n: 7, main: [[3, 35, 1]], tail: [-30.6, -1.9, 7, 4], w: 1.6, hub: 1.6 },
   chinook: { n: 3, main: [[17, 26.5, 1], [-17, 26.5, -1]], w: 1.6, hub: 1.2 },
   gazelle: { n: 3, main: [[1.6, 15.2, 1]], w: .8 },
+  lynx: { n: 4, main: [[3.4, 18.6, 1]], tail: [-19.6, -1.2, 3.2, 4], w: 1.15, dark: 1, hub: 1 },
   hind: { n: 5, main: [[0, 25, 1]], tail: [-25.5, -1.2, 5.7, 3], w: 1.4, dark: 1, hub: 1.2 },
   hip: { n: 5, main: [[4, 31, 1]], tail: [-25.4, 1.3, 5.7, 3], w: 1.4, dark: 1, hub: 1.3 },
   mi26: { n: 8, main: [[9, 46, 1]], tail: [-41, 1.6, 11, 5], w: 2, dark: 1, hub: 2 },
@@ -80,6 +81,7 @@ const slotModel = (w, h, size, x0, x1, y, man) => k => {
 const DOORS = {
   huey: { under: slideModel(34, 20, 1.12, -.4, 4.2, 2.55, rgba(86, 94, 62)), over: slotModel(34, 20, 1.12, -1, 4.8, 2.7, true) },
   uh60: { under: slideModel(38, 22, 1.26, .4, 4.4, 2.65, rgba(80, 90, 60)), over: slotModel(38, 22, 1.26, -.2, 4.8, 2.75, true) },
+  lynx: { under: slideModel(44, 26, 1, 2, 5.4, 3.2, rgba(70, 84, 52)), over: slotModel(44, 26, 1, 2.6, 7.2, 3.35, true) },
   chinook: { under: rampModel(70, 18, 1, -22, 9, 2.4, rgba(78, 84, 66)) },
   ch53: { under: rampModel(56, 16, 1.67, -5, 7.4, 2.2, rgba(96, 104, 94)) },
   hip: { under: shellModel(42, 22, 1.36, -5, 4.4, 2.1, rgba(120, 124, 80), 3) },
@@ -95,6 +97,7 @@ function doorWant(k, a) {
   if (a.def) return a.zt < 16;
   if (k === 'c130' || k === 'c141' || k === 'mc130') return a.skyhook ? dist(a.x, a.y, a.tx ?? a.skyhook.x, a.ty ?? a.skyhook.y) < 420 : a.k === 'c130' && a.p > -620 && a.p < 420;
   if (k === 'an12') return a.k === 'an12' && !a.pastDZ && dist(a.x, a.y, a.tx, a.ty) < 560;
+  if (k === 'lynx') return a.z < 17 && (a.st === 'land' || a.st === 'fetch' || a.st === 'wait');
   return a.z < 34 && a.st !== 'deck' && a.st !== 'lift' && a.st !== 'land' && !a.howLift;
 }
 const DOOR_K = new WeakMap();

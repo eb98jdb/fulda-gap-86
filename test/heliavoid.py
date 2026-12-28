@@ -7,7 +7,7 @@ import asyncio, os, sys
 from playwright.async_api import async_playwright
 HTML = sys.argv[1] if len(sys.argv) > 1 else f'{ROOT}/out/fulda-gap-86.html'
 SETUP = r"""window.__set = (li, seed) => { Math.random = mulberry(seed); loadLevel(li, 5); newGame(); SCREEN = 'play'; G.supply = 1e6; G.lives = 1e6; UNL = unlockedAt(LAST); QUAL.tick = () => {}; G.hintQ = []; HINTS_OFF = true; G.haloPlan = null; G.wx = 'clear';
-  for (const f of ['fow', 'f15', 'hornet', 'gazelle', 'stingerCall', 'huey', 'navy', 'iowa', 'spectre', 'fpf', 'jeep']) UNL.feat.delete(f); G.countdown = 1e9; };
+  for (const f of ['fow', 'f15', 'hornet', 'gazelle', 'lynx', 'stingerCall', 'huey', 'navy', 'iowa', 'spectre', 'fpf', 'jeep']) UNL.feat.delete(f); G.countdown = 1e9; };
 window.__cov0 = zsuCover; window.__N = 30 * 200;"""
 # Soviet side: two Air Defence sites and four trenches. Returns [frames under cover on the way, finished, landings under cover, landings]
 SOV = r"""([kind, aware, li, seed]) => { __set(li, seed); const mid = SLOTS.map((s, k) => [k, dist(s[0], s[1], ...(kind === 'halo' ? (q => [q.x, q.y])(pathAt(PATHS[0], PATHS[0].len * .27)) : [WW * .55, WH / 2]))]).sort((a, b) => a[1] - b[1]).map(a => a[0]);

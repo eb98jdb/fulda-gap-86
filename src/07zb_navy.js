@@ -196,7 +196,7 @@ function navalCall(o, q) {
     t.bR = t.bR || []; t.bF = t.bF || []; t.bR[b] = 1; t.bF[b] = 1;
     const off = (b - (K.n - 1) / 2) * K.sp * 2, mx = px + ca * reach - sa * off, my = py + sa * reach + ca * off;
     const sp = N.spread || [45, 34], tx = aq.x + rand(-1, 1) * sp[0], ty = aq.y + rand(-1, 1) * sp[1];
-    G.proj.push({ k: 'shell', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T: N.T, H: N.H, p: N.p, dmg: N.dmg, splash: N.splash, owner: { strike: { k: 'navy', noBonus: true, ship: S } }, navy: S.k, wh: true });   // no small-shell whistle: the sixteen-inch has its freight train, the five-inch arrives unannounced
+    G.proj.push({ k: 'shell', x0: mx, y0: my, x1: tx, y1: ty, t: 0, T: N.T, H: N.H, p: N.p, dmg: N.dmg, splash: N.splash, owner: { strike: { k: 'navy', noBonus: true, ship: S, dz: o.dz } }, navy: S.k, wh: true });   // no small-shell whistle: the sixteen-inch has its freight train, the five-inch arrives unannounced
     S.fired++; FX.light(mx, my, big ? 54 : 30, big ? .1 : .07, 'hot', big ? .9 : .7);
     for (let i = 0; i < (big ? 3 : 1); i++) { const r = (big ? 18 : 8) + i * 14; FX.blob(mx + ca * r, my + sa * r, RAMP.smokeW, 1, big ? rand(8, 12) : rand(4, 6), big ? 2.2 : 1, { vx: ca * (big ? 46 : 24) + rand(-6, 6), vy: sa * (big ? 46 : 24) - 6, drag: 1.5, a: big ? .55 : .45 }); }
     if (big) { for (let i = 0; i < 3; i++) { const r = rand(30, 64), an = a + rand(-.45, .45); FX.blob(px + Math.cos(an) * r, py + Math.sin(an) * r, RAMP.smokeW, 1, rand(2, 4), .8, { a: .5 }); } const first = !(G.t - (S.b16T ?? -9) < 1.5); S.b16T = G.t; AU.big16(px, first); G.shake = Math.min(12, G.shake + 1.2); }

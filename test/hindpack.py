@@ -3,7 +3,7 @@ from fgpaths import ROOT, CHROME
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 LI = int(sys.argv[1]) if len(sys.argv) > 1 else 12
-CASE = r"""(aa)=>{ window.__aaB=0; if (window.__legacy) PACK.from=99; loadLevel(%d, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; UNL=unlockedAt(LAST); for (const f of ['fow','f15','hornet','gazelle','stingerCall','huey','navy','iowa','spectre','fpf']) UNL.feat.delete(f); G.wx='clear';
+CASE = r"""(aa)=>{ window.__aaB=0; if (window.__legacy) PACK.from=99; loadLevel(%d, 5); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=1e5; UNL=unlockedAt(LAST); for (const f of ['fow','f15','hornet','gazelle','lynx','stingerCall','huey','navy','iowa','spectre','fpf']) UNL.feat.delete(f); G.wx='clear';
   for (let i=0;i<30;i++) update(1/30);
   const built=[]; for (let s=0;s<SLOTS.length && built.length<5;s++){ const t=build(s, built.length%%2?'trench':'th'); if (t) built.push(t); }
   if (aa) for (let s=0;s<SLOTS.length;s++){ if (G.towers.some(t=>t.slot===s)) continue; const t=build(s,'aa'); if (t){ window.__aaB=1; upgrade(t); upgrade(t); upgrade(t); break; } }

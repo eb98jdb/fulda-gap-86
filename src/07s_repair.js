@@ -62,7 +62,7 @@ function updArmourFire(dt) {
   for (const e of G.enemies) {
     const W = TFIRE[e.type]; if (!W || !e.alive || e.air || e.vis === false) continue;
     e.tfCd = (e.tfCd ?? rand(3, 8)) - dt; if (e.tfCd > 0) continue;
-    const nm = G.wx === 'night' ? .7 : 1, inR = o => !o.lifted && dist(o.x, o.y, e.x, e.y) < (nm < 1 && towerLit(o) ? W.r : W.r * nm) && !BLD.blocks(e.x, e.y, o.x, o.y);   /* no shot through a building (20 Dec) */
+    const nm = G.wx === 'night' ? .7 : 1, inR = o => !o.lifted && dist(o.x, o.y, e.x, e.y) < (nm < 1 && towerLit(o) ? W.r : W.r * nm) && !BLD.blocks(e.x, e.y, o.x, o.y) && !heavyHidden(o, e.x, e.y);   /* no shot through a building (20 Dec) */
     let t = e.tfT && G.towers.includes(e.tfT) && inR(e.tfT) ? e.tfT : null;   // keep the target while the gun comes round
     if (!t) { t = sovPick(G.towers.filter(inR), { cls: 'armour', x: e.x, y: e.y, r: W.r, dmg: W.dmg }); e.tfT = t; }   /* the most effective target, not just the nearest (build 118) */
     if (!t) { e.tfCd = 1; continue; }

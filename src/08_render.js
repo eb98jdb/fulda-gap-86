@@ -60,7 +60,7 @@ function drawVehicleSh(c, v, x, y, hullAng, turAng, ph = 0, off = 1.5) {
 }
 function drawImgC(c, img, x, y) { c.drawImage(img, Math.round(x / 2 - img.width / 2), Math.round(y / 2 - img.height / 2)); }
 function towerBase(t) {
-  if (t.type === 'trench') return t.level <= 3 ? SPR.trench[t.level] : SPR.trench[t.branch];
+  if (t.type === 'trench') return t.level <= 3 ? SPR.trench[t.level] : SPR.trench[t.branch === 'C' ? 'A' : t.branch];
   if (t.type === 'aa' && t.branch === 'A') return SPR.pit[t.level === 5 ? 1 : 0];
   return SPR.empl;
 }
@@ -69,23 +69,27 @@ function drawTower(c, t) {
   if (t.type === 'dz') { drawDZ(c, t); return; }
   drawBase(c, t); const k = vehKey(t), V = SPR.veh, M = animUnit(t, t.x, t.y, V[k], 12), since = G.t - M.shot, up = builtK(t) >= .62, crewed = t.type !== 'trench' && k !== 'stinger'; if (t.built < BUILDUP + SETTLE) drawBuilders(c, t, crewed);
   if (t.type === 'trench') {
-    if (up && t.branch === 'A') for (const sx of [-12, 12]) { drawRot(c, V.milan.tur, (t.x + sx) / 2, (t.y - 8) / 2, t.ang, tubeFrame(M, sx < 0 ? 0 : 1, t)); if (since < 1.1 && (sx < 0) === (M.n % 2 === 1)) backblast(c, (t.x + sx) / 2 - Math.cos(t.ang) * 6, (t.y - 8) / 2 - Math.sin(t.ang) * 6, t.ang, since, 1); }
+    if (up && t.branch === 'C') drawMilanStack(c, t);
+    if (up && (t.branch === 'A' || t.branch === 'C')) for (const sx of [-12, 12]) { drawRot(c, V[k].tur, (t.x + sx) / 2, (t.y - 8) / 2, t.ang, tubeFrame(M, sx < 0 ? 0 : 1, t)); if (since < 1.1 && (sx < 0) === (M.n % 2 === 1)) backblast(c, (t.x + sx) / 2 - Math.cos(t.ang) * 6, (t.y - 8) / 2 - Math.sin(t.ang) * 6, t.ang, since, 1); }
     if (up && t.branch === 'B') drawRot(c, V.m60.tur, t.x / 2, t.y / 2, t.ang, since < .16 ? 1 + (Math.floor(G.t * 20) & 1) : 0);
   } else if (k === 'stinger') {
     if (up) for (const q of [-1, 1]) { drawRot(c, V.stinger.tur, (t.x + 7 * q) / 2, (t.y + 3 * q) / 2, t.ang, tubeFrame(M, q < 0 ? 0 : 1, t)); if (since < 1.1 && (q < 0) === (M.n % 2 === 1)) backblast(c, (t.x + 7 * q) / 2 - Math.cos(t.ang) * 4, (t.y + 3 * q) / 2 - Math.sin(t.ang) * 4, t.ang, since, .7); }
   } else {
     // crew working around the vehicle
     if (builtK(t) >= 1) drawCrew(c, t, k);
-    const v = V[k], gun = k === 'm109' || k === 'm110' || k === 'abrams', [rx, ry] = hullRock(M, gun ? 1.7 : v.tur && v.tur.gun ? .4 : 0), back = rollIn(t), vx = t.x - Math.cos(t.hullAng) * back * 2, vy = t.y - 4 - Math.sin(t.hullAng) * back * 2, tf = v.tur && v.tur.tip ? tipFrame(v.tur, t, M, since < 2.5 || t.cd < 1.2 && G.enemies.length > 0) : k === 'itv' ? itvFrame(M, since, t) : gunFrame(v.tur, since, gun);
+    const H = heavyVeh(t, k, M), v = H.v, ang = H.ang, gun = k === 'm109' || k === 'm110' || k === 'abrams', [rx, ry] = hullRock(M, gun ? 1.7 : H.L ? .9 : v.tur && v.tur.gun ? .4 : 0), back = rollIn(t), vx = t.x - Math.cos(t.hullAng) * back * 2, vy = t.y - 4 - Math.sin(t.hullAng) * back * 2, tf = H.tf !== undefined ? H.tf : v.tur && v.tur.tip ? tipFrame(v.tur, t, M, since < 2.5 || t.cd < 1.2 && G.enemies.length > 0) : k === 'itv' ? itvFrame(M, since, t) : gunFrame(v.tur, since, gun);
     if (since < 1.1 && (k === 'itv' || k === 'mlrs')) backblast(c, t.x / 2 - Math.cos(t.ang) * 9, t.y / 2 - 2 - Math.sin(t.ang) * 9, t.ang, since, k === 'mlrs' ? 1.5 : 1.1);
     if (back > 0) { for (let q = 0; q < 5; q++) { const f = (G.t * 1.7 + q / 5) % 1; animPuff(c, vx / 2 - Math.cos(t.hullAng) * (10 + f * 7) + (hash2(q, t.id, 2) - .5) * 9, vy / 2 - Math.sin(t.hullAng) * (10 + f * 7) + (hash2(q, t.id, 3) - .5) * 7, 1.5 + f * 2.5, (1 - f) * .5, '176,158,120'); } }
-    if (builtK(t) > .3) { drawVehicleSh(c, v, vx, vy, t.hullAng, t.ang); drawVehicle(c, v, vx + rx * 2, vy + ry * 2, t.hullAng, t.ang, back > 0 ? Math.floor(-back * 1.2) : 0, 0, tf); } if (back > 0) return;
+    if (H.L && back <= 0) drawHeavyExtra(c, t, k, H, false);
+    if (builtK(t) > .3) { drawVehicleSh(c, v, vx, vy, t.hullAng, ang); drawVehicle(c, v, vx + rx * 2, vy + ry * 2, t.hullAng, ang, back > 0 ? Math.floor(-back * 1.2) : 0, 0, tf); } if (back > 0) return;
+    if (H.L) drawHeavyExtra(c, t, k, H, true);
     antenna(c, t.x / 2 - Math.cos(t.hullAng) * 7 + Math.sin(t.hullAng) * 3, (t.y - 4) / 2 - Math.sin(t.hullAng) * 7 - Math.cos(t.hullAng) * 3, t.hullAng, 7, t.id, false);
+    if (k === 'striker' || k === 'viper') { pline(c, t.x / 2 + 18, t.y / 2 + 8, t.x / 2 + 18, t.y / 2 + 1, '#2a2a24'); drawFlag(c, Math.round(t.x / 2) + 18, Math.round(t.y / 2) + 1, 'gb', G.t + t.id); }
     if (k === 'gepard') { pline(c, t.x / 2 + 18, t.y / 2 + 8, t.x / 2 + 18, t.y / 2 + 1, '#2a2a24'); drawFlag(c, Math.round(t.x / 2) + 18, Math.round(t.y / 2) + 1, 'de', G.t + t.id); }
     if (k === 'gepard') { const hx = t.x / 2 + Math.cos(t.hullAng) * v.tox - Math.cos(t.ang) * GEPARD_AERIAL * VX_PPM, hy = (t.y - 4) / 2 + Math.sin(t.hullAng) * v.tox - Math.sin(t.ang) * GEPARD_AERIAL * VX_PPM; drawRotSh(c, SPR.gepRadar, hx + 1, hy + 1, t.radar); drawRot(c, SPR.gepRadar, hx, hy, t.radar); }   // the search aerial goes round and round
   }
   if (builtK(t) < 1) return;
-  if (t.type === 'trench' && t.level >= 3) drawFlag(c, Math.round(t.x / 2) + 17, Math.round(t.y / 2) - 14, 'us', G.t + t.id);
+  if (t.type === 'trench' && t.level >= 3) drawFlag(c, Math.round(t.x / 2) + 17, Math.round(t.y / 2) - 14, t.branch === 'C' ? 'de' : 'us', G.t + t.id);
   // level markers
   const by = Math.round(t.y / 2 + 14);
   if (t.level <= 3) { for (let i = 0; i < t.level; i++) c.drawImage(SPR.chev, Math.round(t.x / 2 - 3.5 - (t.level - 1) * 4 + i * 8), by); }
@@ -139,7 +143,7 @@ function paintWorld() {
   for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away && !so.inB) items.push({ y: so.y, sol: so }); }   /* men inside their house are out of sight (James, 21 Dec) */
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z <= 0) items.push({ y: so.y, sol: so });
   for (const en of G.engs || []) items.push({ y: en.y, sol: en });
-  opItems(items, c); pilotItems(items, c); sniperItems(items, c);
+  opItems(items, c); pilotItems(items, c); sniperItems(items, c); lynxItems(items, c);
   if (G.opa) items.push({ y: G.opa.y, f: () => drawOpaTower(c) });
   if (G.igb) for (const T of G.igb.towers) items.push({ y: T.y, f: () => drawGuardTower(c, T) });
   if (G.igb) drawBreaches(c);
@@ -148,17 +152,18 @@ function paintWorld() {
   for (const it of items) {
     if (it.e) { const S = it.e.empty ? SPR.gradE : SPR[it.e.type]; drawVehicleSh(c, S, it.e.x, it.e.y, it.e.ang, it.e.tang, it.e.ph, it.e.def.r <= 6 ? 1 : 1.5);
       if (SNOWLIT) drawVehicleSh(c, S, it.e.x, it.e.y, it.e.ang, it.e.tang, it.e.ph, it.e.def.r <= 6 ? .5 : .8); }   // on snow a second, tighter shadow gives every vehicle a dark edge to read against the white
-    else if (it.sol) { const so = it.sol; drawManSh(c, so.gb ? SPR.solGB : SPR.sol, so, so.x, so.y, so.ang, { low: manLow(so), work: so.st === 'work' }); }
+    else if (it.sol) { const so = it.sol; drawManSh(c, so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
   }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) {
     if (it.f) it.f();
-    else if (it.sol) { const so = it.sol; drawMan(c, so.gb ? SPR.solGB : SPR.sol, so, so.x, so.y, so.ang, { low: manLow(so), work: so.st === 'work' }); }
+    else if (it.sol) { const so = it.sol; drawMan(c, so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
     else { const e = it.e, S = e.empty ? SPR.gradE : SPR[e.type]; drawEnemy(c, e, S); drawEnemyExtra(c, e);
       if (e.def.r > 6) { const tx = e.x / 2 + Math.cos(e.ang) * (S.tox || 0), ty = e.y / 2 + Math.sin(e.ang) * (S.tox || 0); antenna(c, tx - Math.cos(e.tang) * 3 - Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 3 + Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 10 : 6, e.id, !e.stopped); if (e.type === 'boss' || e.type === 't80') antenna(c, tx - Math.cos(e.tang) * 4 + Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 4 - Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 12 : 5, e.id + 3, !e.stopped); } if (e.aura && e.type === 'shilka') { c.fillStyle = 'rgba(255,120,80,.5)'; const r = 95 / 2; for (let a = (t * .3) % (TAU / 40); a < TAU; a += TAU / 40) fleck(c, e.x / 2 + Math.cos(a) * r, e.y / 2 + Math.sin(a) * r * .9, 1, 1); } }
   }
   // projectiles
   for (const p of G.proj) {
+    if (p.k === 'viper') { drawViper(c, p); continue; } if (p.k === 'lance') { drawLanceShot(c, p); continue; }
     if (p.k === 'shell' || p.k === 'rocket' || p.k === 'bomb' || p.k === 'hrocket' || p.k === 'hydra' || p.k === 'sshell' || p.k === 'cbshell' || p.k === 'grad') {
       if (p.t < 0) continue; if (c === HD.c) { drawShotFine(c, p); continue; }
       c.fillStyle = 'rgba(0,0,0,.35)'; fleck(c, p.x / 2, p.y / 2, 2, 1);
@@ -167,6 +172,7 @@ function paintWorld() {
       else { c.fillStyle = p.k === 'bomb' ? '#4a4a3a' : '#2a2a22'; c.fillRect(sx, sy, 2, 2); c.fillStyle = '#8a8a70'; c.fillRect(sx, sy, 1, 1); }
     } else if (p.k === 'missile' || p.k === 'shturm' || p.k === 'sam') {
       if (p.wire) { c.globalAlpha = .35; pline(c, p.ox / 2, p.oy / 2, p.x / 2, p.y / 2, '#d0d0c0'); c.globalAlpha = 1; }
+      if (p.heavy) { drawHawkShot(c, p); continue; }
       if (c === HD.c) { drawMissileFine(c, p, flicker((p.ox || p.ang * 50) | 0)); continue; }
       const sx = p.x / 2, sy = p.y / 2; c.fillStyle = '#e8e4d0'; fleck(c, sx, sy, 1, 1); fleck(c, sx - Math.cos(p.ang), sy - Math.sin(p.ang), 1, 1);
       c.fillStyle = flicker((p.ox || p.ang * 50) | 0) ? '#fff6c0' : '#ffaa30'; fleck(c, sx - Math.cos(p.ang) * 2, sy - Math.sin(p.ang) * 2, 1, 1);
@@ -199,7 +205,7 @@ function paintWorld() {
   }
   // aircraft
   const acS = a => a.spr ? SPR[a.spr] : a.k === 'su22' ? SPR.su22 : a.k === 'a10' ? SPR.a10 : a.k === 'c130' ? SPR.c130 : a.k === 'an12' ? SPR.an12 : a.k === 'b52' ? SPR.b52 : a.k === 'f19' ? SPR.f19 : a.k === 'f15' ? SPR.f15 : a.k === 'su25' ? SPR.su25 : a.k === 'mig23' ? SPR.mig23 : a.k === 'b1' ? SPR.b1 : a.k === 'ac130' ? SPR.ac130 : f111Set(a);
-  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1 }, heS = a => a.k === 'gazelle' ? SPR.gazelle : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : SPR.huey;
+  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1 }, heS = a => a.k === 'gazelle' || a.k === 'lynx' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : SPR.huey;
   const snowy = !!(MAP && MAP.theme === 'winter');
   drawAsat(c); drawSkyhook(c); drawPilotChutes(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
   for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow
@@ -217,6 +223,7 @@ function paintWorld() {
         for (const [u, d] of [[9, 4], [-9, 3]]) for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pline(c, hx + ca * u, hy + sa * u, ...at(u + p * d, q * 2.4), 'rgba(30,28,22,.75)');
       }
       const df = doorFrame(a.k, a); drawDoors(c, a.k, a, hx, hy, false, df); drawRot(c, heS(a), hx, hy, a.ang, animBank(a, a.x, a.y, a.ang, heS(a))); drawDoors(c, a.k, a, hx, hy, true, df);
+      if (a.k === 'lynx') drawTowTubes(c, a, hx, hy);
       drawRotors(c, a.k === 'apache' && a.ah64 ? 'ah64' : a.k, hx, hy, a.ang, a.rot || 0);
       continue;
     }
@@ -259,7 +266,7 @@ function thermHeat(c, k) {
   for (const a of G.air) { if (a.x === undefined || a.st === 'away') continue; const up = airLift(a); heat(c, a.x, a.y - up, up || ROTORS[a.k] ? 10 : 14, .7); if (a.k === 'chinook' && a.t && a.st === 'carry') heat(c, a.t.x, a.t.y, 9, .5); }
   for (const w of G.wrecks) { const f = w.t < 9 ? 1 : clamp(1 - (w.t - 9) / 14, 0, 1); heat(c, w.x, w.y, 9 + 5 * (w.big || 1), f * .9); }
   for (const t of TF.burning) heat(c, t.x, t.y, t.r * .7 + 4, .9);
-  for (const p of G.proj) if (p.k === 'missile' || p.k === 'rocket' || p.k === 'shturm' || p.k === 'sam' || p.k === 'grad' || ((p.k === 'hrocket' || p.k === 'hydra') && p.t >= 0)) heat(c, p.x, p.y - (p.z || 0), 3, 1);
+  for (const p of G.proj) if (p.k === 'missile' || p.k === 'rocket' || p.k === 'lance' || p.k === 'shturm' || p.k === 'sam' || p.k === 'grad' || ((p.k === 'hrocket' || p.k === 'hydra') && p.t >= 0)) heat(c, p.x, p.y - (p.z || 0), 3, 1);
   for (const m of G.mines) heat(c, m.x, m.y, 2, .25);
   for (const j of G.jeeps || []) if (j.alive) heat(c, j.x, j.y, 7, .8);
   for (const a of AMB.animals) heat(c, a.x, a.y - (a.z || 0), a.alive ? FAUNA[a.kind].len + 2 : 3, a.alive ? .7 : Math.max(0, .5 - a.deadT * .02));

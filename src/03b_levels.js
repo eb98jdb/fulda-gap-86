@@ -173,12 +173,12 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 13 */ { enemies: ['bossSpot', 'pt76'], feat: ['sadm', 'smoke'] },
   /* 14 */ { enemies: ['r145', 'svd'], feat: ['gazelle', 'arclight'] },
   /* 15 */ { enemies: ['bossCmd'], feat: ['fpf'] },
-  /* 16 */ { enemies: ['hip'] },                 // and the M198 howitzer (HOW.from)
-  /* 17 */ { enemies: ['sa8'] },                 // and the Mi-26 Halo (HALO.from)
-  /* 18 */ { enemies: ['at5'] },
-  /* 19 */ {},                                   // the C-141 airlift (C141.from)
-  /* 20 */ { feat: ['frog', 'asat'] },           // and the Tu-95 Bear
-  /* 21 */ { enemies: ['bmd'] },
+  /* 16 */ { branches: ['trenchC'], enemies: ['hip'] },   // the heavy upgrades come one a mission from here (07zza_heavy.js)                 // and the M198 howitzer (HOW.from)
+  /* 17 */ { branches: ['aaC'], enemies: ['sa8'] },                 // and the Mi-26 Halo (HALO.from)
+  /* 18 */ { branches: ['thC'], enemies: ['at5'] },
+  /* 19 */ { branches: ['ceC'] },                                   // the C-141 airlift (C141.from)
+  /* 20 */ { branches: ['artyC'], feat: ['frog', 'asat'] },           // and the Tu-95 Bear
+  /* 21 */ { enemies: ['bmd'], feat: ['lynx'] },   // Kassel: Soest, the Lynx's base, is just up the road (07zzc_lynx.js)
   /* 22 */ { feat: ['spectre'] },
   /* 23 */ { feat: ['f104'] },                // Nuremberg: the FAC can get the last Luftwaffe Starfighters, from Memmingen just down the road
   /* 24 */ { feat: ['ramx'] },                // the unidentified Soviet stealth fighter (07zz_ramx.js)

@@ -16,6 +16,7 @@ Read this first. It replaces re-reading old conversations.
 - 25 Dec: a hovercraft held up on its way home for a minute goes along the beach to the nearest gap between the ships (`aistWayOut` in `07zc_soviet2.js`). The rule of 24 Dec, straight for the open sea, only left it and a battleship pushing each other back for good, and the mission never ended.
 - 26 Dec, James ("Ship it", lifting the Christmas freeze for this work): seven lessons (`07f_lessons.js`) replace the nine-step training mission and the field manual cards on the same subjects. See "Lessons" below.
 - 27 Dec, James chose all 17 improvements from the tutorial review (https://claude.ai/artifact/Ap9RhWoCk5BZdqJZDexf8j): nine lessons (upgrading and calling a wave early are new, both mission 1); headquarters pays for the first battery, tank-hunters and Vulcan, up to 350 supply in a first campaign.
+- 28 Dec, James: a position that has called final protective fire, or that a Soviet strike is on its way to, cannot be sold until it is over (`sellLock` in `07_game.js`: strike jets, the stealth fighter, the Bear's inner circle, Soviet artillery). Upgrading a call-in clears its cooldown on purpose: he decided to keep it.
 - Known blockers: none. Open questions for James: the adaptive commander's share (15/25/35%) once on/off soaks are in.
 
 ## Where things are

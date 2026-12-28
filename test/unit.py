@@ -7,7 +7,7 @@ and returns a list of problems. Prints one line per check, then PASS or FAIL.
 Add a check whenever a bug is fixed: write it so it fails on the old code, then fix the code.
 """
 from fgpaths import ROOT, CHROME
-import json, os, sys
+import json, os, re, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -175,6 +175,7 @@ CHECKS['MLRS sizes its salvo to the target'] = r"""() => { const F = [];
   /* James, 20 Dec: the MLRS fires 1 to 6 rockets (Full Ripple 1 to 12), enough to kill what is there, reloads per rocket
      fired, and calls a full salvo on the net */
   if (typeof mlrsSize !== 'function') return ['no salvo sizing'];
+  loadLevel(29, 11);   /* the site is chosen on the map the test uses, whichever check ran before it */
   let best = null; SLOTS.forEach((s, i) => PATHS.forEach((p, pi) => { for (let d = 0; d < p.len; d += 10) { const q = pathAt(p, d), dd = Math.hypot(q.x - s[0], q.y - s[1]); if (!best || dd < best.dd) best = { i, pi, d, dd }; } }));
   const run = (lv, kinds, gap) => {
     loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = [];
@@ -1415,6 +1416,10 @@ CHECKS['pop-up cards fit what is happening, and the way you play'] = r"""() => {
 
 
 def main():
+    # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side
+    part = re.fullmatch(r'(\d+)/(\d+)', sys.argv[1]) if len(sys.argv) > 1 else None
+    checks = list(CHECKS.items())[int(part[1]) - 1::int(part[2])] if part else list(CHECKS.items())
+    if not checks: sys.exit('no checks in part ' + sys.argv[1])
     if not os.path.exists(PAGE[7:]): sys.exit('Build first: ./build.sh')
     fails = 0
     with sync_playwright() as p:
@@ -1422,7 +1427,7 @@ def main():
         pg = b.new_page(viewport={'width': 1280, 'height': 720}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.goto(PAGE); pg.wait_for_timeout(800)
-        for name, js in CHECKS.items():
+        for name, js in checks:
             try: r = pg.evaluate('(s) => __TD.ev(s)', '(' + js + ')()')
             except Exception as ex: r = ['exception: ' + str(ex).splitlines()[0][:160]]
             fails += bool(r)

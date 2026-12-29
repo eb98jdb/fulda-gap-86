@@ -28,7 +28,7 @@ function liftTarget(q) {
   return null;
 }
 function updParaAggro(q, dt) {
-  if (q.type !== 'para' || q.lifting) return;
+  if (q.type !== 'para' || q.lifting || G.rapN && !q.soldiers.some(s => s.alive)) return;
   // aggressive: an enemy close by but out of rifle range, so edge the squad towards the road ahead of it
   q.pushT = (q.pushT || 0) - dt;
   if (q.pushT <= 0) {

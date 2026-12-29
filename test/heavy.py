@@ -22,7 +22,7 @@ HELP = r"""window.H = {
 };"""
 C = {}
 C['each opens in its mission, and only then'] = r"""() => { const F = [];
-  for (const [k, m] of [['trenchC', 16], ['aaC', 17], ['thC', 18], ['ceC', 19], ['artyC', 20]]) { if (firstLevelWith('branches', k) !== m - 1) F.push(k + ' opens in mission ' + (firstLevelWith('branches', k) + 1)); if (!UI.icon[k]) F.push(k + ' has no icon'); if (!HINT_TXT[k]) F.push(k + ' has no hint'); if (!LOCK_SHORT[k]) F.push(k + ' has no short name'); if (!CALLNAME[k]) F.push(k + ' has no callsign'); }
+  for (const [k, m] of [['trenchC', 16], ['aaC', 17], ['thC', 18], ['ceC', 19], ['artyC', 20]]) { if (firstLevelWith('branches', k) !== m - 1) F.push(k + ' opens in mission ' + (firstLevelWith('branches', k) + 1)); if (!UI.icon[k]) F.push(k + ' has no icon'); if (!ORDER[k]) F.push(k + ' has no hint'); if (!LOCK_SHORT[k]) F.push(k + ' has no short name'); if (!CALLNAME[k]) F.push(k + ' has no callsign'); }
   H.start(10); const t = build(0, 'trench'); H.up(t, 'A', 3); if (upgrade(t, 'C')) F.push('the Milan team can be bought in mission 11');
   H.start(19); for (const [i, k] of ['trench', 'aa', 'th', 'ce', 'arty'].entries()) { const o = build(i, k); if (!H.up(o, 'C', 5) || o.branch !== 'C' || o.level !== 5) F.push(k + ' did not reach level 5 of the heavy branch'); }
   return F; }"""
@@ -92,6 +92,10 @@ C['crews: the right uniforms, and nobody standing on the vehicle or its trailer'
   if (heavyMen({ type: 'th', branch: 'B' }) !== SPR.sol || heavyMen(null) !== SPR.sol) F.push('the other units changed uniform');
   for (const type of ['aa', 'th', 'ce', 'arty']) for (let a = 0; a < TAU; a += .3) { const t = { x: 500, y: 500, type, branch: 'C', hullAng: a }, L = HV_FOOT[vehKey(t)], S = VX_PPM * 2; for (let dx = -40; dx <= 40; dx += 8) for (let dy = -40; dy <= 40; dy += 8) { const [x, y] = heavyClear(t, 500 + dx, 500 + dy), u = ((x - 500) * Math.cos(a) + (y - 496) * Math.sin(a)) / S, v = ((y - 496) * Math.cos(a) - (x - 500) * Math.sin(a)) / S; if (u > L[0] && u < L[1] && Math.abs(v) < L[2]) { F.push(type + ': a man on the vehicle'); dx = dy = 99; a = 99; } } }
   return F; }"""
+C['a battery that has been firing for ten minutes and becomes a Lance fires within a minute (it used to wait as long as the battle had lasted)'] = r"""() => { const F = [];
+  H.start(26); const n = H.near(120), t = build(n.i, 'arty'); H.up(t, 'C', 3); G.t = 600; const e = H.foe('t72', n.P ? pathAt(n.P, n.d).x : 640, pathAt(n.P, n.d).y); H.run(4); if (!(t.lookT > 600)) F.push('the battery never picked a target');
+  H.up(t, 'C'); if (t.branch !== 'C') return ['no Lance']; let s = null; for (let i = 0; i < 30 * 60 && s === null; i++) { G.countdown = 1e9; G.lives = 20; for (const q of G.enemies) if (q.stay) q.spd = q.cs = 0; update(1 / 30); if (G.proj.some(q => q.k === 'lance')) s = i / 30; }
+  if (s === null) F.push('no missile in a minute'); return F; }"""
 C['HAWK, Lance and Giant Viper launch with their own recorded sounds'] = r"""() => { const F = [], own = { hawkLaunch: 0, lanceLaunch: 0, viperLaunch: 0 }, old = {}, was = [];
   for (const k of Object.keys(own)) { old[k] = AU[k]; if (typeof AU[k] !== 'function') return ['no AU.' + k]; AU[k] = () => { own[k]++; }; } for (const k of ['missile', 'rocket']) { old[k] = AU[k]; AU[k] = (x, v) => { was.push(k + ' ' + v); }; }
   try { H.start(19); let [t] = H.make('aa'); const a = Math.atan2(WH / 2 - t.y, WW / 2 - t.x); H.foe('hind', t.x + Math.cos(a) * 250, t.y + Math.sin(a) * 250); H.run(30, () => own.hawkLaunch);

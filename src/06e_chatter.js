@@ -13,6 +13,8 @@ const SHORT = { inf: 'Rifleman', brdm: 'BRDM', bmp: 'BMP', t72: 'T-72', t80: 'T-
 /* the German and British crews of the heavy upgrades have voices of their own (voice/common16.js): fixed lines, no place names */
 const HEAVY_KILL = { trenchC: ['Treffer! It is burning.', 'Direct hit. Next one, please.'], thC: ['Good hit. That one is finished.', 'Target destroyed. Reloading the bin.'], ceC: ['That cleared the road nicely.', 'Good Lord. Look at the state of that road.'] };
 let LASTBY = null;
+/* some places are roads themselves: "dismounts on the road on the southern road". Prefer a line that does not say it twice, or else say it once */
+const roadOnce = L => { const k = L.filter(l => !/the road on the /.test(l)); return k.length ? k : L.map(l => l.replace(/(on )?the road on the /g, 'on the ')); };
 const CHAT = {
   build(t) { tsay(t, pick(isSup(t) ? SUP_SAY.build[t.type] : [`In position ${placeName(t.x, t.y)}. Ready.`, `Set ${placeName(t.x, t.y)}, good fields of fire.`, `Dug in ${placeName(t.x, t.y)}.`]), { gap: 0, k: 'b' }); },
   engage(t, e) {
@@ -35,7 +37,7 @@ const CHAT = {
       thA: [`Gunner, sabot, tank! ${cap(n)} ${at}. Fire!`, `Identified ${n} ${at}. On the way!`],
       thB: [`${cap(n)} ${at}, Bushmaster engaging!`, `Twenty-five mike-mike on ${n} ${at}.`],
     }[k];
-    if (L) tsay(t, pick(L), { k: 'e', gap: 0 });
+    if (L) tsay(t, pick(roadOnce(L)), { k: 'e', gap: 0 });
   },
   kill(e) {
     const by = e.by; e.by = null;

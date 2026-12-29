@@ -97,23 +97,34 @@ const OPS = {
 /* DZ rework (James, 1 Dec): dearer, tougher and stronger. Operators take half damage from blast and cannon fire (dug in), set up further off the road, and the base itself lends towers near it a spotting bonus while it has a man out */
 const FAC_CD = [20, 24], FO_CD = [8, 11], FAC_R = 550, FO_R = 420, DZ_SPOT = { r: 220, dmg: 1.1 };
 const dzOps = t => (G.ops || []).filter(o => o.home === t).length;
-function recruitOp(t, kind) {
-  const D = OPS[kind], cap = t.st.ops;
+/* one man comes with a new Drop Zone, and nobody chooses which (James, 29 Dec: "more expensive but include one random special forces person").
+   He is worth DZ_GIFT of its price, so that much is not paid back when it is sold. If you have filled the place yourself by the time he
+   lands, you get it as supply instead */
+const DZ_GIFT = 120;
+function dzGift(t) {
+  setTimeoutG(2.5, () => {
+    if (!G.towers.includes(t)) return; t.gift = DZ_GIFT; const out = k => (G.ops || []).some(o => o.alive && o.home === t && o.kind === k), L = Object.keys(OPS).filter(k => !out(k) && (k !== 'sas' || feat('sas')));
+    if (!L.length || dzOps(t) >= t.st.ops) { G.supply += DZ_GIFT; floater(t.x, t.y - 30, '+' + DZ_GIFT, '#ffd84a', 1.6, 20); return; }
+    const k = pick(L); if (recruitOp(t, k, true)) floater(t.x, t.y - 40, OPS[k].name.toUpperCase(), OPS[k].col, 2.4, 20);
+  });
+}
+function recruitOp(t, kind, free) {
+  const D = free ? Object.assign({}, OPS[kind], { cost: 0 }) : OPS[kind], cap = t.st.ops;
   if ((G.ops || []).some(o => o.alive && o.home === t && o.kind === kind)) { floater(t.x, t.y - 30, `${D.short} ALREADY OUT`, '#ff6a4a', 1.4, 18); return false; }
   if (dzOps(t) >= cap) { floater(t.x, t.y - 30, `DZ FULL: ${cap} OPERATOR${cap > 1 ? 'S' : ''} OUT`, '#ff6a4a', 1.6, 18); return false; }
   if (G.supply < D.cost) { floater(t.x, t.y - 30, 'Not enough supply', '#ff6a4a', 1.2, 18); return false; }
   G.supply -= D.cost; G.opN = G.opN || {}; G.opN[kind] = (G.opN[kind] || 0) + 1;
   const o = { kind, home: t, x: t.x + rand(-6, 6), y: t.y + 8, ang: 0, walk: 0, hp: D.hp, max: D.hp, st: 'out', alive: true, cd: 1, num: G.opN[kind], heat: 0, name: pick(NATO_NAMES), law: kind === 'gb' ? 3 : 0, m203: 0, partisans: [], dz: t };   /* dz: the base his kills and damage count for (07l_stats.js) */
   o.call = `${D.call} ${o.num}`; o.site = opSite(o);
-  (G.ops = G.ops || []).push(o); AU.click(); G.menu = null;
+  (G.ops = G.ops || []).push(o); if (!free) { AU.click(); G.menu = null; }
   if (G.opDead) { const i = G.opDead.findIndex(d => d.kind === kind && d.home === t), j = i >= 0 ? i : G.opDead.findIndex(d => d.kind === kind); if (j >= 0) G.opDead.splice(j, 1); }   // the replacement fills the gap
-  RADIO.say(o.call, { fo: 'Forward observer moving out. I will set up an OP overlooking their road.', fac: 'TACP moving forward. Find me a hill and I will find you targets.', gb: 'Moving out. I will find some locals who want to fight and make the Soviets\' lives difficult.' }[kind], { col: D.col, pri: 1 });
+  RADIO.say(o.call, { fo: 'Forward observer moving out. I will set up an OP overlooking their road.', fac: 'TACP moving forward. Find me a hill and I will find you targets.', gb: 'Moving out. I will find some locals who want to fight and make the Soviets\' lives difficult.', sas: kind === 'sas' ? pick(SAS_SAY.go) : '' }[kind], { col: D.col, pri: 1 });
   return true;
 }
 // where an operator goes: off the enemy's road, well forward of our positions, in cover if there is any
 function opSite(o) {
   let best = null, bs = -1e9;
-  const fwd = o.kind === 'gb' ? [.18, .45] : o.kind === 'fo' ? [.25, .5] : [.35, .6];
+  const fwd = o.kind === 'gb' ? [.18, .45] : o.kind === 'fo' ? [.25, .5] : o.kind === 'sas' ? [.2, .48] : [.35, .6];
   for (let pi = 0; pi < PATHS.length; pi++) { const P = PATHS[pi]; for (let k = 0; k < 10; k++) {
     const d = P.len * rand(fwd[0], fwd[1]), q = pathAt(P, d), sd = Math.random() < .5 ? -1 : 1, off = o.kind === 'gb' ? rand(75, 105) : rand(95, 135);
     const x = q.x + q.nx * sd * off, y = q.y + q.ny * sd * off; if (x < 40 || y < 40 || x > WW - 40 || y > WH - 40 || wetD(x, y) < 20 || blockedAt(x, y)) continue;
@@ -146,11 +157,13 @@ function updOps(dt) {
   for (const o of G.ops.slice()) {
     if (!o.alive) continue;
     if (o.para) { opaDrop(o, dt); continue; }
+    if (o.kind === 'sas') sasSupply(o, dt);
     if (!G.towers.includes(o.home) && !o.xt) o.home = { x: o.x, y: o.y }; // DZ lost: they carry on alone
     if (o.xt && updSkyhook(o, dt)) continue;   // waiting for, riding with, or dropping back from a Fulton pickup
-    if (o.st === 'out') { if (opMove(o, o.site.x, o.site.y, 40, dt)) { o.st = o.kind === 'gb' ? 'train' : 'op'; o.trainT = 22; RADIO.say(o.call, { fo: `OP established ${placeName(o.x, o.y)}. Eyes on the road.`, fac: `In position ${placeName(o.x, o.y)}. Good view. Send me some aircraft.`, gb: `In the woods ${placeName(o.x, o.y)}. Making contact with the locals.` }[o.kind], { col: OPS[o.kind].col, pri: 1 }); } }
+    if (o.st === 'out') { if (opMove(o, o.site.x, o.site.y, 40, dt)) { o.st = o.kind === 'gb' ? 'train' : 'op'; o.trainT = 22; RADIO.say(o.call, { fo: `OP established ${placeName(o.x, o.y)}. Eyes on the road.`, fac: `In position ${placeName(o.x, o.y)}. Good view. Send me some aircraft.`, gb: `In the woods ${placeName(o.x, o.y)}. Making contact with the locals.`, sas: o.kind === 'sas' ? pick(SAS_SAY.set) : '' }[o.kind], { col: OPS[o.kind].col, pri: 1 }); } }
     else if (o.kind === 'fo') updFO(o, dt);
     else if (o.kind === 'fac') updFAC(o, dt);
+    else if (o.kind === 'sas') updSAS(o, dt);
     else updGB(o, dt);
     if (o.alive) { opSpotted(o, dt); opDefend(o, dt); o.heat = Math.max(0, o.heat - .8 * dt); updSkyhookCalls(o); }
   }
@@ -198,8 +211,8 @@ function foCopperhead(o) {
   o.cph--; o.cd = rand(FO_CD[0], FO_CD[1]);
   RADIO.say(o.call, pick(['Fire mission, Copperhead. I am lasing the lead tank.', 'Copperhead, Copperhead. Laser on. Shot, over.']), { col: OPS.fo.col, key: 'fo' + o.num, gap: 0, pri: 2 });
   const fl = 2.4, [px, py] = predict(tg, fl + 1.2);
-  setTimeoutG(1.2, () => G.proj.push({ k: 'shell', x0: -60, y0: py + rand(-200, 200), x1: px, y1: py, t: 0, T: fl, H: 300, p: .6, dmg: 1, splash: 1, owner: { strike: { k: 'fo', noBonus: true, dz: o.dz } } }));
-  setTimeoutG(1.2 + fl, () => { if (!tg.alive) return; FX.explode(tg.x, tg.y, 1.3); LASTBY = { strike: { k: 'fo', noBonus: true, dz: o.dz } }; hurt(tg, 700, 'AT', 'arty'); LASTBY = null; });
+  setTimeoutG(1.2, () => G.proj.push({ k: 'shell', x0: -60, y0: py + rand(-200, 200), x1: px, y1: py, t: 0, T: fl, H: 300, p: .6, dmg: 1, splash: 1, owner: { strike: { k: 'fo', how: 'copperhead', noBonus: true, dz: o.dz } } }));
+  setTimeoutG(1.2 + fl, () => { if (!tg.alive) return; FX.explode(tg.x, tg.y, 1.3); LASTBY = { strike: { k: 'fo', how: 'copperhead', noBonus: true, dz: o.dz } }; hurt(tg, 700, 'AT', 'arty'); LASTBY = null; });
   floater(tg.x, tg.y - 26, 'LASED', '#ff4a3a', 3.6, 16);
   o.firedT = G.t - 2; o.actT = G.t; o.actAt = [tg.x, tg.y]; o.actK = 'arty'; o.heat += 25;
   return true;
@@ -215,7 +228,7 @@ function gbDemo(o, P, dP, q) {
 // a level 3 base can get the corps MLRS battery: twelve rockets rippled onto the knot from off the map
 function foMLRS(o, q) {
   RADIO.say(o.call, pick([`Fire mission, rockets. Troops and armour ${placeName(q.x, q.y)}. One launcher, ripple, fire for effect.`, `Rocket mission ${placeName(q.x, q.y)}. Ripple twelve. Fire for effect.`]), { col: OPS.fo.col, key: 'fo' + o.num, gap: 0, pri: 2 });
-  for (let i = 0; i < 12; i++) setTimeoutG(2 + i * .12, () => { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 70, tx = q.x + Math.cos(a) * r, ty = q.y + Math.sin(a) * r, x0 = -80, y0 = q.y + rand(-260, 260); G.proj.push({ k: 'rocket', x0, y0, x1: tx, y1: ty, t: 0, T: 1.4, H: 160, dmg: 95, splash: 40, tt: 0, owner: { strike: { k: 'fo', noBonus: true, dz: o.dz } } }); });
+  for (let i = 0; i < 12; i++) setTimeoutG(2 + i * .12, () => { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 70, tx = q.x + Math.cos(a) * r, ty = q.y + Math.sin(a) * r, x0 = -80, y0 = q.y + rand(-260, 260); G.proj.push({ k: 'rocket', x0, y0, x1: tx, y1: ty, t: 0, T: 1.4, H: 160, dmg: 95, splash: 40, tt: 0, owner: { strike: { k: 'fo', how: 'mlrs', noBonus: true, dz: o.dz } } }); });
   o.firedT = G.t - 2; o.actT = G.t; o.actAt = [q.x, q.y]; o.actK = 'arty'; o.heat += 30;
 }
 // the base itself: while it has a man out, towers near it get his target reports (checked once a second)
@@ -236,7 +249,7 @@ function facArcLight(o, tg) {
   if (friendliesInStrip(S, A.w + 30).length) return false;
   for (let i = 0; i < A.planes; i++) G.air.push({ k: 'b52', S, off: (i - 1) * 22, p: -1500 - i * 300, spd: 260, bombs: A.bombs, next: 0, dmg: A.dmg, w: A.w, i, last: i === A.planes - 1 });
   AU.jet(S.cx - S.ux * 900, S.cx + S.ux * 900, 6);
-  RADIO.say(o.call, pick([`Blackhorse, Nail. Big column on the road ${placeName(tg.x, tg.y)}. Requesting Arc Light. The box is clear of friendlies.`, `Arc Light, Nail. Your box is the road ${placeName(tg.x, tg.y)}. No friendlies inside. Cleared to drop.`]), { col: OPS.fac.col, pri: 2 });
+  RADIO.say(o.call, pick(roadOnce([`Blackhorse, Nail. Big column on the road ${placeName(tg.x, tg.y)}. Requesting Arc Light. The box is clear of friendlies.`, `Arc Light, Nail. Your box is the road ${placeName(tg.x, tg.y)}. No friendlies inside. Cleared to drop.`])), { col: OPS.fac.col, pri: 2 });
   setTimeoutG(3, () => RADIO.say('ARC LIGHT', pick(['Arc Light cell, three BUFFs at thirty thousand. Bombs in sixty seconds... make that twenty.', 'Cell of three inbound on your box.']), { col: '#d0c090', pri: 2 }));
   o.arcCd = G.t + 150; o.cd = rand(FAC_CD[0], FAC_CD[1]); o.firedT = G.t - 2; o.actT = G.t; o.actAt = [tg.x, tg.y]; o.actK = 'air'; o.heat += 20;
   return true;
@@ -275,7 +288,7 @@ function updFAC(o, dt) {
   if (facCan('f104') && wx().a10 && (soft && ss >= 4 && (!heavy || ss >= 6) ? Math.random() < F104.share : tg && tg.arm <= 2 && Math.random() < F104.shareHog)) { facF104(o, soft && ss >= 4 ? soft : tg); return; }
   if (facCan('f4') && soft && ss >= 4 && (!heavy || ss >= 6 || !wx().a10)) {
     o.cd = rand(FAC_CD[0], FAC_CD[1]);
-    RADIO.say(o.call, pick([`Panther Two-One, Nail. Troops and trucks in the open ${placeName(soft.x, soft.y)}. Phantoms with nape, cleared hot.`, `Panther flight, Nail. Soft vehicles bunched on the road ${placeName(soft.x, soft.y)}. Burn them. Cleared hot.`]), { col: OPS.fac.col, pri: 2 });
+    RADIO.say(o.call, pick(roadOnce([`Panther Two-One, Nail. Troops and trucks in the open ${placeName(soft.x, soft.y)}. Phantoms with nape, cleared hot.`, `Panther flight, Nail. Soft vehicles bunched on the road ${placeName(soft.x, soft.y)}. Burn them. Cleared hot.`])), { col: OPS.fac.col, pri: 2 });
     setTimeoutG(2.5, () => RADIO.say('PANTHER', pick(['Panther Two-One, in hot with nape.', 'Panther, two ships, Mark Seventy-Sevens. Rolling in.']), { col: '#c8d0a0', pri: 1 }));
     launchF4(o, soft);
     FX.add({ k: 'c', x: o.x, y: o.y, z: 4, vx: (soft.x - o.x) * .8, vy: (soft.y - o.y) * .8, vz: 90, g: 300, life: 1, ramp: ['#e8e0d0', '#c8c0b0'], s: 1 });
@@ -286,7 +299,7 @@ function updFAC(o, dt) {
   o.cd = rand(FAC_CD[0], FAC_CD[1]);
   const nr = nearestRoad(tg.x, tg.y), ux = Math.cos(nr.ang + Math.PI), uy = Math.sin(nr.ang + Math.PI);
   if (wx().a10) {
-    RADIO.say(o.call, pick([`Hog One-One, Nail. Target is armour on the road ${placeName(tg.x, tg.y)}. Run in from the west, cleared hot.`, `One Hog inbound. I am marking with smoke, armour fifty metres north of the mark. Cleared hot.`]), { col: OPS.fac.col, pri: 2 });
+    RADIO.say(o.call, pick(roadOnce([`Hog One-One, Nail. Target is armour on the road ${placeName(tg.x, tg.y)}. Run in from the west, cleared hot.`, `One Hog inbound. I am marking with smoke, armour fifty metres north of the mark. Cleared hot.`])), { col: OPS.fac.col, pri: 2 });
     /* a single Hog, as the radio now says (James, 1 Dec: two were called but the wingman, 520 m behind on the same line, read as one): one pass hits about as hard as the old pair */
     G.air.push({ k: 'a10', cx: nr.x, cy: nr.y, ux, uy, p: -880, spd: 400, hit: new Set(), fired: false, ip0: 0, len: 280, dmg: 260, wing: 0, fac: true, dz: o.dz });
     AU.jet(nr.x - ux * 600, nr.x + ux * 600, 3.2);
@@ -366,8 +379,8 @@ function drawOpPosts(c) {
 const ACT_SHOW = 8;
 const opActive = v => G.t - (v.actT ?? -99) < ACT_SHOW;
 const opShown = o => opActive(o) || o.st === 'out' || /^x/.test(o.st || '') || (G.sel && G.sel.ref === o) || G.t - (o.hitT ?? -99) < 4;
-function opItems(items, c) { for (const o of G.ops || []) { if (!o.alive) continue; if (!opGone(o) && opShown(o)) items.push({ y: o.y, sol: o }); for (const p of o.partisans) if (p.alive && !p.hidden && opActive(p)) { const set = pgSprites(p.pg || 'wolv'); items.push({ y: p.y, f: () => { drawManSh(c, set, p, p.x, p.y, p.ang); drawMan(c, set, p, p.x, p.y, p.ang); } }); } } }
-const ACT_TXT = { navy: 'NAVAL GUNFIRE', arty: 'FIRE MISSION', air: 'CALLING AIR STRIKE', smoke: 'CALLING SMOKE', fire: 'ENGAGING' };
+function opItems(items, c) { swBoxes(items, c); for (const o of G.ops || []) { if (!o.alive) continue; if (!opGone(o) && opShown(o)) { if (o.kind === 'sas' && o.st === 'op') sasItem(items, c, o); else items.push({ y: o.y, sol: o }); } for (const p of o.partisans) if (p.alive && !p.hidden && opActive(p)) { const set = pgSprites(p.pg || 'wolv'); items.push({ y: p.y, f: () => { drawManSh(c, set, p, p.x, p.y, p.ang); drawMan(c, set, p, p.x, p.y, p.ang); } }); } } }
+const ACT_TXT = { navy: 'NAVAL GUNFIRE', arty: 'FIRE MISSION', air: 'CALLING AIR STRIKE', smoke: 'CALLING SMOKE', sam: 'STINGER AWAY', fire: 'ENGAGING' };
 // what an active specialist is doing, drawn in world space: a pulse on him, a dashed line to what he is working on, and a tag
 function drawOpActivity() {
   if (!G || !G.ops) return; const z = 1 / ZOOM, pulse = (performance.now() / 600) % 1;

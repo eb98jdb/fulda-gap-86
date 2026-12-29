@@ -25,13 +25,15 @@
     // a destroyed position gets rebuilt, like a player would
     if ((g.lostTowers || 0) > lostSeen) { for (let k = lostSeen; k < g.lostTowers; k++) plan.push(types.includes('th') ? 'th' : 'trench'); lostSeen = g.lostTowers; oi = 0; }
     /* window.__SUP = 'ammo,cp' : build these support units (07zze_support.js) once six positions stand, on the free site that helps most, saving up for them */
-    const bestSite = k => S.map((sl, i) => [i, g.towers.some(t => t.slot === i) ? -1 : g.towers.filter(o => supHelps(k, o) && supInReach(k, sl[0], sl[1], o)).length + order.slice(oi, oi + 9).filter(j => j !== i && Math.hypot(S[j][0] - sl[0], S[j][1] - sl[1]) < 250).length * .7]).sort((a, b) => b[1] - a[1])[0][0];
+    const bestSite = k => S.map((sl, i) => [i, g.towers.some(t => t.slot === i) ? -1 : g.towers.filter(o => supHelps(k, o) && supInReach(k, sl[0], sl[1], o)).length + order.slice(oi, oi + 9).filter(j => j !== i && Math.hypot(S[j][0] - sl[0], S[j][1] - sl[1]) < 250).length * .7 - cov[i] * .001]).sort((a, b) => b[1] - a[1])[0][0];
     if (window.__SUP && g.towers.length >= 6 && g.wave >= 3) {
       const k = window.__SUP.split(',').find(k => U.towers.has(k) && !g.towers.some(t => t.type === k));
       if (k) { if (g.supply < TDEF[k].cost) return calls(g); if (T.build(bestSite(k), k)) (window.__supAt = window.__supAt || []).push(k + ':' + g.wave); }
     }
     /* window.__GIFT = '-' or 'ammo': at wave 6 every game is given 650 supply; the second kind must spend its price on that unit, the first spends it as it likes */
     if (window.__GIFT && g.wave >= 6 && !window.__gave) { window.__gave = 1; g.supply += 650; for (const k of window.__GIFT.split(',')) if (k !== '-') { g.supply = Math.max(g.supply, TDEF[k].cost); if (T.build(bestSite(k), k)) (window.__supAt = window.__supAt || []).push(k + ':' + g.wave); } }
+    /* window.__DZMEN = 1: a Drop Zone that stands gets its men before anything else is bought. The usual bot only sends them from spare money, which it seldom has, so two in three of its Drop Zones never send anybody (29 Dec) */
+    if (window.__DZMEN) for (const dz of g.towers.filter(t => t.type === 'dz')) for (const k of (feat('sas') && window.__SAS ? ['sas', 'fo', 'fac', 'gb'] : ['fo', 'fac', 'gb']).slice(0, dz.level)) { if ((g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) continue; try { if (!recruitOp(dz, k) && g.supply < 150) return calls(g); } catch (e) { } }
     // alternate: build next if we have fewer than 3 towers per 2 upgrades
     for (let k = 0; k < 4; k++) {
       const nUp = g.towers.reduce((a, t) => a + t.level - 1, 0);
@@ -43,7 +45,7 @@
     }
     // Special Forces: an observer first (he also calls the navy), then the air controller, then a Green Beret
     if (window.__GBEARLY) for (const dz of g.towers.filter(t => t.type === 'dz')) { if (g.supply >= 150 && !(g.ops || []).some(o => o.alive && o.home === dz && o.kind === 'gb')) try { recruitOp(dz, 'gb'); } catch (e) { } }
-    if (!AB) for (const [di, dz] of g.towers.filter(t => t.type === 'dz').entries()) for (const k of (di % 2 && !window.__GBALL ? ['fo', 'fac', 'gb'] : ['gb', 'fo', 'fac'])) {   /* build 123: every other DZ sends a Green Beret first, so partisans get played; window.__GBALL = true makes every DZ do it */ if (g.supply < 240 || g.towers.length < 7) break; try { if (!(g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) recruitOp(dz, k); } catch (e) { } }
+    if (!AB) for (const [di, dz] of g.towers.filter(t => t.type === 'dz').entries()) for (const k of (di % 2 && !window.__GBALL ? ['fo', 'fac', 'gb'] : ['gb', 'fo', 'fac']).concat(feat('sas') ? 'sas' : [])) {   /* build 123: every other DZ sends a Green Beret first, so partisans get played; window.__GBALL = true makes every DZ do it */ if (g.supply < 240 || g.towers.length < 7) break; try { if (!(g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) recruitOp(dz, k); } catch (e) { } }
     // call-in upgrades once the line is built: no nuclear release (F-111 level 3) and no SADM (mines level 3)
     if (g.wave >= 3 && g.towers.length >= 7) for (const id of ['a10', 'para', 'f111', 'mines', 'therm', 'sat']) { if (!U.abil.has(id)) continue; const L = g.abilLv[id], cap = id === 'f111' || id === 'mines' ? 2 : 3; if (L >= cap || L >= abMax(id)) continue; const c = ABIL_LV[id].cost[L - 1]; if (g.supply > c + 260) { try { upgradeAbil(id); } catch (e) { } } }
     calls(g);

@@ -11,6 +11,7 @@ for n in range(1, 41):
     u = 'enemy unit' if n == 1 else 'enemy units'
     for t in ['', ', a tank'] if n == 1 else ['', f', {min(n, 20)} of them tanks', ', 1 of them a tank']:
         FIXED += [['HABU 21', f'Radar picture is down the datalink. I count {n} {u} in the gap{t}.', 'count'], ['KEYHOLE', f'Imagery in. I count {n} {u} in the gap{t}.', 'count']]
+for w in ['M203 grenades', 'M249 SAWs', 'LAW rockets']: FIXED += [['EAGLE 5', f'I see green. Pallets out: {w}, ammo and water.', 'resupply'], ['EAGLE 5', f'Kicking out the load. You have {w}. Good luck down there.', 'resupply']]
 SPOKEN = """(L) => { window.__L = L; return __TD.ev(`(() => __L.filter(([w, t]) => { const v = VOX.voiceFor(CALL[w] ? CALL[w][0] : w); return !v || !VOX.plan(t, v); }).map(x => x[2] + ' ' + x[0] + ': ' + x[1]))()`); }"""
 MISSION = """(li) => __TD.ev(`(() => { const F = [], o = RADIO.say; loadLevel(${li}, 5); RADIO.say = function (w, t) { const f = CALL[w] ? CALL[w][0] : w, v = VOX.voiceFor(f); if (!v || !VOX.plan(t, v)) F.push('mission ${li + 1} ' + f + ': ' + t); return o.apply(this, arguments); };
   try { for (const r of ['win', 'lose']) { newGame(); G.wave = 2; endGame(r); G.paper = null; } newGame(); WAVES.forEach((w, i) => waveRadio(i)); } finally { RADIO.say = o; newGame(); } return F; })()`)"""

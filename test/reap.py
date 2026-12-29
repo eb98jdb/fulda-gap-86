@@ -6,8 +6,10 @@ import asyncio, sys
 from playwright.async_api import async_playwright
 
 PATCH = r"""()=>{ window.__bad=[]; const P=AudioNode.prototype, dc=P.disconnect, cn=P.connect;
-  P.disconnect=function(...a){ if(!a.length) this.__dead=true; return dc.apply(this,a); };
-  P.connect=function(d,...a){ if(this.__dead||(d&&d.__dead)) window.__bad.push((this.constructor.name)+'->'+(d&&d.constructor?d.constructor.name:'?')+' '+(new Error().stack.split('\n')[2]||'').trim().slice(0,120)); return cn.call(this,d,...a); }; }"""
+  P.disconnect=function(...a){ if(!a.length && !window.__bed) this.__dead=true; return dc.apply(this,a); };
+  P.connect=function(d,...a){ if(this.__dead||(d&&d.__dead)) window.__bad.push((this.constructor.name)+'->'+(d&&d.constructor?d.constructor.name:'?')+' '+(new Error().stack.split('\n')[2]||'').trim().slice(0,120)); return cn.call(this,d,...a); };
+  /* silent background sounds unplug themselves and are plugged in again (05o_voices.js): only what the reaper unplugs is dead */
+  __TD.ev(`for (const k of ['asleep', 'bed']) { const f = AU[k]; AU[k] = function (...a) { window.__bed = 1; try { return f.apply(this, a); } finally { window.__bed = 0; } }; }`); }"""
 SETUP = r"""(lv)=>__TD.ev(`(()=>{ AU.init(); loadLevel(${lv}, 7); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=99999; UNL=unlockedAt(LAST);
   for (let i=0;i<SLOTS.length;i++){ const t=build(i,['th','trench','arty','aa','ce','trench'][i%6]); if(t){upgrade(t);} }
   startWave(); G.speed=2; return AU.ctx.state; })()`)"""

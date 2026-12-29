@@ -50,6 +50,6 @@ function sasDown(a) { const S = LASTBY && LASTBY.strike, o = S && S.k === 'sas' 
 HINT_TXT.sas = ['SAS trooper', 'He waits in a hide far forward and fires Stingers at helicopters and paratroop transports before they reach you. After four missiles he moves and waits for more. Each launch shows the enemy where he is.'];
 /* in his hide he stands with the tube on his shoulder: ready, the shot, the empty tube coming down, a fresh one going up */
 function sasItem(items, c, o) {
-  items.push({ y: o.y, f: () => { const x = o.x / 2, y = o.y / 2, s = G.t - (o.shotAt ?? -99), f = s < .25 ? 1 : s < 1.6 ? 2 : s < 3.2 && o.sam > 0 ? 3 : 0, T = SPR.veh.stingerGB.tur;
+  items.push({ y: o.y, op: o, f: () => { const x = o.x / 2, y = o.y / 2, s = G.t - (o.shotAt ?? -99), f = s < .25 ? 1 : s < 1.6 ? 2 : s < 3.2 && o.sam > 0 ? 3 : 0, T = SPR.veh.stingerGB.tur;
     drawRotSh(c, T, x + 1, y + 1, o.ang, f); drawRot(c, T, x, y, o.ang, f); } });
 }

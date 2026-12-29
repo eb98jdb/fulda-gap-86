@@ -8,7 +8,7 @@ SETUP = r"""()=>__TD.ev(`(()=>{ loadLevel(12, 5); newGame(); SCREEN='play'; G.hi
   recruitOp(ds[0],'fo'); recruitOp(ds[1],'fac'); recruitOp(ds[2]||ds[0],'gb'); return G.ops.length; })()`)"""
 STEP = r"""(n)=>__TD.ev(`(()=>{ const seen={}; let quietHidden=0, quietShown=0, activeShown=0, activeHidden=0;
   for (let i=0;i<${n};i++){ G.wx='clear'; if (!G.spawning && !G.enemies.some(e=>e.alive)) startWave(); update(1/30);
-    const items=[]; opItems(items); const shown=new Set(items.map(it=>it.sol));
+    const items=[]; opItems(items); const shown=new Set(items.map(it=>it.sol||it.op));
     for (const o of G.ops) { if (!o.alive || opGone(o)) continue; const act=opActive(o); if (act) { seen[o.kind+':'+(o.actK||'?')]=1; shown.has(o)?activeShown++:activeHidden++; } else if (['op','train','ambush'].includes(o.st) && !(G.t-(o.hitT??-99)<4) && G.sel?.ref!==o) { shown.has(o)?quietShown++:quietHidden++; } }
     for (const o of G.ops) for (const p of o.partisans) if (p.alive && !p.hidden) { if (opActive(p)) seen['partisan']=1; } }
   return JSON.stringify({ seen, quietHidden, quietShown, activeShown, activeHidden, st: G.ops.map(o=>o.kind+':'+o.st) }); })()`)"""

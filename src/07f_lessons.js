@@ -65,7 +65,7 @@ const LESSONS = [
     steps: [
       { text: S => S.live ? 'Soviet columns will come down this road to the exit. Every man who gets there costs you a life.' : 'Soviet riflemen are walking to the exit. Every man who gets there costs you a life.', next: 'STOP THEM', at: S => S.live ? { w: S.road, r: 80 } : lesMid(lesAlive(), 80) },
       ...lesBuild('trench', 'RIFLE TRENCH', () => `The dug-outs are where you can build. ${lesTap()} this one, right beside the road.`, true),
-      { text: () => `Your men will stand in the road. To move them, ${lesTap().toLowerCase()} their trench, then this flag, then the road.`, next: 'GOT IT', enter: () => { G.menu = { kind: 'tower', tower: lesTower('trench') }; }, at: () => lesHit('rally') },
+      { text: () => `Your men will stand in the road. To move them, ${lesTap().toLowerCase()} their trench, then this flag, then the road.`, next: 'GOT IT', enter: () => { const t = lesTower('trench'); if (t) G.menu = { kind: 'tower', tower: t }; /* it may have been lost meanwhile */ }, at: () => lesHit('rally') },
       { run: true, text: S => S.live ? `Your men stand in the road and make the enemy stop and fight. ${lesTap()} WAVE when you are ready.` : 'Your men leave the trench and stand in the road. The enemy has to stop and fight.', done: S => S.live ? S.t > 7 || G.wave > 0 : lesHeld(S, 4, 18) }],
     learn: ['Trenches hold the enemy. Other positions do most of the killing.', 'Three men can only hold so many. The rest walk past.'] },
 

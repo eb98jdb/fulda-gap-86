@@ -1478,6 +1478,22 @@ CHECKS['An AC-130 called in anywhere on the map reaches its orbit'] = r"""() => 
     for (let i = 0; i < 30 * 40 && a.st === 'in'; i++) updSpectre(a, 1 / 30); if (a.st === 'in') bad.push(x + ',' + y); }
   newGame(); return bad.length ? [bad.length + ' of ' + n + ' never get there, such as ' + bad.slice(0, 3).join(' ')] : []; }"""
 
+# 29 Dec: skirts, hatches and grilles thinner than a 10 cm block never drew at all on several models (T-72, M1, Hind)
+CHECKS['every part of a model draws something'] = r"""() => { const F = new Set(), fill = Vox.prototype.fill, seen = new Set(); let cur = '';
+  Vox.prototype.fill = function (a, b, c, d, e, f, t, col) { let h = 0; const r = fill.call(this, a, b, c, d, e, f, t, typeof col === 'function' ? (x, y, z) => { h++; return col(x, y, z); } : () => { h++; return col; });
+    if (!h && Math.max(b - a, d - c, f - e) > .3) F.add(cur + ' ' + [a, b, c, d, e, f].map(v => +v.toFixed(2)).join(' ')); return r; };
+  const walk = (v, p, n) => { if (!v || typeof v !== 'object' || n > 3 || seen.has(v)) return; seen.add(v);
+    if (v.vox) { if (v.ruin || v.char) return; cur = p; try { v.make(0); } catch (e) { F.add(p + ' ' + e.message); } return; } for (const k in v) if (k !== 'art') walk(v[k], p + '.' + k, n + 1); };
+  try { for (const k in SPR) walk(SPR[k], k, 0); } finally { Vox.prototype.fill = fill; } return [...F]; }"""
+
+CHECKS['the shared finish and fittings'] = r"""() => { const F = [], src = vxFinish + '' + vxWorn + Object.values(KIT).filter(f => typeof f === 'function').join('') + manKit + manHat + shipHelo + shipRust;
+  if (/Math\.random|fxRand|\brand\(|\brandi\(|\bpick\(/.test(src)) F.push('they use the game random numbers');
+  const top = V => { let n = 0; for (const c of V.c) if (c) n++; return n; }, a = new Vox(-1, 1, -1, 1, 3), b = new Vox(-1, 1, -1, 1, 3); KIT.man(a, 0, 0, 1); KIT.bare = true; KIT.man(b, 0, 0, 1); KIT.bare = false;
+  if (!top(a)) F.push('no crewman in an open hatch'); if (top(b)) F.push('a crewman stands in the hatch of a wreck');
+  /* worn, not repainted: the shape stays, and the colour stays near the maker's */
+  for (const kind of ['veh', 'air', 'sea']) { const V = SPR.t72.hull.make(0), W = vxWorn(SPR.t72.hull.make(0), kind); let d = 0, n = 0; for (let i = 0; i < V.c.length; i++) { if (!V.c[i] !== !W.c[i]) { F.push(kind + ' changes the shape'); break; } if (V.c[i]) { n++; d += Math.abs(lum(V.c[i]) - lum(W.c[i])); } } if (d / n > .1) F.push(kind + ' changes brightness by ' + (d / n).toFixed(2)); }
+  for (const k of ['sol', 'crewN']) if (SPR[k].fin) F.push(k + ': men are not weathered like steel'); if (SPR.t72.hull.fin !== 'veh' || SPR.a10.fin !== 'air' || SPR.dd.fin !== 'sea') F.push('a model has the wrong finish'); return F; }"""
+
 
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side

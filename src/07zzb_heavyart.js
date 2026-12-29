@@ -90,7 +90,7 @@ function vxStrikerTur(gone = 0) {
 function vxViper(ph = 0, fill = 3) {
   const V = new Vox(-5.4, 3.2, -1.5, 1.5, 2.6), c = hvGB(31), X = .9; hvTracks(V, -2.2 + X - .1, 2.9, 1.4, .42, .85, ph);
   V.box(-1.5, 1.8, -1.3, 1.3, .7, 1.85, c); V.slope(1.8, 2.7, -1.2, 1.2, .4, 1.8, 1.85, 2.7, 1.0, c); hvHatch(V, 1.35, -.7, 1.85, .34, HV_GBK, HV_GBL); V.cyl('z', .45, .1, 0, .42, 1.8, 2.15, HV_GBK); V.cyl('z', .45, .1, 0, .3, 2.0, 2.25, HV_GBL); V.box(.85, 1.65, .3, 1.1, 1.8, 1.95, hvGrille);
-  V.cyl('z', -.7, 0, 0, .65, 1.8, 1.95, HV_GBK); V.cyl('z', -.7, 0, 0, .55, 1.85, 2.0, HV_GB); V.box(-.74, -.66, -.55, .55, 1.95, 2.05, HV_GBK);   // the two halves of the big round hatch
+  V.cyl('z', -.7, 0, 0, .65, 1.8, 1.95, HV_GBK); V.cyl('z', -.7, 0, 0, .55, 1.85, 2.0, HV_GB); V.box(-.75, -.6, -.55, .55, 1.9, 2.1, HV_GBK);   // the two halves of the big round hatch
   for (const s of [-1, 1]) { V.box(2.15, 2.35, s < 0 ? -1.15 : .9, s < 0 ? -.9 : 1.15, 1.2, 1.55, VXC.lamp); V.box(-1.4, -.3, s < 0 ? -1.48 : 1.28, s < 0 ? -1.28 : 1.48, 1.0, 1.55, HV_GBL); } V.box(.3, 1.2, 1.28, 1.46, 1.3, 1.6, VXC.black);
   V.box(-2.4, -1.5, -.08, .08, .5, .65, VXC.metal); for (const s of [-1, 1]) { V.cyl('y', -3.6, 0, .45, .45, s < 0 ? -1.35 : 1.0, s < 0 ? -1.0 : 1.35, VXC.rub); V.box(-4.1, -3.1, s < 0 ? -1.38 : .95, s < 0 ? -.95 : 1.38, .9, 1.02, HV_GBK); } V.box(-4.9, -2.4, -.95, .95, .5, .8, HV_GBK);
   for (const s of [-1, 1]) V.box(-4.95, -2.35, s < 0 ? -1.0 : .85, s < 0 ? -.85 : 1.0, .8, 1.35, c); V.box(-5.0, -4.8, -1.0, 1.0, .8, 1.35, c); V.box(-2.5, -2.3, -1.0, 1.0, .8, 1.35, c); V.box(-4.8, -2.5, -.85, .85, .8, .88, VXC.black);

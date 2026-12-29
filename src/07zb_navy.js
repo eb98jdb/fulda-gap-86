@@ -9,12 +9,12 @@ const NAVY = {
   dd: { name: 'USS Caron (DD-970)', sub: 'Spruance-class destroyer · two 5-inch/54 guns', call: 'CARON', col: '#a8c8e8', spr: 'dd', len: 180, spd: 55, arrive: 1, rounds: 8, gap: .55, T: 2.6, H: 320, dmg: 125, splash: 46, p: 1.15, cd: [14, 18],
     tur: [{ lx: 54, ly: 0, home: 0, k: 'dd5' }, { lx: -74, ly: 0, home: Math.PI, k: 'dd5' }] },
   bb: { name: 'USS Iowa (BB-61)', sub: 'Iowa-class battleship · nine 16-inch/50 guns', call: 'IOWA', col: '#c8d8f0', spr: 'bb', len: 284, spd: 40, arrive: 2, salvos: 2, salvoGap: 3, ripple: .06, T: 4.2, H: 620, dmg: 500, splash: 96, p: 2.6, cd: [32, 38], spread: [100, 70], missions: 3, lead: 200,
-    tur: [{ lx: 90, ly: 0, home: 0, k: 'bb16' }, { lx: 54, ly: 0, home: 0, k: 'bb16' }, { lx: -94, ly: 0, home: Math.PI, k: 'bb16' }].concat([-22, -2, 18].flatMap(lx => [-1, 1].map(sd => ({ lx, ly: sd * 19, home: sd * Math.PI / 2, rest: lx < -10 ? Math.PI - sd * .12 : sd * .12, k: 'bb5' })))) },
-  lha: { name: 'USS Nassau (LHA-4)', sub: 'Tarawa-class amphibious assault ship · US Marines', call: 'NASSAU', col: '#e8c070', spr: 'lha', len: 200, spd: 45, decks: [[-60, -8], [44, -8]] },
-  lst: { name: 'USS Barnstable County (LST-1197)', sub: 'Newport-class tank landing ship · Marine jeeps', call: 'BARNSTABLE', col: '#e8c070', spr: 'lst', len: 160, spd: 42 },
+    tur: [{ lx: 90, ly: 0, home: 0, k: 'bb16' }, { lx: 54, ly: 0, home: 0, k: 'bb16' }, { lx: -94, ly: 0, home: Math.PI, k: 'bb16' }].concat([-22, -2, 18].flatMap(lx => [-1, 1].map(sd => ({ lx, ly: sd * 14.4, home: sd * Math.PI / 2, rest: lx < -10 ? Math.PI - sd * .12 : sd * .12, k: 'bb5' })))) },
+  lha: { name: 'USS Nassau (LHA-4)', sub: 'Tarawa-class amphibious assault ship · US Marines', call: 'NASSAU', col: '#e8c070', spr: 'lha', len: 268, spd: 45, decks: [[-81, -7.5], [60, -7.5]] },
+  lst: { name: 'USS Barnstable County (LST-1197)', sub: 'Newport-class tank landing ship · Marine jeeps', call: 'BARNSTABLE', col: '#e8c070', spr: 'lst', len: 180, spd: 42 },
 };
 // gun mounts: barrels per mount, spacing, where the barrels leave the housing, barrel length and thickness (pixel-buffer units), training speed and arc
-const GUNK = { dd5: { n: 1, sp: 0, front: 4, L: 13, w: 1.4, spr: 'ddT', bar: 'ddB', rate: 1.1, arc: 2.6, flash: 4 }, bb16: { n: 3, sp: 2.6, front: 6, L: 17, w: 1.6, spr: 'bbT', bar: 'bbB', rate: .55, arc: 2.5, flash: 5 }, bb5: { n: 2, sp: 1.4, front: 2, L: 6, w: .8, spr: 'bb5T', bar: 'bb5B', rate: 1.3, arc: 1.6, flash: 2 } };
+const GUNK = { dd5: { n: 1, sp: 0, front: 2.2, L: 6.5, w: 1, spr: 'ddT', bar: 'ddB', rate: 1.1, arc: 2.6, flash: 3 }, bb16: { n: 3, sp: 1.56, front: 3.6, L: 9, w: 1, spr: 'bbT', bar: 'bbB', rate: .55, arc: 2.5, flash: 4 }, bb5: { n: 2, sp: 1, front: 1.4, L: 3.6, w: .7, spr: 'bb5T', bar: 'bb5B', rate: 1.3, arc: 1.6, flash: 2 } };
 const angD = (a, b) => ((b - a + Math.PI * 3) % TAU) - Math.PI;
 const MARINES = { col: '#e8c070', squadN: 8, hp: 90, jeepHp: 150, sorties: 3, ACT: 'NAVAL GUNFIRE' };
 const laneY = x => { const c = coastY(clamp(x, 0, WW)); return Math.max(46, c - Math.min(130, c * .5)); };
@@ -60,7 +60,7 @@ function launchAmphib(kind) {
 }
 // ships stay in the water: if any part of the hull has crossed the shoreline, it is pushed back out to sea
 function keepAfloat(S, N) {
-  let push = 0; for (const f of [-.5, -.25, 0, .25, .5]) for (const sd of [-1, 1]) { const [x, y] = shipAt(S, N.len * f, sd * ({ dd: 14, bb: 24, lha: 22, lst: 15 }[S.k] || 14)); push = Math.max(push, y - (coastY(clamp(x, 0, WW)) - 10)); }
+  let push = 0; for (const f of [-.5, -.25, 0, .25, .5]) for (const sd of [-1, 1]) { const [x, y] = shipAt(S, N.len * f, sd * (BEAM[S.k] || 14)); push = Math.max(push, y - (coastY(clamp(x, 0, WW)) - 10)); }
   if (push > 0) S.y -= push;
 }
 // ---- vessels at sea never sail through each other (James, 18 Dec) ----
@@ -68,7 +68,8 @@ function keepAfloat(S, N) {
 // another keep to the seaward side of it, a ship on station stops drifting when it would close on the next one, a
 // hovercraft steers round anything in its way, and if two hulls still touch they are pushed apart. A beached LST (ramp down) or a
 // hovercraft unloading on the beach stands firm and the other gives way.
-const BEAM = { dd: 14, bb: 24, lha: 22, lst: 15 }, AIST_HULL = { L: 54, W: 22 }, SEA_CLEAR = 16;
+const LST_RAMP = { x: 18, run: 76 };   // where the middle of her ramp lies when stowed, and how far it runs out
+const BEAM = { dd: 10, bb: 18, lha: 22, lst: 12 }, AIST_HULL = { L: 54, W: 22 }, SEA_CLEAR = 16;
 function seaHull(v) {
   if (v.aist) return { v, x: v.x, y: v.y, ang: v.ang, L: AIST_HULL.L, W: AIST_HULL.W, fixed: v.aist.st === 'unload', ship: false };
   const N = NAVY[v.k]; return { v, x: v.x, y: v.y, ang: v.ang, L: N.len / 2, W: BEAM[v.k] || 14, fixed: v.st === 'ramp' || v.st === 'retract', ship: true };
@@ -161,6 +162,7 @@ function updShip(S, dt) {
     S.wait -= dt; if (S.wait <= 0) { S.rampT = Math.max(0, S.rampT - dt / 2); if (S.rampT <= 0) { S.st = 'back'; S.backT = 4; } }
   } else if (S.st === 'back') {
     // go astern until the bow is well clear of the beach, then come about in deep water
+    S.ang = turnTo(S.ang, Math.PI / 2, .22 * dt);   // straight out to sea, not slantwise into the ship on station next door (29 Dec)
     S.backT -= dt; S.x -= Math.cos(S.ang) * 18 * dt; S.y -= Math.sin(S.ang) * 18 * dt; S.vNow = 10;
     const [bx, by] = shipAt(S, N.len / 2, 0); if (S.backT <= 0 && coastY(bx) - by > 70) S.st = 'out';
   } else if (S.st === 'out') {
@@ -311,13 +313,13 @@ function drawNavy(c) {
     // bow wave
     if (c === HD.c) bowFine(c, S); else if ((S.vNow || 0) > 6) { const [bx, by] = shipAt(S, N.len / 2, 0); c.fillStyle = 'rgba(236,242,244,.55)'; for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len / 2 - 8, sd * 9); fleck(c, px / 2, py / 2, 2, 1); } fleck(c, bx / 2, by / 2, 1, 1); }
     drawRotSh(c, SPR[N.spr], S.x / 2 + 2, S.y / 2 + 3, S.ang);
-    if (c !== HD.c && (S.vNow || 0) > 3) { const k = clamp(S.vNow / 40, .3, 1); c.fillStyle = `rgba(236,242,244,${(.5 * k).toFixed(2)})`; for (let f = -.45; f <= .35; f += .1) for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len * f, sd * (N.len > 150 ? 11 : 7)); if (hash2(Math.floor(G.t * 8), Math.round(f * 10) * sd, 95) < .8) fleck(c, px / 2, py / 2, 1, 1); } }
+    if (c !== HD.c && (S.vNow || 0) > 3) { const k = clamp(S.vNow / 40, .3, 1); c.fillStyle = `rgba(236,242,244,${(.5 * k).toFixed(2)})`; for (let f = -.45; f <= .35; f += .1) for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len * f, sd * BEAM[S.k]); if (hash2(Math.floor(G.t * 8), Math.round(f * 10) * sd, 95) < .8) fleck(c, px / 2, py / 2, 1, 1); } }
     drawRot(c, SPR[N.spr], S.x / 2, S.y / 2, S.ang);
     for (const t of S.tur.slice().sort((a, b) => (a.k === 'bb5' ? 0 : 1) - (b.k === 'bb5' ? 0 : 1))) drawMount(c, S, t);
     if (S.k === 'lst') {   // the ramp lies along the deck and runs out between the derrick arms onto the beach
-      const [rx, ry] = shipAt(S, 16 + (S.rampT || 0) * 60, 0); drawRotSh(c, SPR.lstRamp, rx / 2 + 1, ry / 2 + 1.5, S.ang); drawRot(c, SPR.lstRamp, rx / 2, ry / 2, S.ang); drawRot(c, SPR.lstBow, S.x / 2, S.y / 2, S.ang);
+      const [rx, ry] = shipAt(S, LST_RAMP.x + (S.rampT || 0) * LST_RAMP.run, 0); drawRotSh(c, SPR.lstRamp, rx / 2 + 1, ry / 2 + 1.5, S.ang); drawRot(c, SPR.lstRamp, rx / 2, ry / 2, S.ang); drawRot(c, SPR.lstBow, S.x / 2, S.y / 2, S.ang);
     }
-    for (const [ax, ay, pic, w] of SHIP_AERIALS[S.k]) { const [px, py] = shipAt(S, ax * 2, ay * 2), a = G.t * w + S.id; drawRotSh(c, SPR[pic], px / 2 + 1, py / 2 + 1.5, a); drawRot(c, SPR[pic], px / 2, py / 2, a); }
+    for (const [ax, ay, pic, w] of SHIP_AERIALS[S.k]) { const [u, v] = bent(S.k, ax, ay), [px, py] = shipAt(S, u * 2, v * 2), a = G.t * w + S.id; drawRotSh(c, SPR[pic], px / 2 + 1, py / 2 + 1.5, a); drawRot(c, SPR[pic], px / 2, py / 2, a); }
   }
 }
 // one gun mount: a model for each barrel, so that they recoil one by one, and flash, the armoured housing over them

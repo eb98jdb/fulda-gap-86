@@ -159,7 +159,7 @@ function updGradRocket(p, dt) {
   if (!p.wh && p.T - p.t < .6) { p.wh = true; if (Math.random() < .25) AU.whistle(p.x1, .6); }
   if (f < 1) return true;
   FX.explode(p.x1, p.y1, .75, { noShake: Math.random() < .6 }); hurtFriendly(p.x1, p.y1, 30, 26);
-  for (const t of G.towers) if (!t.lifted && dist(p.x1, p.y1, t.x, t.y) < 36) suppressTower(t, 3.5, pick(['Rockets everywhere! We are pinned!', 'Grad is walking right across us!']));
+  for (const t of G.towers) if (!t.lifted && dist(p.x1, p.y1, t.x, t.y) < 36) suppressTower(t, 3.5 * warnArt(), pick(['Rockets everywhere! We are pinned!', 'Grad is walking right across us!']));
   return false;
 }
 

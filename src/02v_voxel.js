@@ -54,7 +54,7 @@ function vxCamo(cols, sc, seed, wts) {
    make(phase) gives the model, phase 0 to 1 being how far the track links have moved along */
 function vxSet(make, ph = 1, opt = {}) {
   const V = make(0), ext = Math.hypot(Math.max(-V.x0, V.x0 + V.nx * VX_RES), Math.max(-V.y0, V.y0 + V.ny * VX_RES)), L = () => Array.from({ length: ph }, () => []);
-  return { n: opt.n || 32, S: Math.ceil(ext * 2 * VX_PPM) + 4, lazy: true, vox: true, make, char: !!opt.char, soft: opt.soft || 0, bk: [], shc: rgba(8, 10, 6, opt.shadowA ?? 95), fr: L(), sh: L() };
+  return { n: opt.n || 32, S: Math.ceil(ext * 2 * VX_PPM) + 4, lazy: true, vox: true, make, char: !!opt.char, soft: opt.soft || 0, ground: !!opt.ground, bk: [], shc: rgba(8, 10, 6, opt.shadowA ?? 95), fr: L(), sh: L() };
 }
 /* the model boiled down to what is seen from above: height, colour and how sheltered each block is */
 function vxBaked(set, p) {
@@ -64,7 +64,7 @@ function vxBaked(set, p) {
   for (let k = nz - 1, n = nx * ny; k >= 0; k--) for (let o = 0, q = k * n; o < n; o++, q++) if (V.c[q] && !Cm[o]) { Hm[o] = (k + 1) * r; Cm[o] = V.c[q]; }   // layer by layer from the top, as the blocks lie in memory
   if (set.char) vxBurn(Hm, Cm, nx, ny, set.ruin ? p : 0);
   for (let q = 0; q < set.soft; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 1.6) { s += g; m++; } } Hm[o] = s / m; } }   // aircraft skins: a curve one block high at a time is smoothed, so tapering bodies don't show terraces
-  return (set.bk[p] = vxField(Hm, Cm, nx, ny, V.x0, V.y0));
+  set.bk[p] = vxField(Hm, Cm, nx, ny, V.x0, V.y0); set.bk[p].ground = set.ground; return set.bk[p];
 }
 /* the slopes and the sheltered places, worked out from the height map */
 function vxField(Hm, Cm, nx, ny, x0, y0) {
@@ -107,7 +107,7 @@ function vxRoll(K, a, hk) {
 const VX_SUN = (() => { const L = [-.55, -.62, .56], n = Math.hypot(...L), h = Math.hypot(L[0], L[1]) / n; return { x: L[0] / n, y: L[1] / n, z: L[2] / n, hx: L[0] / n / h, hy: L[1] / n / h, hz: L[2] / n / h }; })();   // from the upper left, as the hand-drawn art
 /* one heading: S pixels square at ppm pixels a metre, each pixel averaged over several points, lit in the world's light and shading itself */
 function vxFrame(B, a, S, ppm, shc) {
-  const { nx, ny, Hm, Cm, AO, GX, GY, hk = .05, lift = .04 } = B, r = VX_RES, SS = ppm > 9 ? 2 : ppm > 4 ? 3 : 4, fr = new PM(S, S), sh = new PM(S, S), ca = Math.cos(a), sa = Math.sin(a), U = VX_SUN, need = SS * SS / 2, step = .15 / r;
+  const { nx, ny, Hm, Cm, AO, GX, GY, hk = .05, lift = .04 } = B, r = VX_RES, SS = ppm > 9 ? 2 : ppm > 4 ? 3 : 4, fr = new PM(S, S), sh = new PM(S, S), ca = Math.cos(a), sa = Math.sin(a), U = VX_SUN, need = B.ground ? 1 : SS * SS / 2, step = .15 / r;
   /* steps in blocks: across the screen, and from a block toward the sun */
   const ux = ca / r, uy = -sa / r, vx = sa / r, vy = ca / r, qx = (U.hx * ca + U.hy * sa) * step, qy = (-U.hx * sa + U.hy * ca) * step, ox = -B.x0 / r, oy = -B.y0 / r;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -119,8 +119,9 @@ function vxFrame(B, a, S, ppm, shc) {
       let sd = 1, px = mx, py = my, z = h + lift; for (let t = 1; t < 18; t++) { px += qx; py += qy; z += .15 * U.hz; if (px < 0 || py < 0 || px >= nx || py >= ny) break; if (Hm[(py | 0) * nx + (px | 0)] > z) { sd = .62; break; } }   // walk toward the sun over the model
       const k = clamp((.58 + .8 * lam * sd) * AO[o] * (.92 + h * hk), 0, 1.45), c = Cm[o]; R += Math.min(255, (c & 255) * k); G += Math.min(255, ((c >>> 8) & 255) * k); Bl += Math.min(255, ((c >>> 16) & 255) * k); hit++;
     }
-    if (hit < need) continue; fr.d[y * S + x] = rgba(R / hit, G / hit, Bl / hit, 255); sh.d[y * S + x] = shc;
+    if (hit < need) continue; fr.d[y * S + x] = rgba(R / hit, G / hit, Bl / hit, B.ground ? 255 * hit / SS / SS : 255); sh.d[y * S + x] = shc;
   }
+  if (B.ground) return [fr, sh];   /* bare earth fades into the grass: no outline */
   /* a one-pixel dark outline, and the same rim of light as the hand-drawn sprites */
   const f = fr.d, out = []; for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const o = y * S + x; if (!f[o] && (f[o - 1] || f[o + 1] || f[o - S] || f[o + S])) out.push(o); } for (const o of out) { f[o] = OUTLINE_C; sh.d[o] = shc; }
   if (RIM_LIGHT) for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const o = y * S + x, c = f[o]; if (!c || c === OUTLINE_C) continue; const ul = f[o - 1] === OUTLINE_C || f[o - S] === OUTLINE_C, dr = f[o + 1] === OUTLINE_C || f[o + S] === OUTLINE_C; if (ul && !dr) f[o] = clight(c, .18); else if (dr && !ul) f[o] = cdark(c, .18); }
@@ -329,5 +330,5 @@ function vxInstall() {
   SPR.gepRadar = vxSet(vxGepardAerial); SPR.sa8Radar = vxSet(vxSA8Aerial); SPR.prpRadar = vxSet(vxPRP3Aerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
   SPR.campW = vxSet(vxCampWreck, 1, { char: true });
   V.m60.tur = stepSet(vxM60Tur, 3); V.milan.tur = stepSet(vxDragonTur, 4); V.stinger.tur = stepSet(vxStingerTur, 4); V.m163.tur.rapid = true; SPR.shilka.tur = rapidSet(vxSHILKATur, 1.5);
-  heavyInstall(); placesInstall(); airInstall(); shipInstall(); effectsInstall();
+  heavyInstall(); supportInstall(); placesInstall(); airInstall(); shipInstall(); effectsInstall();
 }

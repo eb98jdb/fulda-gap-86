@@ -28,7 +28,7 @@ function heavyWait(t, dt, dmg, seen) { t.hvT = seen ? (t.hvT || 0) + dt : 0; ret
 
 // ---- HAWK ----
 function updHawk(t, dt, step) {
-  const s = t.st, R = rg(t, s.range), far = e => dist(t.x, t.y, e.x, e.y) >= s.min;
+  const s = t.st, R = airReach(rg(t, s.range)), far = e => dist(t.x, t.y, e.x, e.y) >= s.min;
   const up = f => G.air.find(a => f(a) && !a.down && a.x > 0 && a.y > 0 && a.x < WW && a.y < WH && dist(t.x, t.y, a.x, a.y) <= R && far(a));
   const plane = up(a => a.k === 'an12' || a.k === 'tu95');   // the men in it are worth more than any helicopter
   const e = plane || holdT(t, inRange(t.x, t.y, R, o => o.air && far(o) && airSeen(t, o, R))) || up(a => SOVJET[a.k]); if (!e) return;

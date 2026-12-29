@@ -64,7 +64,7 @@ function trackOk(a, b, roadEnds) {
 }
 function findBridgeSite(pa = null, from = 200) {
   if (!RIVERP) return null;
-  const T = (G.towers || []).filter(t => !t.lifted).map(t => ({ x: t.x, y: t.y, r: towerRange(t.type, t.level, t.branch), w: t.type === 'trench' ? .6 : 1 }));
+  const T = (G.towers || []).filter(t => !t.lifted).map(t => ({ x: t.x, y: t.y, r: towerRange(t.type, t.level, t.branch), /* support units: no reach, so no threat */ w: t.type === 'trench' ? .6 : 1 }));
   const X = roadCrossings(), hw = 8 * RIVER_K + 4;
   // per road, once: where it next crosses the river, the fire it has run through so far
   const R = PATHS.map(P => {
@@ -203,7 +203,7 @@ function updSovArty(dt) {
   const n = spot ? 10 : 4 + Math.round(A.str / 20), barrage = { t: T, hit: false };
   RADIO.say('cmd', pick([`Incoming! Artillery ${placeName(T.x, T.y)}!`, 'Shell warning! Get down!', `Rounds inbound on ${towerCall(T)}!`]), { col: '#ff8a6a', pri: 2, key: 'sart', gap: 6 });
   const sp = (blind ? 1.9 : 1) * sovAimMul(); for (let i = 0; i < n; i++) { const x1 = T.x + rand(-55, 55) * sp, y1 = T.y + rand(-45, 45) * sp; G.proj.push({ k: 'sshell', x0: WW + 60, y0: clamp(y1 + rand(-160, 160), 0, WH), x1, y1, t: -i * .28 - .8, T: 1.9, H: 120, x: WW + 60, y: y1, z: 0, barrage }); }
-  A.located = 14; A.n++; for (const t of G.towers) t.cbDone = false;
+  ffrCall(); A.located = 14; A.n++; for (const t of G.towers) t.cbDone = false;
   if (typeof foSpotBattery === 'function') foSpotBattery(A);   // a forward observer out on the ground plots the guns too
   HINTS.add('sovArty', 2);
 }
@@ -216,7 +216,7 @@ function updSShell(p, dt) {
   if (open) { FX.explode(p.x1, p.y1, .6, { air: true, z: 20, noCrater: true, noShake: true }); for (let i = 0; i < 12; i++) { const a = rand(0, TAU), d = Math.sqrt(Math.random()) * 46; FX.puffDust(p.x1 + Math.cos(a) * d, p.y1 + Math.sin(a) * d * .8, 1, .35); } AU.explosion(p.x1, .7, p.y1, 'air');
     for (const q of G.squads) for (const s of q.soldiers) if (s.alive && !s.away && !(s.z > 0)) { const d = dist(s.x, s.y, p.x1, p.y1); if (d < 46) { s.hp -= 40 * (1 - .3 * d / 46); if (s.hp <= 0) killSoldier(s); } } }
   else { FX.explode(p.x1, p.y1, .95); hurtFriendly(p.x1, p.y1, 32, 32); }
-  const t = p.barrage.t; if (!p.barrage.hit && G.towers.includes(t) && dist(p.x1, p.y1, t.x, t.y) < 40) { p.barrage.hit = true; suppressTower(t, 3, pick(['We are under artillery fire! Crews in the holes!', 'Shells landing right on us!'])); }
+  const t = p.barrage.t; if (!p.barrage.hit && G.towers.includes(t) && dist(p.x1, p.y1, t.x, t.y) < 40) { p.barrage.hit = true; suppressTower(t, 3 * warnArt(), pick(['We are under artillery fire! Crews in the holes!', 'Shells landing right on us!'])); }
   return false;
 }
 const CB_DMG = t => t.branch === 'A' ? (t.level >= 5 ? 40 : 30) : t.branch === 'B' ? (t.level >= 5 ? 45 : 35) : 6 + t.level * 4;
@@ -225,7 +225,7 @@ function counterBattery(A) {
     if (t.type !== 'arty' || t.cbDone || t.lifted || t.supT > 0) continue;
     t.cbDone = true; t.ang = 0; t.recoil = .6;
     const [mx, my] = muzzle(t, 14); FX.muzzle(mx, my, 0, 1.6); AU.artyFire ? AU.artyFire(t.x) : AU.tankgun(t.x);
-    for (let k = 0; k < (t.branch === 'B' ? 4 : 1); k++) G.proj.push({ k: 'cbshell', x0: mx, y0: my, x1: WW + 80, y1: my + rand(-60, 60), t: -k * .15, T: 1.4, H: 140, x: mx, y: my, z: 0, dmg: CB_DMG(t) * (typeof foOut === 'function' && foOut() ? 1.4 : 1) / (t.branch === 'B' ? 4 : 1), t0: t, rocket: t.branch === 'B' });
+    for (let k = 0; k < (t.branch === 'B' ? 4 : 1); k++) G.proj.push({ k: 'cbshell', x0: mx, y0: my, x1: WW + 80, y1: my + rand(-60, 60), t: -k * .15, T: 1.4, H: 140, x: mx, y: my, z: 0, dmg: CB_DMG(t) * (supOn('ffr') ? SUP.ffr.cb : 1) * (typeof foOut === 'function' && foOut() ? 1.4 : 1) / (t.branch === 'B' ? 4 : 1), t0: t, rocket: t.branch === 'B' });
     if (!A.cbSaid) { A.cbSaid = true; tsay(t, 'Counter-battery mission! Enemy guns located, firing for effect.', { gap: 0, pri: 1 }); }
   }
 }

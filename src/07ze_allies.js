@@ -100,7 +100,7 @@ function launchGazelles(tanks) {
   HINTS.add('gazelle', 2); G.stats && (G.stats.gazelle = (G.stats.gazelle || 0) + 1);
 }
 function updGazelle(a, dt) {
-  a.rot += dt * 34; a.sway += dt; a.age = (a.age || 0) + dt;
+  a.rot += dt * 34; a.sway += dt; a.age = (a.age || 0) + dt; if (a.farp) return farpRun(a, dt); a.dur0 = a.dur0 || a.dur;
   if (a.age > 110 && a.st !== 'out') a.st = 'out';
   if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, GAZELLE.call, GAZELLE.col);   /* look for Shilkas and SAMs before settling (build 119) */
   if (a.st === 'in') {
@@ -132,6 +132,7 @@ function updGazelle(a, dt) {
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 220);
     if (zsu) { a.hp -= dt * .28; if (Math.random() < dt * 8) { zsu.gb = (zsu.gb || 0) + 1; const [zx, zy] = gunTip(zsu, zsu.gb); FX.tracer(zx, zy, a.x + rand(-8, 8), airDrawY(a) + rand(-6, 6), trS()); } }
     if (a.hot <= 0 && !flying && a.dur > 3) a.dur = 3;
+    if (a.dur <= 0 && !flying && farpTurn(a)) return true;
     if (a.hp <= 0 || a.dur <= 0) {
       a.st = 'out';
       if (a.i === 0) { const k = G.air.filter(b => b.k === 'gazelle').reduce((s, b) => s + (b.kills || 0), 0); RADIO.say(GAZELLE.call, a.hp <= 0 ? 'Vautour is taking fire from a Shilka, we break away! Kill that Shilka!' : k ? pick([`Vautour flight, no more missiles. ${plu(k, 'tank')} for France. Merci, Blackhorse, au revoir!`, `Vautour leaving, Winchester. ${k} destroyed. Bonne chance, mes amis.`]) : 'Vautour leaving, no more missiles. Bonne chance, mes amis.', { col: GAZELLE.col, pri: 1 }); }

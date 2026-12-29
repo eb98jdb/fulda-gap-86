@@ -14,7 +14,7 @@ const SHORT = { inf: 'Rifleman', brdm: 'BRDM', bmp: 'BMP', t72: 'T-72', t80: 'T-
 const HEAVY_KILL = { trenchC: ['Treffer! It is burning.', 'Direct hit. Next one, please.'], thC: ['Good hit. That one is finished.', 'Target destroyed. Reloading the bin.'], ceC: ['That cleared the road nicely.', 'Good Lord. Look at the state of that road.'] };
 let LASTBY = null;
 const CHAT = {
-  build(t) { tsay(t, pick([`In position ${placeName(t.x, t.y)}. Ready.`, `Set ${placeName(t.x, t.y)}, good fields of fire.`, `Dug in ${placeName(t.x, t.y)}.`]), { gap: 0, k: 'b' }); },
+  build(t) { tsay(t, pick(isSup(t) ? SUP_SAY.build[t.type] : [`In position ${placeName(t.x, t.y)}. Ready.`, `Set ${placeName(t.x, t.y)}, good fields of fire.`, `Dug in ${placeName(t.x, t.y)}.`]), { gap: 0, k: 'b' }); },
   engage(t, e) {
     if (t.engWave === G.wave) return; t.engWave = G.wave;
     const at = placeName(e.x, e.y), n = NAME1[e.type], k = t.type + (t.branch || '');
@@ -54,7 +54,7 @@ const CHAT = {
   },
   soldierDown(t) { if (t.type === 'sf') { RADIO.say('GREEN LIGHT', pick(['Man down! Keep moving!', 'We lost one. Carry the device!']), { key: 'sfDown', gap: 6, pri: 1, col: '#c8e0a0' }); return; } if (t.type === 'para') paraSay(t, pick(t.call ? ['Crewman down!', 'Man down, man down!'] : ['Trooper down!', 'Man down, man down!']), { key: 'paraDown', gap: 12, pri: 0 }); else tsay(t, pick(['Man down! Medic!', 'We have a casualty!', 'Lost one, we are pulling him back!']), { k: 'd', gap: 14 }); },
   blocking(t, e) { if (e.arm >= 3 || e.type === 'shilka') tsay(t, pick([`Tank right on top of us ${placeName(e.x, e.y)}!`, `It is in our trench line! Get the Dragon on it!`]), { k: 'bl', gap: 18 }); },
-  suppressed(t) { tsay(t, pick(['Taking 125 mil fire! We are buttoned up!', 'Incoming main gun rounds! Heads down!', 'We are suppressed, cannot return fire!']), { k: 's', gap: 12, pri: 1, col: '#ff8a6a' }); },
+  suppressed(t) { tsay(t, pick(isSup(t) ? SUP_SAY.pinned : ['Taking 125 mil fire! We are buttoned up!', 'Incoming main gun rounds! Heads down!', 'We are suppressed, cannot return fire!']), { k: 's', gap: 12, pri: 1, col: '#ff8a6a' }); },
   strikeDone(a) {
     const n = a.kills || 0;
     if (a.k === 'a10') RADIO.say('hog', n ? pick([`Off target. I count ${n} kill${n > 1 ? 's' : ''} on the road.`, `Hog One-One off. ${n} burning, coming round for home.`]) : pick(['Rounds on target, no confirmed kills. They are tough.', 'Off target. Hits seen, nothing burning yet.']), { key: 'a10bda' });

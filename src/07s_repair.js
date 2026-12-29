@@ -52,8 +52,8 @@ function destroyTower(t, why) {
   G.lostTowers = (G.lostTowers || 0) + 1;
   // the engineers of a destroyed engineer position go back with the survivors
   if (t.type === 'ce') G.engs = (G.engs || []).filter(en => en.home !== t);
-  if (why !== false) RADIO.say('cmd', why || `${towerCall(t)} is gone. Position destroyed ${placeName(t.x, t.y)}.`, { col: '#ff8a6a', pri: 2 });
-  HINTS.add('towerLost', 2);
+  if (why !== false && !isSup(t)) RADIO.say('cmd', why || `${towerCall(t)} is gone. Position destroyed ${placeName(t.x, t.y)}.`, { col: '#ff8a6a', pri: 2 });
+  HINTS.add('towerLost', 2); if (isSup(t)) supLost(t);
 }
 const damagedTowers = () => G.towers.filter(t => !t.lifted && t.tmax && t.thp < t.tmax - .5);
 // armour in range of a position puts rounds into it: tanks hit hard, IFV cannon chips away

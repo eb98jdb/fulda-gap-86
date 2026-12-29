@@ -128,7 +128,7 @@ function hdView(slot, D, w, h) {
 function renderWorld() {
   const D = HD.level(); HD.frame++; HD.layLate(3);
   if (D !== HD.D) {   // the last picture stays on top for a moment and fades
-    const V = HD.cur; HD.old = SCREEN === 'play' ? (V ? { cv: V.cv, x0: V.x0, y0: V.y0, D: V.D, slot: V.slot, t: performance.now() } : { cv: pbuf, x0: 0, y0: 0, D: 1, slot: -1, t: performance.now() }) : null; HD.D = D;
+    const V = HD.cur; HD.old = SCREEN === 'play' ? (V ? { cv: V.cv, x0: V.x0, y0: V.y0, D: V.D, slot: V.slot, washed: V.washed, t: performance.now() } : { cv: pbuf, x0: 0, y0: 0, D: 1, slot: -1, washed: pbuf.washed, t: performance.now() }) : null; HD.D = D;
   }
   if (HD.old && performance.now() - HD.old.t > HD.FADE * 1000) HD.old = null;
   if (D === 1) { HD.cur = null; HD.c = null; HD.left = 0; paintWorld(); if (HD.on && ZOOM > 1.02 && QUAL.work < 9) { HD.ahead(2, camX() / 2, camY() / 2, vw() / 2, vh() / 2); HD.work(2); HD.trim(); } return; }

@@ -1,4 +1,4 @@
-"""Detail when zoomed in (08b_detail.js): the three levels come and go at the right zooms and step down on a slow device,
+"""Detail when zoomed in (08b_detail.js): the four levels come and go at the right zooms and step down on a slow device,
 drawing never touches the battle's random numbers, marks on the ground and burnt trees show at every level, the store
 of pictures stays under its cap and is made again after a graphics reset, every block model draws at every heading, and the finer positions, buildings and field
 works (08d_places.js) cover the same ground in the same colours as the ordinary pictures.
@@ -11,11 +11,24 @@ SCEN = {}
 VIEW = "const at = (z, x, y) => { setZoom(z); camCentre(x, y); HD.flush(); }, px = (x, y) => { const V = HD.cur; return V ? [...V.cx.getImageData((x / 2 - V.x0) * V.D, (y / 2 - V.y0) * V.D, 1, 1).data] : [...pc.getImageData(x / 2, y / 2, 1, 1).data]; }, mean = (x, y, r) => { let s = 0, n = 0; for (let j = -r; j <= r; j += 2) for (let i = -r; i <= r; i += 2) { const p = px(x + i, y + j); s += p[0] + p[1] + p[2]; n++; } return s / n / 3; };"
 
 SCEN['levels follow the zoom'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; const seen = z => { setZoom(z); renderWorld(); return HD.D; };
-  for (const [z, D] of [[1, 1], [1.2, 1], [1.3, 2], [1.2, 2], [1.1, 1], [2, 2], [2.5, 4], [2.3, 4], [2.1, 2], [4, 4], [1, 1]]) { const d = seen(z); if (d !== D) F.push(`zoom ${z}: level ${d}, not ${D}`); }
-  setZoom(99); if (ZOOM !== 4) F.push('closest zoom is ' + ZOOM + ', not 4'); setZoom(0); if (ZOOM !== zMin()) F.push('widest zoom is wrong');
+  for (const [z, D] of [[1, 1], [1.2, 1], [1.3, 2], [1.2, 2], [1.1, 1], [2, 2], [2.5, 4], [2.3, 4], [2.1, 2], [4, 4], [4.8, 4], [5, 8], [4.6, 8], [4.4, 4], [12, 8], [1, 1]]) { const d = seen(z); if (d !== D) F.push(`zoom ${z}: level ${d}, not ${D}`); }
+  setZoom(99); if (ZOOM !== 12) F.push('closest zoom is ' + ZOOM + ', not 12'); setZoom(0); if (ZOOM !== zMin()) F.push('widest zoom is wrong');
   for (const [lv, z, D] of [[1, 4, 2], [2, 4, 2], [3, 1.6, 1], [3, 4, 2]]) { QUAL.lv = lv; seen(1); const d = seen(z); if (d !== D) F.push(`quality ${lv} at zoom ${z}: level ${d}, not ${D}`); }
   QUAL.lv = 0; HD.on = false; if (seen(4) !== 1) F.push('off is not off'); HD.on = true; seen(4);
   CAM.x = 300.6; if (camX() !== 300.5) F.push('camera steps at level 4: ' + camX()); seen(1); if (camX() % 2) F.push('camera steps at level 1: ' + camX());
+  return F; }"""
+
+# James, 29 Dec: "Could the zoom be improved to you see individual pilots helmet / An individual rifle?"
+SCEN['the closest level is made of finer blocks'] = r"""() => { const F = [], M = Math.random; QUAL.lv = 0; const size = VX_RES;
+  for (const [n, s, ph] of [['rifleman', SPR.inf.hull, 0], ['T-72 turret', SPR.t72.tur, 0], ['T-72 firing', SPR.t72.tur, 1], ['Hind', SPR.hind.hull, 0], ['Huey', SPR.huey, 0], ['A-10', SPR.a10, 0]]) {
+    let k = 0; Math.random = () => { k++; return .5; }; let a, b; try { a = vxBaked(s, ph); b = vxBakedFine(s, ph); } finally { Math.random = M; } if (k) F.push(n + ' used the game random numbers'); if (VX_RES !== size) { F.push('the block size was left changed'); break; }
+    if (Math.abs(b.nx - a.nx * 2) > 2) F.push(n + ': not twice as fine'); const area = (q, r) => { let m = 0; for (let i = 0; i < q.Hm.length; i++) if (q.Hm[i] >= 0) m++; return m * r * r; }, A = area(a, .1), B = area(b, .05); if (Math.abs(B / A - 1) > .16) F.push(`${n}: covers ${(B / A).toFixed(2)} times the ground it does in the ordinary model`);
+    if (vxBakedFine(s, ph) !== b) F.push(n + ' is made again each time'); }
+  /* what the zoom is for: a dark visor beside a pale helmet in the cockpit, and a barrel, a wooden stock and a brown magazine on the rifle */
+  const has = (s, f) => { const b = vxBakedFine(s, 0); let n = 0; for (let i = 0; i < b.Cm.length; i++) if (b.Hm[i] >= 0) { const c = b.Cm[i]; if (f(c & 255, c >> 8 & 255, c >> 16 & 255)) n++; } return n; };
+  if (has(SPR.a10, (r, g, b) => r > 150 && g < 90 && b < 80) < 2) F.push('no stripe on the pilot\'s helmet'); if (has(SPR.inf.hull, (r, g, b) => r > 85 && r < 150 && g < r * .72 && b < g) < 6) F.push('no magazine on the rifle');
+  /* a wreck stays coarse, a huge aircraft keeps the level before */
+  if (vxBakedFine(SPR.t72.wreck, 0) !== vxBaked(SPR.t72.wreck, 0)) F.push('a wreck is made twice'); if (hdLev(SPR.b52, 8) !== 4) F.push('a B-52 is made at the closest level'); if (hdLev(SPR.t72.hull, 8) !== 8) F.push('a T-72 is not');
   return F; }"""
 
 SCEN['the next level is made before the zoom gets there'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; QUAL.work = 5; SCREEN = 'play'; HD.on = true; for (let i = 0; i < 6; i++) spawnEnemy(['t72', 'bmp', 'shilka'][i % 3], 0, 300 + i * 40); const e = G.enemies[2], see = z => { setZoom(z); camCentre(e.x, e.y); renderWorld(true); };

@@ -1,12 +1,13 @@
 // ============================================================================
 // HUEY DOOR GUNNERS (James, 29 Dec 2026: "Yes, Huey's should use door gunners but dust off shouldn't"). An M60 in each door of every
 // Huey that brings men, stores or engineers. Each covers its own side of the aircraft and fires in bursts at soldiers on the ground:
-// a rifle-calibre gun is no use against anything with armour. Dustoff and the Hueys that fetch civilians are unarmed.
+// a rifle-calibre gun is no use against anything with armour. Dustoff and the Hueys that fetch civilians are unarmed,
+// and so is the one that tops up the howitzer, because it answers to Dustoff on the radio (plain, with no red cross: hueyBare).
 // The gunners are drawn by airGunner (02z_air.js).
 // ============================================================================
 const DOORGUN = { range: 150, dmg: 8, gap: .11, burst: [5, 9], rest: [.5, .9], arc: 1, fwd: 3, out: 14.5 };   // arc: radians either side of straight out; fwd, out: where the muzzle is from the middle of the aircraft
 Object.assign(STRIKE_N, { huey: 'Huey door gunners' });
-const doorArmed = a => a.k === 'huey' && !a.med && !a.evac;
+const doorArmed = a => a.k === 'huey' && !a.med && !a.evac && !a.howLift;
 function hueyGuns(a, dt) {
   if (!doorArmed(a) || a.down || a.st === 'away') return; const D = a.doors || (a.doors = [{ s: -1, cd: .4, n: 0 }, { s: 1, cd: .7, n: 0 }]); a.noBonus = true;
   for (const g of D) {

@@ -16,8 +16,8 @@
  "m9_seed7_skill1.0": {
   "end": "win",
   "lives": 12,
-  "livesByWave": "20 20 20 20 20 20 20 20 20 20 20",
-  "sup": 4,
-  "lost": 0
+  "livesByWave": "20 20 20 20 20 20 20 20 20 20 18",
+  "sup": 13,
+  "lost": 2
  }
 }

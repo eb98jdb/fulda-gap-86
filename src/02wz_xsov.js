@@ -6,7 +6,7 @@
 //   TOS-1   T-72 hull (6.95 x 3.59 m), thirty 220 mm tubes, 9.5 m over all
 //   V-80    15.0 m long without its rotors, two 14.5 m rotors on one mast, wings 7.34 m
 // ---------------------------------------------------------------------------
-const XC = { g: rgba(98, 112, 66), g2: rgba(80, 94, 54), lt: rgba(126, 138, 88), dk: rgba(50, 58, 36), seam: rgba(38, 44, 28), scope: rgba(48, 66, 70), lens: rgba(120, 60, 130), lensL: rgba(236, 150, 214), ring: rgba(150, 150, 138), tube: rgba(132, 140, 96), mouth: rgba(20, 20, 18), rocket: rgba(196, 186, 150), nav: rgba(92, 112, 84), nav2: rgba(74, 94, 70), red: rgba(168, 62, 46), box: rgba(108, 118, 82) };
+const XC = { g: rgba(98, 112, 66), g2: rgba(80, 94, 54), lt: rgba(126, 138, 88), dk: rgba(50, 58, 36), seam: rgba(38, 44, 28), scope: rgba(48, 66, 70), lens: rgba(120, 60, 130), lensL: rgba(236, 150, 214), ring: rgba(150, 150, 138), tube: rgba(132, 140, 96), mouth: rgba(20, 20, 18), rocket: rgba(196, 186, 150), navT: rgba(134, 156, 124), nav: rgba(92, 112, 84), nav2: rgba(74, 94, 70), red: rgba(168, 62, 46), box: rgba(108, 118, 82) };
 const STILET_TOX = -1.15, T55_TOX = .35, TOS_TOX = -.55;
 const xLink = (ph, p = .17) => x => ((x / p + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
 // ---- 1K11 Stilet ----
@@ -36,8 +36,8 @@ function vxSTILETTur() {
   const P = [[1.45, -.8], [1.45, .8], [1.05, 1.28], [-1.35, 1.28], [-1.85, .85], [-1.85, -.85], [-1.35, -1.28], [1.05, -1.28]];
   V.fill(-1.9, 1.5, -1.3, 1.3, 1.85, 3.2, (x, y, z) => inPoly(x, y, P) && z <= 3.2 + Math.min(0, x + .3) * .14 && Math.abs(y) <= 1.3 - Math.max(0, z - 2.8) * .6, cam);
   /* the front: a square armoured frame round the great lens, its two shutters folded out to the sides, and two small sights */
-  V.box(1.35, 1.7, -.72, .72, 2.0, 3.0, XC.dk); V.cyl('x', 0, 0, 2.5, .62, 1.6, 1.95, XC.ring); V.cyl('x', 0, 0, 2.5, .52, 1.9, 2.3, (x, y) => x < 2.0 || Math.abs(y) > .44 ? XC.ring : y < -.05 && y > -.3 ? XC.lensL : XC.lens);
-  for (const s of [-1, 1]) V.fill(1.6, 2.2, s < 0 ? -1.55 : .7, s < 0 ? -.7 : 1.55, 2.0, 3.0, (x, y) => Math.abs((x - 1.65) - (Math.abs(y) - .7) * .5) < .09, XC.lt);
+  V.box(1.35, 1.7, -.72, .72, 2.0, 3.0, XC.dk); V.cyl('x', 0, 0, 2.5, .62, 1.6, 1.95, XC.ring); V.cyl('x', 0, 0, 2.5, .54, 1.9, 2.1, XC.ring); V.fill(2.0, 2.4, -.46, .46, 2.04, 2.96, (x, y, z) => x < 2.38 - (y * y + (z - 2.5) ** 2) * 1.5, (x, y) => y < -.08 && y > -.26 && x > 2.12 ? XC.lensL : XC.lens);
+  for (const s of [-1, 1]) V.fill(1.6, 2.2, s < 0 ? -1.55 : .7, s < 0 ? -.7 : 1.55, 2.0, 3.0, (x, y) => Math.abs((x - 1.65) - (Math.abs(y) - .7) * .5) < .11, XC.lt);
   for (const s of [-1, 1]) { V.box(1.1, 1.6, s * 1.0 - .18, s * 1.0 + .18, 2.5, 2.95, XC.dk); V.box(1.6, 1.7, s * 1.0 - .12, s * 1.0 + .12, 2.6, 2.88, s > 0 ? XC.scope : VXC.lamp); }
   /* roof: mirror housing under a raised round cover, the operator's cupola to the left behind it, louvres of the cooler across the back */
   V.cyl('z', .55, .25, 0, .6, 3.15, 3.32, XC.dk); V.cyl('z', .55, .25, 0, .5, 3.25, 3.4, (x, y) => Math.abs(y - .25) < .06 || Math.abs(x - .55) < .06 ? XC.dk : XC.lt);
@@ -67,7 +67,7 @@ function vxT55Hull(ph = 0) {
   return V;
 }
 function vxT55Tur() {
-  const V = new Vox(-2.0, 5.65, -1.7, 1.7, 3.2), cam = vxCamo([XC.nav, XC.nav2], .35, 312, [.68, .32]);
+  const V = new Vox(-2.0, 5.65, -1.7, 1.7, 3.2), cam = vxCamo([XC.navT, XC.nav], .35, 312, [.68, .32]);
   V.dome(-.05, 0, 1.22, 1.35, 1.14, 0, 2.2, 2.1, cam);   // the round cast turret
   V.box(.95, 1.35, -.4, .4, 1.45, 1.85, XC.dk); V.cyl('x', 0, .02, 1.68, .1, 1.2, 5.55, VXC.metal); V.cyl('x', 0, .02, 1.68, .15, 4.85, 5.4, XC.dk); V.box(5.45, 5.55, -.05, .1, 1.6, 1.75, VXC.black);   // 100 mm gun, its fume extractor right at the muzzle
   /* Drozd: four launch tubes each side in two pairs, splayed out, the radar box above them */
@@ -80,7 +80,7 @@ function vxT55Tur() {
   V.cyl('z', -.3, -.45, 0, .36, 2.0, 2.32, XC.dk); V.cyl('z', -.3, -.45, 0, .26, 2.25, 2.38, XC.lt); V.cyl('z', -.3, .45, 0, .33, 2.0, 2.25, XC.dk); V.cyl('z', -.3, .45, 0, .24, 2.2, 2.3, VXC.metal); V.box(-.2, .75, .56, .68, 2.3, 2.42, VXC.black);   // cupola left, loader's hatch and DShK right
   V.box(1.0, 1.25, .5, .8, 1.75, 2.15, VXC.black); V.box(1.25, 1.35, .53, .77, 1.8, 2.1, VXC.lamp); V.box(1.0, 1.75, -.16, .2, 1.85, 2.02, XC.box);   // Luna searchlight, and the rangefinder over the gun
   V.box(.35, .6, -.6, -.4, 2.0, 2.3, XC.dk); V.box(.6, .7, -.58, -.42, 2.05, 2.26, XC.scope); V.cyl('z', -.85, .1, 0, .15, 2.0, 2.2, VXC.metal);
-  KIT.num(V, '14', -.95, -.75); KIT.num(V, '1', -.95, .55); KIT.whip(V, -1.1, .7, -.7, .4); KIT.stain(V, .9, .3, 0, .3, .3);
+  KIT.whip(V, -1.1, .7, -.7, .4); KIT.stain(V, .9, .3, 0, .3, .3);
   KIT.man(V, -.3, -.45, 2.3, { r: .26, h: rgba(30, 32, 40), b: rgba(40, 44, 58), pad: true });   // Naval Infantry black
   return V;
 }
@@ -108,7 +108,13 @@ function vxTOSTur(ph = 0, empty = false) {
   for (let q = 0; q < n; q++) { const c = y0 + (q + .5) * w; V.cyl('x', 0, c, 2.93, .14, -3.5, 2.3, XC.tube); if (q < n - 1) V.box(-3.5, 2.3, c + .1, c + .19, 2.93, 3.0, XC.seam); V.box(2.2, 2.3, c - .1, c + .1, 1.9, 3.05, XC.mouth); if (!empty) { V.cyl('x', 0, c, 2.92, .12, 2.2, 2.4, XC.rocket); V.cyl('x', 0, c, 2.92, .1, 2.4, 2.6, XC.red); } V.cyl('x', 0, c, 2.9, .13, -3.6, -3.45, empty ? XC.mouth : VXC.steel); }
   for (const x of [-3.2, -1.6, 0, 1.7]) V.box(x, x + .15, y0 - .1, -y0 + .1, 2.0, 3.15, (X, y) => Math.abs(y) > -y0 ? XC.dk : XC.g2);
   for (const s of [-1, 1]) V.box(-3.4, 2.1, s * 1.52 - .07, s * 1.52 + .07, 2.0, 2.95, XC.box);   // armour plates down the sides
-  if (empty) { KIT.stain(V, 2.3, -1.2, 0, 1.4, .8); } KIT.stain(V, -3.5, -2.2, 0, 1.3, .5); KIT.code(V, -2.4, -.9, .6); KIT.code(V, .9, .4, .5); KIT.whip(V, -.6, -1.5, -.6, -.1);
+  if (empty) { KIT.stain(V, 2.3, -1.2, 0, 1.4, .8); } KIT.stain(V, -3.5, -2.2, 0, 1.3, .5);
+  return V;
+}
+/* what is left of the launcher: a ragged hole blown through the middle rows, tubes bent up round it */
+function vxTOSBurst() {
+  const V = vxTOSTur(0, true), edge = (x, y) => Math.hypot((x + .3) / 1.45, (y - .25) / 1.25) + (hash2(Math.floor(x * 4 + 40), Math.floor((y + 1.45) / .29), 7) - .5) * .5;
+  V.fill(-2.4, 1.8, -1.6, 1.6, 2.0, 3.3, (x, y) => edge(x, y) < .8, 0); V.fill(-2.4, 1.8, -1.6, 1.6, 1.9, 2.05, (x, y) => edge(x, y) < .8, VXC.black);
   return V;
 }
 // ---- Kamov V-80 ----
@@ -129,14 +135,16 @@ function airV80() {
   for (const s of [-1, 1]) {
     A.box(-4.2, 1.6, s * 10.2 - .45, s * 10.2 + .45, 3.4, 5, d(0, s * 10)).body([[-4.8, .3, 3.8, 4.6], [-3.6, .55, 3.5, 4.9], [1, .55, 3.5, 4.9], [2.4, .15, 4, 4.4]], d, s * 10.2);
     for (const o of [-.95, 0, .95]) for (const z of [1.2, 2.3]) A.body([[-5, .4, z, z + .85], [4.4, .4, z, z + .85]], AIRC.miss, s * 7.8 + o); A.box(-4.6, -4, s * 7.8 - 1.4, s * 7.8 + 1.4, 1.2, 3.3, AIRC.dk).box(2.6, 3.1, s * 7.8 - 1.4, s * 7.8 + 1.4, 1.2, 3.3, AIRC.dk).box(4.2, 4.6, s * 7.8 - 1.3, s * 7.8 + 1.3, 1.2, 3.2, AIRC.black);
-    A.body([[-3, .5, 1.4, 2.7], [-2, 1, 1, 3.1], [3, 1, 1, 3.1], [3.8, .85, 1.2, 2.9]], rgba(96, 102, 84), s * 4.6).box(3.6, 4, s * 4.6 - .6, s * 4.6 + .6, 1.4, 2.7, AIRC.black);
+    A.body([[-3, .5, 1.4, 2.7], [-2, 1, 1, 3.1], [3, 1, 1, 3.1], [3.8, .85, 1.2, 2.9]], rgba(96, 102, 84), s * 5.4).box(3.6, 4, s * 5.4 - .6, s * 5.4 + .6, 1.4, 2.7, AIRC.black);
   }
   /* tail: one tall fin with its rudder, a tailplane with a small upright fin at each end; nothing turns back here */
   A.fin(-15.6, -22, -21, -24, 0, 5, 11.4, base, 0, .9).wing([[-15.4, .6], [-16.6, 7.4], [-19.6, 7.4], [-19.4, .6]], 5, .6, base).fins(-15.6, -20.6, -17, -20.8, 7.4, 3.6, 7.6, d, 0, .8); A.box(-23.2, -20.8, -.3, .3, 9.4, 10.6, AIRC.red);
   /* the mast that makes it: two rotor heads one above the other */
   A.body([[-5, 1, 6.8, 8.4], [-1, 1.5, 7, 9.2], [3, 1.3, 7, 8.8], [5.4, .6, 7, 7.8]], d); A.dome(.6, 0, 1.6, 1.5, 9, 10.6, AIRC.hub).box(-.2, 1.4, -.5, .5, 10, 14, AIRC.steel).dome(.6, 0, 1.7, 1.5, 13, 14.8, AIRC.hub);
   A.soot(-8, -17, 3.2, 1.5, .8).door(-2, 1.4, 1.2, 2.2).seam(8.4, 0, 8.4, 2.2).seam(-4.6, 0, -4.6, 2.2).seam(-11, 0, -11, 1.6).seam(-1.4, 3, -2, 9.6, .16).nav(.4, 10.2);
-  for (const s of [-1, 1]) A.paint(-14.4, -12.2, s * 1.1 - .3, s * 1.1 + .3, x => ((x + 30) % 1.1) < .6 ? yel : 0);   // "010" in yellow, too small to read
+  /* "010" in yellow on both sides of the boom, to be read from beside it */
+  const G = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7] };
+  for (const s of [-1, 1]) A.paint(-15, -12, s < 0 ? -1.4 : .1, s < 0 ? -.1 : 1.4, (x, y) => { const u = s > 0 ? x + 15 : -12 - x, n = Math.floor(u / 1.02), q = Math.floor((u - n * 1.02) / .26), w = Math.floor((s > 0 ? y - .12 : -.12 - y) / .23); return n < 3 && q < 3 && w >= 0 && w < 5 && G['010'[n]][w] >> (2 - q) & 1 ? yel : 0; });
   return A.star(-9.6, 0, 1).V;
 }
 function xsovInstall() {
@@ -144,5 +152,6 @@ function xsovInstall() {
   Object.assign(S.stilet, T(vxSTILETHull, vxSTILETTur, STILET_TOX));
   Object.assign(S.t55ad, T(vxT55Hull, vxT55Tur, T55_TOX), { wreck: ruinSet(vxT55Hull, { kind: 'track', ring: T55_TOX }), wreckTur: ruinSet(vxT55Tur, { kind: 'tur' }) });
   Object.assign(S.tos, T(vxTOSHull, vxTOSTur, TOS_TOX, .42)); Object.assign(S.tosE, S.tos, { tur: tipSet(() => vxTOSTur(0, true), .42) });
+  S.tos.wreck = S.tosE.wreck = ruinSet(() => vxJoin(vxTOSHull(), vxTOSBurst(), TOS_TOX), { kind: 'track', dx: TOS_TOX });
   Object.assign(S.v80, { hull: bankSet(airV80, { soft: 2 }), wreck: ruinSet(airV80, { kind: 'heli' }) });
 }

@@ -211,7 +211,7 @@ function drawKillRow(y) {
   // fits inside the 560px panel however many types were killed; hover (or tap) an icon for its name
   const sp = Math.min(60, 540 / Math.max(1, ks.length - 1)), f = Math.min(1, sp / 58), x0 = LW / 2 - (ks.length - 1) * sp / 2;
   ks.forEach((k, i) => {
-    const x = x0 + i * sp, ic = PLANE_NAME[k] ? UI.icon[k] : UI.icon.enemy[k], sc = (PLANE_NAME[k] ? 46 / ic.width : k === 'boss' ? 1.3 : (k === 'inf' || k === 'vdv') ? 3 : 2) * f, hv = isHover('kr_' + k);
+    const x = x0 + i * sp, ic = PLANE_NAME[k] ? UI.icon[k] : UI.icon.enemy[k], sc = (PLANE_NAME[k] ? 46 / ic.width : k === 'boss' ? 1.3 : (k === 'inf' || k === 'vdv') ? 3 : Math.min(2, 54 / ic.width)) * f, hv = isHover('kr_' + k);
     if (hv) { ctx.fillStyle = 'rgba(255,224,138,.12)'; ctx.fillRect(x - sp / 2 + 2, y - 26, sp - 4, 70); }
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.drawImage(ic, -ic.width / 2, -ic.height / 2); ctx.restore(); T(String(G.killsBy[k]), x, y + 32, Math.round(20 * Math.max(.85, f)), hv ? '#ffe08a' : '#f0e6c8', 'center');
     const nm = SOVJET[k] ? SOVJET[k].name : k === 'an12' ? 'An-12BK "Cub" transport' : k === 'tu95' ? 'Tu-95V "Bear" bomber' : EDEF[k] ? EDEF[k].name : k;

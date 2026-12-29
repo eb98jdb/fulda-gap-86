@@ -227,7 +227,7 @@ function updTos(e, dt, stopped) {
 }
 /* one fuel-air rocket: a rolling ball of fire, hard on men and on anything dug in. A position loses at most three quarters of itself to one salvo */
 function tosImpact(p) {
-  const x = p.x1, y = p.y1, S = p.tos; FX.explode(x, y, 1.05, { noShake: Math.random() < .5 }); FX.add({ k: 'rg', x, y, r0: 8, r1: 64, life: .3, col: '#ffd8a0', layer: 0, a: .55 }); FX.light(x, y, 80, .3, 'hot', .35);
+  const x = p.x1, y = p.y1, S = p.tos; FX.explode(x, y, 1.05, { noShake: Math.random() < .5, dim: (S.k = (S.k || 0) + 1) % 3 !== 1 }); FX.add({ k: 'rg', x, y, r0: 8, r1: 64, life: .3, col: '#ffd8a0', layer: 0, a: .55 }); FX.light(x, y, 80, .3, 'hot', .35);
   for (let i = 0; i < 5; i++) { const a = Math.random() * TAU; FX.blob(x + Math.cos(a) * rand(4, 20), y + Math.sin(a) * rand(4, 16), RAMP.fire, 2, rand(8, 14), rand(.45, .85), { vx: Math.cos(a) * 34, vy: Math.sin(a) * 26, vz: 16, drag: 2, a: .95 }); }
   AU.tosBlast(x); hurtFriendly(x, y, TOS.hit, TOS.men);
   for (const t of G.towers.slice()) {
@@ -238,7 +238,7 @@ function tosImpact(p) {
 /* with rockets still in the box: everything beside it goes too, whoever it belongs to */
 function tosCook(e) {
   const n = TOS.n - e.tosS.n; RADIO.say('scout', XSOV.say.tosCook[0], { pri: 2 }); G.shake = Math.min(18, G.shake + 9);
-  for (let i = 0; i < 9; i++) setTimeoutG(.15 + i * .16, () => { const a = rand(0, TAU), r = rand(6, 48), x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r; FX.explode(x, y, rand(.8, 1.4), { noCrater: i > 2 }); FX.light(x, y, 120, .4, 'hot', 1); });
+  for (let i = 0; i < 9; i++) setTimeoutG(.15 + i * .16, () => { const a = rand(0, TAU), r = rand(6, 48), x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r; FX.explode(x, y, rand(.6, 1.05), { noCrater: i > 2, dim: i % 3 > 0 }); });
   AU.tosBlast(e.x); splash(e.x, e.y, 95, 60 + n * 7, 'HE'); hurtFriendly(e.x, e.y, 70, 45);
 }
 

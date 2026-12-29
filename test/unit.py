@@ -1529,6 +1529,17 @@ CHECKS['Huey door gunners shoot at soldiers, Dustoff does not'] = r"""() => { co
   loadLevel(8, 11); newGame(); G.wave = 1; const med = SPR.hueyMed.make(0), arm = SPR.huey.make(0), wide = V => { let m = 0; for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) for (let k = 0; k < V.nz; k++) if (V.c[(k * V.ny + j) * V.nx + i]) { m = Math.max(m, Math.abs(V.y0 + (j + .5) * VX_RES)); break; } return m; }; if (wide(arm) < wide(med) + .5) F.push('no guns drawn on the armed Huey'); newGame(); return F; }"""
 
 
+# 29 Dec: the V-80's card said "Bort 011" with 010 painted on it, and long icons ran into each other in the kill list
+CHECKS['V-80 number and kill-list icons'] = r"""() => { const F = []; loadLevel(22, 11); newGame();
+  for (let i = 0; i < 12; i++) { const id = sovUnit('v80').id; if (id !== 'Bort 010') { F.push('the card says ' + id + ', the paint says 010'); break; } }
+  G.killsBy = { t72: 1, v80: 1, hind: 1, bmp: 1, tos: 1 }; const real = ctx.drawImage, box = [];
+  ctx.drawImage = function (im, x, y, w) { const m = ctx.getTransform(), W = w || im.width; box.push([m.e + x * m.a, m.e + (x + W) * m.a]); };
+  try { drawKillRow(400); } finally { delete ctx.drawImage; if (ctx.drawImage !== real) ctx.drawImage = real; }
+  const n = Object.keys(G.killsBy).length, b = box.slice(0, 99).filter(q => q[1] - q[0] > 8).sort((p, q) => p[0] - q[0]); if (b.length < n) F.push('only ' + b.length + ' icons drawn');
+  for (let i = 1; i < b.length; i++) if (b[i][0] < b[i - 1][1] - .5) { F.push('kill icons overlap by ' + Math.round(b[i - 1][1] - b[i][0])); break; }
+  return F; }"""
+
+
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side
     part = re.fullmatch(r'(\d+)/(\d+)', sys.argv[1]) if len(sys.argv) > 1 else None

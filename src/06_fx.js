@@ -156,7 +156,7 @@ const FX = {
   explode(x, y, p = 1, o = {}) {
     const air = o.z || 0;
     this.add({ k: 'fl', x, y, z: air, r0: 26 * p + 12, life: .09 + .03 * p, layer: 1 });
-    this.light(x, y, 60 * p + 40, .35 + .25 * p, 'hot', 1, air); this.light(x, y, 90 * p + 50, .9 + .5 * p, 'warm', .8, air);
+    if (!o.dim) { this.light(x, y, 60 * p + 40, .35 + .25 * p, 'hot', 1, air); this.light(x, y, 90 * p + 50, .9 + .5 * p, 'warm', .8, air); }
     if (o.metal) this.debris(x, y, Math.round(3 + 4 * p), { pow: Math.min(1.4, .7 + p * .25), burnP: .3 });
     this.add({ k: 'rg', x, y, r0: 6, r1: 40 * p + 10, life: .28 + .08 * p, col: o.air ? '#fff3c0' : '#e8dcb0', layer: 0 });
     if (p > 1.2) this.add({ k: 'rg', x, y, r0: 4, r1: 70 * p, life: .5, col: '#c8b890', a: .4, layer: 0 });

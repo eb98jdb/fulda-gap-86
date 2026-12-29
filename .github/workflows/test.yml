@@ -17,7 +17,7 @@ concurrency:
 jobs:
   fast-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40   # usually 14, but a slow runner went past 20 and stopped a release (29 Dec)
     steps:
       - uses: actions/checkout@v4
 
@@ -56,7 +56,7 @@ jobs:
 
   cross-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30   # a slow browser download did the same to build 205
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

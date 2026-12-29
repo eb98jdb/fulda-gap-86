@@ -6,19 +6,6 @@ const HINT_TXT = {
   arty: ['Artillery Battery', 'Long-range shells that hit everything in a circle. Great against packed columns, but slow. Put it behind your trenches where the enemy bunches up.'],
   th: ['Tank-Hunter Post', 'TOW missiles that go for the most heavily armoured target. Your main answer to BMPs and, later, tanks.'],
   aa: ['Air Defence', 'The M163 Vulcan engages helicopters first. Hinds fly straight over trenches, so place it on their route.'],
-  trenchA: ['Dragon teams', 'After level 3, a trench can be upgraded to level 4 as a Dragon anti-tank team. Dragon gunners are the only infantry that can block tanks and Shilkas.'],
-  trenchB: ['M60 gun nest', 'The other trench specialisation: four soldiers and a machine gun that slows everything it hits.'],
-  artyA: ['M110 8-inch', 'Huge single shells. Best against tanks bunched behind your blockers.'],
-  artyB: ['M270 MLRS', 'A salvo of rockets that saturates an area. Brilliant against infantry waves and BMPs.'],
-  thA: ['Abrams platoon', 'Fast, hard-hitting gun rounds. The best single-target tank killer you have.'],
-  thB: ['M3 Bradley section', 'Cavalry Fighting Vehicles: the scout Bradley, with two scouts and extra missiles in the back instead of an infantry squad. Its 25mm cannon shreds light armour and can also hit helicopters.'],
-  aaA: ['Stinger section', 'Long-range heat-seeking missiles. Air only, but deadly to Hinds.'],
-  aaB: ['Gepard flak', 'West German radar-guided twin 35mm. Hits helicopters and ground targets, and weather does not reduce its range.'],
-  trenchC: ['Milan team', 'The heavy choice for a trench. West German missiles that reach far down the road at night and in fog, with a long wait between shots. They do not block tanks, so keep a rifle trench in front.'],
-  aaC: ['HAWK battery', 'The heavy choice for air defence. It reaches transports and Hinds far off, but cannot fire at anything close. Keep a Vulcan beside it.'],
-  thC: ['Striker with Swingfire', 'The heavy choice for tank-hunters. It fires from behind cover, so tanks cannot shoot back until they are nearly on top of it.'],
-  ceC: ['Giant Viper', 'The heavy choice for engineers. Once a wave, a hose of explosive is laid along the road by rocket and blown.'],
-  artyC: ['Lance missile', 'The heavy choice for artillery. One huge missile every half minute, anywhere on the map, at the thickest group your side can see. Spotters make it better.'],
   mines: ['Minefield (key 3)', 'Lay anti-tank mines on the road. Only vehicles set them off, and they stay armed for 30 seconds, so lay them just ahead of an armoured column.'],
   a10: ['A-10 gun run (key 1)', 'Click a road. The A-10 strafes along it against the flow of traffic, hitting every ground target on the line. Grounded at night and in fog, storms and blizzards.'],
   f111: ['F-111 strike (key 2)', 'Cluster bombs on a circle. It flies in any weather, but rain and storms scatter the bombs.'],
@@ -35,10 +22,7 @@ const HINT_TXT = {
   huey: ['Helicopter support', 'Hueys now visit battered infantry. They bring weapons, carry the wounded out and return them healed (dustoff), or bring extra riflemen.'],
   smoke: ['Smoke dischargers', 'Level 4 and 5 vehicles can fire a smoke screen. It slows enemies, and tank guns, the command tank and anti-tank missiles cannot aim through it: pop smoke on a position under fire.'],   /* review I-01 */
   stingerCall: ['Stinger teams on call', 'Infantry who spot a Hind nearby call a Stinger team forward. The team fires two missiles and then returns to the rear. A reinforced paratrooper platoon also jumps with its own Stinger gunner.'],
-  maxLv2: ['Upgrades', 'Click a position to upgrade it. Upgrades cost supply but make the position much stronger.'],
-  maxLv3: ['Level 3', 'Positions can now be upgraded to level 3.'],
   maxLv4: ['Specialisations', 'At level 3, each position can specialise into one of two branches, and later in the campaign a third, heavier one. The choice cannot be undone, so think about what you face.'],
-  maxLv5: ['Level 5', 'Every specialisation can now take one more upgrade to level 5.'],
   wave: ['Starting a wave', 'Click WAVE in the top right (or the red marker on the road) to send the next wave. Calling it early earns bonus supply.'],
   rain: ['Rain', 'Rain shortens tower range, scatters bombs and slows enemy vehicles in the mud.'],
   fog: ['Fog', 'Fog grounds the A-10 and cuts tower range by a fifth. Use the F-111, which bombs by radar.'],
@@ -60,18 +44,21 @@ function toggleHints() { HINTS_OFF = !HINTS_OFF; try { localStorage.setItem('ful
 /* on a touchscreen the cards say tap, and leave out the keys (James's iPad, 28 Dec) */
 const touchWords = s => UI.touch ? s.replace(/ \((?:key \d|the \+ button)\)/g, m => /key/.test(m) ? '' : m).replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap') : s;
 const HINTS = {
-  add(key, delay = 0) {
-    if (!G || G.tut || !HINT_TXT[key] || (G.hintSeen && G.hintSeen[key]) || LES.covers(key)) return;   /* a subject with a lesson coming (07f_lessons.js) is left to it */
+  /* order: say it as headquarters does when the mission adds it (ORDER, 07zzi_orders.js) */
+  add(key, delay = 0, order = false) {
+    const O = order && ORDER[key]; if (!G || G.tut || !(O || HINT_TXT[key]) || (G.hintSeen && G.hintSeen[key]) || LES.covers(key)) return;   /* a subject with a lesson coming (07f_lessons.js) is left to it */
     G.hintSeen = G.hintSeen || {}; G.hintSeen[key] = true;
-    const [title, text] = (typeof HINT_TXT[key] === 'function' ? HINT_TXT[key]() : HINT_TXT[key]).map(touchWords);   /* some notes are written for what you have on call */ G.hintQ.push({ title, text, t: -delay, life: hintLife(text), at: G.t || 0 });   // time to read it, then it clears itself like the radio
+    const [title, text] = (O ? O.slice(1) : typeof HINT_TXT[key] === 'function' ? HINT_TXT[key]() : HINT_TXT[key]).map(touchWords);   /* some notes are written for what you have on call */
+    const q = { title, text, from: O ? O[0] : null, t: -delay, life: hintLife(text), at: G.t || 0 };   // time to read it, then it clears itself like the radio
+    const i = O ? -1 : G.hintQ.findIndex(h => h.from && !h.held); if (i < 0) G.hintQ.push(q); else G.hintQ.splice(i, 0, q);   /* something happening now goes in front of orders still waiting */
   },
   update(dt) {
     if (!G.hintQ) return;
     if (HINTS_OFF) { G.hintQ.length = 0; return; }
     // a hint is about something happening now: one left waiting more than 30 s behind others is stale, so drop it
-    if (G.hintQ.length > 1) G.hintQ = [G.hintQ[0]].concat(G.hintQ.slice(1).filter(q => (G.t || 0) - q.at < 30));
+    if (G.hintQ.length > 1) G.hintQ = [G.hintQ[0]].concat(G.hintQ.slice(1).filter(q => q.from || (G.t || 0) - q.at < 30));
     const h = G.hintQ[0]; if (!h) return;
-    if (G.hintQ.length > 2) h.life = Math.min(h.life, Math.max(h.t + NOTE.fade, NOTE.hold + NOTE.fade));   // backlog: minimum time each, and never longer than it had (it used to be put back every frame, so the card stayed up for good)
+    if (G.hintQ.length > 2 && !h.from) h.life = Math.min(h.life, Math.max(h.t + NOTE.fade, NOTE.hold + NOTE.fade));   // backlog: minimum time each, and never longer than it had (it used to be put back every frame, so the card stayed up for good)
     if (h.t >= 0 && h.t < dt * 1.5 && !h.held) { const busy = G.cards.some(c => c.t > NOTE.fade) || G.radio.filter(m => m.t >= 0 && !m.closed && m.t < m.life).length >= 2; if (busy && (G.t || 0) - h.at < 20) { h.t = 0; return; } h.held = true; }   // the manual waits for a quieter moment
     if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
   },
@@ -81,9 +68,9 @@ const HINTS = {
   draw() {
     const b = this.box(); if (!b) return; const { h, x, y, w, lines, tl, hh } = b;
     const a = Math.min(1, h.t * 4, (h.life - h.t) / NOTE.fade); ctx.globalAlpha = clamp(a, 0, 1);
-    panel(x, y, w, hh, .95); ctx.fillStyle = '#3a6ab0'; ctx.fillRect(x + 2, y + 2, 4, hh - 4);
-    T('FIELD MANUAL', x + 16, y + 16, 15, '#90b8ff', 'left', FH, 1);
-    if (!UI.touch) T('H hides all', x + w - 30, y + 16, 13, '#8a8a74', 'right');
+    panel(x, y, w, hh, .95); ctx.fillStyle = h.from ? '#c8881c' : '#3a6ab0'; ctx.fillRect(x + 2, y + 2, 4, hh - 4);
+    { const s = h.from ? 'ORDERS: ' + h.from.toUpperCase() : 'FIELD MANUAL', n = h.from ? G.hintQ.filter(q => q.from).length - 1 : 0; T(s, x + 16, y + 16, 15, h.from ? '#f0b850' : '#90b8ff', 'left', FH, 1); if (n) T(`${n} MORE`, x + w - 30, y + 16, 13, '#d8b070', 'right'); else
+      if (!UI.touch) T('H hides all', x + w - 30, y + 16, 13, '#8a8a74', 'right'); }
     { const cx = x + w - 13, cy = y + 15, hv = isHover('hintx'); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(200,200,170,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4); ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); ctx.stroke(); }
     tl.forEach((l, j) => T(l, x + 16, y + 38 + j * 22, 20, '#ffd84a', 'left', FH, 1));
     lines.forEach((l, j) => T(l, x + 16, y + 40 + tl.length * 22 + 4 + j * 18, 18, '#d8d0b8'));
@@ -94,12 +81,9 @@ const HINTS = {
   },
   missionStart() {
     const u = UNLOCKS[LV] || {};
-    if (LV === 0 && !G.tut) { this.add('opa', 1); this.add('maxLv2', 3); this.add('wave', 2); }
-    for (const t of u.towers || []) this.add(t, 1);
-    for (const b of u.branches || []) this.add(b, 1);
-    for (const a of u.abil || []) this.add(a, 1);
-    for (const f of u.feat || []) if (f !== 'ramx') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
-    if (u.maxLv && LV > 0) this.add('maxLv' + u.maxLv, 1);
+    if (LV === 0 && !G.tut) { this.add('opa', 1); this.add('wave', 2); }
+    for (const k of ordersFor(LV)) this.add(k, 1, true);
+    for (const f of u.feat || []) if (NOT_ORDER.includes(f) && f !== 'ramx') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
   },
 };
 // ---------------------------------------------------------------------------
@@ -296,7 +280,8 @@ function hurtPlane(a, amt) {
   if (a.hp > 0) return;
   planeBreakUp(a); pilotEject(a);
   const bty = a.k === 'an12' ? 60 : a.k === 'tu95' ? BEAR.bounty : SOVJET[a.k] ? SOVJET[a.k].bounty : 50; G.supply += bty; G.kills++; G.killsBy[a.k] = (G.killsBy[a.k] || 0) + 1;
-  if (LASTBY) { const o = LASTBY.strike || LASTBY; o.kills = (o.kills || 0) + 1; }
+  if (LASTBY) { const o = LASTBY.strike || LASTBY; o.kills = (o.kills || 0) + 1; const z = o.dz; if (z) { z.kills = (z.kills || 0) + 1; rosterCheck(z); } }
+  sasDown(a);
   floater(a.x, a.y - 30, `+${bty}  ${PLANE_NAME[a.k].toUpperCase()} DOWN`, '#ffd84a', 2, 24);
   FX.explode(a.x, a.y, 1.2, { air: true, z: 0, metal: true, noCrater: true });
   if (a.k === 'tu95') return; // updBear makes the call

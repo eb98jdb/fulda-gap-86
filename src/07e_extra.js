@@ -103,7 +103,7 @@ function rosterOf(t) { const k = rosterKey(t); return PROGRESS.roster[k] || (PRO
 function totalKills(t) { return (rosterOf(t).kills || 0) + (t.kills || 0) - (t.rkSaved || 0); }
 function rankOf(t) { const k = totalKills(t); let r = 0; RANKS.forEach((R, i) => { if (k >= R.k) r = i; }); return r; }
 function vet(t) { return RANKS[t.rank || 0]; }
-function rosterJoin(t) { if (G.endless === undefined) { } const R = rosterOf(t); t.cmdr = R.cmdr; t.rank = rankOf(t); }
+function rosterJoin(t) { if (G.endless === undefined) { } const R = rosterOf(t); t.cmdr = R.cmdr; if (t.type === 'rap') t.cmdr = RAP_DOCTOR; t.rank = rankOf(t); }
 function rosterCheck(t) {
   const r = rankOf(t); if (r <= (t.rank || 0)) return;
   t.rank = r; floater(t.x, t.y - 44, 'PROMOTED: ' + RANKS[r].name.toUpperCase(), '#ffe08a', 2.2, 20); AU.coin(); if (t.type === 'dz') return;   // the kills are its specialists', so there is no gun crew to praise

@@ -15,7 +15,7 @@
 // ---------------------------------------------------------------------------
 const lesLine = l => l.map(t => typeof t === 'function' ? t() : t);
 const lesTap = () => UI.touch ? 'Tap' : 'Click', lesBuy = () => UI.touch ? ', then tap it again to buy' : '';
-const lesNew = S => !S.live || LV === G.les.L.m ? 'New this mission: ' : 'New: ';
+const lesNew = () => 'Released to you by Corps: ';
 const lesAlive = ty => G.enemies.filter(e => e.alive && (!ty || e.type === ty));
 const lesWho = S => S.who.filter(e => e.alive);
 const lesTower = ty => G.towers.find(t => t.type === ty && !t.staged);
@@ -112,7 +112,7 @@ const LESSONS = [
       { text: () => 'Armour: medium. Rifles lose most of their punch against it. Missiles do not.', next: 'WHAT DO I USE?', at: S => lesOne(lesWho(S), 40), info: true },
       ...lesBuild('th', 'M901 ITV', S => `${lesNew(S)}TANK-HUNTERS. ${lesTap()} this site.`),
       { run: true, text: () => 'TOW missiles. The launcher picks the heaviest armour in range first.', done: S => (S.t > 4 && lesAlive('bmp').length <= (S.live ? 0 : 1)) || S.t > (S.live ? 10 : 20) }],
-    learn: [() => `${lesTap()} any enemy to see its armour before you spend.`, 'Rifles for men on foot, missiles for armour.'] },
+    learn: [() => `${lesTap()} any enemy to see its armour before you spend.`, 'Rifles for men on foot, missiles for armour. Every position chooses its own targets.'] },
 
   { k: 'aa', m: 3, seed: 9, name: 'Hinds ignore your trenches', icon: () => UI.icon.enemy.hind, supply: 220, live: 1, hints: ['aa', 'noAA'], grant: 'aa', comes: 'hind', known: () => !!lesTower('aa'),
     stage(S) { const i = lesAt(.42, 100), P = PATHS[0], d = lesAlong(P, i); lesStage(i, 'trench', 2); S.slot = lesSite(P, ...SLOTS[i], 0, 95, 1e9, d + 90); const e = spawnEnemy('hind', 0, Math.max(0, d - 230)); e.hp = Math.round(e.max * .5); /* one new Vulcan must win this one */ S.who = [e]; S.cam = SLOTS[i]; },
@@ -133,19 +133,19 @@ const LESSONS = [
       for (const e of g) { const l = g.filter(o => dist(o.x, o.y, e.x, e.y) < 100); if (l.length >= 5) { S.who = l; return true; } }
       return false; },
     steps: [
-      { text: S => S.live ? 'A column in the open. You now have aircraft on call.' : 'A column on an open road and no positions near it. You now have aircraft on call.', next: 'CALL ONE', at: S => lesMid(lesWho(S), 110) },
+      { text: S => S.live ? 'A column in the open. The Air Force has put A-10s on call for you.' : 'A column on an open road and no positions near it. The Air Force has put A-10s on call for you.', next: 'CALL ONE', at: S => lesMid(lesWho(S), 110) },
       { text: () => `${lesTap()} the A-10.`, at: () => lesHit('ab_a10'), done: () => G.aim === 'a10' },
       { text: () => UI.touch && G.aimAt ? 'Drag the marker to move it. Tap it again to call the strike in.' : `${lesTap()} the road where the column is. The run follows the road by itself.`, need: () => G.aim === 'a10' || G.abil.a10 > 0,
         at: S => UI.touch && G.aimAt ? { w: [G.aimAt.x, G.aimAt.y], r: 70 } : lesMid(lesWho(S), 110), done: () => G.abil.a10 > 0 },
       { run: true, text: S => { const n = S.who.length - lesWho(S).length; return n > (S.live ? 0 : 2) ? `${n} destroyed${S.live ? '' : ' in one pass'}.` : 'Here it comes. It takes a few seconds to arrive.'; }, done: S => S.t > (S.live ? 7 : 9) }],
     learn: ['The A-10 costs no supply. It is ready again after 35 seconds.', 'Fog, storms and night ground the A-10. The button says so.'] },
 
-  { k: 'spec', m: 4, seed: 3, name: 'Choose a specialisation', icon: () => UI.icon.trenchA, supply: 240, live: 1, fall: 99, hints: ['trenchA', 'trenchB'], known: () => G.towers.some(t => t.level >= 4),
+  { k: 'spec', m: 4, seed: 3, name: 'Choose a specialisation', icon: () => UI.icon.trenchA, supply: 240, live: 1, fall: 99, hints: ['specTrench'], known: () => G.towers.some(t => t.level >= 4),
     stage(S) { const i = lesAt(.45, 100); S.tw = lesStage(i, 'trench', 3); lesColumn('t72', 2, lesAlong(PATHS[0], i) - 80, 75); S.cam = SLOTS[i]; },
     when(S) { S.tw = G.towers.find(t => t.type === 'trench' && t.level === 3 && !t.lifted); return !!S.tw && has('branches', 'trenchA') && has('branches', 'trenchB'); },
     steps: [
       { run: true, text: () => 'T-72s. No rifleman can stop a tank, so it will drive straight through your men.', done: S => S.t > 4 },
-      { text: () => `This trench is at level 3, so it can now go one of two ways. ${lesTap()} it.`, miny: 520, at: S => ({ w: [S.tw.x, S.tw.y], r: 44 }), done: () => lesMenu('tower') },
+      { text: () => `Corps has approved specialist weapons. This trench is at level 3, so it can go one of two ways. ${lesTap()} it.`, miny: 520, at: S => ({ w: [S.tw.x, S.tw.y], r: 44 }), done: () => lesMenu('tower') },
       { text: S => `${S.live ? lesComing() : ''}DRAGON TEAMS stop tanks. The M60 NEST slows men on foot. There is no changing it later.${S.live && G.supply < towerCost('trench', 4, 'A') ? ` You need ${towerCost('trench', 4, 'A')} supply.` : ''}`, need: S => (lesMenu('tower') && G.menu.tower === S.tw) || S.tw.level > 3,
         at: () => { const a = lesHit('brA'), b = lesHit('brB'); return a && b ? { s: [(a.s[0] + b.s[0]) / 2, a.s[1] + 4], r: 118 } : null; }, tags: { brA: 'DRAGON', brB: 'M60' }, later: S => S.live && (G.supply < towerCost('trench', 4, 'A') ? 'GOT IT' : 'DECIDE LATER'), ok: h => !!h && /^br[AB]$/.test(h.id), done: S => S.tw.level >= 4 },
       { run: true, text: S => S.tw.branch === 'A' ? 'Dragon gunners can stand in front of a tank and fire missiles into it.' : S.live ? 'The machine gun slows everyone it hits on that stretch.' : 'Good against infantry, but the tanks drive on. Watch.', done: S => S.live ? S.t > 5 : (S.t > 7 && (!lesAlive('t72').length || S.tw.branch === 'B')) || S.t > 26 }],
@@ -175,7 +175,7 @@ const LES = {
   covers(key) { return LESSONS.some(L => L.hints.includes(key) && this.due(L) && !this.fell(L)); },
   /* left to the field manual in this mission, so not taught a second time here */
   fell(L) { return !!(G.lesFell && G.lesFell[L.k]); },
-  leave(L) { G.lesFell = G.lesFell || {}; G.lesFell[L.k] = true; for (const h of L.hints) if (h !== 'noAA') HINTS.add(h, 1); },
+  leave(L) { G.lesFell = G.lesFell || {}; G.lesFell[L.k] = true; for (const h of L.hints) if (h !== 'noAA') HINTS.add(h, 1, true); },
   frozen() { const l = G && G.les; if (!l || SCREEN !== 'play') return false; const s = l.L.steps[l.step]; return l.end || !s.run; },
   busy() { return !!(G && G.les && SCREEN === 'play' && !G.paused); },
   begin(L, st, live) { st.grant = live && L.grant ? towerCost(L.grant, 1) : 0; G.supply += st.grant;

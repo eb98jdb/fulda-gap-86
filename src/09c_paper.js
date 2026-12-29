@@ -69,7 +69,7 @@ function pressPhoto() {
   x.putImageData(id, 0, 0); return c;
 }
 function makePaper(r) {
-  let head2 = null, date2 = null;
+  let head2 = null;
   const L = LEVELS[LV], place = (G.endless ? 'FULDA' : L.name.toUpperCase()), nuke = !!G.atomUsed;
   const ph = newsPhase(G.endless ? 15 : LV).name, win = r === 'win';
   const head = G.endless ? `BLACKHORSE HELD ${Math.max(0, G.wave - (win ? 0 : 1))} WAVES` : win
@@ -94,9 +94,9 @@ function makePaper(r) {
   if (body.length < 4) body.push('Refugees continued to stream west along the roads behind the front.');
   if (G.opa) {   // mission 1A has its own front page
     const O = G.opa; head2 = win ? (O.dead ? 'OP ALPHA LOST AS BORDER LINE HOLDS' : 'OP ALPHA HOLDS AS WAR BEGINS') : 'CAVALRY DRIVEN OFF THE BORDER AT POINT ALPHA';
-    date2 = '1 OCTOBER 1986'; body.splice(1, 1, win ? `The war came first to Point Alpha. Through the dawn the watchtower above Rasdorf called fire onto the columns pouring over the border${O.dead ? ', until Soviet guns brought it down' : ', and at nightfall it was still standing'}. The covering force now falls back to the Rasdorf crossroads.` : 'Soviet armour overran the observation post at Point Alpha in the first hours of the war.');
+    body.splice(1, 1, win ? `The war came first to Point Alpha. Through the dawn the watchtower above Rasdorf called fire onto the columns pouring over the border${O.dead ? ', until Soviet guns brought it down' : ', and at nightfall it was still standing'}. The covering force now falls back to the Rasdorf crossroads.` : 'Soviet armour overran the observation post at Point Alpha in the first hours of the war.');
   }
-  G.paper = { head: head2 || head, sub, date: date2 || date, body, loss: !win, side: newsSidebar(r), inside: newsInside(), medals: G.newMedals || [], chart: newsChart(G.endless ? 90 : newsDay() + 1), trivia: newsTrivia(), photo: pressPhoto(), caption: r === 'win' ? `The battlefield ${(G.endless ? 'at Fulda' : 'near ' + (L.at || (L.names ? L.names[0] : place)))} after the fighting.` : 'Smoke rises over abandoned positions.', closed: false, t: 0, code: G.endless ? '' : missionCode() };
+  G.paper = { head: head2 || head, sub, date, body, loss: !win, side: newsSidebar(r), inside: newsInside(), medals: G.newMedals || [], chart: newsChart(G.endless ? 90 : newsDay() + 1), trivia: newsTrivia(), photo: pressPhoto(), caption: r === 'win' ? `The battlefield ${(G.endless ? 'at Fulda' : 'near ' + (L.at || (L.names ? L.names[0] : place)))} after the fighting.` : 'Smoke rises over abandoned positions.', closed: false, t: 0, code: G.endless ? '' : missionCode() };
 }
 function drawNewspaper() {
   const P = G.paper; if (!P.snd) { P.snd = true; AU.press(); } P.t += 1 / 60; const s = Math.min(1, P.t * 3), x0 = 190, y0 = 30, W = 900, H = 660;

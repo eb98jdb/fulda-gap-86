@@ -22,7 +22,7 @@ function packTargets(P) {
   const cover = (x, y) => { let s = 0; for (const a of aa) { if (a.branch === 'C') continue; const r = towerRange('aa', a.level, a.branch); if (dist(a.x, a.y, x, y) < r * .9) s += a.branch === 'A' ? 2.2 : a.branch === 'B' ? 1.8 : 1; } return s; };
   for (const t of G.towers) {
     if (t.lifted || t.type === 'aa') continue;
-    let v = t.type === 'trench' ? 3 : t.type === 'tank' ? 3.2 : t.type === 'arty' ? 3.6 : t.type === 'farp' ? 5 : 2.4;
+    let v = t.type === 'trench' ? 3 : t.type === 'tank' ? 3.2 : t.type === 'arty' ? 3.6 : t.type === 'farp' ? 5 : t.type === 'rap' ? 1 : 2.4;
     v -= cover(t.x, t.y) * 1.3 + (P.hotAt.get(t) || 0) * 2;
     out.push({ o: t, x: t.x, y: t.y, v });
   }

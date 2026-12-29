@@ -368,6 +368,27 @@ function airGazelle() {
   A.crew(8.2, -.95, .55, KITC.canL).crew(8.2, .95, .55, KITC.canL).soot(-3.6, -10, 0, .6, .7).seam(1, 0, 1, 2).seam(-6, 0, -6, .7).box(1, 2.2, -1.1, 1.1, 6, 6.3, AIRC.hub).box(5.4, 6.4, -1.4, -.5, 5, 6, AIRC.dk).paint(-11.6, -10.8, -.6, .6, () => rgba(196, 160, 60));
   return A.stores(-1.2, 3.9, 5, .5, rgba(120, 116, 82), 1.6).stores(-1.2, 5, 5, .5, rgba(120, 116, 82), 1.6).V;   // HOT launchers
 }
+/* Puma HC.1 of the RAF: a deep round-sided cabin, two Turmos side by side on the roof with round intakes over the cockpit, wheels in a
+   bulge low on each side at the back of the cabin, a tail rotor on the right and one tailplane on the left. True size: nose at 18, tail at -23 */
+function airPuma() {
+  const G0 = rgba(70, 88, 52), S0 = rgba(96, 102, 102), c = (x, y) => { const g = Math.sin(x * .3 + Math.sin(y * .5 + 1) * 1.5 + vnoise(x * .22 + 40, y * .22 + 40, 91) * 3) > .05, k = vnoise(x * .6 + 9, y * .6 + 9, 92); return k > .7 ? cdark(g ? G0 : S0, .07) : k < .26 ? clight(g ? G0 : S0, .06) : g ? G0 : S0; }   /* hard-edged dark green and grey */, d = (x, y) => cdark(c(x, y), .14), cowl = airGrey(rgba(82, 88, 76), 93, 3, 2), A = new Air(56, 32, 14), warm = rgba(44, 38, 32);
+  A.body([[-22.4, .55, 4.4, 6.2], [-14, 1.05, 3.4, 6.6], [-7.4, 1.9, 2.2, 6.9], [-4.4, 3.1, 1.2, 7.2], [-1, 3.45, 1, 7.4], [9.6, 3.45, 1, 7.4], [13.4, 2.9, 1.1, 6.2], [16.4, 1.9, 1.5, 4.6], [18.4, .6, 2.3, 3.6]], c, 0, 3);
+  A.pair(3.7, [[-6, .3, 1.4, 2.6], [-4, 1, .9, 3.6], [.4, 1.05, .9, 3.6], [2.6, .3, 1.4, 2.8]], d); for (const s of [-1, 1]) A.box(-2.8, -.8, s * 4 - .45, s * 4 + .45, 0, 1.4, AIRC.black);   // the wheels in their bulges
+  /* roof: the engines in front of the gearbox, the oil cooler behind it */
+  A.pair(1.45, [[2.4, 1.1, 6.8, 9.2], [4, 1.35, 6.8, 9.6], [9, 1.25, 6.8, 9.3], [10.4, 1.05, 7, 8.9]], cowl, 3).body([[-6.4, .8, 6.6, 8], [-3.4, 1.7, 6.8, 9.2], [1, 2.1, 6.8, 9.8], [3.4, 1.9, 6.8, 9.6], [4.8, .7, 6.8, 8.6]], d, 0, 2.6);
+  for (const s of [-1, 1]) {
+    A.fill(10.2, 11, s * 1.45 - 1, s * 1.45 + 1, 6.9, 8.9, (x, y, z) => Math.hypot(y - s * 1.45, z - 7.9) < 1.15, (x, y, z) => Math.hypot(y - s * 1.45, z - 7.9) > .78 ? AIRC.steel : AIRC.black).box(10.9, 11.3, s * 1.45 - .3, s * 1.45 + .3, 7.6, 8.2, AIRC.steel);   // round intakes, a bullet in each
+    A.box(2.2, 3.7, s * 2.6 - .55, s * 2.6 + .55, 7.6, 8.9, AIRC.burnD).box(2.5, 3.3, s * 3 - .3, s * 3 + .3, 7.9, 8.8, AIRC.black);   // exhausts, out to the sides
+    A.paint(-3.4, 2, s * 2.9 - .6, s * 2.9 + .6, (x, y, k) => cmix(k, warm, clamp((x + 3.4) / 6, 0, .5)));   // soot behind them
+    A.paint(5, 8.4, s * 1.45 - .7, s * 1.45 + .7, x => Math.floor((x + 9) * 1.5) & 1 ? cdark(d(x, s), .28) : 0);   // cooling louvres
+    A.paint(-2.6, 8.4, s * 2.95 - .4, s * 2.95 + .4, x => { const q = (x + 3) % 2.8; return q < 1.7 ? q < .4 ? AIRC.glint : AIRC.glass : 0; });   // cabin windows
+  }
+  A.glass(11.4, 17.2, 2.55, 3.2, 6.9, 0); A.paint(11, 17.4, -2.7, 2.7, (x, y, k) => Math.abs(y) < .24 || Math.abs(Math.abs(y) - 1.6) < .17 || Math.abs(x - 13) < .2 ? cdark(c(x, y), .3) : x < 13 ? rgba(74, 104, 96) : 0);   // windscreen in four panes under two roof windows
+  A.box(17.4, 18.6, -.45, .45, 1.8, 2.5, AIRC.dk).box(15.8, 16.2, -1.98, -1.62, 5, 6.6, AIRC.dk);   // landing lamp, pitot post
+  A.fin(-15.6, -21, -20.4, -23.4, 0, 5, 11.4, c, 0, 1.05).fill(-22.4, -19.4, -5.8, -.2, 8, 8.7, (x, y) => x < -19.4 - (-y - .2) * .1, c).box(-22.6, -21.2, 0, 1.3, 9.6, 10.6, AIRC.hub).box(-23.4, -23, -.25, .25, 9, 9.6, AIRC.red);
+  A.round(-9.8, 0, [[.6, AIRC.red], [1.3, AIRC.navy]]);   // low-visibility roundel on the boom
+  return A.seam(-2.8, 1.6, -2.8, 3.4).seam(8.6, 0, 8.6, 3.4, .26).seam(3, 2.4, 3, 3.4).seam(-12.6, 0, -12.6, 1).seam(-6.8, .2, -6.8, 1.7).V;
+}
 /* Lynx AH.1 of the Army Air Corps: skids, a wide rounded cabin under a flat engine deck, four TOW tubes each side, and a tail rotor on the
    left with half a tailplane on the right. True size: nose at 15, tail at -20 */
 function airLynx() {
@@ -439,7 +460,7 @@ function airInstall() {
   for (const [k, m, a] of [['a10', airA10, 70], ['f111', airF111(), 70], ['f111a', airF111(0), 70], ['f111b', airF111(.28), 70], ['f111c', airF111(.8), 70], ['f111d', airF111(1), 70], ['f4', airF4(false), 70], ['phantom', airF4(true), 60], ['f104', airF104, 60], ['f15', airF15, 60], ['f19', airF19, 60], ['f14', airF14, 60], ['cf18', airCF18, 60], ['tornado', airTornado, 70], ['harrier', airHarrier, 85],
     ['b52', airB52, 60], ['b1', airB1, 70], ['c130', airHerc('c130'), 70], ['ac130', airHerc('ac130'), 70], ['mc130', airHerc('mc130'), 70], ['an12', airHerc('an12'), 70], ['c141', airC141, 60], ['e3', airE3, 50], ['sr71', airSR71, 40], ['tr1', airTR1, 30],
     ['su25', airSu25, 60], ['mig23', airMig23, 60], ['su22', airSu22, 60], ['tu95', airTu95, 70], ['mig25', airMig25, 50], ['ramx', airRamX, 60],
-    ['huey', airHuey(false), 80], ['hueyMed', airHuey(true), 80], ['hueyBare', airHuey('bare'), 80], ['apache', airCobra, 80], ['ah64', airAH64, 80], ['uh60', airUH60, 80], ['mh6', airMH6(false), 80], ['mh6L', airMH6(true), 80], ['chinook', airChinook, 80], ['ch53', airCH53, 80], ['lynx', airLynx, 80], ['gazelle', airGazelle, 80]]) put(k, m, a);
+    ['huey', airHuey(false), 80], ['hueyMed', airHuey(true), 80], ['hueyBare', airHuey('bare'), 80], ['apache', airCobra, 80], ['ah64', airAH64, 80], ['uh60', airUH60, 80], ['mh6', airMH6(false), 80], ['mh6L', airMH6(true), 80], ['chinook', airChinook, 80], ['ch53', airCH53, 80], ['lynx', airLynx, 80], ['puma', airPuma, 80], ['gazelle', airGazelle, 80]]) put(k, m, a);
   for (const [k, m] of [['hip', airHip], ['an2', airAn2], ['mi26', airMi26]]) Object.assign(S[k], A.parts[k] = { hull: set(m, 80), wreck: ruinSet(m, { kind: k === 'an2' ? 'plane' : 'heli' }, { soft: 1 }) });
   S.canopy.hd = (A.canopy = { hd: () => canopyFine(false) }).hd; S.canopyS.hd = (A.canopyS = { hd: () => canopyFine(true) }).hd;
   for (const k in S.art) if (S[k] && S[k].vox) { const o = S.art[k]; S.art[k] = airArt(S[k], o.width, o.height); }

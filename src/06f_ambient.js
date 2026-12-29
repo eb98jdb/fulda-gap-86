@@ -176,7 +176,7 @@ const AMB = {
     const mb = typeof BLD !== 'undefined' && BLD.list().find(b => b.kind === 'mill');   /* true-scale sails; a wrecked mill stops, a ruined one has none (20 Dec) */
     if (TERRAIN.windmill && !(mb && mb.st === 'rubble')) {
       const [wx0, wy0] = TERRAIN.windmill, x = wx0 / 2, y = wy0 / 2 - 4, L = 22, sp = mb && mb.st === 'dmg' ? .6 : 0;
-      for (let i = 0; i < 4; i++) { const a = (sp ? sp : this.mill) + i * Math.PI / 2, ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L * .8; pline(c, x, y, ex, ey, '#5a4630'); const px = -Math.sin(a), py = Math.cos(a) * .8; for (const o of [1.5, 2.5, 3.5]) pline(c, x + Math.cos(a) * 6 + px * o, y + Math.sin(a) * 4.8 + py * o, ex + px * o, ey + py * o, '#d8d0bc'); }
+      if (c === HD.c && HD.d > 2) millSails(c, x, y, L, sp || this.mill); else for (let i = 0; i < 4; i++) { const a = (sp ? sp : this.mill) + i * Math.PI / 2, ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L * .8; pline(c, x, y, ex, ey, '#5a4630'); const px = -Math.sin(a), py = Math.cos(a) * .8; for (const o of [1.5, 2.5, 3.5]) pline(c, x + Math.cos(a) * 6 + px * o, y + Math.sin(a) * 4.8 + py * o, ex + px * o, ey + py * o, '#d8d0bc'); }
       c.fillStyle = '#3a2a20'; c.fillRect(Math.round(x), Math.round(y), 1, 1);
     }
     // Soviet military train: locomotive at the west end, flatcars with this mission's armour, boxcars for the riflemen
@@ -271,6 +271,10 @@ function drawFlag(c, px, py, kind, t) {
 // thin whip antennas that sway with movement
 function antenna(c, x, y, ang, len, seed, moving) {
   const sway = Math.sin(G.t * (moving ? 9 : 2.2) + seed) * (moving ? .35 : .12), back = ang + Math.PI + sway;
+  if (c === HD.c && HD.d > 4) {   /* close to: a sprung foot, then a rod that thins and bends */
+    const ex = Math.cos(back) * len, ey = Math.sin(back) * len - 1, b = sway * len * .25, P = q => [x + ex * q - Math.sin(back) * b * q * (1 - q) * 4, y + ey * q + Math.cos(back) * b * q * (1 - q) * 4]; for (const [q0, q1, w, k] of [[0, .16, 5, '#15150f'], [.16, .4, 3, '#1c1d16'], [.4, .7, 2, '#24261c'], [.7, 1, 1, '#2c2e24']]) hdLineThin(c, ...P(q0), ...P(q1), k, w);
+    hdLineThin(c, x - .1, y - .1, ...P(.16).map(v => v - .1), '#4c4e40', 1); return;
+  }
   pline(c, x, y, x + Math.cos(back) * len, y + Math.sin(back) * len - 1, 'rgba(18,18,14,.85)');
 }
 

@@ -184,6 +184,6 @@ function lynxItems(items, c) {
 /* the tubes it has fired from: open and black at the front, where a loaded one has its pale cover on. Left and right in turn */
 function drawTowTubes(c, a, x, y) {
   const n = LYNX.tow - a.tow, ca = Math.cos(a.ang), sa = Math.sin(a.ang);
-  for (const s of [-1, 1]) for (let i = 0; i < Math.min(2, (n + (s > 0 ? 0 : 1)) >> 1); i++) { const v = s * (i ? 4.55 : 6.25), at = u => [x + ca * u - sa * v, y + sa * u + ca * v]; for (const o of c === HD.c ? [1.8, 2.3, 2.8] : [2.3]) { c.fillStyle = '#12130f'; hdMouth(c, ...at(o)); } }
+  for (const s of [-1, 1]) for (let i = 0; i < Math.min(2, (n + (s > 0 ? 0 : 1)) >> 1); i++) { const at = o => { const [u, v] = bent('lynx', o, s * LYNX_TUBE[i ? 0 : 1]); return [x + ca * u - sa * v, y + sa * u + ca * v]; }; for (const o of c === HD.c ? [4.6, 5, 5.3] : [5]) { c.fillStyle = '#12130f'; hdMouth(c, ...at(o)); } }
 }
-const hdMouth = (c, x, y) => c === HD.c ? hdDisc(c, x, y, .55) : fleck(c, x - .5, y - .5, 1, 1);
+const hdMouth = (c, x, y) => c === HD.c ? hdDisc(c, x, y, .4) : fleck(c, x - .5, y - .5, 1, 1);

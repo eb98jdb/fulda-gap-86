@@ -18,6 +18,49 @@ function hdRod(c, x, y, a, len, w, col) {
   const e = 1 / HD.d, n = Math.max(1, Math.round(len * HD.d)), ca = Math.cos(a), sa = Math.sin(a), W = Math.max(e, Math.round(w * HD.d) * e); c.fillStyle = col; if (hdOut(c, x, y, len / 2 + W + 1)) return;
   for (let i = 0; i < n; i++) { const t = (i + .5) * e - len / 2; c.fillRect(hdSnap(x + ca * t - W / 2), hdSnap(y + sa * t - W / 2), W, W); }
 }
+// ------------------------------ what an explosion throws ------------------------------
+/* a many-sided bit of something: n corners round x, y, each at its own distance from the middle, turned by a, s across; long: stretched along a */
+function hdChip(c, x, y, s, a, n, sd, col, long = 1) {
+  const ca = Math.cos(a), sa = Math.sin(a); c.fillStyle = col; c.beginPath();
+  for (let i = 0; i < n; i++) { const t = i / n * TAU, r = s * (.34 + hash2(i, sd, 421) * .26), u = Math.cos(t) * r * long, v = Math.sin(t) * r; c.lineTo(x + ca * u - sa * v, y + sa * u + ca * v); } c.fill();
+}
+/* a clod or a stone, tumbling, its upper left side in the light */
+function hdClod(c, p, x, y, s, col) {
+  if (hdOut(c, x, y, s + 2 + p.z * .5)) return; const sd = Math.floor(p.life * 997) & 255, a = p.t * (4 + (sd & 7)) * (sd & 8 ? 1 : -1);
+  if (p.z > 1) hdChip(c, p.x / 2, p.y / 2, s, a, 5, sd, 'rgba(0,0,0,.3)'); hdChip(c, x, y, s * 1.15, a, 6, sd, shadeOf(col, -.25)); hdChip(c, x - s * .07, y - s * .08, s * .86, a, 6, sd, col); hdChip(c, x - s * .16, y - s * .18, s * .42, a, 5, sd + 1, shadeOf(col, .25));
+}
+/* torn plate, a length of track guard or a road wheel flung end over end: it narrows as it turns edge on, and glows while it is hot */
+function hdScrap(c, p, x, y) {
+  if (hdOut(c, x, y, p.len + 3 + p.z * .5)) return; const sd = Math.round(p.spin * 9) & 255, flat = p.z > .5 ? .35 + .65 * Math.abs(Math.cos(p.t * 7 + sd)) : 1;
+  if (p.wheel) {
+    if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.3)'; hdDisc(c, p.x / 2, p.y / 2, 1); } c.save(); c.translate(x, y); c.rotate(p.rot); c.scale(1, flat); for (const [r, k] of [[1.15, '#14130f'], [1, p.col], [.66, p.col2], [.24, '#1c1a16']]) { c.fillStyle = k; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); } c.fillStyle = '#1c1a16'; for (let i = 0; i < 6; i++) c.fillRect(Math.cos(i / 6 * TAU) * .5 - .07, Math.sin(i / 6 * TAU) * .5 - .07, .14, .14); c.restore(); return;
+  }
+  const w = p.big ? 1.9 : 1.15, L = Math.max(1, p.len / w / .9), hot = (p.burn > 0 && p.t < p.burn && hash2(Math.floor(p.t * 30), sd, 88) < .4) || p.t < p.hot * .5, col = hot ? (p.t < p.hot * .25 ? '#ffe080' : '#ff9030') : p.col;
+  if (p.z > 1) hdChip(c, p.x / 2, p.y / 2, w * flat, p.rot, 7, sd, 'rgba(0,0,0,.3)', L / flat);
+  hdChip(c, x + .12, y + .14, w * 1.12 * flat, p.rot, 7, sd, '#15130f', L / flat); hdChip(c, x, y, w * flat, p.rot, 7, sd, col, L / flat); hdChip(c, x - .1, y - .12, w * .5 * flat, p.rot, 6, sd + 3, hot ? '#fff0b0' : p.col2, L * 1.2 / flat);
+}
+/* a spark: a bright head and a tail drawn out behind it */
+function hdSpark(c, x, y, vx, vy, col, k) {
+  const X = x - vx * .024, Y = y - vy * .024; if (hdOut(c, (x + X) / 2, (y + Y) / 2, Math.hypot(x - X, y - Y) + 1)) return; const l = Math.hypot(vx, vy) || 1, w = .28 + k * .2, nx = -vy / l * w, ny = vx / l * w;
+  c.fillStyle = col; c.beginPath(); c.moveTo(x + nx, y + ny); c.lineTo(X, Y); c.lineTo(x - nx, y - ny); c.fill(); hdDisc(c, x, y, w); c.fillStyle = '#fffbe0'; hdDisc(c, x, y, w * .5);
+}
+/* the A-10's gun: no tracer in the belt, so what shows is the flame at the nose and the rounds flashing white as they strike, a carpet of
+   them running along the road. Worked out from the clock, so nothing in the battle depends on it */
+function drawGau(c) {
+  for (const a of G.air) {
+    if (a.k !== 'a10' || !a.fired || a.mav) continue; const L = a10Line(a), ip = a.p + 130, fine = c === HD.c, k = Math.floor(G.t * 30); if (ip < 0 || ip > a.len + 50) continue;
+    for (let i = 0; i < 34; i++) {
+      const q = Math.floor((k + i * 7) / 6), age = ((k + i * 7) % 6) / 6, s = ip - hash2(q, i, 451) * 70 - age * 12, o = (hash2(q, i, 452) - .5) * 44; if (s < 0 || s > a.len) continue;
+      const x = (L.x0 + a.ux * s - a.uy * o) / 2, y = (L.y0 + a.uy * s + a.ux * o) / 2, r = (.7 + hash2(q, i, 453) * 1.5) * (1 - age * .8), hot = hash2(q, i, 454) > .6;
+      if (!fine) { c.fillStyle = age < .4 ? '#fffbe0' : hot ? '#ffb040' : '#e8dcb0'; c.fillRect(Math.round(x), Math.round(y), r > 1.3 ? 2 : 1, r > 1.3 ? 2 : 1); continue; }
+      if (hdOut(c, x, y, 7)) continue; glowPoint(c, x, y, r * 1.5, .9 - age * .8, hot ? '255,170,70' : '255,240,190'); c.fillStyle = age < .5 ? '#fffbe0' : '#ffc860'; for (let n = 0; n < 5; n++) { const t = hash2(n + q, i, 455) * TAU, d = r * (.8 + age * 3); hdDisc(c, x + Math.cos(t) * d, y + Math.sin(t) * d * .8 - age * 1.5, .16); }
+    }
+  }
+}
+function gauFlame(c, a) {   // seven barrels turning: the flame flickers rather than winks
+  const ip = a.p + 130; if (a.mav || !a.fired || ip < 0 || ip > a.len) return; const k = Math.floor(G.t * 30), f = .8 + hash2(k, 3, 456) * .5, x = a.x / 2 + a.ux * 21, y = a.y / 2 + a.uy * 21;
+  if (c === HD.c) gunFlashFine(c, x, y, Math.atan2(a.uy, a.ux), 2.1 * f, .95); else { c.fillStyle = '#ffb040'; c.fillRect(Math.round(x + a.ux * 2) - 1, Math.round(y + a.uy * 2) - 1, 3, 3); c.fillStyle = '#fffbe0'; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
+}
 // ------------------------------ shells, rockets and missiles ------------------------------
 /* the way a lobbed round points on the screen: along the ground, less its climb */
 function shotAngle(p) { const f = clamp(p.t / (p.T || 1), 0, 1), dz = p.H ? p.H * 4 * (1 - 2 * f) : -(p.z0 || 0) * (.5 + f); return Math.atan2((p.y1 - p.y0) - dz, p.x1 - p.x0); }
@@ -53,6 +96,26 @@ function chuteBombFine(c, x, y, big) {
 const shadeM = new Map(), shadeOf = (h, l) => { const q = Math.round(l * 12), k = h + q; let v = shadeM.get(k); if (!v) { const o = hexc(h), n = q > 0 ? clight(o, q / 12) : cdark(o, -q / 12); shadeM.set(k, v = `rgb(${cR(n)},${cG(n)},${cB(n)})`); } return v; };
 /* a line one or two fine pixels wide: wires, cords, aerials */
 function hdLineThin(c, x0, y0, x1, y1, col, w = 1) { const D = HD.d, n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * D)); c.fillStyle = col; if (hdOut(c, (x0 + x1) / 2, (y0 + y1) / 2, n / D / 2 + w + 1)) return; for (let i = 0; i <= n; i++) c.fillRect(Math.round((x0 + (x1 - x0) * i / n) * D) / D, Math.round((y0 + (y1 - y0) * i / n) * D) / D, w / D, w / D); }
+/* a cord or a thin rope: fine pixels close to, an ordinary line otherwise */
+function cord(c, x0, y0, x1, y1, col) { if (c === HD.c && HD.d > 4) hdLineThin(c, x0, y0, x1, y1, col, 2); else pline(c, x0, y0, x1, y1, col); }
+/* the jeep's machine gun on its post, close to: cradle, receiver, ammunition box and belt, barrel with its jacket and flash hider */
+function jeepGun(c, j) {
+  const x = j.x / 2, y = j.y / 2 - 1, a = j.gun, ca = Math.cos(a), sa = Math.sin(a), at = (f, r) => [x + ca * f - sa * r, y + sa * f + ca * r]; c.fillStyle = '#23241c'; hdDisc(c, x, y + .4, .5);
+  hdRod(c, ...at(1.1, .1), a, 5, .62, 'rgba(12,12,8,.85)'); hdRod(c, ...at(2.6, 0), a, 2.4, .25, '#34352e'); hdRod(c, ...at(3.7, 0), a, .5, .4, '#1e1e1a'); hdRod(c, ...at(1.5, 0), a, 1.2, .5, '#2a2b25'); hdRod(c, ...at(.1, 0), a, 1.7, .6, '#33342c'); hdRod(c, ...at(.1, -.18), a, 1.5, .13, '#6a6c60'); hdRod(c, ...at(-1.1, 0), a, .8, .4, '#1c1c18');
+  hdRod(c, ...at(.2, -.95), a, .95, .8, '#3c4426'); hdRod(c, ...at(.2, -1.2), a, .9, .13, '#6a7444'); hdRod(c, ...at(.25, -.45), a + 1.57, .4, .3, '#b48a3a');
+}
+/* the windmill's sails close to: a tapered stock, a lattice of laths, canvas reefed part of the way and the iron cross at the hub */
+function millSails(c, x, y, L, a0) {
+  if (hdOut(c, x, y, L + 6)) return; const near = HD.d > 4;
+  for (let i = 0; i < 4; i++) {
+    const a = a0 + i * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + ca * u - sa * v, y + (sa * u + ca * v) * .8], q = (u0, v0, u1, v1, col, w) => hdLineThin(c, ...P(u0, v0), ...P(u1, v1), col, w);
+    c.fillStyle = 'rgba(232,224,204,.78)'; c.beginPath(); for (const [u, v] of [[6, .6], [L * .72, .6], [L * .72, 3.1], [6, 3.7]]) c.lineTo(...P(u, v)); c.fill();   // canvas
+    q(0, 0, L, 0, '#4a3724', near ? 5 : 3); q(0, -.12, L, -.12, '#7a6040', 1);
+    for (const v of [1.3, 2.4, 3.5]) q(6, v, L, v * .9, v > 3 ? '#8a7250' : '#b8a684', 1); for (let u = 6; u <= L + .1; u += near ? 1.6 : 2.7) q(u, -.5, u, 3.5 - (u / L) * .35, '#8a7250', 1);
+    if (near) for (let u = 7; u < L * .7; u += 3.2) q(u, .9, u + 1.6, 3, 'rgba(120,104,78,.35)', 1);   // folds
+  }
+  c.fillStyle = '#2a2622'; hdDisc(c, x, y, 1.1); c.fillStyle = '#6a665e'; hdDisc(c, x - .2, y - .2, .5);
+}
 // ------------------------------ markers ------------------------------
 function hpBarFine(c, x, y, w, f) {
   x = hdSnap(x - w / 2); y = hdSnap(y); const e = 1 / HD.d, W = Math.max(e, hdSnap(w * f)), col = f > .6 ? ['#7ad04a', '#b0f07c', '#4c9430'] : f > .3 ? ['#e8c040', '#ffe48a', '#a88020'] : ['#e8402a', '#ff8a70', '#9c2416'];
@@ -62,8 +125,8 @@ function hpBarFine(c, x, y, w, f) {
 }
 /* level chevrons and stars: the same badge with straight edges, a lit top and a dark rim */
 function badgeFine(w, h, inside) {
-  const p = new PM(w * 4, h * 4), k = hexc('#14130e'), y0 = hexc('#f0c850'), d = hexc('#a87a24'), on = (x, y) => inside((x + .5) / 4, (y + .5) / 4);
-  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (on(x, y)) p.set(x, y, !on(x, y + 1) || !on(x + 1, y + 1) ? d : !on(x, y - 1) ? clight(y0, .4) : y0); p.outline(k); for (let i = 0; i < 1; i++) p.outline(k); return p;
+  const S = REL_K, p = new PM(w * S, h * S), k = hexc('#14130e'), y0 = hexc('#f0c850'), d = hexc('#a87a24'), on = (x, y) => inside((x + .5) / S, (y + .5) / S);
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (on(x, y)) p.set(x, y, !on(x, y + 1) || !on(x + 1, y + 1) ? d : !on(x, y - 1) ? clight(y0, .4) : y0); p.outline(k); for (let i = 1; i < S / 2; i++) p.outline(k); return p;
 }
 const chevIn = (w, h) => (x, y) => { const t = Math.abs(x - w / 2), low = h - 1 - t * 1.02; return t < w / 2 - .8 && y < low && y > Math.max(.8, low - 2.1); };
 const starIn = (cx, cy, r) => (x, y) => { const a = Math.atan2(x - cx, cy - y), q = Math.abs(((a / TAU * 5 % 1) + 1.5) % 1 - .5) * 2, d = Math.hypot(x - cx, y - cy); return d < r * (.98 / (1 + q * 1.35)); };
@@ -139,7 +202,7 @@ function surfFine(c, t) {
 function foamFine(c, x, y, w, a, rgb = '236,242,244') { const e = 1 / HD.d, n = Math.max(2, Math.round(w / e)); if (hdOut(c, x, y, w + 2)) return; c.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; for (let i = 0; i < n; i++) { const q = i / (n - 1) * 2 - 1; c.fillRect(hdSnap(x) + i * e, hdSnap(y + q * q * .5), e, Math.abs(q) < .5 ? e * 2 : e); } }
 /* the wake: two arms of broken foam spreading from the hull and churned water dying away behind the screws */
 /* the shape of each hull at the waterline, art pixels: stern, stem, half width, where the bow starts to narrow, middle line */
-const HULLS = { dd: [-44, 44.6, 6.5, 14, 0], bb: [-70, 70.6, 11.5, 14, 0], lha: [-48, 49.6, 9, 41, -1], lst: [-40, 35, 7.4, 12, 0] };
+const HULLS = { dd: [-44.4, 45, 4.45, 14.1, 0], bb: [-70.8, 71.4, 8.7, 14.2, 0], lha: [-64.9, 67.1, 8.4, 55.4, -.9], lst: [-44.6, 39, 5.55, 13.4, 0] };
 const hullHalf = (k, x) => { const [, x1, w, b] = HULLS[k]; return x < b ? w : w * Math.pow(Math.max(0, 1 - ((x - b) / (x1 - b)) ** 1.7), .8); };
 /* the sea thrown aside by a ship under way: a curling wave at the stem that peels off down each side, foam along the waterline and the screws' boil */
 function bowFine(c, S) {

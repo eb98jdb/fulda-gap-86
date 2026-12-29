@@ -123,10 +123,11 @@ const FX = {
       } else if (p.k === 'c') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const ramp = p.ramp, col = ramp[Math.min(ramp.length - 1, Math.floor(f * ramp.length))];
-        c.fillStyle = col; const s = p.s || 1; if (fine) hdDot(c, x, y, s); else c.fillRect(Math.round(x), Math.round(y), s, s);
+        c.fillStyle = col; const s = p.s || 1; if (fine && HD.d > 2) { hdClod(c, p, x, y, s, col); continue; } if (fine) hdDot(c, x, y, s); else c.fillRect(Math.round(x), Math.round(y), s, s);
         if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(at(p.x / 2), at(p.y / 2), s, s); }
       } else if (p.k === 'deb') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
+        if (fine && HD.d > 2) { hdScrap(c, p, x, y); continue; }
         const ca = Math.cos(p.rot), sa = Math.sin(p.rot), hl = (p.len - 1) / 2;
         if (p.z > 1) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(at(p.x / 2 + ca * hl), at(p.y / 2 + sa * hl), 1, 1); c.fillRect(at(p.x / 2 - ca * hl), at(p.y / 2 - sa * hl), 1, 1); }
         if (p.wheel) { c.fillStyle = p.col; if (fine) hdDot(c, x - 1, y - 1, 2); else c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); c.fillStyle = p.col2; c.fillRect(at(x), at(y) - 1, 1, 1); }
@@ -134,7 +135,7 @@ const FX = {
       } else if (p.k === 'sp') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const col = p.ramp[Math.min(p.ramp.length - 1, Math.floor(f * p.ramp.length))];
-        pline(c, x, y, x - p.vx * .018, y - (p.vy - p.vz) * .018, col);
+        if (fine && HD.d > 2) hdSpark(c, x, y, p.vx, p.vy - p.vz, col, 1 - f); else pline(c, x, y, x - p.vx * .018, y - (p.vy - p.vz) * .018, col);
       } else if (p.k === 'ln') {
         const st = Math.abs(p.x2 - p.x) < Math.abs(p.y2 - p.y) ? [1, 0] : [0, 1]; c.globalAlpha = (1 - f) * .28;   /* a soft glow either side of the streak */
         for (const s of [-1, 1]) pline(c, p.x / 2 + st[0] * s, p.y / 2 + st[1] * s, p.x2 / 2 + st[0] * s, p.y2 / 2 + st[1] * s, p.col);
@@ -209,7 +210,7 @@ const FX = {
     const x = p.x / 2, y = p.y / 2, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hl = (p.len - 1) / 2;
     HD.mark(x, y, p.len + 2, c => {
     c.globalAlpha = .9;
-    if (p.wheel) { c.fillStyle = p.col; if (c === HD.c) hdDot(c, x - 1, y - 1, 2); else c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
+    if (c === HD.c && HD.d > 2) hdScrap(c, { ...p, z: 0, burn: 0, hot: 0 }, x, y); else if (p.wheel) { c.fillStyle = p.col; if (c === HD.c) hdDot(c, x - 1, y - 1, 2); else c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
     else { if (p.big) pline(c, x - ca * hl + 1, y - sa * hl, x + ca * hl + 1, y + sa * hl, '#1a1814'); pline(c, x - ca * hl, y - sa * hl, x + ca * hl, y + sa * hl, p.col); c.fillStyle = p.col2; c.fillRect(Math.round(x - ca * hl), Math.round(y - sa * hl), 1, 1); }
     c.globalAlpha = 1; });
   },

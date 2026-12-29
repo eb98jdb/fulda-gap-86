@@ -1217,7 +1217,7 @@ CHECKS['propellers on every Hercules and Cub, none on the Starlifter'] = r"""() 
 
 CHECKS['a broken AWACS keeps its rotodome whole'] = r"""() => { const F = [], M = Math.random; let n = 0; loadLevel(23, 11); newGame(); for (let i = 0; i < 40; i++) { const a = { k: 'e3', spr: 'e3', x: 500, y: 500, ang: 0, spd: 100 }; let first = true;
   Math.random = () => { if (first) { first = false; return .28 + i / 40 * .72; } return M(); }; try { planeBreakUp(a); } finally { Math.random = M; }
-  for (const p of a.pieces) { n++; const r = p.rc, dx = Math.max(r.x0 - 22, 0, 22 - r.x1), dy = Math.max(r.y0, 0, -r.y1); if (Math.hypot(dx, dy) < 8.8) F.push(a.mode + ' cuts the dome'); } }
+  for (const p of a.pieces) { n++; const r = p.rc, at = 22 + SPR.art.e3.in[0], dx = Math.max(r.x0 - at, 0, at - r.x1), dy = Math.max(r.y0, 0, -r.y1); if (Math.hypot(dx, dy) < 8.8) F.push(a.mode + ' cuts the dome'); } }
   if (!n) F.push('no pieces'); newGame(); return F; }"""
 
 CHECKS['round buildings leave round ruins'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const kind of ['mill', 'silo', 'house']) { const b = { kind, x: 400, y: 400, W: 28, D: 28, holes: [], st: 'rubble', art: {}, c: null }, cv = BLD.draw0(b, 'rubble'), hd = cv.hd && cv.hd();
@@ -1225,7 +1225,7 @@ CHECKS['round buildings leave round ruins'] = r"""() => { const F = []; loadLeve
     for (const x of [0, 1, 2, 25, 26, 27]) for (const y of [0, 1, 2, 28, 29, 30]) { if (Math.hypot((x + .5 - 14) / 14, (y + .5 - 15.5) / 15.5) < 1.15) continue; if (d[(Math.floor((y + .5) * s) * im.width + Math.floor((x + .5) * s)) * 4 + 3] > 200) n++; }
     if (kind === 'house' ? !n : n) F.push(kind + ' ' + nm + ': ' + n + ' corner pixels'); } } newGame(); return F; }"""
 
-CHECKS['the H on a ship is the right way up'] = r"""() => { const F = []; for (const [k, cx, w, t, m] of [['dd', -26, 1.1, 1.6, SHC.yel], ['bb', -61.6, 1.7, 2.4, SHC.white]]) { const D = 4, S = SPR[k].S * D, f = vxFrame(vxBaked(SPR[k], 0), 0, S, VX_PPM * D, SPR[k].shc)[0];
+CHECKS['the H on a ship is the right way up'] = r"""() => { const F = []; for (const [k, cx, w, t, m] of [['dd', -26, 1.1, 1.6, SHC.yel], ['bb', -61.6, 1.7, 2.4, SHC.white]].map(([k, x, ...r]) => [k, bent(k, x, 0)[0], ...r])) { const D = 4, S = SPR[k].S * D, f = vxFrame(vxBaked(SPR[k], 0), 0, S, VX_PPM * D, SPR[k].shc)[0];
   const lum = (x, y) => { const q = f.get(Math.round(S / 2 + x * D), Math.round(S / 2 + y * D)); return ((q & 255) + (q >> 8 & 255) + (q >> 16 & 255)) / 3; };
   const leg = lum(cx + w - .3, t * -.6), leg2 = lum(cx - w + .3, t * -.6), gap = lum(cx, t * -.75), bar = lum(cx, 0); if (Math.min(leg, leg2, bar) < gap + 25) F.push(k + ': legs ' + leg.toFixed() + ' and ' + leg2.toFixed() + ', bar ' + bar.toFixed() + ', gap ' + gap.toFixed()); } return F; }"""
 
@@ -1233,6 +1233,31 @@ CHECKS['the H on a ship is the right way up'] = r"""() => { const F = []; for (c
 CHECKS['rotors are as wide as on the real helicopters, and the tail rotor turns'] = r"""() => { const F = [], M = { huey: 14.6, apache: 13.4, ah64: 14.6, uh60: 16.4, mh6: 8.3, ch53: 24.1, chinook: 18.3, gazelle: 10.5, lynx: 12.8, hind: 17.3, hip: 21.3, mi26: 32 };
   for (const k in M) { const r = ROTORS[k].main[0][1] / 2.9 * 2; if (Math.abs(r / M[k] - 1) > .05) F.push(k + ' rotor ' + r.toFixed(1) + ' m, real ' + M[k]); const T = ROTORS[k].tail; if (!T) { if (k !== 'chinook' && k !== 'gazelle') F.push(k + ' has no tail rotor'); continue; }
     const pic = rot => { const cv = mkCanvas(160, 160), c = cv.getContext('2d'); drawRotors(c, k, 80, 80, 0, rot); return c.getImageData(80 + Math.round(T[0] - T[2]), 80 + Math.round(T[1]), Math.round(T[2] * 2) + 1, 1).data.join(); }; if (new Set([0, .4, .8].map(pic)).size < 2) F.push(k + ' tail rotor stands still'); } return F; }"""
+
+# James, 29 Dec: "the proportions of every unit should be accurate but can be scaled so things like ships or tanks can go on the same map"
+CHECKS['every aircraft, helicopter and ship has the real proportions'] = r"""() => { const F = [], near = (n, a, b, tol = .05) => { if (Math.abs(a / b - 1) > tol) F.push(n + ' ' + a.toFixed(2) + ', should be ' + b); };
+  const size = s => { const B = vxBaked(s, 0), r = VX_RES; let a = 1e9, b = -1, c = 1e9, d = -1; for (let j = 0; j < B.ny; j++) for (let i = 0; i < B.nx; i++) if (B.Hm[j * B.nx + i] >= 0) { a = Math.min(a, i); b = Math.max(b, i); c = Math.min(c, j); d = Math.max(d, j); } return { L: (b - a + 1) * r, W: (d - c + 1) * r, nose: B.x0 + (b + 1) * r }; };
+  for (const k in ROTORS) if (!TRUE[k]) F.push(k + ' has no real size to go by');
+  for (const k in TRUE) { const T = TRUE[k], s = SPR[k].hull || SPR[k], m = size(s), R = ROTORS[k];
+    if (T.as) near(k + ' length for its width', m.L / m.W, +(T.L / T.W).toFixed(3)); else { near(k + ' length', m.L, T.L); if (T.W && k !== 'huey') near(k + ' width', m.W, T.W); }
+    if (NAVY[k]) { near(k + ' scale of the ships', m.L * VX_PPM / T.L, SHIP_PX, .03); near(k + ' length the game uses', NAVY[k].len / 2, (T.over || T.L) * SHIP_PX, .04); near(k + ' beam the game uses', BEAM[k], m.W * VX_PPM, .15); }
+    if (R && T.tail) { if (R.tail) near(k + ' tail behind the rotor', (R.main[0][0] - R.tail[0] + R.tail[2]) / VX_PPM, T.tail, .02); if (T.nose) near(k + ' nose ahead of the rotor', m.nose - R.main[0][0] / VX_PPM, T.nose, .09);
+      if (R.tail && k !== 'hind' && R.main[0][0] - R.main[0][1] < R.tail[0] + R.tail[2] - 1.5) F.push(k + ' main rotor sweeps over its tail rotor'); } }
+  /* vehicles, at one scale: hull length and width */
+  const V = SPR.veh, H = { bmp: [6.74, 3.15], shilka: [6.54, 3.13], brdm: [5.75, 2.35], btr70: [7.54, 2.8], sa8: [9.14, 2.8], sa13: [6.45, 2.85], pt76: [6.91, 3.15], 'veh.abrams': [7.92, 3.66], 'veh.bradley': [6.55, 3.2], 'veh.itv': [4.86, 2.69], 'veh.striker': [4.83, 2.28], 'veh.gama': [5.75, 2.13], jeep: [3.35, 1.6] };
+  for (const k in H) { const m = size((k.startsWith('veh.') ? V[k.slice(4)] : SPR[k]).hull); near(k + ' length', m.L, H[k][0], .09); near(k + ' width', m.W, H[k][1], .09); }
+  near('m992 width', size(V.m992.hull).W, 3.15); near('m198 on tow', size(SPR.m198).W, 2.79); { const a = size(SPR.aist.hull); near('aist length for its width', a.L / a.W, 2.66); } return F; }"""
+
+CHECKS['the Lynx has a solid nose ahead of its windscreen, and launchers no wider than the real ones'] = r"""() => { const F = [], V = airLynx(), at = (i, j, k) => V.c[(k * V.ny + j) * V.nx + i]; let nose = -1, glass = -1, wide = 0;
+  for (let k = 0; k < V.nz; k++) for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) { const c = at(i, j, k); if (!c) continue; nose = Math.max(nose, i); if (c === AIRC.glass || c === AIRC.glint) glass = Math.max(glass, i); const x = V.x0 + i * VX_RES; if (x > 0 && x < 2) wide = Math.max(wide, Math.abs(V.y0 + (j + .5) * VX_RES)); }
+  const solid = (nose - glass) * VX_RES; if (solid < 1 || solid > 1.7) F.push('solid nose ' + solid.toFixed(2) + ' m, should be about 1.3'); if (wide > 2) F.push('launchers reach ' + wide.toFixed(2) + ' m out'); return F; }"""
+
+CHECKS['a model filled in a few parts at a time is the same as one made at once'] = r"""() => { const F = [], was = VX_RES, S = { huey: SPR.huey, su25: SPR.su25, c130: SPR.c130, striker: SPR.veh.striker.hull, jeep: SPR.jeep.hull };   // stretched, roundels and stars, slimmed
+  for (const k in S) try { VX_RES = .05; VX_LATE = false; const a = S[k].make(0).c; VX_LATE = true; const V = S[k].make(0); VX_LATE = false; while (!V.settle(2)); const b = V.c; let n = a.length === b.length ? 0 : 1; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; if (n) F.push(k + ': ' + n + ' blocks differ'); } finally { VX_RES = was; VX_LATE = false; } return F; }"""
+
+CHECKS['a landing ship picks a beach with room beside the ships on the gun line'] = r"""() => { const F = []; let low = 1e9; loadLevel(28, 5); newGame(); G.navyPlan = { gun: null, amphib: null };
+  for (let n = 0; n < 40; n++) { G.ships = []; for (const [k, f] of [['dd', .35], ['bb', .62]]) { const S = spawnShip(k); S.st = 'station'; S.x = S.stX = WW * f; S.y = laneY(S.x); } launchAmphib('lst'); const L = G.ships[2]; for (const o of G.ships.slice(0, 2)) low = Math.min(low, Math.abs(o.x - L.bx) - (NAVY[o.k].len + NAVY.lst.len) / 2); }
+  if (low < 80) F.push('only ' + Math.round(low) + ' to spare'); G.ships = []; return F; }"""
 
 CHECKS['the F-111 sweeps its wings, and the span changes'] = r"""() => { const F = [], span = s => { const B = vxBaked(s, 0); let a = B.ny, b = 0; for (let j = 0; j < B.ny; j++) for (let i = 0; i < B.nx; i++) if (B.Hm[j * B.nx + i] >= 0) { a = Math.min(a, j); b = Math.max(b, j); } return b - a; };
   const at = p => f111Set({ k: 'f111', p }), far = span(at(-1500)), aim = span(at(0)), gone = span(at(1500)); if (aim < far * 1.3) F.push('spread ' + aim + ', swept ' + far); if (gone > aim * .8) F.push('does not sweep back to leave: ' + gone); return F; }"""
@@ -1254,7 +1279,7 @@ CHECKS['guns move when they fire'] = r"""() => { const F = [], V = SPR.veh, look
 CHECKS['a burning ruin has low flames, not fireballs'] = r"""() => { const F = [], real = FX.blob; loadLevel(23, 11); newGame(); const B = BLD.list()[0]; B.st = 'rubble'; B.fire = 9; let big = 0, n = 0; FX.blob = (x, y, r, k, s) => { if (r === RAMP.fire) { n++; big = Math.max(big, s); } }; try { for (let i = 0; i < 200; i++) BLD.update(1 / 30); } finally { FX.blob = real; } if (!n) F.push('no fire at all'); if (big > 4) F.push('fireballs ' + big.toFixed(1) + ' across');
   const cv = mkCanvas(600, 600), c = cv.getContext('2d'); c.translate(300 - B.x / 2, 300 - B.y / 2); B.fire = 9; drawFire(c, B); const d = c.getImageData(0, 0, 600, 600).data; let m = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) m++; if (m < 30) F.push('flames draw ' + m + ' pixels'); newGame(); return F; }"""
 
-CHECKS['the landing ship puts its ramp where the jeeps drive off'] = r"""() => { const F = [], R = vxBaked(SPR.lstRamp, 0), half = 13, tip = 16 / 2 + 60 / 2 + half, drop = NAVY.lst.len / 4 + 11, stow = 16 / 2 + half; if (Math.abs(tip - drop) > 2) F.push('ramp ends at ' + tip + ', jeeps at ' + drop); if (stow > HULLS.lst[1]) F.push('stowed ramp hangs over the bow'); if (R.nx * VX_RES * VX_PPM < 26) F.push('ramp too short');
+CHECKS['the landing ship puts its ramp where the jeeps drive off'] = r"""() => { const F = [], R = vxBaked(SPR.lstRamp, 0), half = 9.1, tip = LST_RAMP.x / 2 + LST_RAMP.run / 2 + half, drop = NAVY.lst.len / 4 + 11, stow = LST_RAMP.x / 2 + half; if (Math.abs(tip - drop) > 2) F.push('ramp ends at ' + tip + ', jeeps at ' + drop); if (stow > HULLS.lst[1]) F.push('stowed ramp hangs over the bow'); if (R.nx * VX_RES * VX_PPM < 18) F.push('ramp too short');
   for (const k in NAVY) { if (!SHIP_AERIALS[k]) F.push(k + ' has no radar'); if (!HULLS[k]) F.push(k + ' has no bow wave'); } for (const k in GUNK) if (!SPR[GUNK[k].bar]) F.push(k + ' has no barrel model'); return F; }"""
 
 CHECKS['drawing ships, fires and falling aircraft never rolls the dice'] = r"""() => { const F = [], M = Math.random; loadLevel(LEVELS.findIndex(l => l.coast), 11); newGame(); SCREEN = 'play'; G.supply = 1e6; const z = ZOOM; try {

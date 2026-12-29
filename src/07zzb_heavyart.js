@@ -23,7 +23,7 @@ function vxMilanTur(f = 0, men = MEN.de, two = true) {   // a Milan post: the sh
   for (const a of [.55, 2.6, 4.2]) V.fill(-.6, 1.3, -1, 1, 0, 1.2, (x, y, z) => { const r = (1.2 - z) * .75; return Math.hypot(x - .3 - Math.cos(a) * r, y - .3 - Math.sin(a) * r) < .13; }, VXC.metal);
   V.box(0, .6, .1, .5, 1.1, 1.5, VXC.black); V.box(-.1, .4, -.25, .1, 1.3, 1.9, MILAN_CAP); V.box(.3, .5, -.2, .05, 1.5, 1.8, VXC.glass); V.box(-.1, .35, -.3, .1, 1.9, 2.2, VXC.metal);   // the firing post, its sight and the thermal sight on top
   const tube = (dx, y, z) => { V.cyl('x', 0, y, z, .24, -1.1 + dx, 1.5 + dx, MILAN_TUBE); V.cyl('x', 0, y, z, .3, -1.2 + dx, -.8 + dx, MILAN_CAP); V.cyl('x', 0, y, z, .3, 1.3 + dx, 1.6 + dx, MILAN_CAP); };
-  if (f === 2) tube(-1.2, 1.4, .3); else tube(f === 3 ? -.6 : 0, .4, 1.75); if (f !== 3 && two) tube(-1.2, -1.45, 1.9); return V;
+  if (f === 2) tube(-1.2, 1.4, .3); else tube(f === 3 ? -.6 : 0, .4, 1.75); if (f !== 3 && two) tube(-1.2, -1.45, 1.9); if (vxClose() && f !== 2) tubeMarks(V, -.8, 1.2, .4, .26); if (vxClose() && f !== 3 && two) tubeMarks(V, -2, 0, -1.45, .26); return V;
 }
 function vxMilanStack() {   // spare rounds in their tubes, laid on battens
   const V = new Vox(-1.3, 1.3, -.9, .9, 1.2); for (const x of [-.6, .6]) V.box(x - .1, x + .1, -.8, .8, 0, .2, VXC.wood);
@@ -67,7 +67,7 @@ function vxHawkRadar() {
 }
 // ------------------------------ Striker ------------------------------
 function vxStrikerHull(ph = 0) {   // FV102: the Scorpion's hull, 4.8 x 2.2 m, with a taller back
-  const V = new Vox(-2.7, 2.7, -1.35, 1.35, 2.2), c = hvGB(23); hvTracks(V, -2.4, 2.4, 1.15, .45, .75, ph);
+  const V = new Vox(-2.7, 2.7, -1.35, 1.35, 2.2).slim(.94, .86), c = hvGB(23); hvTracks(V, -2.4, 2.4, 1.15, .45, .75, ph);
   V.box(-2.35, 1.1, -1.05, 1.05, .6, 1.5, c); V.slope(1.1, 2.5, -1.05, 1.05, .35, 1.1, 1.5, 2.5, .7, c);
   V.fill(1.55, 2.3, -.95, .95, .7, 1.5, (x, y, z) => { const t = 1.5 - (x - 1.1) * .571; return z <= t + .1 && z > t - .12; }, (x, y) => x < 1.65 || x > 2.2 || Math.abs(y) > .85 ? HV_GBK : HV_GBL);   // the trim board folded on the nose
   hvHatch(V, 1.0, -.6, 1.5, .34, HV_GBK, HV_GBL); V.box(.45, 1.35, .1, .9, 1.4, 1.56, hvGrille); V.box(-.2, .8, 1.0, 1.2, 1.2, 1.5, VXC.black); V.box(-.1, .7, 1.02, 1.18, 1.45, 1.56, VXC.steel);   // the driver, the engine's louvres and its silencer
@@ -78,7 +78,7 @@ function vxStrikerHull(ph = 0) {   // FV102: the Scorpion's hull, 4.8 x 2.2 m, w
 const SWING_LID = [rgba(118, 132, 78), rgba(104, 118, 68)];
 /* the bin of five Swingfires across the back; gone: how many tubes are empty, their lids hinged up and the dark showing */
 function vxStrikerTur(gone = 0) {
-  const V = new Vox(-1.4, 1.5, -1.25, 1.25, 2.7), c = hvGB(24); V.box(-1.05, 1.05, -1.1, 1.1, 1.5, 2.0, c); V.box(-1.2, -1.0, -1.1, 1.1, 1.5, 2.2, HV_GBK);
+  const V = new Vox(-1.4, 1.5, -1.25, 1.25, 2.7).slim(.94, .86), c = hvGB(24); V.box(-1.05, 1.05, -1.1, 1.1, 1.5, 2.0, c); V.box(-1.2, -1.0, -1.1, 1.1, 1.5, 2.2, HV_GBK);
   for (let i = 0; i < 5; i++) { const y = -.86 + i * .43, open = [2, 1, 3, 0, 4].indexOf(i) < gone;
     if (open) { V.box(-1.0, 1.05, y - .15, y + .15, 1.7, 2.0, VXC.black); V.box(-.95, .9, y - .1, y + .1, 1.6, 1.72, VXC.metal); }
     else { V.box(-1.0, 1.05, y - .15, y + .15, 1.95, 2.2, SWING_LID[i & 1]); V.box(.95, 1.15, y - .15, y + .15, 1.65, 2.2, rgba(150, 142, 96)); V.box(1.1, 1.2, y - .07, y + .07, 1.85, 2.0, HAWK_R); }
@@ -125,7 +125,7 @@ function vxLanceTur(gone = 0) {   // the launching rail, with or without its mis
 /* the M688 that brings the next missile, with its crane; empty once that has been lifted off */
 function vxLanceLoader(empty = 0) { const V = new Vox(-3.6, 3.4, -1.5, 1.5, 2.6); hvLanceHull(V, hvUS(91), 0); V.box(1.05, 1.5, -.35, .35, 1.0, 2.0, HV_LT); V.cyl('z', 1.25, 0, 0, .3, 1.9, 2.2, VXC.natoK); for (const x of [-2.2, .2]) V.box(x, x + .25, -.7, .7, 1.0, 1.35, VXC.wood); if (!empty) { const M = new Vox(-3.6, 3.4, -1.5, 1.5, 2.6); hvLance(M, 1.65); for (let i = 0; i < M.c.length; i++) { const x = i % M.nx; if (M.c[i] && x >= 6 && !V.c[i - 6]) V.c[i - 6] = M.c[i]; } } return V; }
 // ------------------------------ the sets ------------------------------
-const STRIKER_TOX = -1.35, LANCE_TOX = -.2, HV_TIPS = 4;
+const STRIKER_TOX = -1.27, LANCE_TOX = -.2, HV_TIPS = 4;
 /* a launcher at every stage: g of its missiles gone, and HV_TIPS steps from lo to hi radians nose-up. Frame g * HV_TIPS + step */
 function fillSet(make, n, lo, hi) {
   const Ks = {}, s = vxSet(p => { const u = vxK(), K = Ks[u] || (Ks[u] = []); const f = Math.round(p * n * HV_TIPS), g = Math.floor(f / HV_TIPS), a = lo + (hi - lo) * (f % HV_TIPS) / (HV_TIPS - 1); if (a < .02) return make(g); if (!K[g]) { K[g] = vxSkin(make(g)); K[g].cz = 14 * u; } return vxTip(K[g], a); }, n * HV_TIPS); return s;

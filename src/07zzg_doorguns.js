@@ -5,7 +5,7 @@
 // and so is the one that tops up the howitzer, because it answers to Dustoff on the radio (plain, with no red cross: hueyBare).
 // The gunners are drawn by airGunner (02z_air.js).
 // ============================================================================
-const DOORGUN = { range: 150, dmg: 8, gap: .11, burst: [5, 9], rest: [.5, .9], arc: 1, fwd: 3, out: 14.5 };   // arc: radians either side of straight out; fwd, out: where the muzzle is from the middle of the aircraft
+const DOORGUN = { range: 150, dmg: 8, gap: .11, burst: [5, 9], rest: [.5, .9], arc: 1, fwd: 15, out: 14.5 };   // arc: radians either side of straight out; fwd, out: where the muzzle is from the middle of the aircraft
 Object.assign(STRIKE_N, { huey: 'Huey door gunners' });
 const doorArmed = a => a.k === 'huey' && !a.med && !a.evac && !a.howLift;
 function hueyGuns(a, dt) {

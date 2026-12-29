@@ -198,7 +198,8 @@ function unlockedAt(li) {
 }
 function firstLevelWith(kind, v) { for (let i = 0; i < UNLOCKS.length; i++) if ((UNLOCKS[i][kind] || []).includes(v)) return i; return 99; }
 /* 13 Dec (James: no mission too easy): m1, 6, 8, 9, 11, 12, 14, 15, 18, 21, 26 tougher, m8 and m14 less supply, so the weakest bot (skill 0.6) no longer keeps 16+ of 20 lives; see test/balance_table.py */
-const LVLHP = [1.72, .54, 1.08, .9, 1.16, 1.01, 1.02, 1.54, 2, 1.25, 1.42, 1.59, 1.22, 1.72, 1.77, 1.52, 1.44, 1.6, 1.62, 1.27, .8, 1.18, 1.1, 1.3, 1.2, 1.38, 1.46, 1.22, 1.48, 1.55];   // 18 Dec night soak (after sapper bridges and road switching went live): 1 1.8→1.72 (costly at 1.8, easy-and-costly at 1.65), 13 1.34→1.22, 21 .85→.8, 25 1.32→1.2, 29 1.6→1.48, 30 1.66→1.55 (all HARD: best bot under 75%).   // build 78: 7-10, 16, 19, 27. Build 123: m10 1.34→1.25, m25 1.43→1.32 (ChatGPT review), 29; build 101: 3 +8%, 9 +4%, 10 -6% (the 9 to 10 jump), 18 +4%, 19 +4%, 30 up (the bot held them without losses); 11, 12, 15, 17, 22, 26 down (losses), smoothing the 10-11 step
+// 29 Dec: James wants players to win about 80% on Regular; they won 97%. Raised by 25 to 95 per cent, each mission by what 600 battles with test/person.js showed
+const LVLHP = [2.15, .81, 1.73, 1.71, 1.74, 1.32, 1.94, 1.96, 2.64, 1.88, 2.36, 2.26, 2.28, 2.86, 2.28, 2.89, 2.59, 2.62, 2.43, 2.07, 1.44, 1.98, 1.61, 1.66, 2.34, 1.86, 2.63, 2.31, 2.37, 2.22];   // 18 Dec night soak (after sapper bridges and road switching went live): 1 1.8→1.72 (costly at 1.8, easy-and-costly at 1.65), 13 1.34→1.22, 21 .85→.8, 25 1.32→1.2, 29 1.6→1.48, 30 1.66→1.55 (all HARD: best bot under 75%).   // build 78: 7-10, 16, 19, 27. Build 123: m10 1.34→1.25, m25 1.43→1.32 (ChatGPT review), 29; build 101: 3 +8%, 9 +4%, 10 -6% (the 9 to 10 jump), 18 +4%, 19 +4%, 30 up (the bot held them without losses); 11, 12, 15, 17, 22, 26 down (losses), smoothing the 10-11 step
 const LVLSUPPLY = [200, 290, 290, 270, 280, 310, 285, 250, 290, 290, 295, 300, 300, 300, 330, 320, 320, 330, 330, 400, 480, 400, 430, 400, 400, 420, 410, 430, 420, 375];
 const LVLWAVES = [8, 7, 7, 8, 8, 9, 9, 10, 11, 12, 12, 12, 13, 13, 14, 13, 14, 14, 15, 14, 12, 15, 15, 16, 14, 15, 15, 15, 16, 16];
 let LV = 9, UNL = null; // current level index and its unlocks
@@ -366,7 +367,7 @@ function genWaves(li, Uo) {
 // ---------------------------------------------------------------------------
 // saved campaign progress
 const SAVE_KEY = 'fuldagap85_campaign';
-const DIFFS = { recruit: { name: 'Recruit', hp: .8, supply: 1.15, desc: 'Weaker enemies, more supply' }, regular: { name: 'Regular', hp: 1, supply: 1, desc: 'As intended' }, veteran: { name: 'Veteran', hp: 1.2, supply: .9, desc: 'Tougher enemies, less supply' } };
+const DIFFS = { recruit: { name: 'Recruit', hp: .7, supply: 1.15, desc: 'Weaker enemies, more supply' }, regular: { name: 'Regular', hp: 1, supply: 1, desc: 'As intended' }, veteran: { name: 'Veteran', hp: 1.2, supply: .9, desc: 'Tougher enemies, less supply' } };
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const csNew = () => ({ played: 0, won: 0, lost: 0, kills: 0, killsBy: {}, killsW: {}, built: {}, abil: {}, combos: 0, comboKills: 0, best: null, livesLost: 0, secs: 0, nukes: 0, fav: [], missions: {} });
 const SAVE_POS = ['trench', 'arty', 'aa', 'th', 'ce', 'dz', 'ammo', 'rap', 'ffr', 'awr', 'cp', 'farp'];   /* positions a save may name (TDEF is not loaded yet here) */

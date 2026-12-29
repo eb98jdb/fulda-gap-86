@@ -38,6 +38,7 @@ CHECKS['seeded random numbers'] = r"""() => { const F = [];
 CHECKS['mission tables line up'] = r"""() => { const F = [], n = LEVELS.length;
   for (const [k, v] of [['UNLOCKS', UNLOCKS], ['LVLHP', LVLHP], ['LVLSUPPLY', LVLSUPPLY], ['LVLWAVES', LVLWAVES]]) if (v.length !== n) F.push(k + ' has ' + v.length + ' entries for ' + n + ' missions');
   if (LAST !== n - 1) F.push('LAST ' + LAST);
+  { const was = PROGRESS.diff; PROGRESS.diff = 'regular'; startEndless(5); if (Math.abs(DIFF.hpLevel - 1.25) > 1e-6) F.push('endless mode follows mission 10, so its scores no longer compare: ' + DIFF.hpLevel); PROGRESS.diff = was; ENDLESS = false; loadLevel(0); newGame(); }
   LVLHP.forEach((v, i) => { if (!(v > .3 && v < 3)) F.push('LVLHP m' + (i + 1) + ' = ' + v); });
   LVLSUPPLY.forEach((v, i) => { if (!(v >= 100 && v <= 1000)) F.push('LVLSUPPLY m' + (i + 1) + ' = ' + v); });
   return F; }"""
@@ -178,7 +179,7 @@ CHECKS['MLRS sizes its salvo to the target'] = r"""() => { const F = [];
   loadLevel(29, 11);   /* the site is chosen on the map the test uses, whichever check ran before it */
   let best = null; SLOTS.forEach((s, i) => PATHS.forEach((p, pi) => { for (let d = 0; d < p.len; d += 10) { const q = pathAt(p, d), dd = Math.hypot(q.x - s[0], q.y - s[1]); if (!best || dd < best.dd) best = { i, pi, d, dd }; } }));
   const run = (lv, kinds, gap) => {
-    loadLevel(29, 11); newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = [];
+    loadLevel(29, 11); DIFF.hpLevel = 1.55; /* sizes are counted at one enemy strength, whatever the mission table says */ newGame(); SCREEN = 'play'; G.hintQ = []; HINTS_OFF = true; G.supply = 1e5; G.civ = [];
     const t = build(best.i, 'arty'); for (let L = 1; L < lv; L++) upgrade(t, L === 3 ? 'B' : t.branch);
     const said = [], ts = tsay; tsay = (tw, tx, o) => { if (tw === t && o && o.k === 'full') said.push(tx); return ts(tw, tx, o); };
     const es = kinds.map((k, i) => { const e = spawnEnemy(k, best.pi, Math.max(0, best.d - 30 - i * gap)); e.spd = e.cs = 0; return e; });
@@ -243,12 +244,14 @@ CHECKS['snipers drop in: US team picks targets, Soviet marksman shoots'] = r"""(
   if (!s) return ['no sniper team inserted by wave 2'];
   if (s.st !== 'hide') return ['sniper team never reached its hide (' + s.st + ')'];
   if (G.ops && G.ops.length) F.push('the team counted as a player operator');
-  /* targets: a rifleman and a sapper at the same distance: the sapper goes first */
+  /* targets: a rifleman and a sapper at work at the same distance: the sapper goes first */
   let best = null; for (const [pi, P] of PATHS.entries()) for (let d = 0; d < P.len; d += 10) { const q = pathAt(P, d), dd = dist(q.x, q.y, s.hide.x, s.hide.y); if (dd < SNIP.range - 40 && !BLD.blocks(s.hide.x, s.hide.y, q.x, q.y) && (!best || dd > best.dd)) best = { pi, d, dd }; }
   if (!best) return F.concat(['hide has no road in reach']);
   G.enemies = []; const rf = spawnEnemy('inf', best.pi, best.d), sp = spawnEnemy('eng', best.pi, best.d + 4); for (const e of [rf, sp]) { e.spd = e.cs = 0; e.svd = false; }
+  /* 29 Dec: a sapper on the march is left alone, or no pontoon is ever built; one at work goes first, as James asked on 20 Dec */
+  if (snipWorth(sp, s) !== 0) F.push('a sapper on the march is a target'); sp.task = { kind: 'mine', m: null, x: sp.x, y: sp.y, t: 99 };
   s.cd = 0; s.heat = 0; for (let k = 0; k < 30 * 2 && sp.alive; k++) { keep(); for (const e of G.enemies) e.spd = e.cs = 0; update(1 / 30); }
-  if (sp.alive) F.push('sapper in reach not shot'); else if (!rf.alive) F.push('rifleman shot before the sapper');
+  if (sp.alive) F.push('sapper at work in reach not shot'); else if (!rf.alive) F.push('rifleman shot before the sapper');
   /* a tank's commander: the tank slows */
   G.enemies = []; const tk = spawnEnemy('t72', best.pi, best.d); s.cd = 0; s.heat = 0;
   for (let k = 0; k < 30 * 2 && !tk.buttoned; k++) { keep(); update(1 / 30); }
@@ -982,7 +985,7 @@ CHECKS['the battle log names the aircraft that really came'] = r"""() => { const
   loadLevel(LAST, 5); newGame(); SCREEN = 'play'; G.wx = 'clear'; G.supply = 1e6; const want = { a10: ['A-10', 'A-10 pair', 'B-52'], f111: ['F-111', 'F-19', 'B-1B'], mines: ['mines', 'mines', 'Green Light team'], para: ['paratroopers', 'paratroopers', 'AC-130 Spectre'], sat: ['SR-71', 'KH-11 satellite', 'KH-11 satellite'], apache: ['Cobra team', 'Cobra team', 'Cobra team'] };
   try { cast0 = () => true; for (const id in want) for (let l = 1; l <= 3; l++) { G.ev = []; G.wave = 1; G.abilLv[id] = l; cast(id, 500, 400); G.abilLv[id] = 1; const s = evWave(1).find(x => /^Called in/.test(x)); if (s !== 'Called in: ' + want[id][l - 1]) F.push(id + ' ' + l + ': ' + s); } } finally { cast0 = cast0_; }
   G.ev = []; G.abilLv.f111 = 1; G.abil.f111 = 0; try { Math.random = () => .1; cast('f111', 500, 400); } finally { Math.random = rnd; } if (!evWave(1).some(x => /RAF Tornado/.test(x))) F.push('a Tornado is called ' + evWave(1).join());
-  spawnEnemy('t72', 0, 300); G.ev = []; G.abilLv.f111 = 2; G.abil.f111 = 0; if (!cast('f111', 0, 0)) F.push('the F-19 did not fly'); else { if (!evWave(1).some(x => /F-19/.test(x))) F.push('the F-19 is called ' + evWave(1).join()); G.killsW = {}; for (let k = 0; k < 300 && !Object.keys(G.killsW).length; k++) update(1 / 30); if (!G.killsW['F-19 Ghostrider']) F.push('F-19 kills went to ' + Object.keys(G.killsW).join()); }
+  { const q = spawnEnemy('t72', 0, 300); q.hp = Math.min(q.hp, 500); }   /* the check is about the name, not whether one bomb is enough */ G.ev = []; G.abilLv.f111 = 2; G.abil.f111 = 0; if (!cast('f111', 0, 0)) F.push('the F-19 did not fly'); else { if (!evWave(1).some(x => /F-19/.test(x))) F.push('the F-19 is called ' + evWave(1).join()); G.killsW = {}; for (let k = 0; k < 300 && !Object.keys(G.killsW).length; k++) update(1 / 30); if (!G.killsW['F-19 Ghostrider']) F.push('F-19 kills went to ' + Object.keys(G.killsW).join()); }
   newGame(); return F; }"""
 
 CHECKS['damage is counted by weapon, position and enemy'] = r"""() => { const F = [];

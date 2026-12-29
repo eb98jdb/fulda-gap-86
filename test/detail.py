@@ -11,8 +11,8 @@ SCEN = {}
 VIEW = "const at = (z, x, y) => { setZoom(z); camCentre(x, y); HD.flush(); }, px = (x, y) => { const V = HD.cur; return V ? [...V.cx.getImageData((x / 2 - V.x0) * V.D, (y / 2 - V.y0) * V.D, 1, 1).data] : [...pc.getImageData(x / 2, y / 2, 1, 1).data]; }, mean = (x, y, r) => { let s = 0, n = 0; for (let j = -r; j <= r; j += 2) for (let i = -r; i <= r; i += 2) { const p = px(x + i, y + j); s += p[0] + p[1] + p[2]; n++; } return s / n / 3; };"
 
 SCEN['levels follow the zoom'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; const seen = z => { setZoom(z); renderWorld(); return HD.D; };
-  for (const [z, D] of [[1, 1], [1.2, 1], [1.3, 2], [1.2, 2], [1.1, 1], [2, 2], [2.5, 4], [2.3, 4], [2.1, 2], [4, 4], [4.8, 4], [5, 8], [4.6, 8], [4.4, 4], [12, 8], [1, 1]]) { const d = seen(z); if (d !== D) F.push(`zoom ${z}: level ${d}, not ${D}`); }
-  setZoom(99); if (ZOOM !== 12) F.push('closest zoom is ' + ZOOM + ', not 12'); setZoom(0); if (ZOOM !== zMin()) F.push('widest zoom is wrong');
+  for (const [z, D] of [[1, 1], [1.2, 1], [1.3, 2], [1.2, 2], [1.1, 1], [2, 2], [2.5, 4], [2.3, 4], [2.1, 2], [4, 4], [4.8, 4], [5, 8], [4.6, 8], [4.4, 4], [8, 8], [1, 1]]) { const d = seen(z); if (d !== D) F.push(`zoom ${z}: level ${d}, not ${D}`); }
+  setZoom(99); if (ZOOM !== 8) F.push('closest zoom is ' + ZOOM + ', not 8'); setZoom(0); if (ZOOM !== zMin()) F.push('widest zoom is wrong');
   for (const [lv, z, D] of [[1, 4, 2], [2, 4, 2], [3, 1.6, 1], [3, 4, 2]]) { QUAL.lv = lv; seen(1); const d = seen(z); if (d !== D) F.push(`quality ${lv} at zoom ${z}: level ${d}, not ${D}`); }
   QUAL.lv = 0; HD.on = false; if (seen(4) !== 1) F.push('off is not off'); HD.on = true; seen(4);
   CAM.x = 300.6; if (camX() !== 300.5) F.push('camera steps at level 4: ' + camX()); seen(1); if (camX() % 2) F.push('camera steps at level 1: ' + camX());
@@ -29,6 +29,11 @@ SCEN['the closest level is made of finer blocks'] = r"""() => { const F = [], M 
   if (has(SPR.a10, (r, g, b) => r > 150 && g < 90 && b < 80) < 2) F.push('no stripe on the pilot\'s helmet'); if (has(SPR.inf.hull, (r, g, b) => r > 85 && r < 150 && g < r * .72 && b < g) < 6) F.push('no magazine on the rifle');
   /* a wreck stays coarse, a huge aircraft keeps the level before */
   if (vxBakedFine(SPR.t72.wreck, 0) !== vxBaked(SPR.t72.wreck, 0)) F.push('a wreck is made twice'); if (hdLev(SPR.b52, 8) !== 4) F.push('a B-52 is made at the closest level'); if (hdLev(SPR.t72.hull, 8) !== 8) F.push('a T-72 is not');
+  return F; }"""
+
+SCEN['every map draws at the closest zoom'] = r"""() => { const F = []; QUAL.lv = 0;   /* 29 Dec: boats, piers and lighthouses had no picture for the closest level, and the drawing stopped */
+  for (let l = 0; l < LEVELS.length; l++) { loadLevel(l, 11); if (l % 6 && !HD.over.some(o => o.hd)) continue; S.setup(l + 1); FOW.on = false; const P = HD.over.filter(o => o.hd).slice(0, 4).map(o => [o.x * 2 + 10, o.y * 2 + 10]).concat([[WW / 2, WH / 2]]);
+    for (const [x, y] of P) try { setZoom(zMax()); camCentre(x, y); HD.flush(); } catch (e) { F.push(`mission ${l + 1} at ${x | 0}, ${y | 0}: ${e.message}`); break; } }
   return F; }"""
 
 SCEN['the next level is made before the zoom gets there'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; QUAL.work = 5; SCREEN = 'play'; HD.on = true; for (let i = 0; i < 6; i++) spawnEnemy(['t72', 'bmp', 'shilka'][i % 3], 0, 300 + i * 40); const e = G.enemies[2], see = z => { setZoom(z); camCentre(e.x, e.y); renderWorld(true); };

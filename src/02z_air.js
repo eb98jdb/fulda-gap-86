@@ -53,9 +53,9 @@ class Air {
   }
   /* paint over whatever is on top there: f(x, y, colour now) gives the new colour or 0 */
   paint(x0, x1, y0, y1, f) {
-    const V = this.V, K = this.K, r = VX_RES, B = this.B, X = new Float64Array(V.nx); for (let i = 0; i < V.nx; i++) { const v = V.x0 + (i + .5) * r; X[i] = (B ? B.X.back(v) : v) * K; }
-    for (let j = 0; j < V.ny; j++) { const v = V.y0 + (j + .5) * r, y = (B ? B.Y.back(v) : v) * K; if (y < y0 || y > y1) continue; for (let i = 0; i < V.nx; i++) { const x = X[i]; if (x < x0 || x > x1) continue;
-      for (let k = V.nz - 1; k >= 0; k--) { const o = (k * V.ny + j) * V.nx + i, c = V.c[o]; if (c) { const n = f(x, y, c); if (n) V.c[o] = n; break; } } } } return this;
+    const V = this.V, K = this.K, r = VX_RES, B = V.c, M = this.B, tx = a => M ? M.X.to(a / K) : a / K, ty = a => M ? M.Y.to(a / K) : a / K, lo = (v, o) => Math.max(0, Math.floor((v - o) / r) - 1), hi = (v, o, n) => Math.min(n, Math.ceil((v - o) / r) + 1), i0 = lo(tx(x0), V.x0), i1 = hi(tx(x1), V.x0, V.nx), j0 = lo(ty(y0), V.y0), j1 = hi(ty(y1), V.y0, V.ny);
+    for (let j = j0; j < j1; j++) { const w = V.y0 + (j + .5) * r, y = (M ? M.Y.back(w) : w) * K; if (y < y0 || y > y1) continue; for (let i = i0; i < i1; i++) { const v = V.x0 + (i + .5) * r, x = (M ? M.X.back(v) : v) * K; if (x < x0 || x > x1) continue;
+      for (let k = V.nz - 1; k >= 0; k--) { const o = (k * V.ny + j) * V.nx + i, c = B[o]; if (c) { const n = f(x, y, c); if (n) B[o] = n; break; } } } } return this;
   }
   /* a seam on both sides, w wide */
   seam(x0, y0, x1, y1, q = .22, w = .32, both = true) { y0 = this.Y(y0); y1 = this.Y(y1); const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1; for (const s of both ? [-1, 1] : [1]) this.paint(Math.min(x0, x1) - w, Math.max(x0, x1) + w, Math.min(y0 * s, y1 * s) - w, Math.max(y0 * s, y1 * s) + w, (x, y, c) => Math.abs((x - x0) * dy - (y * s - y0) * dx) / L <= w / 2 + .06 ? cdark(c, q) : 0); return this; }

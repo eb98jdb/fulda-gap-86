@@ -52,7 +52,9 @@ class Vox {
   // inPoly for fill: the outline is the same at every height, so each place is worked out once (it was the slowest part of a big bomber)
   // k: points a metre, for a model drawn to another scale (02z_air.js)
   outline(pts, k = 1) {
-    const M = new Uint8Array(this.nx * this.ny); return (x, y) => { const o = Math.floor((y / k - this.y0) / VX_RES) * this.nx + Math.floor((x / k - this.x0) / VX_RES); if (!M[o]) M[o] = inPoly(x, y, pts) ? 2 : 1; return M[o] === 2; };
+    const M = new Uint8Array(this.nx * this.ny), R = [], n = pts.length;   // R: where the outline crosses each row, so a place costs two or three comparisons and not a walk round every corner
+    const row = y => { const X = []; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y)) X.push((xj - xi) * (y - yi) / (yj - yi) + xi); } return X; };
+    return (x, y) => { const q = Math.floor((y / k - this.y0) / VX_RES), o = q * this.nx + Math.floor((x / k - this.x0) / VX_RES); let m = M[o]; if (!m) { const X = R[q] || (R[q] = row(y)); m = 1; for (let i = 0; i < X.length; i++) if (x < X[i]) m = 3 - m; M[o] = m; } return m === 2; };
   }
 }
 function inPoly(x, y, P) { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; }

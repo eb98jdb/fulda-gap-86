@@ -45,7 +45,7 @@
         v *= 1 + (rnd() - .5) * K.noise; if (v > bv) { bv = v; b = i; } }
       if (b !== null) put(bv, towerCost(ty, 1), () => T.build(b, ty), 'build ' + ty); }
     if (U.towers.has('dz') && free.length && n('dz') < 2) { const v = gain(all([420, 260, 170, 0].map(a => a * W.dz / P.length))) / (1 + n('dz') * 1.5); put(v, towerCost('dz', 1), () => T.build(free.slice().sort((a, b) => nearRoad[b] - nearRoad[a])[0], 'dz'), 'build dz'); }
-    for (const k of SUP_TYPES) { if (!U.towers.has(k) || supFull(k) || !free.length) continue; let b = null, bv = 0; const share = { ammo: .2, ffr: .25, awr: .15, cp: .15, farp: 0 }[k];
+    for (const k of SUP_TYPES) { if (!U.towers.has(k) || supFull(k) || !free.length) continue; let b = null, bv = 0; const share = { ammo: .2, rap: .2, ffr: .25, awr: .15, cp: .15, farp: 0 }[k];
       for (const i of free) { const [x, y] = S[i], L = g.towers.filter(o => supHelps(k, o) && supInReach(k, x, y, o)), N = can(L).map(R => R.map(v => v * share)); let v = gain(N) + (k === 'farp' ? gain(all([200, 300, 500, 0].map(a => a / P.length))) : 0); if (v > bv) { bv = v; b = i; } }
       if (b !== null) put(bv * W.sup, TDEF[k].cost[0], () => T.build(b, k), 'build ' + k); }
     /* window.__WIDE = 1: no upgrades while a site is free. window.__TALL = 1: no new site while something can be upgraded and eight stand */

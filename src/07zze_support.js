@@ -3,6 +3,9 @@
 // role should be to enhance other units in some way", then "Add these new units inc the radar", and "I don't think these
 // things need an additional special ability", so none of them has a button). Not one of them fires a shot.
 //   ammo  Ammunition Point (mission 20)        positions within reach reload faster. Goes up with a bang
+//   rap   Regimental Aid Post (21; James, 29 Dec: "help people heal and return to the battle quicker", "call it a RAP with authentic uk
+//                                              unit designation"). Men within reach heal, trenches get their replacements three times as fast, and
+//                                              three in four men of a dropped-in squad who fall there come back. The rules are at the end of this file
 //   ffr   Firefinder Radar (22)                whole map: shells are corrected on to the target and do more, Soviet barrages do half the
 //                                              damage, and counter-battery fire hits harder
 //   awr   Air-Warning Radar (24)               whole map: air defence reaches further at aircraft, and warned crews take less harm from the air
@@ -14,14 +17,16 @@
 const SUP = {
   max: 2, reach: 250,
   ammo: { rate: 1.2, blast: 130, dmg: 90 },
+  rap: { reach: 400, heal: .1, back: 3, lost: 4, wait: 10 },   // reach: its ambulances go further than the others' lorries; share of a man's strength that comes back each second, how much faster replacements come, one in how many dropped-in men is past helping, seconds a wounded man is treated before he walks back
   ffr: { dmg: 1.25, shift: 34, slew: 60, soften: .5, cb: 1.5 },   // artillery damage, how far a shell can be moved, how fast (metres on the map a second), what is left of a barrage's damage, counter-battery
   awr: { reach: 1.15, soften: .67 },
   cp: { dmg: 1.15, see: 1.12, shock: 5 },
   farp: { charge: 1.25, fill: 7, again: .7, wait: 45, blast: 100, dmg: 70 },   // call-ins recharge this much faster; seconds on the ground; how long the second visit lasts against the first; how long a crew waits on the pad for a target
 };
-const SUP_TYPES = ['ammo', 'ffr', 'awr', 'cp', 'farp'], isSup = t => !!t && SUP_TYPES.includes(t.type), supReach = k => k === 'ammo' || k === 'cp' ? SUP.reach : 0;
+const SUP_TYPES = ['ammo', 'rap', 'ffr', 'awr', 'cp', 'farp'], isSup = t => !!t && SUP_TYPES.includes(t.type), supReach = k => k === 'rap' ? SUP.rap.reach : k === 'ammo' || k === 'cp' ? SUP.reach : 0;
 Object.assign(TDEF, {
   ammo: { name: 'Ammunition Point', names: ['Ammunition Point'], cost: [450], maxLv: 1, br: {}, sup: true, desc: 'An armoured ammunition carrier, stacked shells and lorries running rounds out to the guns. Every position in reach reloads faster. If it is destroyed it blows up, and the positions beside it suffer.' },
+  rap: { name: 'RAP', names: ['RAP'], cost: [350], maxLv: 1, br: {}, sup: true, desc: 'The Regimental Aid Post of the 3rd Battalion, The Royal Anglian Regiment: a doctor, his medics and an armoured ambulance. Men in reach recover while they fight, trenches fill up again sooner, and most paratroopers and Marines who fall nearby are sent back. It does nothing for guns or vehicles.' },
   ffr: { name: 'Firefinder Radar', names: ['Firefinder Radar'], cost: [500], maxLv: 1, br: {}, sup: true, desc: 'A radar that follows shells in flight. Your artillery positions correct their fire while it is still in the air, positions are warned before a Soviet barrage lands, and the guns that fired it are hit harder. Men in the open are not protected. Soviet artillery will want it gone.' },
   awr: { name: 'Air-Warning Radar', names: ['Air-Warning Radar'], cost: [500], maxLv: 1, br: {}, sup: true, desc: 'A turning radar that sees low-flying aircraft before anyone else does. Air defence opens fire sooner, and positions are ready when the rockets and bombs come down. Men in the open are not protected. It does nothing against tanks or artillery.' },
   cp: { name: 'Regimental Command Post', names: ['Regimental Command Post'], cost: [600], maxLv: 1, br: {}, sup: true, desc: 'Three command carriers back to back under one tent. The positions in reach share what they see and hit the targets that matter, even at night and in fog. If it is destroyed they are pinned down until they sort themselves out.' },
@@ -29,6 +34,7 @@ Object.assign(TDEF, {
 });
 const SUP_LINES = {
   ammo: [`Positions within ${SUP.reach} reload ${Math.round((SUP.ammo.rate - 1) * 100)}% faster`, 'Explodes if destroyed'],
+  rap: [`Men within ${SUP.rap.reach} recover ${Math.round(SUP.rap.heal * 100)}% of their strength a second`, 'Trenches in reach get replacements three times as fast', 'Three in four dropped-in men who fall in reach come back'],
   ffr: [`Whole map: artillery positions do ${Math.round((SUP.ffr.dmg - 1) * 100)}% more damage`, `Soviet barrages do ${Math.round((1 - SUP.ffr.soften) * 100)}% less damage to positions`, `Counter-battery fire ${Math.round((SUP.ffr.cb - 1) * 100)}% stronger`],
   awr: [`Whole map: air defence reaches ${Math.round((SUP.awr.reach - 1) * 100)}% further at aircraft`, 'Jets and helicopters do a third less damage to positions'],
   cp: [`Positions within ${SUP.reach} do ${Math.round((SUP.cp.dmg - 1) * 100)}% more damage`, 'They see further, and weather costs them half as much range', `If it is lost they are pinned for ${SUP.cp.shock} seconds`],
@@ -36,28 +42,33 @@ const SUP_LINES = {
 };
 Object.assign(HINT_TXT, {
   ammo: ['Ammunition Point', 'Support units are new: open SUPPORT on a building site. They never fire, but they make other positions better. An Ammunition Point makes everything within reach reload 20% faster, so put it among your guns. You can have two support units, one of each kind.'],
+  rap: ['Regimental Aid Post', 'The British have lent you a RAP. Build it from SUPPORT, close behind your trenches. Men in reach heal as they fight, replacements come up three times as fast, and most paratroopers who fall there return. It does nothing for guns or vehicles.'],
   ffr: ['Firefinder Radar', 'Works across the whole map, so put it on a quiet site. It corrects shells in the air, so your artillery positions do a quarter more damage, and Soviet barrages do half as much to your positions.'],
   awr: ['Air-Warning Radar', 'Works across the whole map. Air defence reaches further, and jets and helicopters do a third less damage to your positions. Worth having where Hinds come in numbers.'],
   cp: ['Regimental Command Post', 'Positions within reach hit 15% harder and weather costs them half as much range. Keep it safe: if it is destroyed they are all pinned for a few seconds.'],
   farp: ['Helicopter Refuelling Point', 'Cobras, Apaches and Gazelles land here to rearm and attack a second time, and your call-ins are ready sooner. Guard it with air defence.'],
 });
-Object.assign(CALLNAME, { ammo: 'POWDER', ffr: 'TRACER', awr: 'LOOKOUT', cp: 'PALADIN', farp: 'PITSTOP' });
+Object.assign(CALLNAME, { ammo: 'POWDER', /* the British Army's radio name for a medical officer */ rap: 'STARLIGHT', ffr: 'TRACER', awr: 'LOOKOUT', cp: 'PALADIN', farp: 'PITSTOP' });
 for (const k of SUP_TYPES) CALLCOL[k] = '#e8d8a0';
-Object.assign(THP, { ammo: 260, ffr: 240, awr: 240, cp: 340, farp: 260 });
-Object.assign(SOV_W.armour, { ammo: 1, ffr: .8, awr: .8, cp: 1.2, farp: .9 }); Object.assign(SOV_W.air, { ammo: 1.3, ffr: 1.1, awr: 1.6, cp: 1.3, farp: 3 });
-Object.assign(SOV_W.atgm, { ammo: 1.2, ffr: 1, awr: 1, cp: 1.4, farp: 1.2 }); Object.assign(SOV_W.arty, { ammo: 2, ffr: 3.1, awr: 1.6, cp: 2.2, farp: 1.8 });
-const SUP_UNIT = { ammo: 'Support Squadron, 11th ACR', ffr: 'Target acquisition battery, V Corps Artillery', awr: 'Air Defense Battery, 11th ACR', cp: 'Headquarters Troop, 11th ACR', farp: '4th Squadron, 11th ACR (aviation)' };
+Object.assign(THP, { ammo: 260, rap: 260, ffr: 240, awr: 240, cp: 340, farp: 260 });
+Object.assign(SOV_W.armour, { ammo: 1, rap: .5, ffr: .8, awr: .8, cp: 1.2, farp: .9 }); Object.assign(SOV_W.air, { ammo: 1.3, rap: .5, ffr: 1.1, awr: 1.6, cp: 1.3, farp: 3 });
+Object.assign(SOV_W.atgm, { ammo: 1.2, rap: .4, ffr: 1, awr: 1, cp: 1.4, farp: 1.2 }); Object.assign(SOV_W.arty, { ammo: 2, rap: .5, ffr: 3.1, awr: 1.6, cp: 2.2, farp: 1.8 });
+/* 3 R ANGLIAN were in Elizabeth Barracks, Minden, from January 1984 to February 1989, and the riflemen the Hueys bring are Royal Anglians too */
+const SUP_UNIT = { ammo: 'Support Squadron, 11th ACR', rap: '3rd Battalion, The Royal Anglian Regiment', ffr: 'Target acquisition battery, V Corps Artillery', awr: 'Air Defense Battery, 11th ACR', cp: 'Headquarters Troop, 11th ACR', farp: '4th Squadron, 11th ACR (aviation)' };
+const RAP_DOCTOR = 'Capt. Fraser, RAMC';   // the regimental medical officer: a doctor of the Royal Army Medical Corps who lives with the battalion
 const SUP_SAY = {
   build: {
     ammo: ['Ammunition point is open. Come and get it.', 'Rounds are stacked and the trucks are rolling.'],
+    rap: ['Aid post is open. Send us your wounded.', 'Stretchers are out and the kettle is on.'],
     ffr: ['Firefinder is up. We will see every shell they fire.', 'Radar is level and radiating. Sending corrections to the guns.'],
     awr: ['Air-warning radar is turning. Nothing sneaks in under this.', 'Scope is clear for now. We will shout when it is not.'],
     cp: ['Regimental command post is set up. All stations, report to us.', 'Maps are up and the radios are warm. Send your traffic.'],
     farp: ['Refuelling point is open. Fuel, rockets and coffee.', 'Pads are marked and the pumps are primed. Send them in.'],
   },
   pinned: ['We are under cover. You are on your own for a moment.', 'Heads down here. Nothing is moving until this stops.'],
-  lost: { ammo: 'The ammunition point has gone up! Get away from it!', ffr: 'We have lost the Firefinder. Watch for their artillery.', awr: 'The air-warning radar is down. We will not see the next ones coming.', cp: 'The command post is gone. All stations, hold where you are.', farp: 'The refuelling point is burning. Helicopters, stay clear.' },
+  lost: { ammo: 'The ammunition point has gone up! Get away from it!', rap: 'We have lost the aid post. The wounded are on their own.', ffr: 'We have lost the Firefinder. Watch for their artillery.', awr: 'The air-warning radar is down. We will not see the next ones coming.', cp: 'The command post is gone. All stations, hold where you are.', farp: 'The refuelling point is burning. Helicopters, stay clear.' },
   shells: ['Shells in the air, tracked. Everybody down!', 'We have their guns. Take cover, then hit back.'],
+  fit: ['Patched up and on his way back to you.', 'This one is fit to fight. Sending him forward.'],
   raid: ['Aircraft low and fast. Everybody under cover!', 'Hinds on the scope. Air defence, stand by.'],
 };
 /* is it giving any help at the moment? */
@@ -66,14 +77,14 @@ const supOn = k => !!(G.supOn && G.supOn[k]), supAt = k => supOn(k) && G.towers.
 const supCount = () => G.towers.reduce((n, t) => n + (isSup(t) ? 1 : 0), 0);
 /* why one more of this kind cannot be built, or null */
 const supFull = k => G.towers.some(t => t.type === k) ? 'You have one already' : supCount() >= SUP.max ? `You can have ${SUP.max} support units at a time` : null;
-const supHelps = (k, o) => !isSup(o) && !o.lifted && (k === 'ammo' ? o.type !== 'dz' : k === 'cp' ? o.type !== 'dz' : k === 'ffr' ? o.type === 'arty' : k === 'awr' ? o.type === 'aa' : false);
-const supInReach = (k, x, y, o) => !supReach(k) || dist(x, y, o.x, o.y) <= SUP.reach;
+const supHelps = (k, o) => !isSup(o) && !o.lifted && (k === 'ammo' ? o.type !== 'dz' : k === 'cp' ? o.type !== 'dz' : k === 'rap' ? o.type === 'trench' : k === 'ffr' ? o.type === 'arty' : k === 'awr' ? o.type === 'aa' : false);
+const supInReach = (k, x, y, o) => !supReach(k) || dist(x, y, o.x, o.y) <= supReach(k);
 function updSupport(dt) {
   if ((G.supT = (G.supT || 0) - dt) > 0) return; G.supT = .25;
   const S = G.towers.filter(isSup), had = G.supOn, on = {}; if (!S.length && !had) return;
   for (const t of S) if (supWorks(t)) on[t.type] = true; G.supOn = S.length ? on : null;
-  const A = S.filter(t => t.type === 'ammo' && on.ammo), C = S.filter(t => t.type === 'cp' && on.cp);
-  for (const t of G.towers) { t.sAmmo = A.some(a => supHelps('ammo', t) && dist(a.x, a.y, t.x, t.y) <= SUP.reach); t.sCp = C.some(a => supHelps('cp', t) && dist(a.x, a.y, t.x, t.y) <= SUP.reach); }
+  const A = S.filter(t => t.type === 'ammo' && on.ammo), C = S.filter(t => t.type === 'cp' && on.cp), M = S.filter(t => t.type === 'rap' && on.rap);
+  for (const t of G.towers) { t.sAmmo = A.some(a => supHelps('ammo', t) && dist(a.x, a.y, t.x, t.y) <= SUP.reach); t.sCp = C.some(a => supHelps('cp', t) && dist(a.x, a.y, t.x, t.y) <= SUP.reach); t.sRap = M.some(a => supHelps('rap', t) && dist(a.x, a.y, t.x, t.y) <= SUP.rap.reach); }
   /* the radar calls out a raid: once for each lot of aircraft */
   if (on.awr) { const n = G.enemies.some(e => e.alive && e.air) || G.air.some(a => SOVJET[a.k]); if (n && !G.supRaid) tsay(supAt('awr'), pick(SUP_SAY.raid), { k: 'raid', gap: 40, pri: 1 }); G.supRaid = n; }
 }
@@ -98,6 +109,7 @@ function supLost(t) {
     const S = SUP[t.type]; for (const o of near(S.blast)) damageTower(o, S.dmg * (1 - dist(o.x, o.y, t.x, t.y) / S.blast * .6));
     hurtFriendly(t.x, t.y, S.blast * .6, 60); LASTBY = null; splash(t.x, t.y, S.blast, t.type === 'ammo' ? 260 : 160, 'HE'); supBurn(t);
   }
+  if (t.type === 'rap') for (const q of sqAll()) for (const so of q.soldiers) so.rapT = 0;   /* the men on its stretchers are lost with it */
   if (t.type === 'cp') for (const o of near(SUP.reach)) if (supHelps('cp', o)) { o.supT = Math.max(o.supT || 0, SUP.cp.shock); }
   supWrecks(t); RADIO.say('cmd', SUP_SAY.lost[t.type], { col: '#ff8a6a', pri: 2, gap: 0 });
 }
@@ -156,7 +168,7 @@ function farpRun(a, dt) {
 // ---- the menus ----
 /* what a support unit would do from this place, for the panel beside its button */
 function supWho(k, x, y) {
-  if (k === 'farp') return []; const L = G.towers.filter(o => supHelps(k, o) && supInReach(k, x, y, o)); if (!L.length) return [k === 'ammo' || k === 'cp' ? 'No positions in reach yet' : k === 'ffr' ? 'You have no artillery yet: it still softens barrages' : 'You have no air defence yet: it still warns the crews'];
+  if (k === 'farp') return []; const L = G.towers.filter(o => supHelps(k, o) && supInReach(k, x, y, o)); if (!L.length) return [k === 'ammo' || k === 'cp' ? 'No positions in reach yet' : k === 'rap' ? 'No trenches in reach yet: it still helps squads there' : k === 'ffr' ? 'You have no artillery yet: it still softens barrages' : 'You have no air defence yet: it still warns the crews'];
   const n = {}; for (const o of L) { const s = LOCK_SHORT[o.type + (o.branch || '')] || towerName(o); n[s] = (n[s] || 0) + 1; } return [`Would help ${plu(L.length, 'position')} now: ${Object.entries(n).map(([s, c]) => c > 1 ? `${s} ×${c}` : s).join(', ')}`];
 }
 const supAny = () => SUP_TYPES.some(k => has('towers', k));
@@ -175,14 +187,33 @@ function supItems(m) {
 function supButton(m, dx, dy) { return { dx, dy, img: UI.icon.support, label: 'SUPPORT', ok: true, fn: () => { m.sup = true; UI.armed = null; }, info: { title: 'Support units', sub: `${supCount()} of ${SUP.max} built`, lines: ['They never fire. They make your other positions better.', 'One of each kind, two in all'], desc: 'Each takes a building site.' }, id: 'b_support' }; }
 /* the panel for one that is built */
 function supInfo(t) {
-  const L = G.towers.filter(o => supHelps(t.type, o) && supInReach(t.type, t.x, t.y, o)).length, w = t.built < BUILDUP ? 'Setting up' : t.supT > 0 ? 'Under cover: giving no help' : t.type === 'farp' ? `Working  ·  ${plu(G.stats && G.stats.rearm || 0, 'helicopter')} rearmed` : `Working  ·  helping ${plu(L, 'position')}`;
+  const L = G.towers.filter(o => supHelps(t.type, o) && supInReach(t.type, t.x, t.y, o)).length, w = t.built < BUILDUP ? 'Setting up' : t.supT > 0 ? 'Under cover: giving no help' : t.type === 'farp' ? `Working  ·  ${plu(G.stats && G.stats.rearm || 0, 'helicopter')} rearmed` : t.type === 'rap' && G.stats && G.stats.rapBack ? `Working  ·  ${plu(G.stats.rapBack, 'man', 'men')} sent back` : `Working  ·  helping ${plu(L, 'position')}`;
   return { title: towerName(t), sub: t.unit || TDEF[t.type].name, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}`, w].concat(SUP_LINES[t.type]), desc: TDEF[t.type].desc };
 }
 /* lines on the panel of a position that is being helped */
-const supGiven = t => [t.sAmmo && `Ammunition Point: reloads ${Math.round((SUP.ammo.rate - 1) * 100)}% faster`, t.sCp && `Command Post: ${Math.round((SUP.cp.dmg - 1) * 100)}% more damage`, t.type === 'arty' && supOn('ffr') && `Firefinder: ${Math.round((SUP.ffr.dmg - 1) * 100)}% more damage`, t.type === 'aa' && supOn('awr') && `Air-warning radar: ${Math.round((SUP.awr.reach - 1) * 100)}% more reach`].filter(Boolean);
+const supGiven = t => [t.sRap && 'RAP: men heal, replacements three times as fast', t.sAmmo && `Ammunition Point: reloads ${Math.round((SUP.ammo.rate - 1) * 100)}% faster`, t.sCp && `Command Post: ${Math.round((SUP.cp.dmg - 1) * 100)}% more damage`, t.type === 'arty' && supOn('ffr') && `Firefinder: ${Math.round((SUP.ffr.dmg - 1) * 100)}% more damage`, t.type === 'aa' && supOn('awr') && `Air-warning radar: ${Math.round((SUP.awr.reach - 1) * 100)}% more reach`].filter(Boolean);
 /* on the map: the reach, and a ring round everything in it */
 function supOverlay() {
   if (!G.menu) return; const I = UI.hover && UI.hover.info, t = G.menu.kind === 'tower' ? G.menu.tower : null, k = t ? isSup(t) && t.type : G.menu.kind === 'build' && G.menu.sup && I && I.sup; if (!k) return;
-  const [x, y] = t ? [t.x, t.y] : SLOTS[G.menu.slot]; if (t && supReach(k)) rangeCircle(x, y, SUP.reach);
+  const [x, y] = t ? [t.x, t.y] : SLOTS[G.menu.slot]; if (t && supReach(k)) rangeCircle(x, y, supReach(k));
   ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(168,224,112,.9)'; ctx.setLineDash([6, 5]); for (const o of G.towers) if (supHelps(k, o) && supInReach(k, x, y, o)) { ctx.beginPath(); ctx.arc(o.x, o.y, 30, 0, TAU); ctx.stroke(); } ctx.restore();
+}
+// ---- the Regimental Aid Post ----
+/* a man of a dropped-in squad (paratroopers, Marines, a jeep's crew) has fallen: three in four of those in reach of a working aid post are carried to it.
+   A squad that has called final protective fire on itself is lost with everyone in it. Riflemen on loan (temp) and the men of a trench are not: a trench gets its replacements anyway */
+function rapSave(so) {
+  const q = so.tower, r = supAt('rap'); if (!r || !q || q.type !== 'para' || q.doomed || so.temp || dist(so.x, so.y, r.x, r.y) > SUP.rap.reach) return;
+  G.rapN = (G.rapN || 0) + 1; if (G.rapN % SUP.rap.lost) so.rapT = SUP.rap.wait;
+}
+const rapHeld = so => so.rapT > 0;   // on a stretcher there: Dustoff leaves him, and his squad is not finished
+function updRap(dt) {
+  const r = supAt('rap');
+  if (r) { const k = SUP.rap.heal * dt, mend = m => { if (m.hp < m.max && dist(m.x, m.y, r.x, r.y) <= SUP.rap.reach) m.hp = Math.min(m.max, m.hp + m.max * k); }; friendlySoldiers().forEach(mend); for (const en of G.engs || []) if (en.alive && !en.gone) mend(en); }
+  if (!G.rapN) return; const home = r || G.towers.find(t => t.type === 'rap');
+  for (const q of G.squads) for (const so of q.soldiers) {
+    if (!rapHeld(so)) continue; if (home && !r) continue;   /* pinned: nobody is treated. Sold: they go back at once */
+    if (home && (so.rapT -= dt) > 0) continue;
+    so.rapT = 0; so.alive = true; so.away = false; so.hp = so.max; so.target = null; so.deadT = 0; if (home) { so.x = home.x + rand(-8, 8); so.y = home.y + 14; }
+    if (G.stats) G.stats.rapBack = (G.stats.rapBack || 0) + 1; floater(so.x, so.y - 16, 'BACK IN THE FIGHT', '#a8e070', 1.8, 18); if (home) tsay(home, pick(SUP_SAY.fit), { k: 'fit', gap: 25 });
+  }
 }

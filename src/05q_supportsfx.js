@@ -8,7 +8,7 @@
 (() => {
   const base = AU.extraTick;
   // level of each recording (test/loudness.py checks the balance), and which units make it
-  const BEDS = { gen: [.5, t => t.type === 'ffr' || t.type === 'cp' ? 1 : t.type === 'awr' ? .6 : 0], antenna: [.5, t => t.type === 'awr' ? 1 : 0], conv: [.45, t => t.type === 'ammo' ? 1 : 0], staff: [.55, t => t.type === 'cp' ? 1 : 0], pump: [.6, t => t.type === 'farp' && G.air.some(a => a.farp === t && a.st === 'pad' && a.z < 8) ? 1 : 0] };
+  const BEDS = { gen: [.5, t => t.type === 'ffr' || t.type === 'cp' ? 1 : t.type === 'awr' ? .6 : t.type === 'rap' ? .5 : 0], antenna: [.5, t => t.type === 'awr' ? 1 : 0], conv: [.45, t => t.type === 'ammo' ? 1 : 0], staff: [.55, t => t.type === 'cp' ? 1 : t.type === 'rap' ? .5 : 0], pump: [.6, t => t.type === 'farp' && G.air.some(a => a.farp === t && a.st === 'pad' && a.z < 8) ? 1 : 0] };
   const LV = { heliG: .8, ammobox: .3, fuelup: .5 }, pan = x => clamp(sX(x) / LW * 2 - 1, -1, 1);
   Object.assign(AU, {
     extraTick(dt, live, t) {

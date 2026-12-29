@@ -269,20 +269,20 @@ function updSquads(dt) {
       const n0 = G.proj.length; LASTBY = q; updTrench(q, dt); LASTBY = null; for (let i = n0; i < G.proj.length; i++) G.proj[i].owner = q; updParaAggro(q, dt); }
     if (q.landed && q.retire && !q.gone) { q.gone = true; paraSay(q, q.call ? 'Crew is pulling back to the squadron. Good hunting.' : 'All American is pulling out. Good hunting, Blackhorse.', { key: 'para_out' }); for (const so of q.soldiers) { if (so.target && so.target.blocker === so) so.target.blocker = null; if (so.alive) FX.puffDust(so.x, so.y, 4, .6); } }
   }
-  G.squads = G.squads.filter(q => !q.gone && (q.soldiers.length < (q.n || 4) || q.soldiers.some(s => s.alive)));
+  G.squads = G.squads.filter(q => !q.gone && (q.soldiers.length < (q.n || 4) || q.soldiers.some(s => s.alive || rapHeld(s))));
 }
 function updTrench(t, dt) {
-  const s = t.st, bo = t.boost && t.boost.t > 0 ? t.boost.w : null, mega = bo === 'mega', rm = (bo === 'saw' || mega) ? .5 : 1;
+  const s = t.st, bo = t.boost && t.boost.t > 0 ? t.boost.w : null, mega = bo === 'mega', rm = (bo === 'saw' || mega) ? .5 : 1, back = t.sRap ? SUP.rap.back : 1;   /* an aid post brings replacements up sooner */
   if (t.boost) { t.boost.t -= dt; if (t.boost.t <= 0) t.boost = null; }
   for (const so of t.soldiers) {
-    if (so.away && !so.temp && s.respawn < 1e6 && (so.deadT -= dt) <= 0) { so.away = false; so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; }   /* a trench's replacement comes up on time while the wounded man is away (24 Dec: Dustoff used to keep his place empty for 25 s instead of 10) */
+    if (so.away && !so.temp && s.respawn < 1e6 && (so.deadT -= dt * back) <= 0) { so.away = false; so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; }   /* a trench's replacement comes up on time while the wounded man is away (24 Dec: Dustoff used to keep his place empty for 25 s instead of 10) */
     if (so.z > 0 || so.away) continue;
     if (so.board && so.alive) { const h = G.air.find(a => a.k === 'huey' && a.tgt === t && !a.evac); if (h) { const d = dist(so.x, so.y, h.hx, h.hy + 16), k = Math.min(1, 60 * dt / Math.max(d, 1)); so.x += (h.hx - so.x) * k; so.y += (h.hy + 16 - so.y) * k; so.ang = Math.atan2(h.hy - so.y, h.hx - so.x); so.walk += 60 * dt; continue; } so.board = false; }
     if ((bo === 'm203' || mega) && so.alive) { so.gl = (so.gl ?? rand(0, 1.5)) - dt; if (so.gl <= 0) { const g = firstOf(inRange(so.x, so.y, 160, e => !outOfReach(e))); if (g) { so.gl = rand(2.2, 2.8); const T = .45 + dist(so.x, so.y, g.x, g.y) / 400; G.proj.push({ k: 'shell', x0: so.x, y0: so.y, x1: g.x + rand(-8, 8), y1: g.y + rand(-8, 8), t: 0, T, H: 18, dmg: 28, splash: 30, p: .45 }); FX.muzzle(so.x, so.y, Math.atan2(g.y - so.y, g.x - so.x), .5, true); AU.noiseHit({ x: so.x, f: 700, dec: .08, gain: .3, rev: .2 }); } } }
     if (so.law > 0 && so.alive && (so.lawCd = (so.lawCd || 0) - dt) <= 0) { const a = firstOf(inRange(so.x, so.y, 110, e => setDown(e) || (!e.air && e.arm >= 2))); if (a) { so.law--; so.lawCd = 2.5; so.ang = Math.atan2(a.y - so.y, a.x - so.x); G.proj.push({ k: 'missile', x: so.x, y: so.y, ang: so.ang, spd: 260, acc: 400, max: 420, turn: 3, tg: a, dmg: 160, type: 'AT', life: 2 }); FX.muzzle(so.x, so.y, so.ang, .9); FX.blob(so.x - Math.cos(so.ang) * 8, so.y - Math.sin(so.ang) * 8, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(so.x, 'law'); } }
     if (so.organic && so.alive) { so.stCd -= dt; if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so); }   /* the stick's gunner fights as a rifleman and fires his Stinger only when a helicopter is in range (20 Dec: before, he stood idle with no Hinds about) */
     else if (so.stinger !== undefined && so.alive) { stingerSoldier(t, so, dt); continue; }
-    if (!so.alive) { so.deadT -= dt; if (so.deadT <= 0) { so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; } continue; }
+    if (!so.alive) { so.deadT -= dt * back; if (so.deadT <= 0) { so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; } continue; }
     const gb = garIn(t); if (!gb) so.inB = false;   /* the squad's house, if it has one (20 Dec) */
     let tg = so.target;
     if (tg && (!tg.alive || dist(tg.x, tg.y, t.rx, t.ry) > s.leash + 25 || !canBlock(tg, t))) { if (tg.blocker === so) tg.blocker = null; so.target = tg = null; }
@@ -354,7 +354,7 @@ function shilkaSweep(e, dt) {
   for (const v of T) { const d = dist(v.x, v.y, best.x, best.y); if (d > ZSU.spl) continue; const k = (v === best ? ZSU.dmg : ZSU.splash) * (v.k === 'sol' && dugIn(v.u) ? ZSU.dug : 1); zsuHit(v, k); }
 }
 function killSoldier(so) {
-  so.alive = false; so.deadT = so.temp ? 1e9 : so.tower.st.respawn; so.hp = 0;
+  so.alive = false; so.deadT = so.temp ? 1e9 : so.tower.st.respawn; so.hp = 0; rapSave(so);
   const tg = so.target; so.target = null;
   if (tg && tg.blocker === so) { tg.blocker = so.tower.soldiers.find(o => o.alive && o.target === tg) || null; }
   FX.puffDust(so.x, so.y, 6, .8); CHAT.soldierDown(so.tower);
@@ -464,7 +464,7 @@ const unitName = t => t.type === 'para' ? (t.call || 'ALL AMERICAN 2-6') : tower
 function paraSay(q, text, o = {}) { if (q && q.doomed) return; if (q && q.call) RADIO.say(q.call, text, Object.assign({ col: q.callCol }, o)); else RADIO.say('para', text, o); }
 function usay(t, text, o = {}) { if (t.type === 'para') paraSay(t, text, Object.assign({ pri: 1 }, o)); else tsay(t, text, Object.assign({ gap: 0, pri: 1 }, o)); }
 function heloTargets() { return G.towers.filter(t => t.type === 'trench' && !t.lifted && t.reserved == null).concat(G.squads.filter(q => q.landed && !q.gone && q.soldiers.some(s => s.alive))); }
-const casualties = t => t.soldiers.filter(so => !so.temp && !so.away && (!so.alive || so.hp < so.max * .6));
+const casualties = t => t.soldiers.filter(so => !so.temp && !so.away && !rapHeld(so) && (!so.alive || so.hp < so.max * .6));
 function updResupply(dt) {
   if (!G.wave || !feat('huey')) return;
   G.resupT = (G.resupT ?? 30) - dt;
@@ -515,7 +515,7 @@ function hueyHover(a) {
     else { RADIO.say(a.call, `${n} riflemen on the ground with a LAW each. They are yours for the next while.`, { col: a.col, pri: 1 }); usay(t, pick(['Fresh legs! Welcome to the party.', 'Got the new guys, putting them on the line.'])); }
   } else if (a.trip === 1) {
     // dead are stretchered aboard, walking wounded who reached the LZ climb in
-    for (const so of t.soldiers) if (!so.temp && !so.away && (!so.alive || so.board)) { if (so.alive && dist(so.x, so.y, a.hx, a.hy + 16) > 30) continue; so.away = true; so.board = false; if (so.alive) so.deadT = t.st.respawn; so.alive = false; a.aboard.push(so); }
+    for (const so of t.soldiers) if (!so.temp && !so.away && !rapHeld(so) && (!so.alive || so.board)) { if (so.alive && dist(so.x, so.y, a.hx, a.hy + 16) > 30) continue; so.away = true; so.board = false; if (so.alive) so.deadT = t.st.respawn; so.alive = false; a.aboard.push(so); }
     for (const so of t.soldiers) so.board = false;
     floater(a.hx, a.hy - 20, `DUSTOFF: ${a.aboard.length} WOUNDED ABOARD`, '#ff9a8a', 2.2, 18);
     RADIO.say(a.call, a.aboard.length ? `${a.aboard.length} aboard. Heading for the aid station, back in a few minutes.` : 'Nobody at the LZ? Lifting off.', { col: a.col, pri: 1 });
@@ -1026,7 +1026,7 @@ function update(dt) {
   RADIO.update(dt); wxUpdate(dt);
   riverGuard();   /* nobody on the ground steps into a river except over a bridge or pontoon (07zx_rivers.js) */
   G.enemies = G.enemies.filter(e => e.alive);
-  updSupport(dt); { const q = dt * (supOn('farp') ? SUP.farp.charge : 1); for (const k in G.abil) G.abil[k] = Math.max(0, G.abil[k] - q); }
+  updSupport(dt); updRap(dt); { const q = dt * (supOn('farp') ? SUP.farp.charge : 1); for (const k in G.abil) G.abil[k] = Math.max(0, G.abil[k] - q); }
   // chimney smoke from the villages
   for (const ch of TERRAIN.chimneys) if (Math.random() < dt * 1.6) { const [wx, wy] = windXY(); FX.blob(ch[0], ch[1], RAMP.smokeL, 1, rand(3, 5), rand(3, 5), { vz: rand(6, 10), vx: wx * rand(.5, 1), vy: wy * rand(.5, 1), drag: .2, a: .4, layer: 1 }); }
   // wrecks burn

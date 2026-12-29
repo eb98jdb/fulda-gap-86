@@ -1557,6 +1557,16 @@ CHECKS['Huey door gunners shoot at soldiers, Dustoff does not'] = r"""() => { co
   loadLevel(8, 11); newGame(); G.wave = 1; const med = SPR.hueyMed.make(0), arm = SPR.huey.make(0), wide = V => { let m = 0; for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) for (let k = 0; k < V.nz; k++) if (V.c[(k * V.ny + j) * V.nx + i]) { m = Math.max(m, Math.abs(V.y0 + (j + .5) * VX_RES)); break; } return m; }; if (wide(arm) < wide(med) + .5) F.push('no guns drawn on the armed Huey'); newGame(); return F; }"""
 
 
+CHECKS['wounded men do not wade a river to their helicopter'] = r"""() => { const F = [];
+  /* 29 Dec, test/rivers.py: riflemen ran straight through the Elbe to a Huey on the other bank */
+  loadLevel(28, 1); newGame(); SCREEN = 'play'; G.supply = 1e5; const t = build(0, 'trench'), so = t.soldiers[0]; let at = null;
+  for (let s = 200; s < RIVERP.len - 200 && !at; s += 20) { const r = pathAt(RIVERP, s), w = 8 * RIVER_K + 50, nx = -Math.sin(r.ang), ny = Math.cos(r.ang); if (nearestRoad(r.x, r.y).d > 130) at = [[r.x + nx * w, r.y + ny * w], [r.x - nx * w, r.y - ny * w]]; }
+  if (!at) return ['no stretch of river to test'];
+  const go = (hx, hy) => { for (const m of t.soldiers) { m.board = false; m.hp = m.max; } so.alive = true; so.away = false; so.hp = 1; so.x = at[0][0]; so.y = at[0][1]; hueyArrive({ tgt: t, med: true, trip: 1, hx, hy: hy - 16 }); return !!so.board; };
+  if (go(...at[1])) F.push('he runs through the water'); if (!go(at[0][0] + 6, at[0][1])) F.push('he does not board on his own bank');
+  newGame(); return F; }"""
+
+
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side
     part = re.fullmatch(r'(\d+)/(\d+)', sys.argv[1]) if len(sys.argv) > 1 else None

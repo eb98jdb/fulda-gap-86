@@ -494,7 +494,7 @@ function hueyArrive(a) {
   for (let i = 0; i < 10; i++) FX.blob(a.hx + rand(-6, 6), a.hy + 18 + rand(-4, 4), ramp, 2, rand(5, 9), rand(2.5, 4), { vz: rand(8, 16), vx: rand(4, 12), drag: .5, a: .8, fadeIn: true, delay: i * .08 });
   if (a.trip === 1) usay(t, a.med ? 'Red smoke out, LZ is hot! Wounded are ready.' : 'Green smoke out!');
   // walking wounded head for the helicopter
-  if (a.med && a.trip === 1) for (const so of casualties(t)) { so.board = true; if (so.target && so.target.blocker === so) so.target.blocker = null; so.target = null; }
+  if (a.med && a.trip === 1) for (const so of casualties(t)) { if (riverBetween(so.x, so.y, a.hx, a.hy + 16)) continue; /* he does not wade a river to reach it (29 Dec) */ so.board = true; if (so.target && so.target.blocker === so) so.target.blocker = null; so.target = null; }
 }
 function hueyHover(a) {
   const t = a.tgt;

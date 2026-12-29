@@ -1252,6 +1252,13 @@ CHECKS['the Lynx has a solid nose ahead of its windscreen, and launchers no wide
   for (let k = 0; k < V.nz; k++) for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) { const c = at(i, j, k); if (!c) continue; nose = Math.max(nose, i); if (c === AIRC.glass || c === AIRC.glint) glass = Math.max(glass, i); const x = V.x0 + i * VX_RES; if (x > 0 && x < 2) wide = Math.max(wide, Math.abs(V.y0 + (j + .5) * VX_RES)); }
   const solid = (nose - glass) * VX_RES; if (solid < 1 || solid > 1.7) F.push('solid nose ' + solid.toFixed(2) + ' m, should be about 1.3'); if (wide > 2) F.push('launchers reach ' + wide.toFixed(2) + ' m out'); return F; }"""
 
+CHECKS['a model filled in a few parts at a time is the same as one made at once'] = r"""() => { const F = [], was = VX_RES, S = { huey: SPR.huey, su25: SPR.su25, c130: SPR.c130, striker: SPR.veh.striker.hull, jeep: SPR.jeep.hull };   // stretched, roundels and stars, slimmed
+  for (const k in S) try { VX_RES = .05; VX_LATE = false; const a = S[k].make(0).c; VX_LATE = true; const V = S[k].make(0); VX_LATE = false; while (!V.settle(2)); const b = V.c; let n = a.length === b.length ? 0 : 1; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; if (n) F.push(k + ': ' + n + ' blocks differ'); } finally { VX_RES = was; VX_LATE = false; } return F; }"""
+
+CHECKS['a landing ship picks a beach with room beside the ships on the gun line'] = r"""() => { const F = []; let low = 1e9; loadLevel(28, 5); newGame(); G.navyPlan = { gun: null, amphib: null };
+  for (let n = 0; n < 40; n++) { G.ships = []; for (const [k, f] of [['dd', .35], ['bb', .62]]) { const S = spawnShip(k); S.st = 'station'; S.x = S.stX = WW * f; S.y = laneY(S.x); } launchAmphib('lst'); const L = G.ships[2]; for (const o of G.ships.slice(0, 2)) low = Math.min(low, Math.abs(o.x - L.bx) - (NAVY[o.k].len + NAVY.lst.len) / 2); }
+  if (low < 80) F.push('only ' + Math.round(low) + ' to spare'); G.ships = []; return F; }"""
+
 CHECKS['the F-111 sweeps its wings, and the span changes'] = r"""() => { const F = [], span = s => { const B = vxBaked(s, 0); let a = B.ny, b = 0; for (let j = 0; j < B.ny; j++) for (let i = 0; i < B.nx; i++) if (B.Hm[j * B.nx + i] >= 0) { a = Math.min(a, j); b = Math.max(b, j); } return b - a; };
   const at = p => f111Set({ k: 'f111', p }), far = span(at(-1500)), aim = span(at(0)), gone = span(at(1500)); if (aim < far * 1.3) F.push('spread ' + aim + ', swept ' + far); if (gone > aim * .8) F.push('does not sweep back to leave: ' + gone); return F; }"""
 

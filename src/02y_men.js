@@ -58,12 +58,17 @@ function manHat(V, o, x, y) {
   if (o.hat === 'beret') return on((a, b, c) => { const r = R(a, b); return r > .36 && r < .46 && a < x + .2 ? cdark(c, .28) : r < .2 && a < x ? clight(c, .14) : 0; });
   if (o.hat === 'pad') return on((a, b, c) => { const r = R(a, b); return Math.abs(Math.abs(b - y) - .42) < .08 && Math.abs(a - x) < .16 ? rgba(24, 24, 24) : a > x + .3 && r < .5 ? rgba(112, 128, 134) : 0; });   // earphones and goggles pushed up
   if (lum(h) > .75) return on((a, b, c) => { const r = R(a, b); return a > x + .16 && r < .46 ? rgba(44, 52, 62) : a > x + .06 && a <= x + .16 && r < .46 ? rgba(176, 178, 176) : Math.abs(b - y) < .07 && r < .42 ? rgba(190, 74, 54) : 0; });
+  if (o.hat === 'hair') return on((a, b, c) => { const r = R(a, b), t = Math.atan2(b - y - .08, a - x - .16), s = vnoise(t * 6 + 20, r * 2.4, 89); return r > .56 ? 0 : Math.abs(b - y - .08) < .03 && a > x - .1 ? cdark(c, .3) : s > .6 ? clight(c, .14) : s < .38 ? cdark(c, .16) : 0; });   // hair falling from a parting
+  if (o.cover && vxClose()) return on((a, b, c) => {   // woodland cloth stretched over the shell, pleated under an elastic band with two pale tabs at the back
+    const r = R(a, b), t = Math.atan2(b - y, a - x), n = vnoise(a * 4.6 + 3, b * 4.6 + o.rim * 9, 90), m = vnoise(a * 5.4 + 30, b * 5.4, 91); if (r > .4 && r < .47) return a < x - .3 && Math.abs(Math.abs(b - y) - .13) < .045 ? rgba(186, 188, 150) : rgba(44, 48, 34);
+    const k = m > .7 ? rgba(44, 44, 36) : n > .58 ? rgba(104, 82, 54) : n < .36 ? rgba(60, 78, 46) : r < .5 ? rgba(112, 122, 80) : c; return r > .5 ? cdark(k, .12) : r > .32 && Math.sin(t * 13) > .72 ? cdark(k, .18) : k; });
   if (o.cover) return on((a, b, c) => { const r = R(a, b); return a < x - .28 && r < .5 && Math.abs(Math.abs(b - y) - .15) < .06 ? rgba(214, 214, 180) : r > .32 && r < .43 ? cdark(c, .34) : r >= .5 ? cdark(c, .12) : 0; });
   if (o.rim === .56) return on((a, b, c) => { const r = R(a, b); return a > x + .2 && a < x + .36 && Math.abs(b - y) < .07 ? rgba(190, 52, 42) : r > .46 ? cdark(c, .22) : vnoise(a * 5 + 9, b * 5 + 9, 88) > .66 ? clight(c, .13) : 0; });
   return on((a, b, c) => { const n = hash2(Math.round(a * 10), Math.round(b * 10), 87); return R(a, b) > .56 ? 0 : n > .82 ? rgba(150, 130, 84) : n < .16 ? rgba(66, 88, 44) : Math.floor(a * 10) + Math.floor(b * 10) & 1 ? cdark(c, .14) : 0; });
 }
 /* a man standing at (cx, cy), facing along x: boots a stride apart, body, pack, arms brought together on his weapon, headgear */
 function vxBody(V, cx, cy, o, st = 1, arms = true) {
+  V.folk = true;
   const cam = typeof o.b === 'number' ? o.b : vxCamo(o.b, 1.1, o.seed || 5, o.w), dk = typeof o.b === 'number' ? cdark(o.b, .3) : cdark(o.b[0], .3);
   const limb = (x0, y0, x1, y1, r, z0, z1, col) => V.fill(Math.min(x0, x1) - r, Math.max(x0, x1) + r, Math.min(y0, y1) - r, Math.max(y0, y1) + r, z0, z1, (x, y) => { const dx = x1 - x0, dy = y1 - y0, t = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - x0 - dx * t, y - y0 - dy * t) <= r; }, col);
   for (const s of [-1, 1]) { const f = s * st * .45; limb(cx - .1, cy + s * .36, cx + f, cy + s * .4, .24, 0, .9, dk); V.box(cx + f - .1, cx + f + .3, cy + s * .4 - .2, cy + s * .4 + .2, 0, .7, MAN.boot); }
@@ -96,15 +101,28 @@ function vxM60Tur(f = 0) {   // M60 on its tripod: the gunner behind, his assist
   const V = new Vox(-1.9, 2.7, -2.1, 1.3, 3.2), q = [0, .2, .1][f];   // f 1 and 2 while it fires: the gun runs back into his shoulder and the belt jumps along
   vxBody(V, -.7 - q * .6, .2, { ...MEN.sol, pack: null }, 1); vxBody(V, -.4, -1.3, { ...MEN.sol, pack: null, seed: 8 }, -1, false);
   for (const [x, y] of [[1.7, -.6], [1.7, .8], [-.1, .1]]) V.fill(Math.min(x, .8) - .1, Math.max(x, .8) + .1, -.8, 1, 0, 1.6, (px, py, z) => { const t = clamp((px - .8) / (x - .8), 0, 1); return Math.abs(py - (.1 + (y - .1) * t)) < .12 && Math.abs(z - (1.5 - t * 1.2)) < .2; }, VXC.metal);
+  if (vxClose()) {   // part by part: butt, receiver with its feed cover, carrying handle, ribbed forearm, barrel over the gas cylinder, front sight, flash hider, the bipod folded back
+    const G = MAN.gun, L = rgba(74, 76, 80), M = rgba(104, 106, 108), y = .15, X = v => v - q;
+    V.fill(X(-.35), X(.35), y - .14, y + .14, 1.6, 2.1, (x, b, z) => Math.abs(b - y) < .06 + clamp((X(.35) - x) * .13, 0, .08), rgba(40, 41, 40)); V.box(X(.3), X(1.2), y - .11, y + .11, 1.6, 2.1, G); V.box(X(.62), X(1.12), y - .14, y + .1, 2.05, 2.2, L); V.box(X(.66), X(1.08), y - .04, y, 2.2, 2.25, M); V.box(X(.9), X(.96), y + .1, y + .24, 1.9, 2.1, M);
+    V.box(X(1.2), X(1.75), y - .11, y + .11, 1.6, 2.05, (x) => Math.floor(x * 10 + 40) & 1 ? G : rgba(58, 60, 60)); V.cyl('x', 0, y, 2.06, .05, X(1.2), X(2.5), L); V.cyl('x', 0, y + .02, 1.8, .045, X(1.75), X(2.2), G); V.cyl('x', 0, y, 2.06, .075, X(2.42), X(2.62), G); V.box(X(2.3), X(2.35), y - .025, y + .025, 2.1, 2.32, M);
+    V.box(X(1.3), X(1.36), y - .02, y + .28, 2.1, 2.2, L); V.box(X(1.3), X(1.6), y + .24, y + .29, 2.1, 2.2, L); for (const s of [-1, 1]) V.fill(X(1.6), X(2.3), y - .3, y + .3, 1.5, 1.85, (x, b) => Math.abs(b - y - s * (.1 + (X(2.3) - x) * .16)) < .03, G);
+    for (let k = 0; k < 8; k++) { const b = -.08 - k * .09, x = X(.72) + Math.sin(k * .7 + f) * .04; V.box(x - .17, x + .1, b - .03, b + .03, 1.7, 2.0, rgba(204, 164, 74)); V.box(x + .1, x + .2, b - .02, b + .02, 1.7, 1.96, rgba(156, 92, 52)); } V.box(.4, 1.0, -1.2, -.8, .8, 1.7, (x, b) => x < .46 || x > .94 || b < -1.14 ? cdark(VXC.olive, .25) : Math.abs(b + 1) < .05 && x > .55 && x < .85 ? KITC.sten : VXC.olive);
+    return V;
+  }
   V.box(-.1 - q, .5 - q, 0, .3, 1.6, 2.1, MAN.gun); V.box(.4 - q, 1.3 - q, -.1, .4, 1.6, 2.2, MAN.gun); V.box(1.2 - q, 2.6 - q, 0, .3, 1.7, 2.1, MAN.gun); V.box(1.2 - q, 2.0 - q, 0, .3, 2.0, 2.2, VXC.metal);
   V.box(.5, .8, -.8, -.1, 1.6, 2.0, (x, y) => (Math.floor(y * 10 + 20.01 + f) & 1) ? rgba(196, 156, 70) : rgba(120, 92, 44)); V.box(.4, 1.0, -1.2, -.8, .8, 1.7, VXC.olive);   // the belt and its box
   return V;
+}
+/* what is stencilled on a missile's tube: a brown and a yellow band, a line of lettering, the strap round it */
+function tubeMarks(V, x0, x1, y, r) {
+  const L = x1 - x0, at = x => (x - x0) / L; return KIT.paint(V, x0, x1, y - r, y + r, (x, b, c) => { if (lum(c) < .2) return 0; const u = at(x), i = Math.round(x * 20), j = Math.round((b - y) * 20); if (u > .84 && u < .87) return rgba(196, 166, 62); if (u > .89 && u < .91) return rgba(116, 72, 46); if (Math.abs(u - .36) < .012 || Math.abs(u - .62) < .012) return cdark(c, .4); if (u > .42 && u < .58 && (j === -1 || j === 1) && hash2(i, j, 442) > .4) return rgba(38, 40, 28); return 0; });
 }
 /* f: 0 ready, 1 the shot, 2 the empty tube thrown down beside him, 3 a new one going on to the bipod */
 function vxDragonTur(f = 0) {   // M47 Dragon: the front of the tube on its bipod, the gunner sitting behind the tracker on its left
   const V = new Vox(-2.6, 2.5, -1.5, 1.9, 3.2), G = rgba(112, 120, 78), E = rgba(92, 98, 64), tube = (dx, y, z) => { V.cyl('x', 0, y, z, .28, -1.7 + dx, 2.0 + dx, G); V.cyl('x', 0, y, z, .36, -1.9 + dx, -1.4 + dx, E); V.cyl('x', 0, y, z, .34, 1.9 + dx, 2.3 + dx, MAN.gun); };
   vxBody(V, [-.7, -.9, -.8, -.75][f], [-.35, -.35, -.35, -.1][f], { ...MEN.sol, pack: null, rim: .56 }, 1);
   if (f === 2) tube(-.3, 1.5, .4); else tube([0, -.2, 0, -.6][f], .4, f === 3 ? 2.1 : 2.3);
+  if (vxClose() && f !== 2) tubeMarks(V, -1.2, 1.7, .4, .3);
   const tx = f === 2 ? -.3 : 0; V.box(-.1 + tx, .5 + tx, -.2, .2, 1.8, 2.5, MAN.gun); V.box(.4 + tx, .6 + tx, -.1, .1, 2.0, 2.5, rgba(70, 104, 120));   // SU-36/P day tracker
   for (const s of [-1, 1]) V.fill(1.3, 1.8, s < 0 ? -.6 : .4, s < 0 ? .4 : 1.4, 0, 2.0, (x, y, z) => Math.abs(Math.abs(y - .4) - (2.0 - z) * .45) < .14, VXC.metal);
   return V;
@@ -115,5 +133,5 @@ function vxStingerTur(f = 0, who = MEN.sol) {   // FIM-92: one man on his feet, 
   vxBody(V, f === 1 ? -.3 : -.1, 0, { ...who, pack: null }, f === 1 ? -1 : 1);
   if (f > 1) { const a = f === 2 ? -.95 : -.5, ca = Math.cos(a), sa = Math.sin(a), z = f === 2 ? 1.6 : 2.1; V.fill(-1.5, 2.6, -1.2, 1.3, z - .25, z + .25, (x, y, k) => { const X = x - .7, Y = y - .1, l = X * ca + Y * sa, d = -X * sa + Y * ca; return Math.abs(l) < 1.55 && d * d + (k - z) ** 2 < .05; }, (x, y) => Math.abs((x - .7) * ca + (y - .1) * sa) > 1.3 ? MAN.gun : f === 2 ? rgba(78, 84, 60) : rgba(104, 116, 72)); return V; }
   V.cyl('x', 0, .5, 2.75, .2, -1.3, 2.3, rgba(104, 116, 72)); V.cyl('x', 0, .5, 2.75, .26, 2.0, 2.4, MAN.gun); V.cyl('x', 0, .5, 2.75, .26, -1.4, -1.1, MAN.gun); V.box(.4, 1.2, .1, .4, 2.3, 2.9, MAN.gun); V.box(1.0, 1.2, .3, .7, 2.9, 3.2, VXC.metal);   // grip and gripstock, the folded aerial
-  return V;
+  return vxClose() ? tubeMarks(V, -1, 1.9, .5, .22) : V;
 }

@@ -151,5 +151,5 @@ function fallPic(P, turn, ang, over, D) {
   return e;
 }
 function drawFallPart(c, P, x, y, ang, turn, over, sc, shadow) {
-  const D = c === HD.c ? Math.min(2, HD.d) : 1, e = fallPic(P, turn, ang, over, D), S = P.S; c.save(); c.translate(x, y); c.rotate(angD(e.h / 16 * TAU, ang)); c.scale(sc, sc); c.drawImage(e.f[shadow ? 1 : 0], -S / 2, -S / 2, S, S); c.restore();
+  const D = c === HD.c ? HD.d > 4 ? 3 : Math.min(2, HD.d) : 1, e = fallPic(P, turn, ang, over, D), S = P.S; c.save(); c.translate(x, y); c.rotate(angD(e.h / 16 * TAU, ang)); c.scale(sc, sc); c.drawImage(e.f[shadow ? 1 : 0], -S / 2, -S / 2, S, S); c.restore();
 }

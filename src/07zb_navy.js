@@ -47,8 +47,10 @@ function updNavy(dt) {
 function launchAmphib(kind) {
   if (kind === 'lst') { const S = spawnShip('lst'); S.jeepsLeft = 3; S.bx = clamp(WW * rand(.3, .6), 200, WW - 200);
     /* it swings in to the beach across the lane, so it lands clear of every ship already on the gun line */
-    const clear = x => G.ships.every(o => o === S || Math.min(Math.abs(o.stX - x), Math.abs(o.x - x)) > (NAVY[o.k].len + NAVY.lst.len) / 2 + 140);   // clear of where each ship is as well as its station
-    for (let i = 0; i < 30 && !clear(S.bx); i++) S.bx = clamp(WW * rand(.2, .8), 200, WW - 200);
+    /* how much sea there is to spare beside a beach: clear of where each ship is as well as of her station. No clear beach in 30 tries: the roomiest of
+       them, along the whole coast (29 Dec: it used to keep the last one tried, and she backed into a destroyer) */
+    const room = x => Math.min(...G.ships.map(o => o === S ? 1e9 : Math.min(Math.abs(o.stX - x), Math.abs(o.x - x)) - (NAVY[o.k].len + NAVY.lst.len) / 2 - 140));
+    let best = room(S.bx); for (let i = 0; i < 30 && best <= 0; i++) { const x = clamp(WW * rand(.1, .9), 200, WW - 200), r = room(x); if (r > best) { best = r; S.bx = x; } }
     shipSay(S, 'Barnstable County, closing the beach. Three Marine jeeps aboard with TOWs and sixties. Ramp down in two minutes or less.', { pri: 2 }); return; }
   const S = spawnShip('lha'); S.variant = kind;
   NAVY.lha.decks.forEach(([lx, ly], i) => {

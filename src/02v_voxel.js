@@ -10,28 +10,39 @@ const VX_PPM = 2.9;
    Parts that only make sense that close ask vxClose() */
 let VX_RES = .1;
 const vxK = () => Math.round(.1 / VX_RES), vxClose = () => VX_RES < .1;
+/* while a model is being made for the closest zoom its parts are only noted down (Vox.q) and filled in afterwards a few at a time, so a
+   big ship does not hold up a frame; anything that looks at the blocks (V.c) first has all of them filled in */
+let VX_LATE = false;
 class Vox {
   // a box of space in metres, x forward, y to the right, z up; origin at the model's pivot
   constructor(x0, x1, y0, y1, z1) {
     this.x0 = x0; this.y0 = y0; this.nx = Math.ceil((x1 - x0) / VX_RES); this.ny = Math.ceil((y1 - y0) / VX_RES); this.nz = Math.ceil(z1 / VX_RES);
-    this.c = new Uint32Array(this.nx * this.ny * this.nz);
+    this.b = new Uint32Array(this.nx * this.ny * this.nz); this.q = VX_LATE ? [] : null;
   }
   /* true proportions (29 Dec, James): everything put in from here on is drawn kx as long and ky as wide (1 or less), so a vehicle first drawn
      too big comes to its real measurements. Anything under .3 m is moved whole, never thinned. KIT's lines and paint follow it */
   slim(kx, ky) { this.fit = [kx, ky]; return this; }
+  get c() { if (this.q && this.q.length) this.settle(Infinity); return this.b; }
+  settle(ms) { const Q = this.q, end = performance.now() + ms; if (!Q) return true; this.q = null; let i = 0; while (i < Q.length && (i === 0 || performance.now() < end)) { const e = Q[i++]; if (typeof e === 'function') e(); else if (ms > 1e5 || !this.slabs(e, Q, i)) this.fill(...e); } Q.splice(0, i); this.q = Q; return !Q.length; }
   // fill every block whose centre passes test(x, y, z) with col (a colour or a function of x, y, z)
+  slabs(e, Q, i) {   // a part of more than 80,000 blocks is cut into layers, each a job of its own
+    if (e.cut) return false; const r = VX_RES, n = (e[1] - e[0]) * (e[3] - e[2]) / r / r, k0 = Math.floor(Math.max(0, e[4]) / r), k1 = Math.min(this.nz, Math.ceil(e[5] / r)), h = Math.max(1, Math.floor(80000 / n)); if (k1 - k0 <= h) return false; const L = [];
+    for (let k = k0; k < k1; k += h) { const p = e.slice(); p.cut = true; p[4] = Math.max(e[4], k * r); p[5] = Math.min(e[5], (k + h) * r); L.push(p); } Q.splice(i, 0, ...L); return true;
+  }
   fill(bx0, bx1, by0, by1, bz0, bz1, test, col) {
+    if (this.q) { this.q.push([bx0, bx1, by0, by1, bz0, bz1, test, col]); return this; }
     if (this.fit) {
       const side = (a, b, k) => { if (b - a >= .3) return [a * k, b * k, v => v / k]; const d = (a + b) / 2 * (k - 1); return [a + d, b + d, v => v - d]; }, [X0, X1, ix] = side(bx0, bx1, this.fit[0]), [Y0, Y1, iy] = side(by0, by1, this.fit[1]), T = test, C = col;
       bx0 = X0; bx1 = X1; by0 = Y0; by1 = Y1; if (T) test = (x, y, z) => T(ix(x), iy(y), z); if (typeof C === 'function') { col = (x, y, z) => C(ix(x), iy(y), z); col.flat = C.flat || C.length < 3; }
     }
+    const C = this.b;
     const r = VX_RES, i0 = Math.max(0, Math.floor((bx0 - this.x0) / r)), i1 = Math.min(this.nx - 1, Math.ceil((bx1 - this.x0) / r)),
       j0 = Math.max(0, Math.floor((by0 - this.y0) / r)), j1 = Math.min(this.ny - 1, Math.ceil((by1 - this.y0) / r)),
       k0 = Math.max(0, Math.floor(bz0 / r)), k1 = Math.min(this.nz - 1, Math.ceil(bz1 / r));
     const own = typeof col === 'function', w = i1 - i0 + 1, memo = own && w > 0 && j1 >= j0 && k1 > k0 && (col.flat || col.length < 3) ? new Float64Array(w * (j1 - j0 + 1)).fill(-1) : null;   // a colour that asks only for x and y is the same at every height, so it is worked out once a column
     for (let k = k0; k <= k1; k++) { const z = (k + .5) * r; if (z < bz0 || z > bz1) continue; for (let j = j0; j <= j1; j++) { const y = this.y0 + (j + .5) * r; if (y < by0 || y > by1) continue; for (let i = i0; i <= i1; i++) { const x = this.x0 + (i + .5) * r;
       if (x < bx0 || x > bx1 || (test && !test(x, y, z))) continue;
-      let q = col; if (memo) { const m = (j - j0) * w + i - i0; q = memo[m]; if (q < 0) q = memo[m] = col(x, y, z) >>> 0; } else if (own) q = col(x, y, z); this.c[(k * this.ny + j) * this.nx + i] = q; } } }
+      let q = col; if (memo) { const m = (j - j0) * w + i - i0; q = memo[m]; if (q < 0) q = memo[m] = col(x, y, z) >>> 0; } else if (own) q = col(x, y, z); C[(k * this.ny + j) * this.nx + i] = q; } } }
     return this;
   }
   box(x0, x1, y0, y1, z0, z1, col) { return this.fill(x0, x1, y0, y1, z0, z1, null, col); }
@@ -72,23 +83,27 @@ function vxSet(make, ph = 1, opt = {}) {
   return { n: opt.n || 32, S: Math.ceil(ext * 2 * VX_PPM) + 4, lazy: true, vox: true, make, fin: opt.fin || (opt.ground || opt.char || opt.shadowA ? 0 : 'veh'), char: !!opt.char, soft: opt.soft || 0, ground: !!opt.ground, bk: [], shc: rgba(8, 10, 6, opt.shadowA ?? 95), fr: L(), sh: L() };
 }
 /* the model boiled down to what is seen from above: height, colour and how sheltered each block is */
-function vxBaked(set, p, made) {
+function vxBaked(set, p, made) { const g = vxBaking(set, p, made); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+function* vxBaking(set, p, made) {
   if (set.bk[p]) return set.bk[p]; const V = made || set.make(p / set.fr.length); if (V.Hm) return (set.bk[p] = V);   /* tipped models come as a height map already */
   if (V.pipes) set.pipes = V.pipes;
-  const nx = V.nx, ny = V.ny, nz = V.nz, r = VX_RES, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny);
-  for (let k = nz - 1, n = nx * ny; k >= 0; k--) for (let o = 0, q = k * n; o < n; o++, q++) if (V.c[q] && !Cm[o]) { Hm[o] = (k + 1) * r; Cm[o] = V.c[q]; }   // layer by layer from the top, as the blocks lie in memory
-  if (set.char) vxBurn(Hm, Cm, nx, ny, set.ruin ? p : 0); else if (set.fin) vxFinish(Hm, Cm, nx, ny, set.fin);
-  for (let q = 0; q < set.soft; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 1.6) { s += g; m++; } } Hm[o] = s / m; } }   // aircraft skins: a curve one block high at a time is smoothed, so tapering bodies don't show terraces
+  const nx = V.nx, ny = V.ny, nz = V.nz, r = VX_RES, B = V.c, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny);
+  for (let k = nz - 1, n = nx * ny; k >= 0; k--) for (let o = 0, q = k * n; o < n; o++, q++) if (B[q] && !Cm[o]) { Hm[o] = (k + 1) * r; Cm[o] = B[q]; }   // layer by layer from the top, as the blocks lie in memory
+  yield;
+  if (set.char) vxBurn(Hm, Cm, nx, ny, set.ruin ? p : 0); else if (set.fin) vxFinish(Hm, Cm, nx, ny, set.fin, V.folk);
+  yield; for (let q = 0; q < set.soft; q++) { if (q) yield; const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 1.6) { s += g; m++; } } Hm[o] = s / m; } }   // aircraft skins: a curve one block high at a time is smoothed, so tapering bodies don't show terraces
+  yield;
   set.bk[p] = vxField(Hm, Cm, nx, ny, V.x0, V.y0); set.bk[p].ground = set.ground; return set.bk[p];
 }
-/* the same model in 5 cm blocks. Wrecks and bare earth stay as they are */
+/* the same model in 5 cm blocks. Bare earth stays as it is */
 function vxBakedFine(set, p) { const g = vxFining(set, p); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
-/* in two steps, the model and then what is seen of it, so a frame need not carry both */
+/* in steps, the model and then what is seen of it bit by bit, so a frame need not carry it all; the block size is put back between them */
 function* vxFining(set, p) {
-  if (set.char || set.ground) return vxBaked(set, p); const F = set.bf || (set.bf = []); if (F[p]) return F[p];
+  if (set.ground) return vxBaked(set, p); const F = set.bf || (set.bf = []); if (F[p]) return F[p];
   const was = VX_RES, s = Object.create(set); s.bk = []; s.soft = set.soft * 2; let V;
-  VX_RES = .05; try { V = set.make(p / set.fr.length); } finally { VX_RES = was; } yield; if (F[p]) return F[p];
-  VX_RES = .05; try { F[p] = vxBaked(s, p, V); } finally { VX_RES = was; } return F[p];
+  VX_RES = .05; VX_LATE = true; try { V = set.make(p / set.fr.length); } finally { VX_RES = was; VX_LATE = false; } yield;
+  for (let done = !V.q; !done;) { if (F[p]) return F[p]; VX_RES = .05; try { done = V.settle(5); } finally { VX_RES = was; } yield; } if (F[p]) return F[p]; V.q = null;
+  for (const g = vxBaking(s, p, V); ;) { let q; VX_RES = .05; try { q = g.next(); } finally { VX_RES = was; } if (q.done) return F[p] || (F[p] = q.value); yield; }
 }
 /* the slopes and the sheltered places, worked out from the height map */
 function vxField(Hm, Cm, nx, ny, x0, y0) {
@@ -98,9 +113,9 @@ function vxField(Hm, Cm, nx, ny, x0, y0) {
 }
 /* burnt out: soot over everything, rust and bare metal showing through, paint left in a few places, the thin plates sagging */
 function vxBurn(Hm, Cm, nx, ny, v = 0) {   // v: which look. 0 sooty, 1 burnt from the back with paint left in front, 2 burnt right through to rust and ash
-  const soot = rgba(36, 31, 27), metal = rgba(112, 100, 88), ash = rgba(134, 126, 116), rust = rgba(126, 76, 46);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0 || Cm[o] === HOLE) continue; const n = vnoise(i * .16 + v * 30, j * .16, 141), m = vnoise(i * .5, j * .5 + v * 30, 142) + (v === 2 ? .1 : 0), h = hash2(i, j, 143);
-    let c = cmix(soot, metal, clamp(lum(Cm[o]) * 1.5 * (.5 + n), 0, 1)); if (n > .6) c = cmix(c, ash, (n - .6) * 1.8); if (m > .66) c = cmix(c, rust, .55); if (v === 2 && n > .45) c = cmix(c, ash, .25); if (v === 1) { const k = clamp((i / nx - .42) * 2.2 + (n - .5) * 1.4, 0, .75); c = cmix(c, cdark(Cm[o], .3), k); } if (h > .93) c = clight(c, .12); Cm[o] = c; Hm[o] = Math.max(.1, Hm[o] - (m > .74 ? .2 : 0)); }
+  const soot = rgba(36, 31, 27), metal = rgba(112, 100, 88), ash = rgba(134, 126, 116), rust = rgba(126, 76, 46), g = vxK();
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0 || Cm[o] === HOLE) continue; const n = vnoise(i / g * .16 + v * 30, j / g * .16, 141), m = vnoise(i / g * .5, j / g * .5 + v * 30, 142) + (v === 2 ? .1 : 0), h = hash2(i, j, 143);
+    let c = cmix(soot, metal, clamp(lum(Cm[o]) * 1.5 * (.5 + n), 0, 1)); if (g > 1) { const q = vnoise(i * .22, j * .035, 144), b = Math.abs(vnoise(i * .1 + 9, j * .1, 145) - .5); if (q > .68) c = cdark(c, .3); else if (q < .26) c = cmix(c, ash, .28); if (b < .018) c = cdark(c, .45); else if (b < .04) c = cmix(c, rust, .5); }   /* close to: runs of soot and ash, paint blistered along cracks */ if (n > .6) c = cmix(c, ash, (n - .6) * 1.8); if (m > .66) c = cmix(c, rust, .55); if (v === 2 && n > .45) c = cmix(c, ash, .25); if (v === 1) { const k = clamp((i / nx - .42) * 2.2 + (n - .5) * 1.4, 0, .75); c = cmix(c, cdark(Cm[o], .3), k); } if (h > .93) c = clight(c, .12); Cm[o] = c; Hm[o] = Math.max(.1, Hm[o] - (m > .74 ? .2 : 0)); }
 }
 // ---- a model tipped nose-up ----
 /* only the outside of the model matters: its blocks with an open side, as x, y, z, colour */

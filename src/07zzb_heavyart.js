@@ -23,7 +23,7 @@ function vxMilanTur(f = 0, men = MEN.de, two = true) {   // a Milan post: the sh
   for (const a of [.55, 2.6, 4.2]) V.fill(-.6, 1.3, -1, 1, 0, 1.2, (x, y, z) => { const r = (1.2 - z) * .75; return Math.hypot(x - .3 - Math.cos(a) * r, y - .3 - Math.sin(a) * r) < .13; }, VXC.metal);
   V.box(0, .6, .1, .5, 1.1, 1.5, VXC.black); V.box(-.1, .4, -.25, .1, 1.3, 1.9, MILAN_CAP); V.box(.3, .5, -.2, .05, 1.5, 1.8, VXC.glass); V.box(-.1, .35, -.3, .1, 1.9, 2.2, VXC.metal);   // the firing post, its sight and the thermal sight on top
   const tube = (dx, y, z) => { V.cyl('x', 0, y, z, .24, -1.1 + dx, 1.5 + dx, MILAN_TUBE); V.cyl('x', 0, y, z, .3, -1.2 + dx, -.8 + dx, MILAN_CAP); V.cyl('x', 0, y, z, .3, 1.3 + dx, 1.6 + dx, MILAN_CAP); };
-  if (f === 2) tube(-1.2, 1.4, .3); else tube(f === 3 ? -.6 : 0, .4, 1.75); if (f !== 3 && two) tube(-1.2, -1.45, 1.9); return V;
+  if (f === 2) tube(-1.2, 1.4, .3); else tube(f === 3 ? -.6 : 0, .4, 1.75); if (f !== 3 && two) tube(-1.2, -1.45, 1.9); if (vxClose() && f !== 2) tubeMarks(V, -.8, 1.2, .4, .26); if (vxClose() && f !== 3 && two) tubeMarks(V, -2, 0, -1.45, .26); return V;
 }
 function vxMilanStack() {   // spare rounds in their tubes, laid on battens
   const V = new Vox(-1.3, 1.3, -.9, .9, 1.2); for (const x of [-.6, .6]) V.box(x - .1, x + .1, -.8, .8, 0, .2, VXC.wood);

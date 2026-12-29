@@ -27,8 +27,10 @@ SCEN['the closest level is made of finer blocks'] = r"""() => { const F = [], M 
   /* what the zoom is for: a dark visor beside a pale helmet in the cockpit, and a barrel, a wooden stock and a brown magazine on the rifle */
   const has = (s, f) => { const b = vxBakedFine(s, 0); let n = 0; for (let i = 0; i < b.Cm.length; i++) if (b.Hm[i] >= 0) { const c = b.Cm[i]; if (f(c & 255, c >> 8 & 255, c >> 16 & 255)) n++; } return n; };
   if (has(SPR.a10, (r, g, b) => r > 150 && g < 90 && b < 80) < 2) F.push('no stripe on the pilot\'s helmet'); if (has(SPR.inf.hull, (r, g, b) => r > 85 && r < 150 && g < r * .72 && b < g) < 6) F.push('no magazine on the rifle');
-  /* a wreck stays coarse, a huge aircraft keeps the level before */
-  if (vxBakedFine(SPR.t72.wreck, 0) !== vxBaked(SPR.t72.wreck, 0)) F.push('a wreck is made twice'); if (hdLev(SPR.b52, 8) !== 4) F.push('a B-52 is made at the closest level'); if (hdLev(SPR.t72.hull, 8) !== 8) F.push('a T-72 is not');
+  /* wrecks, bombers and ships too: kept without their empty margins, and made in small steps that give the very same model */
+  const fin = (s, late) => { const q = Object.create(s); q.bf = null; if (late) { const g = vxFining(q, 0); let r = g.next(); while (!r.done) r = g.next(); return r.value; } VX_RES = .05; let V; try { V = s.make(0); } finally { VX_RES = .1; } const g = vxBaking(Object.assign(Object.create(s), { bk: [], soft: s.soft * 2 }), 0, V); let r; do { VX_RES = .05; try { r = g.next(); } finally { VX_RES = .1; } } while (!r.done); return r.value; };
+  for (const n of ['t72.wreck', 't72.hull', 'b52', 'dd', 'hind.hull']) { const s = n.split('.').reduce((a, b) => a[b], SPR), a = fin(s, true), b = fin(s, false); if (hdLev(s, 8) !== 8) F.push(n + ' is not made at the closest level'); if (a.r !== .05) F.push(n + ' is made of coarse blocks'); if (a.Hm.length !== b.Hm.length || a.Hm.some((h, i) => h !== b.Hm[i]) || a.Cm.some((c, i) => c !== b.Cm[i])) F.push(n + ' differs when it is made in steps'); }
+  const g = blockGen(SPR.dd, 0, 3, 8); let r = g.next(); while (!r.done) r = g.next(); const [cv] = r.value.v, full = SPR.dd.S * 8; if (cv.width * cv.height > full * full * .6 || !cv.at || Math.abs(cv.at[2] * 8 - cv.width) > .01) F.push('the empty margins of a ship are kept');
   return F; }"""
 
 SCEN['every map draws at the closest zoom'] = r"""() => { const F = []; QUAL.lv = 0;   /* 29 Dec: boats, piers and lighthouses had no picture for the closest level, and the drawing stopped */

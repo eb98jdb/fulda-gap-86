@@ -343,7 +343,7 @@ function thermalLUT(c, k) {
 function drawProps(c, a) {
   const X = a.x / 2, Y = a.y / 2, ca = Math.cos(a.ang), sa = Math.sin(a.ang), ph = G.t * 31 + (a.p || 0) * .01;
   for (const [i, lat] of [[0, -20], [1, -10], [2, 9], [3, 19]]) {
-    const px = X + ca * 11.5 - sa * lat, py = Y + sa * 11.5 + ca * lat;
+    const [u, v] = bent((a.spr || a.k) === 'an12' ? 'an12' : 'c130', 11.5, lat), px = X + ca * u - sa * v, py = Y + sa * u + ca * v;
     pline(c, px + sa * 4, py - ca * 4, px - sa * 4, py + ca * 4, 'rgba(190,190,178,.22)');
     for (let k = 0; k < 2; k++) { const L = 4.5 * Math.cos(ph + i * .9 + k * Math.PI / 2); pline(c, px, py, px - sa * L, py + ca * L, 'rgba(24,24,20,.85)'); pline(c, px, py, px + sa * L, py - ca * L, 'rgba(24,24,20,.85)'); }
     if (c === HD.c) { for (const q of [-1, 1]) pline(c, px + sa * 4.2 * q, py - ca * 4.2 * q, px + sa * 4.6 * q, py - ca * 4.6 * q, 'rgba(214,176,60,.55)'); c.fillStyle = '#6c6e66'; hdDot(c, px, py, 1); } else { c.fillStyle = '#1e1e1a'; c.fillRect(Math.round(px), Math.round(py), 1, 1); }
@@ -378,7 +378,7 @@ function drawDowned(c, a, shadow) {
   c.restore();
   if (a.domeOff) {   /* the fuselage where the rotodome stood: bare struts on a grey back */
     c.save(); c.translate(Math.round(a.x / 2 + ox), Math.round(a.y / 2 + oy)); c.rotate(a.ang); c.scale(sc * ps, sc * rs);
-    c.fillStyle = shadow ? 'rgba(0,0,0,.35)' : '#b0b4b8'; c.fillRect(13 - W / 2, -3, 18, 6); if (!shadow) { c.fillStyle = '#3a3c40'; c.fillRect(19 - W / 2, -1, 1, 2); c.fillRect(25 - W / 2, -1, 1, 2); }
+    c.fillStyle = shadow ? 'rgba(0,0,0,.35)' : '#b0b4b8'; const o = (art.in || [0])[0]; c.fillRect(13 + o - W / 2, -3, 18, 6); if (!shadow) { c.fillStyle = '#3a3c40'; c.fillRect(19 + o - W / 2, -1, 1, 2); c.fillRect(25 + o - W / 2, -1, 1, 2); }
     c.restore();
   }
   for (const p of P) { // the torn-off pieces, fluttering down on their own

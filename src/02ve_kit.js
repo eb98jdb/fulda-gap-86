@@ -9,10 +9,11 @@ const KIT = {
   bare: false,   // true while a wreck is being made: nobody in the hatches
   /* height of the top block over (x, y) in blocks, 0 for none */
   top(V, i, j) { if (i < 0 || j < 0 || i >= V.nx || j >= V.ny) return 0; const n = V.nx * V.ny, C = V.c; for (let k = V.nz - 1, o = k * n + j * V.nx + i; k >= 0; k--, o -= n) if (C[o]) return k + 1; return 0; },
-  z(V, x, y) { return KIT.top(V, Math.floor((x - V.x0) / VX_RES + 1e-6), Math.floor((y - V.y0) / VX_RES + 1e-6)) * VX_RES; },
+  z(V, x, y) { if (V.fit) { x *= V.fit[0]; y *= V.fit[1]; } return KIT.top(V, Math.floor((x - V.x0) / VX_RES + 1e-6), Math.floor((y - V.y0) / VX_RES + 1e-6)) * VX_RES; },
   /* paint on whatever lies on top inside the box: f(x, y, colour, z) gives the new colour, or 0 to leave it. up: raise it by so many blocks */
   paint(V, x0, x1, y0, y1, f, up = 0) {
     if (V.q) { V.q.push(() => KIT.paint(V, x0, x1, y0, y1, f, up)); return V; }   // noted down for later (VX_LATE)
+    if (V.fit) { const [kx, ky] = V.fit, F = f; x0 *= kx; x1 *= kx; y0 *= ky; y1 *= ky; f = (x, y, c, z) => F(x / kx, y / ky, c, z); }   // Vox.slim
     const r = VX_RES, n = V.nx * V.ny, i0 = Math.max(0, Math.round((x0 - V.x0) / r)), i1 = Math.min(V.nx, Math.round((x1 - V.x0) / r)), j0 = Math.max(0, Math.round((y0 - V.y0) / r)), j1 = Math.min(V.ny, Math.round((y1 - V.y0) / r));
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const t = KIT.top(V, i, j); if (!t) continue; const o = (t - 1) * n + j * V.nx + i, c = f(V.x0 + (i + .5) * r, V.y0 + (j + .5) * r, V.c[o], t * r); if (!c) continue; if (up) for (let k = 0; k < up && t + k < V.nz; k++) V.c[o + (k + 1) * n] = c; else V.c[o] = c; }
     return V;
@@ -20,6 +21,7 @@ const KIT = {
   /* a line of blocks from one point to another lying on the surface; k: how much darker than what is under it, or a colour in col */
   line(V, xa, ya, xb, yb, k = .22, col = 0, up = 0) {
     if (V.q) { V.q.push(() => KIT.line(V, xa, ya, xb, yb, k, col, up)); return V; }
+    if (V.fit) { xa *= V.fit[0]; xb *= V.fit[0]; ya *= V.fit[1]; yb *= V.fit[1]; }
     const L = Math.max(Math.abs(xb - xa), Math.abs(yb - ya)) / VX_RES, n = V.nx * V.ny, was = -1; let last = was;
     for (let q = 0; q <= L; q++) { const x = xa + (xb - xa) * q / (L || 1), y = ya + (yb - ya) * q / (L || 1), i = Math.floor((x - V.x0) / VX_RES + 1e-6), j = Math.floor((y - V.y0) / VX_RES + 1e-6), id = j * V.nx + i; if (id === last) continue; last = id; const t = KIT.top(V, i, j); if (!t) continue; const o = (t - 1 + (up && t < V.nz ? 1 : 0)) * n + id; V.c[o] = col || cdark(V.c[(t - 1) * n + id], k); }
     return V;

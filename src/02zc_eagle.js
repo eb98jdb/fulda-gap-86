@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 const EAGLE = { steps: 11, top: 1.5, S: 56, d: [3, 6], pix: new Map(), sur: null };   // steps of the climb, the steepest angle, frame (art pixels), pixels per art pixel far out and close up
 function eagleModel(armed) {
-  const A = new Air(44, 40, 14, 4.4, .78, 2), c = airGrey(rgba(146, 156, 170), 21, 3.4, 2.6), d = airGrey(rgba(116, 126, 142), 22, 3, 2.4), dk = rgba(88, 96, 108), Z = 1.6;
+  const A = new Air(44, 40, 14, 4.4, .78, 2).bend('f15'), c = airGrey(rgba(146, 156, 170), 21, 3.4, 2.6), d = airGrey(rgba(116, 126, 142), 22, 3, 2.4), dk = rgba(88, 96, 108), Z = 1.6;
   const B = L => L.map(([x, w, a, b]) => [x, w, a + Z, b + Z]);
   A.body(B([[-6, 1.5, 2.4, 4.8], [2, 1.9, 2, 5.5], [8, 1.75, 2, 5.7], [12, 1.4, 2, 5.2], [16.4, 1, 2.2, 4.4], [19.6, .55, 2.5, 3.7], [21.7, .1, 2.9, 3.15]]), c);
   A.pair(2.7, B([[-15.4, 1.5, 1.6, 4.5], [-10, 1.8, 1.3, 4.8], [-2, 1.9, 1.2, 4.9], [7.8, 1.6, 1.2, 4.9]]), c, 3.2).box(-14.4, 4, -1.6, 1.6, 2 + Z, 4.5 + Z, c);

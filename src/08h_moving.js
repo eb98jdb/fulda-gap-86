@@ -5,21 +5,21 @@
 // ------------------------------ rotors ------------------------------
 /* Art pixels at 2.9 to the metre, from the middle of the picture, nose to the right. main: [how far ahead, radius, turn];
    tail: [x, y, radius, blades], y negative on the left side; a tail rotor stands upright, so from above it is a line that
-   grows and shrinks. w: how wide a blade is. The Gazelle's tail fan is hidden inside its fin. */
+   grows and shrinks. The shafts stand where BEND (02za_true.js) puts them on the model. w: how wide a blade is. The Gazelle's tail fan is hidden inside its fin. */
 const ROTORS = {
-  huey: { n: 2, main: [[2.5, 21, 1]], tail: [-17.9, -1.1, 3.8, 2], w: 1.4, dark: 1 },
-  apache: { n: 2, main: [[1.4, 19.4, 1]], tail: [-17.4, .9, 3.8, 2], w: 1.6, dark: 1 },
-  ah64: { n: 4, main: [[3.4, 21, 1]], tail: [-21.4, -1.1, 4, 4], w: 1.2 },
-  uh60: { n: 4, main: [[3.8, 23.7, 1]], tail: [-22, 1.1, 4.9, 4], w: 1.2 },
-  mh6: { n: 5, main: [[2.6, 12, 1]], tail: [-12.2, -.9, 2.1, 2], w: .5 },
-  ch53: { n: 7, main: [[3, 35, 1]], tail: [-30.6, -1.9, 7, 4], w: 1.6, hub: 1.6 },
+  huey: { n: 2, main: [[8.4, 21.2, 1]], tail: [-17.7, -1.1, 3.8, 2], w: 1.4, dark: 1 },
+  apache: { n: 2, main: [[5.5, 19.4, 1]], tail: [-18.1, .9, 3.8, 2], w: 1.6, dark: 1 },
+  ah64: { n: 4, main: [[5.8, 21.2, 1]], tail: [-20.4, -1.1, 4, 4], w: 1.2 },
+  uh60: { n: 4, main: [[7.5, 23.7, 1]], tail: [-21.2, 1.1, 4.9, 4], w: 1.2 },
+  mh6: { n: 5, main: [[4.5, 12, 1]], tail: [-10.3, -.9, 2.1, 2], w: .5 },
+  ch53: { n: 7, main: [[12.8, 34.9, 1]], tail: [-31, -1.9, 8.85, 4], w: 1.6, hub: 1.6 },
   chinook: { n: 3, main: [[17, 26.5, 1], [-17, 26.5, -1]], w: 1.6, hub: 1.2 },
-  gazelle: { n: 3, main: [[1.6, 15.2, 1]], w: .8 },
-  lynx: { n: 4, main: [[3.4, 18.6, 1]], tail: [-19.6, -1.2, 3.2, 4], w: 1.15, dark: 1, hub: 1 },
-  puma: { n: 4, main: [[2, 21.8, 1]], tail: [-21.9, 1.4, 4.4, 5], w: 1.35, dark: 1, hub: 1.1 },
-  hind: { n: 5, main: [[0, 25, 1]], tail: [-25.5, -1.2, 5.7, 3], w: 1.4, dark: 1, hub: 1.2 },
-  hip: { n: 5, main: [[4, 31, 1]], tail: [-25.4, 1.3, 5.7, 3], w: 1.4, dark: 1, hub: 1.3 },
-  mi26: { n: 8, main: [[9, 46, 1]], tail: [-41, 1.6, 11, 5], w: 2, dark: 1, hub: 2 },
+  gazelle: { n: 3, main: [[5.65, 15.2, 1]], w: .8 },
+  lynx: { n: 4, main: [[4.65, 18.6, 1]], tail: [-17.3, -1.2, 3.4, 4], w: 1.15, dark: 1, hub: 1 },
+  puma: { n: 4, main: [[7.55, 21.8, 1]], tail: [-18.95, 1.4, 4.4, 5], w: 1.35, dark: 1, hub: 1.1 },
+  hind: { n: 5, main: [[0, 25, 1]], tail: [-26.6, -1.2, 5.7, 3], w: 1.4, dark: 1, hub: 1.2 },
+  hip: { n: 5, main: [[11.9, 30.9, 1]], tail: [-24.8, 1.3, 5.7, 3], w: 1.4, dark: 1, hub: 1.3 },
+  mi26: { n: 8, main: [[13.9, 46.4, 1]], tail: [-44.7, 1.6, 11, 5], w: 2, dark: 1, hub: 2 },
 };
 /* could any of this show? Close up, only the part of the map on the screen is drawn. Art pixels, r all round */
 const inShot = (c, x, y, r) => { const V = HD.cur; return !V || c !== V.cx || (x + r > V.x0 && y + r > V.y0 && x - r < V.x0 + V.w && y - r < V.y0 + V.h); };
@@ -54,7 +54,7 @@ function edgeProp(c, x, y, ang, r, ph, pairs = 2) {
 const BEAR_ENG = [[10.4, 12.6], [2, 23]];
 function bearProps(c, a) {
   const X = a.x / 2, Y = a.y / 2, ca = Math.cos(a.ang), sa = Math.sin(a.ang);
-  for (const [ex, ey] of BEAR_ENG) for (const s of [-1, 1]) for (const d of [0, 1]) { const x = ex + d * 1.1, y = ey * s, ph = (G.t * 19 + ex + s) * (d ? -1 : 1) + d * .7; edgeProp(c, X + ca * x - sa * y, Y + sa * x + ca * y, a.ang, 5.6, ph, 2); }
+  for (const [ex, ey] of BEAR_ENG) for (const s of [-1, 1]) for (const d of [0, 1]) { const [bx, y] = bent('tu95', ex, ey * s), x = bx + d * 1.1, ph = (G.t * 19 + ex + s) * (d ? -1 : 1) + d * .7; edgeProp(c, X + ca * x - sa * y, Y + sa * x + ca * y, a.ang, 5.6, ph, 2); }
 }
 // ------------------------------ swing wings ------------------------------
 /* the F-111 comes in with its wings swept back, brings them forward to aim and drop, and sweeps them again to run for home */
@@ -64,34 +64,34 @@ function f111Set(a) { if (a.k !== 'f111') return SPR.f111; const w = f111Sweep(a
 // ------------------------------ doors and ramps ------------------------------
 /* Each is a small block model of its own, made at four stages from shut to open and laid under the aircraft, so whatever is above
    hides it as it should. `men` lies on top: the open doorway and the crewman leaning out of it. Measured as the aircraft's own model */
-const DOOR_N = 4, doorAir = (w, h, size) => new Air(w, h, 9, 99, 1, size);
+const DOOR_N = 4, doorAir = (w, h, size, of) => new Air(w, h, 9, 99, 1, size).bend(of);
 const cleats = (c, step = 1.2) => (x) => ((x % step) + step) % step < .3 ? cdark(c, .3) : c;
 /* a ramp let down behind, from x back over l, hw half wide */
-const rampModel = (w, h, size, x, l, hw, col) => k => { const A = doorAir(w, h, size), L = l * k; if (k > .05) { A.box(x - L, x + 2, -hw, hw, .3, .8, cleats(col)); for (const s of [-1, 1]) A.box(x - L, x + 2, s * hw - .25, s * hw + .25, .3, 1.2, cdark(col, .25)); A.box(x - L, x - L + .6, -hw, hw, .3, .7, AIRC.dk); } return A.V; };
+const rampModel = (of, w, h, size, x, l, hw, col) => k => { const A = doorAir(w, h, size, of), L = l * k; if (k > .05) { A.box(x - L, x + 2, -hw, hw, .3, .8, cleats(col)); for (const s of [-1, 1]) A.box(x - L, x + 2, s * hw - .25, s * hw + .25, .3, 1.2, cdark(col, .25)); A.box(x - L, x - L + .6, -hw, hw, .3, .7, AIRC.dk); } return A.V; };
 /* two shells hinged at the sides that swing out, with a short ramp between them */
-const shellModel = (w, h, size, x, l, hw, col, ramp) => k => {
-  const A = doorAir(w, h, size), a = k * .62, r = ramp * k; if (k > .05) { A.box(x - r, x + 2, -hw * .8, hw * .8, .3, .8, cleats(rgba(88, 92, 82)));
+const shellModel = (of, w, h, size, x, l, hw, col, ramp) => k => {
+  const A = doorAir(w, h, size, of), a = k * .62, r = ramp * k; if (k > .05) { A.box(x - r, x + 2, -hw * .8, hw * .8, .3, .8, cleats(rgba(88, 92, 82)));
     for (const s of [-1, 1]) { const ux = -Math.cos(a), uy = s * Math.sin(a), nx = -uy * s, ny = ux * s; A.fill(x - l - 1, x + l, s > 0 ? 0 : -hw - l, s > 0 ? hw + l : 0, 1, 6.5, (X, Y, Z) => { const dx = X - x, dy = Y - s * hw, t = dx * ux + dy * uy, q = (dx * nx + dy * ny) + Math.sin(clamp(t / l, 0, 1) * Math.PI) * l * .08; return t >= 0 && t <= l && Math.abs(q) < 1.3 * (1 - .45 * t / l) && Z < 6.5 - t / l * 2.5; }, (X, Y, Z) => Z > 5.6 ? clight(col, .1) : col); } }
   return A.V;
 };
 /* side doors slid back along the body, both sides */
-const slideModel = (w, h, size, x0, l, y, col) => k => { const A = doorAir(w, h, size); if (k > .05) for (const s of [-1, 1]) A.box(x0 - l * k, x0 - l * k + l, s * y, s * (y + .55), 1.4, 5.2, (X) => { const q = (X - x0 + l * k) / l; return q > .3 && q < .5 || q > .56 && q < .76 ? AIRC.glass : col; }); return A.V; };
-const slotModel = (w, h, size, x0, x1, y, man) => k => {
-  const A = doorAir(w, h, size); if (k < .3) return A.V; for (const s of [-1, 1]) { A.box(lerp(x1, x0, k), x1, s * (y - .75), s * y, 5, 5.4, AIRC.black); if (man && k > .6) airGunner(A, x0 + 1.4, y, s, man !== 'medic'); } return A.V;
+const slideModel = (of, w, h, size, x0, l, y, col) => k => { const A = doorAir(w, h, size, of); if (k > .05) for (const s of [-1, 1]) A.box(x0 - l * k, x0 - l * k + l, s * y, s * (y + .55), 1.4, 5.2, (X) => { const q = (X - x0 + l * k) / l; return q > .3 && q < .5 || q > .56 && q < .76 ? AIRC.glass : col; }); return A.V; };
+const slotModel = (of, w, h, size, x0, x1, y, man) => k => {
+  const A = doorAir(w, h, size, of); if (k < .3) return A.V; for (const s of [-1, 1]) { A.box(lerp(x1, x0, k), x1, s * (y - .75), s * y, 5, 5.4, AIRC.black); if (man && k > .6) airGunner(A, x0 + 1.4, y, s, man !== 'medic'); } return A.V;
 };
 const DOORS = {
-  huey: { under: slideModel(34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel(34, 20, 1.12, 2.6, 5.4, 3.4, false) },
-  hueyMed: { under: slideModel(34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel(34, 20, 1.12, -1, 4.8, 3.4, 'medic') },   // unarmed
-  uh60: { under: slideModel(38, 22, 1.26, .4, 4.4, 2.65, rgba(80, 90, 60)), over: slotModel(38, 22, 1.26, -.2, 4.8, 2.75, true) },
-  lynx: { under: slideModel(44, 26, 1, 2, 5.4, 3.2, rgba(70, 84, 52)), over: slotModel(44, 26, 1, 2.6, 7.2, 3.35, true) },
-  puma: { under: slideModel(56, 32, 1, 1.4, 6.6, 3.5, rgba(70, 82, 64)), over: slotModel(56, 32, 1, 1.6, 7.6, 3.6, true) },
-  chinook: { under: rampModel(70, 18, 1, -22, 9, 2.4, rgba(78, 84, 66)) },
-  ch53: { under: rampModel(56, 16, 1.67, -5, 7.4, 2.2, rgba(96, 104, 94)) },
-  hip: { under: shellModel(42, 22, 1.36, -5, 4.4, 2.1, rgba(120, 124, 80), 3) },
-  mi26: { under: shellModel(88, 40, 1, -14, 9, 4.6, rgba(108, 118, 74), 15) },
-  c130: { under: rampModel(62, 18, 1, -10, 14, 3.4, rgba(96, 102, 92)) },
-  an12: { under: rampModel(62, 18, 1, -10, 14, 3.4, rgba(128, 134, 128)) },
-  c141: { under: shellModel(76, 24, 1, -15, 10, 2.5, rgba(66, 78, 58), 13) },
+  huey: { under: slideModel('huey', 34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel('huey', 34, 20, 1.12, 2.6, 5.4, 3.4, false) },
+  hueyMed: { under: slideModel('huey', 34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel('huey', 34, 20, 1.12, -1, 4.8, 3.4, 'medic') },   // unarmed
+  uh60: { under: slideModel('uh60', 38, 22, 1.26, .4, 4.4, 2.65, rgba(80, 90, 60)), over: slotModel('uh60', 38, 22, 1.26, -.2, 4.8, 2.75, true) },
+  lynx: { under: slideModel('lynx', 44, 26, 1, 5.8, 4.2, 2.85, rgba(70, 84, 52)), over: slotModel('lynx', 44, 26, 1, 5.8, 10, 3, true) },
+  puma: { under: slideModel('puma', 56, 32, 1, 1.4, 6.6, 3.5, rgba(70, 82, 64)), over: slotModel('puma', 56, 32, 1, 1.6, 7.6, 3.6, true) },
+  chinook: { under: rampModel('chinook', 70, 18, 1, -22, 9, 2.4, rgba(78, 84, 66)) },
+  ch53: { under: rampModel('ch53', 56, 16, 1.67, -5, 7.4, 2.2, rgba(96, 104, 94)) },
+  hip: { under: shellModel('hip', 42, 22, 1.36, -5, 4.4, 2.1, rgba(120, 124, 80), 3) },
+  mi26: { under: shellModel('mi26', 88, 40, 1, -14, 9, 4.6, rgba(108, 118, 74), 15) },
+  c130: { under: rampModel('c130', 62, 18, 1, -10, 14, 3.4, rgba(96, 102, 92)) },
+  an12: { under: rampModel('an12', 62, 18, 1, -10, 14, 3.4, rgba(128, 134, 128)) },
+  c141: { under: shellModel('c141', 76, 24, 1, -15, 10, 2.5, rgba(66, 78, 58), 13) },
 };
 DOORS.mc130 = DOORS.c130;
 function doorSets(k) { const D = DOORS[k]; if (!D.set) { D.set = {}; for (const q of ['under', 'over']) if (D[q]) D.set[q] = vxSet(p => D[q](Math.round(p * DOOR_N) / (DOOR_N - 1)), DOOR_N, { soft: 0, shadowA: 60 }); } return D.set; }

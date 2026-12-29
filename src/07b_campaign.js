@@ -243,7 +243,7 @@ function airCard(a) {
   if (a.k === 'gazelle') return { title: I[0], sub: I[1], lines: [a.st === 'hover' ? (a.wire ? 'Popped up, guiding a HOT missile' : 'Hovering behind the trees') : a.st === 'in' ? 'Flying in low' : 'Heading home', `HOT ${a.hot} left · ${nk(a.kills)}`], desc: 'Works on its own. Shilkas and SAMs drive it away.' };
   if (a.k === 'lynx') return lynxCard(a);
   if (a.k === 'cf18') return { title: I[0], sub: I[1], lines: [a.fired ? 'Off target, climbing away' : 'Rocket and gun pass on the column', nk(a.kills)], desc: 'Works on its own. SAMs with the column will engage it.' };
-  return { title: I[0], sub: I[1], lines: (doing ? [doing] : []).concat(a.k === 'apache' ? [a.ah64 ? `Hellfire ${a.hf} · Hydra ${a.hyd} · 30mm · ${nk(a.kills)}` : `TOW AT 280 · 20mm cannon · ${nk(a.kills)}`] : []), desc: a.k === 'an12' ? 'Out of reach for most of your guns. Shoot the paratroopers instead.' : '' };
+  return { title: I[0], sub: I[1], lines: (doing ? [doing] : []).concat(a.k === 'apache' ? [a.ah64 ? `Hellfire ${a.hf} · Hydra ${a.hyd} · 30mm · ${nk(a.kills)}` : `TOW AT 280 · 20mm cannon · ${nk(a.kills)}`] : doorArmed(a) ? [`M60 in each door · ${nk(a.kills)}`] : []), desc: a.k === 'an12' ? 'Out of reach for most of your guns. Shoot the paratroopers instead.' : '' };
 }
 
 // ---------------------------------------------------------------------------

@@ -23,10 +23,37 @@ function manKit(V, o, x, y, z = v => v) {
   if (o.len !== 0) { V.box(x - .55, x - .2, y + .74, y + 1.0, z(.7), z(1.45), cdark(pouch, .1)); V.box(x - .5, x - .2, y - 1.0, y - .76, z(.7), z(1.4), o.hat === 'cap' ? rgba(96, 104, 78) : rgba(66, 74, 48)); }
   if (o.pack) { const [w, d, col] = o.pack, us = !(o.hat || o.rim === .56) || o.rim > .6, X = x - .42 - d; if (us) V.cyl('y', X + .02, 0, z(1.75), .17, y - w - .08, y + w + .08, (a, b) => Math.abs(Math.abs(b - y) - w * .55) < .08 ? cdark(col, .45) : clight(col, .1)); else V.fill(X - .02, X + d, y - w - .1, y + w + .1, z(1.7), z(2.05), (a, b) => Math.abs(a - X - .12) < .14 || Math.abs(Math.abs(b - y) - w) < .1, cdark(col, .16)); }
 }
+// ---- only drawn at the closest zoom, in 5 cm blocks ----
+/* the rifle a man carries, part by part. at(u, v) is a place u metres along it and v to its right. AKM: wooden furniture, gas tube and front sight.
+   SVD: skeleton stock and a telescope. M16: carrying handle and round handguard. L1A1: long wooden-coloured handguard and flash hider */
+function manRifle(V, o, at, z, L) {
+  const part = (u0, u1, r, z0, z1, col, v = 0) => { const [a, b] = at(u0, v), [c, d] = at(u1, v), X = c - a, Y = d - b, l2 = X * X + Y * Y || 1; V.fill(Math.min(a, c) - r, Math.max(a, c) + r, Math.min(b, d) - r, Math.max(b, d) + r, z(z0), z(z1), (x, y) => { const t = clamp(((x - a) * X + (y - b) * Y) / l2, 0, 1); return Math.hypot(x - a - X * t, y - b - Y * t) <= r; }, col); };
+  const G = MAN.gun, GL = rgba(70, 72, 74), GH = rgba(104, 106, 106), W = o.wood || VXC.black, WL = o.wood ? clight(W, .16) : GL, us = !!o.cover, gb = !o.wood && !us && !o.mag;
+  part(-.15, .36, .1, 1.55, 2.02, o.scope ? W : us || gb ? rgba(46, 48, 46) : W); part(.36, .84, .085, 1.6, 2.08, G); part(.4, .8, .04, 2.05, 2.14, GL);   // stock, receiver, its bright top edge
+  if (us) { part(.84, 1.3, .095, 1.62, 2.06, rgba(44, 46, 44)); part(.5, .78, .035, 2.1, 2.3, GL); for (const u of [.93, 1.05, 1.17]) part(u, u + .02, .1, 2.0, 2.1, GL); }
+  else { part(.84, 1.24, .09, 1.62, 2.04, gb ? rgba(92, 70, 46) : W); part(.88, 1.2, .035, 2.0, 2.12, WL); if (!gb) part(.95, L - .36, .035, 2.04, 2.16, G); }
+  part(1.2, L - .06, .045, 1.76, 2.04, G); part(1.24, L - .1, .02, 2.0, 2.1, GH); part(L - .22, L - .06, .065, 1.74, 2.06, G); part(L - .34, L - .3, .05, 1.8, 2.24, GL);   // barrel with a line of light, muzzle, front sight
+  part(.62, .68, .05, 1.9, 2.1, GH, .1);   // the cocking handle
+  if (o.scope) { part(.42, .92, .06, 2.1, 2.34, MAN.scope, -.05); part(.84, .94, .085, 2.1, 2.4, G, -.05); part(.4, .46, .08, 2.1, 2.4, G, -.05); }
+  for (let q = 0; q <= 10; q++) { const [a, b] = at(-.05 + q * .115, .14 + Math.sin(q / 10 * Math.PI) * .12); V.box(a - .035, a + .035, b - .035, b + .035, z(1.4), z(1.75), rgba(108, 92, 60)); }   // the sling
+}
+/* the magazine under it: long and curved for the AK, straight and short for the rest */
+function manMag(V, o, at, z) { for (let q = 0; q < (o.mag ? 6 : 3); q++) { const [a, b] = at(.8 + (o.mag ? q * q * .008 : 0), .1 + q * .05); V.box(a - .07, a + .07, b - .04, b + .04, z(1.45), z(1.98), o.mag && q > 0 ? rgba(116, 62, 36) : MAN.gun); } }
+/* a hand: the back of it, four fingers closed over the rifle, a cuff behind */
+function manHand(V, x, y, a, z, s) {
+  const c = Math.cos(a), n = Math.sin(a), at = (u, v) => [x + c * u - n * v, y + n * u + c * v]; V.dome(x, y, .13, .15, .13, z(1.5), z(2.12), 2, MAN.hand);
+  for (let f = 0; f < 4; f++) { const [p, q] = at(-.09 + f * .065, -.1 * s); V.box(p - .028, p + .028, q - .05, q + .05, z(1.6), z(2.14), f & 1 ? cdark(MAN.hand, .16) : clight(MAN.hand, .08)); }
+}
+/* what shows of his face under the brim, his ears, and the chin strap */
+function manFace(V, o, x, y) {
+  if (o.hat === 'pad' || lum(o.h) > .75) return; const S = MAN.hand, d = V.top3 || 0;
+  V.box(x + .4, x + .62, y - .16, y + .16, 1.5 - d, 1.95 - d, S); V.box(x + .56, x + .7, y - .04, y + .04, 1.5 - d, 1.85 - d, clight(S, .14)); for (const s of [-1, 1]) { V.box(x + .5, x + .56, y + s * .1 - .03, y + s * .1 + .03, 1.9 - d, 2.0 - d, rgba(48, 36, 30)); V.box(x - .02, x + .06, y + s * .56 - .06, y + s * .56 + .06, 1.6 - d, 1.9 - d, S); }
+}
 /* what marks one helmet from another, painted on once it is in place at (x, y): the elastic band and pale tabs on an American cover, hessian and
    leaves in a British net, a worn crown and a star on Soviet steel, the dark visor of a flying helmet, seams and a star on a cap */
 function manHat(V, o, x, y) {
   const h = o.h, R = (a, b) => Math.hypot(a - x, b - y), on = f => KIT.paint(V, x - .7, x + .7, y - .7, y + .7, f);
+  if (vxClose()) manFace(V, o, x, y);
   if (o.hat === 'cap') return on((a, b, c) => { const r = R(a, b); return o.web && a > x + .2 && a < x + .32 && Math.abs(b - y) < .08 ? rgba(196, 54, 44) : r > .3 && r < .42 ? cdark(c, .2) : Math.abs(b - y) < .06 && r < .3 ? cdark(c, .12) : 0; });
   if (o.hat === 'beret') return on((a, b, c) => { const r = R(a, b); return r > .36 && r < .46 && a < x + .2 ? cdark(c, .28) : r < .2 && a < x ? clight(c, .14) : 0; });
   if (o.hat === 'pad') return on((a, b, c) => { const r = R(a, b); return Math.abs(Math.abs(b - y) - .42) < .08 && Math.abs(a - x) < .16 ? rgba(24, 24, 24) : a > x + .3 && r < .5 ? rgba(112, 128, 134) : 0; });   // earphones and goggles pushed up

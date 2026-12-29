@@ -6,14 +6,19 @@
 // ---------------------------------------------------------------------------
 class Air {
   constructor(w, h, top = 12, y0 = 99, k = 1, size = 1) { const K = this.K = VX_PPM / size; this.Y = y => Math.abs(y) <= y0 ? y : Math.sign(y) * (y0 + (Math.abs(y) - y0) * k); this.V = new Vox(-w / 2 / K, w / 2 / K, -h / 2 / K, h / 2 / K, top / K); }
-  fill(x0, x1, y0, y1, z0, z1, t, col) { const K = this.K, f = typeof col === 'function'; this.V.fill(x0 / K, x1 / K, y0 / K, y1 / K, z0 / K, z1 / K, t && ((x, y, z) => t(x * K, y * K, z * K)), f ? (x, y, z) => col(x * K, y * K, z * K) : col); return this; }
+  fill(x0, x1, y0, y1, z0, z1, t, col) { const K = this.K, f = typeof col === 'function', q = f && ((x, y, z) => col(x * K, y * K, z * K)); if (f) q.flat = col.length < 3; this.V.fill(x0 / K, x1 / K, y0 / K, y1 / K, z0 / K, z1 / K, t && ((x, y, z) => t(x * K, y * K, z * K)), f ? q : col); return this; }
   box(x0, x1, y0, y1, z0, z1, col) { return this.fill(x0, x1, y0, y1, z0, z1, null, col); }
   /* y0 and k in the constructor pull everything beyond y0 inward, for the true span without redrawing the wing: Y() */
   /* a rounded body through stations [x, half width, bottom, top] */
   body(S, col, y0 = 0, p = 2) {
-    const seen = new Map(), at = x => { let r = seen.get(x); if (!r) seen.set(x, r = cut(x)); return r; };   // the same for every block of a slice
     const cut = x => { let i = 0; while (i < S.length - 2 && x > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], t = clamp((x - a[0]) / (b[0] - a[0] || 1), 0, 1); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t), lerp(a[3], b[3], t)]; }, w = Math.max(...S.map(s => s[1])), z1 = Math.max(...S.map(s => s[3]));
-    return this.fill(S[0][0], S[S.length - 1][0], y0 - w, y0 + w, 0, z1, (x, y, z) => { const [hw, b, t] = at(x), m = (b + t) / 2; return hw > .05 && Math.abs((y - y0) / hw) ** p + Math.abs((z - m) / ((t - b) / 2 || 1)) ** p <= 1; }, col);
+    /* how far the body reaches above and below its middle, worked out once for each upright column of blocks */
+    const r = VX_RES * this.K, X0 = S[0][0] - r, Y0 = y0 - w - r, n = Math.ceil((S[S.length - 1][0] - X0) / r) + 2, mid = new Float64Array(n * (Math.ceil((2 * w + r) / r) + 2)), half = new Float64Array(mid.length).fill(-2);
+    return this.fill(S[0][0], S[S.length - 1][0], y0 - w, y0 + w, 0, z1, (x, y, z) => {
+      const o = Math.floor((y - Y0) / r + 1e-6) * n + Math.floor((x - X0) / r + 1e-6);
+      if (half[o] === -2) { const [hw, b, t] = cut(x), q = 1 - Math.abs((y - y0) / hw) ** p; mid[o] = (b + t) / 2; half[o] = hw > .05 && q >= 0 ? Math.abs((t - b) / 2 || 1) * q ** (1 / p) : -1; }
+      return Math.abs(z - mid[o]) <= half[o];
+    }, col);
   }
   /* the same body on both sides */
   pair(y, S, col, p) { y = this.Y(y); return this.body(S, col, y, p).body(S, col, -y, p); }
@@ -26,11 +31,15 @@ class Air {
   fins(a, b, c, d, y, z0, z1, col, cant = 0) { return this.fin(a, b, c, d, y, z0, z1, col, cant).fin(a, b, c, d, -y, z0, z1, col, -cant); }
   dome(x, y, rx, ry, z0, z1, col) { return this.fill(x - rx, x + rx, y - ry, y + ry, z0, z1, (a, b, z) => { const q = ((a - x) / rx) ** 2 + ((b - y) / ry) ** 2; return q <= 1 && z <= z0 + (z1 - z0) * Math.sqrt(1 - q); }, col); }
   /* canopy with a frame every f pixels and a glint along its left */
-  glass(x0, x1, hw, z0, z1, f = 0, fr = AIRC.dk) { const m = (x0 + x1) / 2, l = (x1 - x0) / 2; return this.dome(m, 0, l, hw, z0, z1, (x, y) => f && ((x - x0) % f) < .4 ? fr : y < -hw * .15 && y > -hw * .6 && x > m - l * .4 && x < m + l * .55 ? AIRC.glint : AIRC.glass); }
+  glass(x0, x1, hw, z0, z1, f = 0, fr = AIRC.dk) {
+    const m = (x0 + x1) / 2, l = (x1 - x0) / 2, in0 = (this.men || []).filter(q => q[0] > x0 && q[0] < x1); this.dome(m, 0, l, hw, z0, z1, (x, y) => f && ((x - x0) % f) < .4 ? fr : y < -hw * .15 && y > -hw * .6 && x > m - l * .4 && x < m + l * .55 ? AIRC.glint : AIRC.glass);
+    if (in0.length) { this.men = []; for (const q of in0) this.airman(...q); } return this;   /* crew put in before their canopy went on */
+  }
   /* paint over whatever is on top there: f(x, y, colour now) gives the new colour or 0 */
   paint(x0, x1, y0, y1, f) {
-    const V = this.V, K = this.K, r = VX_RES; for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) { const x = (V.x0 + (i + .5) * r) * K, y = (V.y0 + (j + .5) * r) * K; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-      for (let k = V.nz - 1; k >= 0; k--) { const o = (k * V.ny + j) * V.nx + i, c = V.c[o]; if (c) { const n = f(x, y, c); if (n) V.c[o] = n; break; } } } return this;
+    const V = this.V, K = this.K, r = VX_RES, B = V.c, lo = (a, o) => Math.max(0, Math.floor((a / K - o) / r) - 1), hi = (a, o, n) => Math.min(n, Math.ceil((a / K - o) / r) + 1), i0 = lo(x0, V.x0), i1 = hi(x1, V.x0, V.nx), j0 = lo(y0, V.y0), j1 = hi(y1, V.y0, V.ny);
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const x = (V.x0 + (i + .5) * r) * K, y = (V.y0 + (j + .5) * r) * K; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      for (let k = V.nz - 1; k >= 0; k--) { const o = (k * V.ny + j) * V.nx + i, c = B[o]; if (c) { const n = f(x, y, c); if (n) B[o] = n; break; } } } return this;
   }
   /* a seam on both sides, w wide */
   seam(x0, y0, x1, y1, q = .22, w = .32, both = true) { y0 = this.Y(y0); y1 = this.Y(y1); const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1; for (const s of both ? [-1, 1] : [1]) this.paint(Math.min(x0, x1) - w, Math.max(x0, x1) + w, Math.min(y0 * s, y1 * s) - w, Math.max(y0 * s, y1 * s) + w, (x, y, c) => Math.abs((x - x0) * dy - (y * s - y0) * dx) / L <= w / 2 + .06 ? cdark(c, q) : 0); return this; }
@@ -49,7 +58,19 @@ class Air {
   /* the pale strips that glow for a wingman at night */
   glow(x0, x1, y, w = .22) { return this.paint(x0, x1, -y - w, -y + w, () => AIR_GLOW).paint(x0, x1, y - w, y + w, () => AIR_GLOW); }
   /* a flying helmet seen through the canopy */
-  crew(x, y, r = .5, col = rgba(176, 180, 168)) { return this.paint(x - r * 2, x + r * 2, y - r * 2, y + r * 2, (X, Y) => { const d = Math.hypot(X - x, Y - y); return d <= r ? col : d <= r * 1.7 && X < x + r * .4 ? rgba(52, 62, 50) : 0; }); }
+  crew(x, y, r = .5, col = rgba(176, 180, 168), on = 1.2) { if (vxClose()) return this.airman(y && this.K < VX_PPM ? x + on : x, y, r * (lum(col) > .6 ? 1.45 : 1.2), col); return this.paint(x - r * 2, x + r * 2, y - r * 2, y + r * 2, (X, Y) => { const d = Math.hypot(X - x, Y - y); return d <= r ? col : d <= r * 1.7 && X < x + r * .4 ? rgba(52, 62, 50) : 0; }); }
+  /* the same man at the closest zoom: his seat, his shoulders with the harness over them, and a flying helmet with its dark visor, a
+     coloured stripe and the oxygen hose. A bare head or a cloth cap (a transport's crew) has headphones instead */
+  airman(x, y, r, col) {
+    (this.men || (this.men = [])).push([x, y, r, col]); const jet = lum(col) > .6, S = rgba(70, 80, 58), H = rgba(196, 190, 160), D = rgba(24, 27, 28);
+    return this.paint(x - r * 2.3, x + r * 2, y - r * 1.9, y + r * 1.9, (X, Y, k) => {
+      const u = (X - x) / r, v = (Y - y) / r, d = Math.hypot(u, v);
+      if (d <= 1) { if (d > .84) return cdark(col, .4); if (jet && u > .3) return u < .42 ? cdark(col, .3) : v < -.1 && v > -.5 && u < .75 ? rgba(150, 186, 200) : rgba(30, 40, 52); if (!jet && Math.abs(v) > .66 && Math.abs(u) < .34) return D; if (!jet && Math.abs(u) < .13) return D; if (jet && Math.abs(v) < .16) return rgba(178, 62, 48); return u + v < -.5 ? clight(col, .2) : u + v > .5 ? cdark(col, .16) : col; }
+      if (jet && u > .8 && u < 1.9 && Math.abs(v - (u - .8) * .4) < .16) return rgba(58, 66, 62);
+      const w = ((u + .35) / .85) ** 2 + (v / 1.65) ** 2; if (w <= 1) return Math.abs(Math.abs(v) - .75) < .17 ? H : w > .8 ? cdark(S, .3) : S;
+      return u < -1 && u > -1.75 && Math.abs(v) < 1.15 ? u < -1.55 && jet && Math.abs(Math.abs(v) - .5) < .25 ? rgba(206, 178, 60) : D : 0;
+    });
+  }
   /* "keep off" lines along a wing's hinge, broken */
   dash(x0, y0, x1, y1, col) { y0 = this.Y(y0); y1 = this.Y(y1); const L = Math.hypot(x1 - x0, y1 - y0); for (const s of [-1, 1]) for (let q = 0; q < L; q += 1.6) { const X = lerp(x0, x1, q / L), Y = lerp(y0, y1, q / L) * s; this.paint(X - .3, X + .3, Y - .45, Y + .45, (x, y, c) => cmix(c, col, .45)); } return this; }
   /* bombs, tanks, pods and missiles under both wings, x at the tail */
@@ -273,12 +294,27 @@ function airAn2() {   // biplane: the upper wing is longer and a little ahead of
 // ---- helicopters: rotors are drawn turning over them ----
 /* skids, for the light ones */
 const airSkids = (A, x0, x1, y) => { for (const s of [-1, 1]) A.box(x0, x1, s * y - .25, s * y + .25, .2, .8, AIRC.dk); for (const x of [x0 + (x1 - x0) * .28, x0 + (x1 - x0) * .72]) A.box(x - .25, x + .25, -y, y, .4, 1, AIRC.dk); return A; };
+/* a crewman at an open door, looking out of it to side s: his legs in, his flying helmet with the visor down, and an M60 on its post
+   with the belt running up from the box (a medic has no gun) */
+function airGunner(A, x, y, s, gun = true) {
+  const at = (u0, u1, v0, v1, z0, z1, c) => A.box(x + u0, x + u1, Math.min(s * (y + v0), s * (y + v1)), Math.max(s * (y + v0), s * (y + v1)), z0, z1, c), H = rgba(70, 80, 54), S = rgba(92, 94, 62), near = vxClose();
+  A.dome(x, s * (y - .1), .95, .75, 3, 5.5, S);
+  if (near) { at(-.7, .7, -.3, -.12, 5, 5.7, rgba(150, 146, 112)); for (const q of [-1, 1]) at(q * .55 - .16, q * .55 + .16, .2, 1.1, 4.4, 5.2, S); at(-.3, -.05, 1, 1.3, 4.5, 5.4, KITC.skin); at(.1, .35, 1, 1.3, 4.5, 5.4, KITC.skin); }
+  if (gun) { at(-.2, .2, .75, 2, 4.3, 5.15, AIRC.black); at(-.17, .17, 2, 3.3, 4.5, 5, AIRC.dk); at(.25, .75, .9, 1.6, 4, 4.9, rgba(96, 100, 66)); if (near) { at(-.21, .21, 1.9, 2.6, 4.5, 5.2, rgba(66, 68, 68)); at(-.24, .24, 3.1, 3.4, 4.5, 5.1, AIRC.black); at(.1, .55, 1.15, 1.35, 4.9, 5.25, rgba(196, 158, 74)); } }
+  A.dome(x, s * (y + .3), .68, .68, 5.2, 7, H);
+  if (near) A.paint(x - .7, x + .7, Math.min(s * (y - .4), s * (y + 1)), Math.max(s * (y - .4), s * (y + 1)), (X, Y, k) => {   // visor with a glint, headphones, a seam down the middle
+    const v = Y * s - y - .3, u = X - x, d = Math.hypot(u, v); if (d > .7) return 0;
+    return v > .22 ? v < .32 ? cdark(H, .4) : u < -.05 && v < .5 ? rgba(150, 186, 200) : rgba(28, 36, 46) : Math.abs(u) > .5 && Math.abs(v) < .2 ? AIRC.black : Math.abs(u) < .09 ? cdark(H, .25) : u < -.1 && v < 0 ? clight(H, .18) : 0;
+  });
+  return A;
+}
+/* the cabin is 2.6 m across and the skids 2.9 m (James, 29 Dec: "Should the Huey be a bit broader?") */
 const airHuey = med => () => {
   const A = new Air(34, 20, 9, 99, 1, 1.12), c = airGrey(rgba(86, 94, 62), 61, 4, 3), d = rgba(62, 68, 44); airSkids(A, -3, 10.4, 3.6);
-  A.body([[-16, .5, 3.2, 4.8], [-4.4, 1, 2.2, 5], [-3, 2.6, 1.2, 5.4], [8.4, 2.6, 1.2, 5.4], [12, 1.9, 1.2, 4.2], [14.4, .5, 1.6, 3]], c, 0, 2.8).body([[-5, .7, 5, 6.6], [-2, 1.3, 4.8, 7], [4, 1.2, 4.8, 6.8], [5.4, .5, 5, 6]], d).box(-5.6, -4.6, -.5, .5, 5.4, 6.4, AIRC.burnD);
-  A.glass(9, 13.8, 1.9, 3.2, 4.8, 0).box(9.4, 13.4, -.2, .2, 4, 4.9, c).paint(7.8, 9.4, -2, 2, (x, y) => Math.abs(y) > .4 ? rgba(70, 110, 84) : 0); A.wing([[-8.6, .5], [-9, 3.4], [-11, 3.4], [-11, .5]], 3.6, .5, c).fin(-13, -15.6, -15, -16.6, 0, 4.4, 7.8, d);
-  if (med) A.paint(-1.4, 6.6, -2.5, 2.5, (x, y) => { const X = x - 2.6, r = Math.hypot(X, 0); return Math.abs(X) < 2.6 && Math.abs(y) < 2.3 ? (Math.abs(X) < .6 && Math.abs(y) < 1.7 || Math.abs(y) < .6 && r < 1.8 ? AIRC.red : AIRC.white) : 0; }); else for (const s of [-1, 1]) A.box(.6, 4.4, s * 2.7 - .2, s * 2.7 + .2, 2, 4.4, AIRC.black);
-  A.crew(10.9, -1, .55, KITC.canL).crew(10.9, 1, .55, KITC.canL).soot(-4.6, -13, 0, .8, .7).door(4.6, 7.6, 1.7, 2.6).seam(-3, 0, -3, 2.4).seam(-9.6, .1, -9.6, .7).dome(2.5, 0, .8, .8, 6.8, 7.8, AIRC.hub).box(1.9, 3.1, -1.9, 1.9, 7, 7.3, AIRC.hub).paint(-2.4, 4, -1.4, 1.4, (x, y, k) => Math.abs(Math.abs(y) - 1.05) < .2 ? cdark(k, .3) : 0).paint(4, 5, -.8, .8, () => AIRC.black).paint(-15.8, -14.8, -.6, .6, () => rgba(196, 160, 60)).nav(3, 2.6); if (!med) for (const s of [-1, 1]) A.box(1.6, 2, s * 2.9 - .9, s * 2.9 + .9, 3.6, 4.4, AIRC.dk).box(1.7, 1.95, s * 3.7 - .9, s * 3.7 + .9, 3.7, 4.1, AIRC.black);
+  A.body([[-16, .5, 3.2, 4.8], [-4.4, 1, 2.2, 5], [-2.6, 3.3, 1.2, 5.4], [8.6, 3.3, 1.2, 5.4], [12, 2.6, 1.2, 4.2], [14.4, .9, 1.6, 3]], c, 0, 3).body([[-5, .7, 5, 6.6], [-2, 1.3, 4.8, 7], [4, 1.2, 4.8, 6.8], [5.4, .5, 5, 6]], d).box(-5.6, -4.6, -.5, .5, 5.4, 6.4, AIRC.burnD);
+  A.glass(9, 13.8, 2.6, 3.2, 4.8, 0).box(9.4, 13.4, -.2, .2, 4, 4.9, c).paint(7.8, 9.4, -2.6, 2.6, (x, y) => Math.abs(y) > .4 ? rgba(70, 110, 84) : 0); A.wing([[-8.6, .5], [-9, 3.4], [-11, 3.4], [-11, .5]], 3.6, .5, c).fin(-13, -15.6, -15, -16.6, 0, 4.4, 7.8, d);
+  if (med === true) A.paint(-1.4, 6.6, -3, 3, (x, y) => { const X = x - 2.6, r = Math.hypot(X, 0); return Math.abs(X) < 2.8 && Math.abs(y) < 2.8 ? (Math.abs(X) < .6 && Math.abs(y) < 2.1 || Math.abs(y) < .6 && r < 2.1 ? AIRC.red : AIRC.white) : 0; }); else for (const s of [-1, 1]) A.box(.6, 4.4, s * 3.4 - .2, s * 3.4 + .2, 2, 4.4, AIRC.black);
+  A.crew(10.9, -1.3, .55, KITC.canL).crew(10.9, 1.3, .55, KITC.canL).soot(-4.6, -13, 0, .8, .7).door(4.6, 7.6, 2.3, 3.3).seam(-3, 0, -3, 2.8).seam(-9.6, .1, -9.6, .7).dome(2.5, 0, .8, .8, 6.8, 7.8, AIRC.hub).box(1.9, 3.1, -1.9, 1.9, 7, 7.3, AIRC.hub).paint(-2.4, 4, -1.4, 1.4, (x, y, k) => Math.abs(Math.abs(y) - 1.05) < .2 ? cdark(k, .3) : 0).paint(4, 5, -.8, .8, () => AIRC.black).paint(-15.8, -14.8, -.6, .6, () => rgba(196, 160, 60)).nav(3, 3.3); if (!med) for (const s of [-1, 1]) airGunner(A, 1.4, 3.3, s);   // a gunner in each door (James, 29 Dec: "Do any of the Huey's have door gunners?")
   return A.V;
 };
 function airCobra() {
@@ -322,7 +358,7 @@ function airCH53() {
   const A = new Air(40, 16, 11, 99, 1, 1.67), c = airGrey(rgba(116, 126, 114), 66, 4, 3), d = rgba(88, 98, 88);
   A.body([[-18, .5, 3.4, 5.4], [-7, 1.3, 2, 5.6], [-4, 2.4, 1.2, 6], [11, 2.4, 1.2, 6], [15, 1.9, 1.4, 5], [18.4, .5, 2, 3.4]], c, 0, 3).pair(3.4, [[-3, .5, 1.2, 2.8], [0, 1.2, 1, 3.6], [7, 1.2, 1, 3.6], [9, .4, 1.4, 3]], d).stores(0, 5.6, 7.4, .8, d, 1);
   A.pair(2.1, [[-2.4, .7, 5.2, 7], [0, 1, 5, 7.4], [5.4, .9, 5, 7.2]], d).body([[-4, .7, 5.6, 7.6], [2, 1.2, 5.6, 8.2], [7, .7, 5.6, 6.8]], c); for (const s of [-1, 1]) A.box(5, 5.9, s * 2.1 - .6, s * 2.1 + .6, 5.4, 6.8, AIRC.black);
-  A.crew(15, -.85, .4, KITC.canL).crew(15, .85, .4, KITC.canL).soot(-2.6, -8, 2, .8, .6).box(2.4, 3.6, -1.5, 1.5, 8, 8.4, AIRC.hub).dome(3, 0, .8, .8, 8, 9.2, AIRC.hub).door(9, 11, 1.2, 2.2).seam(-4.4, 0, -4.4, 2.3).seam(-9, 0, -9, 1.2).seam(12, 0, 12, 2.3).seam(-1, 0, -1, 2.4).nav(4, 6).usaf(-7.4, 0, .6);
+  A.crew(15, -.85, .4, KITC.canL, 2.1).crew(15, .85, .4, KITC.canL, 2.1).soot(-2.6, -8, 2, .8, .6).box(2.4, 3.6, -1.5, 1.5, 8, 8.4, AIRC.hub).dome(3, 0, .8, .8, 8, 9.2, AIRC.hub).door(9, 11, 1.2, 2.2).seam(-4.4, 0, -4.4, 2.3).seam(-9, 0, -9, 1.2).seam(12, 0, 12, 2.3).seam(-1, 0, -1, 2.4).nav(4, 6).usaf(-7.4, 0, .6);
   return A.glass(13, 17, 1.7, 3.4, 5.4, 0).box(13.2, 16.8, -.2, .2, 4.4, 5.5, c).body([[17.6, .2, 2, 2.4], [19.8, .2, 2, 2.4]], AIRC.dk).fin(-13, -17.6, -17, -19, -.5, 4.6, 9.6, d, -.8).wing([[-14.8, .3], [-15, 4], [-17.4, 4], [-17.4, .3]], 8, .5, c).seam(3, 0, 3, 2.4).V;
 }
 function airGazelle() {
@@ -415,7 +451,7 @@ function canopyFine(sov) {
 }
 /* An aircraft level, and leaning into a turn either way: frame 0 level, 1 and 2 the right wing down, 3 and 4 the left */
 const BANK = [0, .2, .42, -.2, -.42];
-function bankSet(make, opt) { let K = null; const s = vxSet(p => { const q = Math.round(p * 5); if (!q) return make(); if (!K) K = vxSkin(vxWorn(make(), 'air')); return vxRoll(K, BANK[q], .05); }, 5, { ...opt, fin: 'air' }); s.bank = true; return s; }
+function bankSet(make, opt) { const Ks = {}; const s = vxSet(p => { const q = Math.round(p * 5), g = vxK(); if (!q) return make(); const K = Ks[g] || (Ks[g] = vxSkin(vxWorn(make(), 'air'))); return vxRoll(K, BANK[q], .05); }, 5, { ...opt, fin: 'air' }); s.bank = true; return s; }
 /* aircraft and ships look the same on snow as on grass, so they are made once and kept: making them again whenever a mission changed
    between winter and the other seasons took most of the wait. CANVAS_GUARD empties KEPT when the pictures themselves are lost */
 const KEPT = {};
@@ -425,7 +461,7 @@ function airInstall() {
   for (const [k, m, a] of [['a10', airA10, 70], ['f111', airF111(), 70], ['f111a', airF111(0), 70], ['f111b', airF111(.28), 70], ['f111c', airF111(.8), 70], ['f111d', airF111(1), 70], ['f4', airF4(false), 70], ['phantom', airF4(true), 60], ['f104', airF104, 60], ['f15', airF15, 60], ['f19', airF19, 60], ['f14', airF14, 60], ['cf18', airCF18, 60], ['tornado', airTornado, 70], ['harrier', airHarrier, 85],
     ['b52', airB52, 60], ['b1', airB1, 70], ['c130', airHerc('c130'), 70], ['ac130', airHerc('ac130'), 70], ['mc130', airHerc('mc130'), 70], ['an12', airHerc('an12'), 70], ['c141', airC141, 60], ['e3', airE3, 50], ['sr71', airSR71, 40], ['tr1', airTR1, 30],
     ['su25', airSu25, 60], ['mig23', airMig23, 60], ['su22', airSu22, 60], ['tu95', airTu95, 70], ['mig25', airMig25, 50], ['ramx', airRamX, 60],
-    ['huey', airHuey(false), 80], ['hueyMed', airHuey(true), 80], ['apache', airCobra, 80], ['ah64', airAH64, 80], ['uh60', airUH60, 80], ['mh6', airMH6(false), 80], ['mh6L', airMH6(true), 80], ['chinook', airChinook, 80], ['ch53', airCH53, 80], ['lynx', airLynx, 80], ['puma', airPuma, 80], ['gazelle', airGazelle, 80]]) put(k, m, a);
+    ['huey', airHuey(false), 80], ['hueyMed', airHuey(true), 80], ['hueyBare', airHuey('bare'), 80], ['apache', airCobra, 80], ['ah64', airAH64, 80], ['uh60', airUH60, 80], ['mh6', airMH6(false), 80], ['mh6L', airMH6(true), 80], ['chinook', airChinook, 80], ['ch53', airCH53, 80], ['lynx', airLynx, 80], ['puma', airPuma, 80], ['gazelle', airGazelle, 80]]) put(k, m, a);
   for (const [k, m] of [['hip', airHip], ['an2', airAn2], ['mi26', airMi26]]) Object.assign(S[k], A.parts[k] = { hull: set(m, 80), wreck: ruinSet(m, { kind: k === 'an2' ? 'plane' : 'heli' }, { soft: 1 }) });
   S.canopy.hd = (A.canopy = { hd: () => canopyFine(false) }).hd; S.canopyS.hd = (A.canopyS = { hd: () => canopyFine(true) }).hd;
   for (const k in S.art) if (S[k] && S[k].vox) { const o = S.art[k]; S.art[k] = airArt(S[k], o.width, o.height); }

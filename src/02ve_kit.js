@@ -41,7 +41,12 @@ const KIT = {
     if (KIT.bare) return V; V.cyl('z', x, y, 0, r, z - .1, z + .1, KITC.hole);
     const lx = x + Math.cos(lid) * (r + .14), ly = y + Math.sin(lid) * (r + .14); V.fill(lx - r, lx + r, ly - r, ly + r, z, z + r * 1.5, (X, Y) => { const u = (X - lx) * Math.cos(lid) + (Y - ly) * Math.sin(lid), v = -(X - lx) * Math.sin(lid) + (Y - ly) * Math.cos(lid); return Math.abs(u) <= .08 && Math.abs(v) <= r * .95; }, VXC.steel);
     const c = Math.cos(face), s = Math.sin(face); V.fill(x - .3, x + .3, y - .3, y + .3, z, z + .3, (X, Y) => { const u = (X - x) * c + (Y - y) * s, v = -(X - x) * s + (Y - y) * c; return (u / .17) ** 2 + (v / .3) ** 2 <= 1; }, b);
-    V.dome(x + c * .03, y + s * .03, .16, .16, .17, z + .3, z + .65, 2, h); V.box(x + c * .16 - .05, x + c * .16 + .05, y + s * .16 - .05, y + s * .16 + .05, z + .3, z + .5, pad ? VXC.glass : KITC.skin); return V;
+    V.dome(x + c * .03, y + s * .03, .16, .16, .17, z + .3, z + .65, 2, h); V.box(x + c * .16 - .05, x + c * .16 + .05, y + s * .16 - .05, y + s * .16 + .05, z + .3, z + .5, pad ? VXC.glass : KITC.skin);
+    if (vxClose()) {   // near enough to see his headphones, goggles pushed up, and his hands on the rim of the hatch
+      const at = (u, v) => [x + c * u - s * v, y + s * u + c * v], dab = (u, v, r2, z0, z1, k) => { const [a, d] = at(u, v); V.box(a - r2, a + r2, d - r2, d + r2, z0, z1, k); };
+      for (const q of [-1, 1]) { dab(0, q * .16, .05, z + .35, z + .6, VXC.black); dab(.12, q * .07, .045, z + .5, z + .62, KITC.glare); dab(.27, q * .22, .05, z, z + .2, KITC.skin); dab(-.02, q * .1, .03, z + .2, z + .36, cdark(b, .3)); } dab(0, 0, .03, z + .6, z + .7, clight(h, .2));
+    }
+    return V;
   },
   /* small white figures, 3 blocks by 5, read from behind the vehicle (their tops to the front) */
   num(V, str, x, y, col = KITC.sten, side = false) {
@@ -59,10 +64,10 @@ const KIT = {
 /* The last coat on a model, laid on what is seen from above: worn metal on the edges, dirt in the corners, road dust low down, no two
    blocks quite the same. kind 'veh' is a ground vehicle, 'air' an aircraft's skin, 'sea' a ship's plating */
 function vxFinish(Hm, Cm, nx, ny, kind) {
-  const F = Cm.slice(), dust = WINTER ? KITC.slush : KITC.dust, veh = kind === 'veh';
+  const g = vxK(), F = Cm.slice(), dust = WINTER ? KITC.slush : KITC.dust, veh = kind === 'veh';
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const o = j * nx + i, h = Hm[o]; if (h < 0) continue; let c = F[o]; const l = lum(c); if (c === HOLE) continue;
-    const at = (a, b) => a < 0 || b < 0 || a >= nx || b >= ny ? 0 : Math.max(0, Hm[b * nx + a]), W = at(i - 1, j), E = at(i + 1, j), N = at(i, j - 1), S = at(i, j + 1), r = hash2(i, j, 401), n = vnoise(i * .13 + 5, j * .13, 402);
+    const at = (a, b) => a < 0 || b < 0 || a >= nx || b >= ny ? 0 : Math.max(0, Hm[b * nx + a]), W = at(i - 1, j), E = at(i + 1, j), N = at(i, j - 1), S = at(i, j + 1), r = hash2(i, j, 401), n = vnoise(i * .13 / g + 5, j * .13 / g, 402);
     if (!veh) { const m = (n - .5) * (kind === 'sea' ? .1 : .09) + (r - .5) * .03; Cm[o] = m > 0 ? clight(c, m) : cdark(c, -m); continue; }
     const drop = h - Math.min(W, E, N, S), rise = Math.max(W, E, N, S) - h;
     if (l > .16 && l < .75) {

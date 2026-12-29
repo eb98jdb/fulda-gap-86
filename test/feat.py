@@ -23,7 +23,7 @@ async def main():
         print(r)
         await pg.wait_for_timeout(200); await pg.screenshot(path='test/f_selair.png')
         # select enemy
-        r = await pg.evaluate("""()=>{const T=__TD,G=T.G; const e=G.enemies.find(e=>e.type!=='inf')||G.enemies[0]; camCentre(e.x,e.y); G.sel={kind:'enemy',ref:e}; G.paused=false; return JSON.stringify(T.selCard(G.sel))}""")
+        r = await pg.evaluate("""()=>{const T=__TD,G=T.G; if(!G.enemies.length) spawnEnemy('t72',0,500); /* now and then the Cobras have killed them all by now */ const e=G.enemies.find(e=>e.type!=='inf')||G.enemies[0]; camCentre(e.x,e.y); G.sel={kind:'enemy',ref:e}; G.paused=false; return JSON.stringify(T.selCard(G.sel))}""")
         print(r)
         await pg.wait_for_timeout(200); await pg.screenshot(path='test/f_selenemy.png')
         # chinook

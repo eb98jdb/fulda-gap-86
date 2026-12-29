@@ -24,7 +24,7 @@ function buildUI() {
   { const cv = mkCanvas(26, 26), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(ICONS.beret, 0, 6, 26, 14); UI.icon.dz = cv; }
   UI.icon.ce = vicon('ace'); UI.icon.ceA = vicon('ace', -.4); UI.icon.ceB = vicon('ace', -1.1);
   UI.icon.aaB = vicon('gepard'); UI.icon.thA = vicon('abrams'); UI.icon.thB = vicon('bradley');
-  UI.icon.trenchC = trenchIcon(x => { drawRot(x, SPR.veh.milanDe.tur, 13, 7, -1.2); }); Object.assign(UI.icon, heavyIcons()); UI.icon.ceC = vicon('viper', -.4);
+  UI.icon.trenchC = trenchIcon(x => { drawRot(x, SPR.veh.milanDe.tur, 13, 7, -1.2); }); Object.assign(UI.icon, heavyIcons(), supIcons()); UI.icon.ceC = vicon('viper', -.4);
   const aicon = (set, a) => { const c = mkCanvas(set.S, set.S), x = c.getContext('2d'); drawRot(x, set, set.S / 2, set.S / 2, a); return c; };
   UI.icon.a10 = aicon(SPR.a10, -Math.PI / 2); UI.icon.f111 = aicon(SPR.f111, -Math.PI / 2); UI.icon.apache = aicon(SPR.apache, -Math.PI / 2); UI.icon.an12 = aicon(SPR.an12, Math.PI); UI.icon.tu95 = aicon(SPR.tu95, Math.PI); UI.icon.su25 = aicon(SPR.su25, Math.PI); UI.icon.mig23 = aicon(SPR.mig23, Math.PI); UI.icon.su22 = aicon(SPR.su22, Math.PI); UI.icon.mig25 = aicon(SPR.mig25, Math.PI);
   // strike-aircraft badges for the call-in buttons, drawn from the unrotated art, nose up
@@ -93,41 +93,42 @@ function drawStatusCRT() {
   rows.push({ id: 'wx', label: 'WEATHER', text: W.name.toUpperCase() + (nx && G.wave < WAVES.length && WX[nx].name !== W.name ? `  > ${WX[nx].name.toUpperCase()}` : ''), info: { title: 'Weather: ' + W.name, sub: nx && G.wave < WAVES.length ? 'Next wave: ' + WX[nx].name : 'Met forecast', lines: typeof wxEff === 'function' ? wxEff(G.wx) : W.eff } });
   rows.push({ id: 'kills', label: 'KILLS', text: String(G.kills), info: { title: `Confirmed kills: ${G.kills}`, sub: 'By enemy type', lines: (killLines().length ? killLines() : ['Nothing yet.']).concat(G.bonus ? [`Strike bonuses: +${G.bonus} supply  ·  best ${G.bestStrike} in one strike`] : []), desc: 'Three or more kills in one strike earn bonus supply.' } });
   for (const r of [crtRowSart(), crtRowSat(), crtRowOpa()]) if (r) rows.push(r);
-  const x = 12, y = 12, w = 330, top = 64, rh = 23, h = top + rows.length * rh + 14;
-  // the casing: olive drab with a darker inset, four screws, a stencilled maker's plate and a power light
-  ctx.fillStyle = '#2c3322'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#3a4330'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-  ctx.fillStyle = '#20261a'; ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
-  ctx.fillStyle = '#5a6448'; for (const [sx, sy] of [[x + 4, y + 4], [x + w - 7, y + 4], [x + 4, y + h - 7], [x + w - 7, y + h - 7]]) ctx.fillRect(sx, sy, 3, 3);
-  // the screen
-  const sx = x + 9, sy = y + 9, sw = w - 18, sh = h - 18;
-  ctx.fillStyle = CRT.bg; ctx.fillRect(sx, sy, sw, sh);
-  const gl = ctx.createRadialGradient(sx + sw / 2, sy + sh / 2, 10, sx + sw / 2, sy + sh / 2, sw * .7); gl.addColorStop(0, 'rgba(40,120,60,.18)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gl; ctx.fillRect(sx, sy, sw, sh);
-  ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
-  ctx.shadowColor = 'rgba(100,255,140,.55)'; ctx.shadowBlur = 6;
-  // the three big readouts
-  const breach = G.breachT > 0 && Math.floor(G.breachT * 8) % 2;
-  const cols = [['LIVES', String(G.lives), breach ? CRT.red : G.lives <= 5 ? CRT.amb : CRT.g], ['SUPPLY', String(Math.floor(G.supply)), CRT.g], ['WAVE', G.endless ? `${G.wave}/∞` : `${G.wave}/${WAVES.length}`, CRT.g]];
-  cols.forEach(([l, v, c], i) => { const cx = sx + 12 + i * 102; T(l, cx, sy + 11, 15, CRT.gd, 'left', FU, 0); T(v, cx, sy + 36, 34, c, 'left', FU, 0); });
-  ctx.shadowBlur = 0; ctx.fillStyle = CRT.gd; for (let i = sx + 8; i < sx + sw - 8; i += 4) ctx.fillRect(i, sy + top - 12, 2, 1);   // a dashed rule
-  rows.forEach((r, i) => {
-    const ry = sy + top - 2 + i * rh, hv = isHover(r.id);
-    if (hv) { ctx.fillStyle = 'rgba(125,255,154,.12)'; ctx.fillRect(sx + 4, ry - 1, sw - 8, rh - 2); }
-    ctx.shadowBlur = 5; T((hv ? '>' : ' ') + r.label, sx + 6, ry + 10, 19, hv ? CRT.gx : CRT.g, 'left', FU, 0);
-    const vx = sx + sw - 10, col = r.bad ? CRT.red : r.ok ? CRT.g : r.warn ? CRT.amb : CRT.gx;
-    if (r.bar != null) {   // a bar of block characters, like a text-mode gauge
-      const n = 12, k = Math.round(r.bar * n), c = r.flash && blink ? CRT.amb : r.barWarn ? (r.bar > .5 ? CRT.red : CRT.amb) : r.bar > .5 ? CRT.g : r.bar > .25 ? CRT.amb : CRT.red;
-      ctx.shadowBlur = 0; for (let b = 0; b < n; b++) { ctx.fillStyle = b < k ? c : 'rgba(61,154,86,.25)'; ctx.fillRect(vx - (n - b) * 9, ry + 3, 7, 13); }
-    } else if (r.text) { ctx.shadowBlur = 5; T(r.text, vx, ry + 10, 19, r.flash && blink ? CRT.amb : col, 'right', FU, 0); }
-    hitR(sx, ry - 1, sw, rh, r.fn || (() => { }), r.info || null, { id: r.id });
-  });
-  ctx.shadowBlur = 0;
-  // scanlines and a faint flicker
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; for (let i = sy; i < sy + sh; i += 3) ctx.fillRect(sx, i, sw, 1);
-  ctx.fillStyle = `rgba(125,255,154,${.015 + .01 * Math.sin(performance.now() / 90)})`; ctx.fillRect(sx, sy, sw, sh);
-  ctx.restore();
-  ctx.fillStyle = '#7a8264'; ctx.font = `10px ${FU}`; ctx.textAlign = 'right'; ctx.fillText('FIELD STATUS  TS-86', x + w - 12, y + h - 1.5); ctx.textAlign = 'left';   // the stencilled plate
-  ctx.fillStyle = G.breachT > 0 && blink ? '#ff3a2a' : '#3cdc5a'; ctx.fillRect(x + 12, y + h - 5, 4, 3);   // power light
+  const x = 12, y = 12, w = 330, top = 64, rh = 23, h = top + rows.length * rh + 14, sx = x + 9, sy = y + 9, sw = w - 18, sh = h - 18;
+  const breach = G.breachT > 0 && Math.floor(G.breachT * 8) % 2, big = [[`${G.lives}`, breach ? CRT.red : G.lives <= 5 ? CRT.amb : CRT.g], [`${Math.floor(G.supply)}`, CRT.g], [G.endless ? `${G.wave}/∞` : `${G.wave}/${WAVES.length}`, CRT.g]];
+  /* the glowing text is slow to draw (every line is blurred), so the panel is painted on a canvas of its own, at the screen's exact
+     pixels, and only when something on it changes (28 Dec; test/crtcache.py checks it looks the same) */
+  const m = ctx.getTransform(), s = m.a, L = rows.map(r => { const hv = isHover(r.id), fl = r.flash && blink; return r.bar != null ? [r.label, hv, Math.round(r.bar * 12), fl ? CRT.amb : r.barWarn ? (r.bar > .5 ? CRT.red : CRT.amb) : r.bar > .5 ? CRT.g : r.bar > .25 ? CRT.amb : CRT.red] : [r.label, hv, r.text || '', fl ? CRT.amb : r.bad ? CRT.red : r.ok ? CRT.g : r.warn ? CRT.amb : CRT.gx]; });
+  const light = G.breachT > 0 && blink ? '#ff3a2a' : '#3cdc5a', X = Math.floor(x * s + m.e), Y = Math.floor(y * s + m.f), cw = Math.ceil((x + w) * s + m.e) - X, ch = Math.ceil((y + h) * s + m.f) - Y;
+  const P = CRT.pic || (CRT.pic = { cv: mkCanvas(1, 1), key: '' }), key = JSON.stringify([s, m.e, m.f, big, L, light, document.fonts ? document.fonts.status : 0]);
+  if (P.key !== key) { P.key = key; if (P.cv.width !== cw || P.cv.height !== ch) { P.cv.width = cw; P.cv.height = ch; } const c = P.cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); c.setTransform(s, 0, 0, s, m.e - X, m.f - Y); c.save(); crtPaint(c, { x, y, w, h, top, rh, sx, sy, sw, sh }, big, L, light); c.restore(); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(P.cv, X, Y); ctx.restore();
+  ctx.fillStyle = `rgba(125,255,154,${.015 + .01 * Math.sin(performance.now() / 90)})`; ctx.fillRect(sx, sy, sw, sh);   // a faint flicker
+  rows.forEach((r, i) => hitR(sx, sy + top - 3 + i * rh, sw, rh, r.fn || (() => { }), r.info || null, { id: r.id }));
   UI.crtR = [x, y, x + w, y + h]; LAB.add(...UI.crtR);
+}
+function crtPaint(c, { x, y, w, h, top, rh, sx, sy, sw, sh }, big, L, light) {
+  const box = (col, ...r) => { c.fillStyle = col; c.fillRect(...r); }, txt = (t, x, y, size, col, al = 'left') => { c.font = `${size}px ${FU}`; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(t, x, y); };
+  // the casing: olive drab with a darker inset, four screws, a stencilled maker's plate and a power light
+  box('#2c3322', x, y, w, h); box('#3a4330', x + 2, y + 2, w - 4, h - 4); box('#20261a', x + 6, y + 6, w - 12, h - 12);
+  for (const [a, b] of [[x + 4, y + 4], [x + w - 7, y + 4], [x + 4, y + h - 7], [x + w - 7, y + h - 7]]) box('#5a6448', a, b, 3, 3);
+  // the screen
+  box(CRT.bg, sx, sy, sw, sh);
+  const gl = c.createRadialGradient(sx + sw / 2, sy + sh / 2, 10, sx + sw / 2, sy + sh / 2, sw * .7); gl.addColorStop(0, 'rgba(40,120,60,.18)'); gl.addColorStop(1, 'rgba(0,0,0,0)'); box(gl, sx, sy, sw, sh);
+  c.save(); c.beginPath(); c.rect(sx, sy, sw, sh); c.clip();
+  c.shadowColor = 'rgba(100,255,140,.55)'; c.shadowBlur = 6;
+  // the three big readouts
+  big.forEach(([v, col], i) => { const cx = sx + 12 + i * 102; txt(['LIVES', 'SUPPLY', 'WAVE'][i], cx, sy + 11, 15, CRT.gd); txt(v, cx, sy + 36, 34, col); });
+  c.shadowBlur = 0; for (let i = sx + 8; i < sx + sw - 8; i += 4) box(CRT.gd, i, sy + top - 12, 2, 1);   // a dashed rule
+  L.forEach(([label, hv, v, col], i) => {
+    const ry = sy + top - 2 + i * rh, vx = sx + sw - 10; if (hv) box('rgba(125,255,154,.12)', sx + 4, ry - 1, sw - 8, rh - 2);
+    c.shadowBlur = 5; txt((hv ? '>' : ' ') + label, sx + 6, ry + 10, 19, hv ? CRT.gx : CRT.g);
+    if (typeof v === 'number') { c.shadowBlur = 0; for (let b = 0; b < 12; b++) box(b < v ? col : 'rgba(61,154,86,.25)', vx - (12 - b) * 9, ry + 3, 7, 13); }   // a bar of block characters, like a text-mode gauge
+    else if (v) txt(v, vx, ry + 10, 19, col, 'right');
+  });
+  c.shadowBlur = 0; for (let i = sy; i < sy + sh; i += 3) box('rgba(0,0,0,.28)', sx, i, sw, 1);   // scanlines
+  c.restore();
+  c.font = `10px ${FU}`; c.textAlign = 'right'; c.fillStyle = '#7a8264'; c.fillText('FIELD STATUS  TS-86', x + w - 12, y + h - 1.5);   // the stencilled plate
+  box(light, x + 12, y + h - 5, 4, 3);   // power light
 }
 /* the red markers on the roads that send the next wave. Drawn before the controls, so where the view puts one under a control the
    control wins the tap: over the sound button in mission 21, pressing it sent the first wave (23 Dec) */
@@ -238,17 +239,22 @@ function menuItems() {
   const m = G.menu; if (!m) return null;
   const items = [];
   if (m.kind === 'build') {
-    const [cx, cy] = SLOTS[m.slot];
+    if (m.sup) return supItems(m); const [cx, cy] = SLOTS[m.slot], sup = supAny();
     // a full ring round the slot, cheapest at the top and clockwise by cost (BUILD_R is the ring radius)
-    const TYPES = ['trench', 'arty', 'aa', 'th', 'ce', 'dz'], N = TYPES.length, SPOTS = TYPES.map((_, i) => -90 + i * 360 / N).map(a => [Math.cos(a * Math.PI / 180) * BUILD_R / 46, Math.sin(a * Math.PI / 180) * BUILD_R / 46]);
+    const TYPES = ['trench', 'arty', 'aa', 'th', 'ce', 'dz'], N = TYPES.length + (sup ? 1 : 0), SPOTS = Array.from({ length: N }, (_, i) => -90 + i * 360 / N).map(a => [Math.cos(a * Math.PI / 180) * BUILD_R / 46, Math.sin(a * Math.PI / 180) * BUILD_R / 46]);
     TYPES.sort((a, b) => towerCost(a, 1) - towerCost(b, 1)).map((type, i) => [type, ...SPOTS[i]]).forEach(([type, dx, dy]) => {
       const cost = towerCost(type, 1), D = TDEF[type];
       if (!has('towers', type)) { const n = firstLevelWith('towers', type); items.push(lockItem(dx * 46, dy * 46, 'b_' + type, D.names[0], D.name, n, D.desc)); return; }
       items.push({ dx: dx * 46, dy: dy * 46, img: UI.icon[type], cost, ok: G.supply >= cost, fn: () => { if (build(m.slot, type)) G.menu = null; }, info: { title: D.names[0], sub: D.name, lines: statLines(type, 1), desc: D.desc, cost, range: towerRange(type, 1), wxm: type === 'trench' ? 1 : wx().range }, id: 'b_' + type });
     });
+    if (sup) items.push(supButton(m, SPOTS[N - 1][0] * 46, SPOTS[N - 1][1] * 46));
     return { cx, cy, items, build: true };
   }
   const t = m.tower, D = TDEF[t.type], cap = UNL ? UNL.maxLv : 5;
+  if (isSup(t)) {   // nothing to upgrade and nothing to press: sell it, or have it mended
+    items.push(sellItem(t, 76)); if (t.tmax && t.thp < t.tmax - .5) items.push({ dx: 58, dy: 54, img: ICONS.wrench, isc: 3, label: G.repPri === t ? 'COMING' : 'REPAIR', ok: G.repPri !== t, max: G.repPri === t, fn: () => sendEngineers(t), info: { title: 'Send engineers', sub: `Condition ${Math.ceil(t.thp)} / ${t.tmax}`, lines: ['More engineers on one position repair it faster'] }, id: 'repair' });
+    return { cx: t.x, cy: t.y, items };
+  }
   if (t.type === 'dz') {
     // recruits across the top in an arc; upgrade, sell and repair underneath
     const out = dzOps(t), full = out >= t.st.ops;
@@ -401,7 +407,7 @@ function drawInfo(info, avoid) {
   if (desc.length) cy += 6;
   for (const l of desc) { cy += 19; T(l, x + pad, cy, 19, '#a8b090'); }
 }
-function towerInfo(t) { const I = towerInfo0(t); if (t.type === 'ce') I.lines.splice(2, 0, `Obstacles: ${(G.obst || []).filter(o => o.t === t && !o.crater).length} teeth  ·  ${(G.wire || []).filter(o => o.t === t).length} wire  ·  ${(G.apm || []).filter(o => o.t === t).length} AP minefields (${plu((G.apm || []).filter(o => o.t === t).reduce((a, f) => a + f.n, 0), 'mine')})`); return I; }
+function towerInfo(t) { if (isSup(t)) return supInfo(t); const I = towerInfo0(t); I.lines.push(...supGiven(t)); if (t.type === 'ce') I.lines.splice(2, 0, `Obstacles: ${(G.obst || []).filter(o => o.t === t && !o.crater).length} teeth  ·  ${(G.wire || []).filter(o => o.t === t).length} wire  ·  ${(G.apm || []).filter(o => o.t === t).length} AP minefields (${plu((G.apm || []).filter(o => o.t === t).reduce((a, f) => a + f.n, 0), 'mine')})`); return I; }
 function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${plu((G.engs || []).filter(en => en.home === t).length, 'engineer')} on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) && t.type !== 'dz' ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
 /* the right-hand column: field manual on top, NEW THREAT cards under it */
 const rightCol = () => (!G.les && G.cards.length > 0) || !!HINTS.box();
@@ -629,7 +635,7 @@ function drawBrief() {
         Tq(k.toUpperCase(), cx, y, 16, k === 'Enemy' ? '#ff8a6a' : '#ffd84a', 'left', FH, 1); ls.forEach((l, li) => Tq(l, cx + lw, y + li * lh, fs, '#e8e0c8')); });
       y += rh * lh + Math.round(fs / 4); }
     y += 8;
-    const tw = ['trench', 'arty', 'th', 'aa', 'ce', 'dz'].filter(t => has('towers', t)).map(t => TDEF[t].name), br = [...UNL.branches].map(b => TDEF[b.slice(0, -1)].br[b.slice(-1)].name), ab = ABIL_ORDER.filter(a => has('abil', a)).map(a => ABIL[a].name.replace(/ (Team|Lift|Pass)$/, ''));
+    const tw = ['trench', 'arty', 'th', 'aa', 'ce', 'dz', ...SUP_TYPES].filter(t => has('towers', t)).map(t => TDEF[t].name), br = [...UNL.branches].map(b => TDEF[b.slice(0, -1)].br[b.slice(-1)].name), ab = ABIL_ORDER.filter(a => has('abil', a)).map(a => ABIL[a].name.replace(/ (Team|Lift|Pass)$/, ''));
     y += 6; Tq('YOUR FORCES', 70, y, 22, '#a8d070', 'left', FH, 1); y += 28;
     for (const [k, v] of [['Positions', tw.join(', ') + `  ·  up\u00a0to\u00a0level\u00a0${UNL.maxLv}`]   /* kept together when the line wraps */, ['Branches', br.length ? br.join(', ') : 'none yet'], ['Call-ins', ab.length ? ab.join(', ') : 'none yet']].concat(LV === 0 ? [['Support', 'OP Alpha: its battery, a forward observer and an air controller calling A-10 strikes']] : [])) { const ls = wrap(v, 700, fs); Tq(k.toUpperCase(), 70, y, 16, '#a8d070', 'left', FH, 1); ls.forEach((l, i) => Tq(l, 190, y + i * lh, fs, '#d8d0b8')); y += ls.length * lh + 4; }
     return y; };
@@ -893,14 +899,16 @@ function draw() {
   UI.hits = []; UI.infoB = UI.infoR; UI.infoR = null; UI.menuB = UI.menuR; UI.menuR = null;   /* where the info panel and the open menu were last frame */
   if (FAULTS.dirty) { FAULTS.dirty = false; try { if (ctx.reset) ctx.reset(); } catch (e) { } }   // a part that failed last frame may have left a clip or transform behind
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#080906'; ctx.fillRect(0, 0, cvs.width, cvs.height);
-  const xm = XMAS.scr(SCREEN); if (!xm) renderWorld();   // the Christmas scene covers the map
+  const xm = XMAS.scr(SCREEN); const wxOn = !xm && !(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1); WXV.pre = false; if (!xm) { renderWorld(); if (wxOn) wxPre(); else (HD.cur || pbuf).washed = false; }   // the Christmas scene covers the map
   const s = VIEW.s * VIEW.dpr; ctx.setTransform(s, 0, 0, s, VIEW.ox * VIEW.dpr, VIEW.oy * VIEW.dpr);
   ctx.imageSmoothingEnabled = false;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();
   const sk = G && !(SCREEN === 'play' && G.paused) ? (CALM ? Math.min(G.shake, 3) : G.shake) : 0, sx = Math.round(rand(-sk, sk) / 2) * 2, sy = Math.round(rand(-sk, sk) / 2) * 2;
   const VX = camX(), VY = camY();
-  if (!xm) { drawWorldBuf(VX, VY, sx, sy); hdFade(VX, VY, sx, sy); }
-  if (!xm && !(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1)) safeDraw('weather', wxDrawMain);
+  if (!xm) drawWorldBuf(VX, VY, sx, sy);
+  const late = !xm && HD.old && HD.old.washed;   /* the fading picture has its washes already: it goes on after the new one gets them, and before the night */
+  if (!xm && !late) hdFade(VX, VY, sx, sy);
+  if (wxOn) safeDraw('weather', () => wxDrawMain(late && (() => hdFade(VX, VY, sx, sy)))); else if (late) hdFade(VX, VY, sx, sy);
   ctx.drawImage(UI.vign, 0, 0);
   ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.translate(-VX, -VY);
   // world text labels: the floating messages take their places first, then the rest fit round them and the panels (08g_labels.js)
@@ -911,8 +919,9 @@ function draw() {
   if (SCREEN === 'play' || SCREEN === 'win' || SCREEN === 'lose') {
     // range circle
     const hv = UI.hover && UI.hover.info && UI.hover.info.range;
-    if (G.menu && SCREEN === 'play') { const c = G.menu.kind === 'build' ? SLOTS[G.menu.slot] : [G.menu.tower.x, G.menu.tower.y]; if (hv) rangeCircle(c[0], c[1], UI.hover.info.range * (UI.hover.info.wxm ?? 1)); else if (G.menu.kind === 'tower') { const t = G.menu.tower; rangeCircle(t.x, t.y, towerRange(t.type, t.level, t.branch) * (t.type === 'trench' ? 1 : wxRangeMul(t.type, t.branch))); if (t.type === 'trench') { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); } } }
+    if (G.menu && SCREEN === 'play') { const c = G.menu.kind === 'build' ? SLOTS[G.menu.slot] : [G.menu.tower.x, G.menu.tower.y]; if (hv) rangeCircle(c[0], c[1], UI.hover.info.range * (UI.hover.info.wxm ?? 1)); else if (G.menu.kind === 'tower' && !isSup(G.menu.tower)) { const t = G.menu.tower; rangeCircle(t.x, t.y, towerRange(t.type, t.level, t.branch) * (t.type === 'trench' ? 1 : cpWx(t, wxRangeMul(t.type, t.branch))) * (t.type === 'aa' ? airReach(1) : 1)); if (t.type === 'trench') { icon(ICONS.rally, t.rx + 6, t.ry - 14, 2); } } }
     if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt) aimClear();
+    if (SCREEN === 'play') supOverlay();
     if (G.sel && SCREEN === 'play') drawSelBrackets();
     safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
     if (G.rally) drawRally();

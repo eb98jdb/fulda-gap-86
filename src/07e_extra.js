@@ -39,11 +39,11 @@ function todGrade() {
   else if (h > set - 2.2) { const k = 1 - (set - h) / 2.2; tint = [255, 170, 90, .11 * k]; }
   return { h, dark, tint };
 }
-function drawTOD() {
+function drawTOD(c, x, y, w, h) {
   if (!G || SCREEN === 'title' || G.thermT > 0) return;
   const g = todGrade(); if (!g.tint || g.tint[3] < .01) return;
-  ctx.save(); if (QUAL.lv < 2) { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = `rgba(${g.tint[0] | 0},${g.tint[1] | 0},${g.tint[2] | 0},${Math.min(1, g.tint[3] * 3.2).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
-  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(${g.tint[0] | 0},${g.tint[1] | 0},${g.tint[2] | 0},${(g.tint[3] * .35).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); ctx.restore();
+  c.save(); if (QUAL.lv < 2) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = `rgba(${g.tint[0] | 0},${g.tint[1] | 0},${g.tint[2] | 0},${Math.min(1, g.tint[3] * 3.2).toFixed(3)})`; c.fillRect(x, y, w, h); }
+  c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgba(${g.tint[0] | 0},${g.tint[1] | 0},${g.tint[2] | 0},${(g.tint[3] * .35).toFixed(3)})`; c.fillRect(x, y, w, h); c.restore();
 }
 let NIGHT2 = true;   /* richer night lighting (flag kept for before/after comparisons) */
 function drawNight() {

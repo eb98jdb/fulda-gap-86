@@ -1467,6 +1467,18 @@ CHECKS['what the Special Forces do counts for their Drop Zone'] = r"""() => { co
   } finally { LASTBY = null; newGame(); } return F; }"""
 
 
+CHECKS['A resupply Huey arriving from any side reaches its landing spot'] = r"""() => { loadLevel(25, 5); newGame(); G.supply = 1e6; const t = build(0, 'trench'), F = []; let stuck = 0; const ha = hueyArrive; hueyArrive = () => {};
+  try { for (let r = 20; r <= 300; r += 40) for (let k = 0; k < 24; k++) { const a = { k: 'huey', x: t.x + r, y: t.y, hx: t.x, hy: t.y, ang: k / 24 * TAU, st: 'in', z: 40, rot: 0, trip: 1, aboard: [], tgt: t };
+    for (let i = 0; i < 30 * 30 && a.st === 'in'; i++) { G.t += 1 / 30; updHuey(a, 1 / 30); } if (a.st === 'in') stuck++; }
+  if (stuck) F.push(stuck + ' of 192 circle it for ever'); } finally { hueyArrive = ha; newGame(); } return F; }"""
+
+
+CHECKS['An AC-130 called in anywhere on the map reaches its orbit'] = r"""() => { loadLevel(29, 5); newGame(); const bad = []; let n = 0;
+  for (let x = 40; x < WW; x += 90) for (let y = 40; y < WH; y += 90) { G.air = []; G.wx = 'clear'; G.abilLv.para = 3; castSpectre(x, y); const a = G.air.find(a => a.k === 'ac130'); if (!a) return ['no AC-130 came']; n++;
+    for (let i = 0; i < 30 * 40 && a.st === 'in'; i++) updSpectre(a, 1 / 30); if (a.st === 'in') bad.push(x + ',' + y); }
+  newGame(); return bad.length ? [bad.length + ' of ' + n + ' never get there, such as ' + bad.slice(0, 3).join(' ')] : []; }"""
+
+
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side
     part = re.fullmatch(r'(\d+)/(\d+)', sys.argv[1]) if len(sys.argv) > 1 else None

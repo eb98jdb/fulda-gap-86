@@ -145,7 +145,7 @@ function vxRapAmb(ph = 0) {
   const V = new Vox(-3.4, 3.1, -1.6, 1.6, 2.6), c = hvGB(37); hvTracks(V, -2.5, 2.6, 1.4, .42, .85, ph);
   V.box(-2.5, 1.5, -1.3, 1.3, .7, 1.9, c); V.slope(1.5, 2.5, -1.2, 1.2, .4, 1.5, 1.9, 2.5, 1.0, c);
   hvHatch(V, 1.05, -.7, 1.9, .34, HV_GBK, HV_GBL); V.box(.55, 1.4, .3, 1.1, 1.85, 2.0, hvGrille); V.cyl('z', .2, .1, 0, .4, 1.85, 2.1, HV_GBK); V.cyl('z', .2, .1, 0, .3, 2.0, 2.18, HV_GBL);
-  V.cyl('z', -1.2, 0, 0, .68, 1.85, 1.98, HV_GBK); V.cyl('z', -1.2, 0, 0, .58, 1.9, 2.04, HV_GB); V.box(-1.24, -1.16, -.58, .58, 1.98, 2.08, HV_GBK);
+  V.cyl('z', -1.2, 0, 0, .68, 1.85, 1.98, HV_GBK); V.cyl('z', -1.2, 0, 0, .58, 1.9, 2.04, HV_GB); V.box(-1.26, -1.14, -.58, .58, 1.98, 2.08, HV_GBK);
   for (const s of [-1, 1]) { V.box(1.85, 2.1, s < 0 ? -1.15 : .9, s < 0 ? -.9 : 1.15, 1.25, 1.6, VXC.lamp); for (const y of [.86, 1.06]) V.cyl('x', 0, s * y, 2.0, .06, -2.3, .1, SV_BOX); V.box(-2.1, -.1, s < 0 ? -1.1 : .84, s < 0 ? -.84 : 1.1, 1.92, 2.0, rgba(156, 148, 108)); }   // two folded stretchers on the roof
   for (const s of [-1, 1]) { V.box(-2.0, -.7, s < 0 ? -1.42 : 1.28, s < 0 ? -1.28 : 1.42, 1.0, 1.75, SV_CAN); V.box(.1, 1.0, s < 0 ? -1.46 : 1.28, s < 0 ? -1.28 : 1.46, 1.1, 1.55, HV_GBL); }   // the covered panels and the side bins
   V.box(-3.3, -2.5, 1.0, 1.12, .7, 1.85, c); V.box(-2.56, -2.44, -.8, .8, .8, 1.75, VXC.black); V.box(-2.9, -2.5, -.7, .7, .6, .72, VXC.metal); return V;
@@ -169,7 +169,7 @@ function vxRapBed(n = 0) {
 /* the sign that brings the bearers in: RAP on a white board, laid back so it reads from above */
 const RAP_FONT = ['111 111 111', '101 101 101', '110 111 111', '101 101 100', '101 101 100'];
 function vxRapSign() {
-  const V = new Vox(-1.4, 1.4, -.9, .9, 1.6); for (const x of [-1, 1]) V.cyl('z', x, -.3, 0, .07, 0, 1.2, VXC.wood); V.box(-1.3, 1.3, -.72, .72, 1.1, 1.25, RAP_BLK); V.box(-1.2, 1.2, -.62, .62, 1.2, 1.35, RAP_WHT);
+  const V = new Vox(-1.4, 1.4, -.9, .9, 1.6); for (const x of [-1, 1]) V.cyl('z', x, -.3, 0, .08, 0, 1.2, VXC.wood); V.box(-1.3, 1.3, -.72, .72, 1.1, 1.25, RAP_BLK); V.box(-1.2, 1.2, -.62, .62, 1.2, 1.35, RAP_WHT);
   RAP_FONT.forEach((r, j) => [...r].forEach((k, i) => { if (k === '1') V.box(-1.1 + i * .2, -.9 + i * .2, -.5 + j * .2, -.3 + j * .2, 1.3, 1.45, rgba(28, 28, 30)); })); return V;
 }
 /* boxes of dressings, a stack of folded stretchers, jerrycans of water and the tea urn */

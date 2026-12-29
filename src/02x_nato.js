@@ -7,7 +7,7 @@ const M901_TOX = -.35;   // the launcher stands where the commander's cupola was
 // M113 hull, shared by the M901 and the M163: 4.86 x 2.69 m aluminium box, five road wheels, driver front left, engine front right
 function vxM113Hull(ph = 0) {
   const M113_LT = rgba(130, 138, 96), M113_SCOPE = rgba(48, 66, 70);
-  const V = new Vox(-2.7, 2.6, -1.4, 1.4, 2.0), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 131, [.5, .32, .18]);
+  const V = new Vox(-2.7, 2.6, -1.4, 1.4, 2.7), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 131, [.5, .32, .18]);
   const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
   for (const s of [-1, 1]) V.fill(-2.5, 2.5, s < 0 ? -1.3 : .9, s < 0 ? -.9 : 1.3, 0, .85, (x, y, z) => z <= .85 - Math.max(0, Math.abs(x) - 2.2) * 1.0, x => link(x));
   // the box: flat roof, sheer sides over the tracks, a short sloped nose
@@ -24,6 +24,10 @@ function vxM113Hull(ph = 0) {
   // rear cargo hatch, and the ramp hinged out at the back
   V.box(-1.9, -.8, -.7, .7, 1.7, 1.86, VXC.natoK); V.box(-1.8, -.9, -.6, .6, 1.8, 1.9, cam);
   V.box(-2.5, -2.4, -.8, .8, .5, 1.65, VXC.natoK);
+  for (const s of [-1, 1]) { KIT.line(V, -2.3, s * 1.25, 1.45, s * 1.25, .2); KIT.rail(V, -1.6, -.3, s * 1.15, 1.8, VXC.natoK); KIT.code(V, 2.0, s * .55 - .15, .3); V.box(-2.55, -2.4, s * 1.1 - .1, s * 1.1 + .1, 1.4, 1.75, rgba(150, 44, 34)); }
+  KIT.net(V, -2.35, -1.95, -1.2, -.1, 1.8, .3); KIT.roll(V, 'y', .1, 1.2, -2.15, 1.95, .15); KIT.cans(V, -.6, .85, 1.8, 1); KIT.stain(V, -.1, -1.6, 1.2, .2, .8); KIT.cable(V, [[1.7, -1.1], [.6, -1.2], [-.7, -1.2]]); KIT.whip(V, -1.7, -1.1, -.7, .9);
+  KIT.line(V, 1.5, -1.3, 1.5, 1.3, .25); KIT.line(V, .55, -1.2, .55, .2, .22);
+  KIT.man(V, 1.05, -.7, 1.9, { r: .24, h: rgba(72, 78, 58), pad: true });
   return V;
 }
 function vxM901Hull(ph = 0) { return vxM113Hull(ph); }
@@ -43,6 +47,7 @@ function vxM901Tur(f = 0) {
   // the sight head between them, its windows facing forward
   box(-.3, .4, -.35, .35, 2.75, 3.4, M901_HEAD); box(.4, .7, -.3, .3, 2.95, 3.3, VXC.black); box(.4, .6, -.2, .2, 3.3, 3.4, VXC.glass);
   if (f === 2) { V.box(-2.5, -1.6, .68, .92, 2.45, 2.7, rgba(168, 160, 110)); V.dome(-2.1, .2, .3, .3, .42, 1.8, 2.5, 2, VXC.olive); V.dome(-2.05, .2, .2, .2, .2, 2.4, 2.9, 2, rgba(72, 78, 58)); V.box(-2.1, -1.8, .4, .8, 2.3, 2.5, VXC.olive); }   // the loader and the round
+  for (const s of [-1, 1]) { KIT.line(V, -.5 + X, s * .8 - .15, -.5 + X, s * .8 + .1, .35); KIT.line(V, .5 + X, s * .8 - .15, .5 + X, s * .8 + .1, .35); KIT.line(V, -.6 + X, s * .62, .7 + X, s * .62, .2); KIT.code(V, .75 + X, s * .8 - .1, .2); }
   return V;
 }
 // ---- M163 Vulcan, 1986: M113 hull with an open one-man turret, six-barrel 20 mm M168 and a ranging radar ----
@@ -70,13 +75,14 @@ function vxM163Tur(f = 0) {
   // the ranging radar on the right, a round dish that looks where the gun points
   const q = y => .25 + (y - .95) ** 2 * .9; V.box(-.1, .2, .7, 1.2, 2.0, 2.5, VXC.natoK); V.box(.2, .7, .9, 1.0, 2.55, 2.7, VXC.black); V.box(.65, .8, .85, 1.05, 2.5, 2.75, VXC.olive);
   V.fill(.1, .7, .45, 1.3, 2.3, 2.9, (x, y) => Math.abs(x - q(y)) <= .13, (x, y) => x - q(y) > .02 || Math.abs(y - .95) > .4 ? VXC.natoK : M163_DOME);
+  KIT.crate(V, -1.15, -.85, -.95, -.55, 1.8, 2.3, VXC.olive); for (const q of [-.4, 0, .35]) KIT.line(V, -.9, q, -.5, q, 0, KITC.strap); for (const s of [-1, 1]) V.box(.15, .5, s * .82 - .06, s * .82 + .06, 2.3, 2.4, VXC.steel);
   return V;
 }
 // ---- M109A2, 1986: hull 6.2 x 3.15 m, gun 9.1 m overall, big aluminium box turret at the back, 155 mm M185 ----
 const M109_LT = rgba(126, 134, 94), M109_GUN = rgba(78, 84, 62), M109_SCOPE = rgba(48, 66, 70);
 const M109_TOX = -1.2;   // the turret sits well back, behind the engine and driver
 function vxM109Hull(ph = 0) {
-  const V = new Vox(-3.5, 3.2, -1.65, 1.65, 1.9), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 131, [.5, .32, .18]);
+  const V = new Vox(-3.5, 3.2, -1.65, 1.65, 2.5), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 131, [.5, .32, .18]);
   const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
   for (const s of [-1, 1]) {
     V.fill(-3.0, 3.1, s < 0 ? -1.55 : 1.15, s < 0 ? -1.15 : 1.55, 0, .85, (x, y, z) => z <= .85 - Math.max(0, Math.abs(x) - 2.6) * 1.0, x => link(x));
@@ -94,10 +100,12 @@ function vxM109Hull(ph = 0) {
   // rear door, and the two spades folded up behind the stern
   V.box(-3.1, -3.0, -.45, .45, .6, 1.4, VXC.natoK);
   for (const s of [-1, 1]) { V.box(-3.4, -3.0, s < 0 ? -1.05 : .85, s < 0 ? -.85 : 1.05, .7, .9, VXC.metal); V.box(-3.5, -3.3, s < 0 ? -1.3 : .6, s < 0 ? -.6 : 1.3, .5, 1.05, VXC.natoK); }
+  KIT.stain(V, 1.0, -.3, 1.2, .2, .9); KIT.cable(V, [[2.9, -.6], [2.3, -1.0], [1.4, -1.15]]); for (const s of [-1, 1]) KIT.code(V, 2.85, s * .5 - .2, .4); KIT.line(V, .85, -1.2, .85, 1.2, .3); KIT.links(V, 2.25, .45, 1.05, 1.2);
+  KIT.man(V, 1.55, -.65, 1.6, { r: .24, h: rgba(72, 78, 58), pad: true });
   return V;
 }
 function vxM109Tur() {
-  const V = new Vox(-2.1, 7.3, -1.7, 1.7, 3.3), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 132, [.5, .32, .18]);
+  const V = new Vox(-2.1, 7.3, -1.7, 1.7, 3.9), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 132, [.5, .32, .18]);
   // the big box: straight sides, front corners cut
   const P = [[2.0, -.85], [2.0, .85], [1.3, 1.55], [-1.75, 1.55], [-1.9, 1.4], [-1.9, -1.4], [-1.75, -1.55], [1.3, -1.55]];
   V.fill(-1.9, 2.0, -1.55, 1.55, 1.5, 2.75, (x, y, z) => inPoly(x, y, P) && z <= 2.75 - Math.max(0, x - 1.2) * .55 && Math.abs(y) <= 1.55 - Math.max(0, z - 2.35) * .4, cam);
@@ -115,6 +123,9 @@ function vxM109Tur() {
   V.box(-1.4, -.7, -.45, .25, 2.7, 2.8, VXC.natoK); V.box(-1.3, -.8, -.35, .15, 2.7, 2.85, cam);
   // stowage across the turret back
   V.box(-2.1, -1.9, -1.2, -.1, 1.8, 2.4, VXC.canvas); V.box(-2.1, -1.9, .2, 1.2, 1.8, 2.3, VXC.olive);
+  for (const s of [-1, 1]) { KIT.line(V, -1.8, s * 1.3, 1.15, s * 1.3, .22); KIT.rail(V, -1.6, -.2, s * 1.45, 2.6, VXC.natoK); KIT.whip(V, -1.65, s * 1.15, -.3, -s * 1.1); }
+  KIT.line(V, -.55, -1.3, -.55, 1.3, .25); KIT.net(V, -1.8, -1.0, .45, 1.2, 2.75, .4); KIT.roll(V, 'y', -1.25, -.55, -1.65, 2.85, .15); KIT.cans(V, -.95, -1.3, 2.7, 2); KIT.line(V, 4.2, -.1, 4.2, .15, .3); KIT.stain(V, 7.0, 5.9, .05, .3, .6);
+  V.box(.6, .8, .75, .9, 3.0, 3.25, KITC.can); KIT.man(V, -.1, .85, 3.0, { r: .3, h: rgba(72, 78, 58), pad: true });
   return V;
 }
 // ---- night 5 (23 Dec) ----
@@ -122,7 +133,7 @@ function vxM109Tur() {
 const BRADLEY_LT = rgba(128, 136, 94), BRADLEY_BOX = rgba(142, 150, 104), BRADLEY_GUN = rgba(58, 62, 52), BRADLEY_SCOPE = rgba(48, 66, 70);
 const BRADLEY_TOX = -.5;   // turret a little behind the middle, the engine and driver ahead of it
 function vxBRADLEYHull(ph = 0) {
-  const V = new Vox(-3.4, 3.3, -1.7, 1.7, 2.3), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 141, [.5, .32, .18]);
+  const V = new Vox(-3.4, 3.3, -1.7, 1.7, 2.6), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 141, [.5, .32, .18]);
   // 0.53 m tracks, seen where they run out past the skirts at bow and stern; links every 0.16 m
   const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
   for (const s of [-1, 1]) {
@@ -148,10 +159,12 @@ function vxBRADLEYHull(ph = 0) {
   V.box(-3.2, -3.1, -.7, .7, .6, 1.75, VXC.natoK);
   for (const s of [-1, 1]) V.box(-3.3, -3.1, s < 0 ? -1.4 : .85, s < 0 ? -.85 : 1.4, 1.1, 1.75, VXC.olive);
   V.cyl('z', -.5, .1, 0, .95, 1.75, 1.85, VXC.natoK);   // turret ring
+  for (const s of [-1, 1]) { KIT.code(V, 2.55, s * .7 - .2, .4); KIT.rail(V, -2.9, -1.7, s * 1.25, 2.0, VXC.natoK); for (const X of [-2.0, -.9, .2, 1.3]) KIT.line(V, X, s * 1.5, X, s * 1.6, .4); }
+  KIT.cable(V, [[2.7, .6], [2.1, 1.1], [.2, 1.12]]); KIT.stain(V, .2, -1.4, 1.3, .2, .8); KIT.roll(V, 'y', -1.1, 1.1, -3.0, 2.1, .15); KIT.line(V, 1.35, -1.4, 1.35, 1.4, .25); KIT.line(V, -1.45, -1.3, -1.45, 1.3, .3); KIT.cans(V, -1.65, -1.2, 2.0, 1); KIT.links(V, 2.15, -.5, .5, 1.45);
   return V;
 }
 function vxBRADLEYTur() {
-  const V = new Vox(-1.6, 3.8, -1.6, 1.6, 3.1), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 142, [.5, .32, .18]);
+  const V = new Vox(-1.6, 3.8, -1.6, 1.6, 3.7), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 142, [.5, .32, .18]);
   // angular two-man turret, set toward the right, sloped faces at the front
   const P = [[1.1, -.35], [1.1, .65], [.6, 1.05], [-.85, 1.05], [-1.1, .8], [-1.1, -.65], [.6, -.65]];
   V.fill(-1.1, 1.1, -.7, 1.1, 1.85, 2.65, (x, y, z) => inPoly(x, y, P) && z <= 2.65 - Math.max(0, x - .5) * .5, cam);
@@ -175,6 +188,8 @@ function vxBRADLEYTur() {
   V.box(.1, .7, -.55, -.1, 2.55, 2.9, cam); V.box(.7, .8, -.5, -.15, 2.6, 2.85, VXC.glass);
   // smoke dischargers, four on each front cheek
   for (const [y, x] of [[-.55, 1.0], [.8, .85]]) for (let q = 0; q < 2; q++) V.box(x - q * .1, x - q * .1 + .2, y + q * .2 - .1, y + q * .2, 2.1, 2.45, VXC.black);
+  KIT.net(V, -1.5, -1.05, -.5, .8, 2.4, .4); KIT.whip(V, -.9, .9, -.6, .5); KIT.whip(V, -.95, -.5, -.6, -.6); KIT.line(V, .3, -.6, .3, 1.0, .25); for (const X of [-.6, .1, .7]) KIT.line(V, X, -1.4, X, -1.1, .3); KIT.stain(V, 1.5, .8, .3, .25, .6);
+  KIT.man(V, -.4, .55, 2.9, { r: .27, h: rgba(72, 78, 58), pad: true });
   return V;
 }
 // ---- Flakpanzer Gepard, 1986: Leopard 1 hull 6.9 x 3.3 m, big square turret, a 35 mm KDA either side, tracking radar in front, search radar behind ----
@@ -200,6 +215,8 @@ function vxGEPARDHull(ph = 0) {
   for (const s of [-1, 1]) { V.cyl('z', -2.55, s * .6, 0, .52, 1.55, 1.68, VXC.natoK); V.cyl('z', -2.55, s * .6, 0, .4, 1.6, 1.7, VXC.metal); V.cyl('z', -2.55, s * .6, 0, .18, 1.6, 1.72, VXC.black); }
   V.box(-3.45, -3.3, -1.0, 1.0, .8, 1.5, VXC.natoK);
   V.cyl('z', -.2, 0, 0, 1.1, 1.55, 1.65, VXC.natoK);
+  for (const s of [-1, 1]) { KIT.stain(V, -2.9, -3.5, s * 1.3, .2, .8); for (const X of [-2.0, -.9, .2, 1.3]) KIT.line(V, X, s * 1.5, X, s * 1.65, .4); KIT.code(V, 3.0, s * .55 - .2, .4); }
+  KIT.cable(V, [[-1.6, 1.1], [.4, 1.15], [1.5, 1.05]]); KIT.line(V, -1.75, -1.1, -1.75, 1.1, .3); KIT.roll(V, 'y', -1.0, 1.0, -3.15, 1.75, .14); V.box(-1.55, -1.1, -1.55, -1.2, 1.1, 1.5, KITC.can);
   return V;
 }
 function vxGEPARDTur() {
@@ -225,13 +242,18 @@ function vxGEPARDTur() {
     V.box(.4, .8, s < 0 ? -.75 : .35, s < 0 ? -.35 : .75, 2.6, 3.0, cam); V.box(.8, .9, s < 0 ? -.7 : .4, s < 0 ? -.4 : .7, 2.7, 2.95, GEPARD_SCOPE);
   }
   for (const s of [-1, 1]) for (let q = 0; q < 4; q++) V.cyl('z', -1.0 - q * .2, s * 1.2, 0, .08, 2.0, 2.5, VXC.black);   // smoke dischargers, four a side toward the back
+  for (const s of [-1, 1]) {
+  KIT.line(V, -.5, s * 1.25, -.5, s * 1.7, .3); KIT.line(V, .6, s * 1.25, .6, s * 1.7, .3); for (const X of [2.7, 3.4]) KIT.line(V, X, s * 1.45 - .1, X, s * 1.45 + .05, 0, VXC.steel); KIT.stain(V, 1.3, .3, s * 1.45, .25, .6);
+  KIT.paint(V, -1.45, -1.05, s * .82 - .2, s * .82 + .2, (a, b) => Math.abs(a + 1.25) < .06 || Math.abs(b - s * .82) < .06 ? VXC.black : Math.abs(a + 1.25) < .16 || Math.abs(b - s * .82) < .16 ? VXC.white : 0); }   // the Bundeswehr's cross on each shoulder
+  KIT.line(V, .3, -1.0, .3, 1.0, .25); KIT.line(V, -.8, -1.0, -.8, 1.0, .25); KIT.roll(V, 'y', -.6, .6, -1.62, 2.95, .13); KIT.whip(V, -1.5, .55, -.9, .5);
+  KIT.man(V, -.25, .52, 2.95, { r: .26, h: rgba(72, 78, 58), pad: true });
   return V;
 }
 // ---- M110A2, 1986: hull 5.7 x 3.15 m, 10.7 m with the gun, 203 mm M201A1 in an open mount, double-baffle muzzle brake, spade at the stern ----
 const M110_GUN = rgba(92, 100, 70), M110_LT = rgba(126, 134, 94), M110_DECK = rgba(70, 76, 50), M110_SCOPE = rgba(48, 66, 70);
 const M110_TOX = -1.4;   // the gun's pivot, in the back half
 function vxM110Hull(ph = 0) {
-  const V = new Vox(-3.8, 3.0, -1.65, 1.65, 1.9), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 151, [.5, .32, .18]);
+  const V = new Vox(-3.8, 3.0, -1.65, 1.65, 2.5), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 151, [.5, .32, .18]);
   const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
   for (const s of [-1, 1]) {
     // 0.45 m tracks bare along the whole side, with five big road wheels showing at their outer edge
@@ -255,6 +277,8 @@ function vxM110Hull(ph = 0) {
   // the big spade across the stern, raised for the road, on its two arms
   for (const s of [-1, 1]) V.box(-3.5, -2.8, s < 0 ? -1.0 : .7, s < 0 ? -.7 : 1.0, .7, 1.1, VXC.metal);
   V.box(-3.8, -3.4, -1.55, 1.55, .5, 1.3, (x, y) => x > -3.5 ? VXC.natoK : (Math.abs(((y + 1.55) % .62) - .31) > .24 ? VXC.natoK : cam(x, y)));
+  KIT.cable(V, [[2.7, .3], [2.4, .9], [1.0, 1.05]]); KIT.stain(V, .6, -.5, 1.2, .2, .8); KIT.code(V, 2.65, -.6, .5); KIT.line(V, .45, -1.1, .45, 1.1, .3); for (let q = 0; q < 6; q++) KIT.line(V, -2.8 + q * .5, -1.1, -2.8 + q * .5, 1.1, .16);   // tread plates on the gun platform
+  for (const s of [-1, 1]) KIT.crate(V, -2.7, -2.0, s < 0 ? -1.5 : 1.15, s < 0 ? -1.15 : 1.5, 1.0, 1.4, VXC.olive); KIT.man(V, 1.5, -.62, 1.55, { r: .24, h: rgba(72, 78, 58), pad: true });
   return V;
 }
 function vxM110Tur() {
@@ -280,13 +304,14 @@ function vxM110Tur() {
   // double-baffle muzzle brake: two broad plates with a gap between them
   for (const x of [7.7, 8.2]) { V.box(x, x + .3, -.4, .4, 2.15, 2.5, VXC.metal); V.box(x, x + .1, -.4, .4, 2.15, 2.52, VXC.black); }
   V.box(8.0, 8.2, -.1, .2, 2.2, 2.45, VXC.black);
+  for (const X of [1.0, 4.4, 6.6]) KIT.line(V, X, -.2, X, .15, .25); KIT.stain(V, 8.4, 7.0, 0, .4, .6); KIT.line(V, -.1, -.6, .9, -.6, .25); KIT.line(V, -.1, .6, .9, .6, .25); KIT.code(V, 2.6, -.1, .2);
   return V;
 }
 // ---- M270 MLRS, 1986: 6.9 x 2.97 m on a stretched Bradley chassis, armoured cab in front, two six-rocket pods behind, 2.6 m stowed ----
 const MLRS_LT = rgba(126, 134, 94), MLRS_POD = rgba(112, 124, 76), MLRS_FRAME = rgba(64, 72, 46), MLRS_PANE = rgba(58, 82, 92), MLRS_PODB = rgba(130, 104, 72);
 const MLRS_TOX = -1.2;   // the launcher turns on a mount over the back half
 function vxMLRSHull(ph = 0) {
-  const V = new Vox(-3.5, 3.5, -1.55, 1.55, 2.6), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 161, [.5, .32, .18]);
+  const V = new Vox(-3.5, 3.5, -1.55, 1.55, 2.8), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 161, [.5, .32, .18]);
   // 0.53 m tracks under narrow guards, seen at bow and stern and between them; links every 0.16 m
   const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
   for (const s of [-1, 1]) {
@@ -307,6 +332,7 @@ function vxMLRSHull(ph = 0) {
   // roof: the hatch on the right, the filter pack and air grilles on the left
   V.cyl('z', 2.05, .7, 0, .42, 2.3, 2.45, VXC.natoK); V.cyl('z', 2.05, .7, 0, .3, 2.4, 2.52, MLRS_LT);
   V.box(1.55, 2.35, -1.2, -.25, 2.3, 2.45, (x) => (Math.floor(x * 10 + .01) % 3) === 0 ? VXC.black : VXC.metal);
+  KIT.whip(V, 1.5, 1.25, -.9, .15); KIT.whip(V, 1.5, -1.3, -.9, -.1); for (const s of [-1, 1]) { V.box(2.6, 2.75, s * 1.5 - .05, s * 1.5 + .05, 2.1, 2.5, VXC.black); KIT.code(V, 3.15, s * .8 - .2, .4); } KIT.line(V, 1.5, -1.4, 1.5, 1.4, .25); KIT.line(V, 2.6, -1.4, 2.6, 1.4, .3); KIT.rail(V, 1.7, 2.5, .15, 2.35, VXC.natoK); KIT.cans(V, 1.0, -1.2, 1.4, 1); KIT.cans(V, 1.0, .95, 1.4, 1);
   return V;
 }
 function vxMLRSTur() {
@@ -324,13 +350,14 @@ function vxMLRSTur() {
   }
   // cross braces over the pods
   for (const x of [-1.5, 0, 1.5]) for (const [a, b] of [[-1.4, -.2], [.2, 1.4]]) V.box(x, x + .2, a, b, 2.45, 2.65, MLRS_FRAME);
+  for (const s of [-1, 1]) { KIT.line(V, -2.0, s * 1.3, 2.0, s * 1.3, .2); for (const X of [-1.9, -.8, .8, 1.8]) KIT.line(V, X, s * 1.2, X, s * 1.4, .35); for (let q = 0; q < 3; q++) KIT.code(V, 1.75, (s < 0 ? -1.2 : .2) + q * .35, .3, q === 1 ? rgba(210, 176, 60) : KITC.sten); KIT.stain(V, 2.1, 1.0, s * .7, .5, .35); V.box(-.3, .3, s * 1.35 - .05, s * 1.35 + .05, 2.6, 2.7, VXC.steel); }
   return V;
 }
 // ---- M9 ACE, 1986: 6.25 x 3.2 m armoured earthmover: blade and scraper bowl in FRONT, operator and engine at the REAR, no weapon ----
 const ACE_LT = rgba(126, 134, 94), ACE_EDGE = rgba(128, 130, 120), ACE_BLADE = rgba(88, 94, 68), ACE_SOIL = rgba(104, 82, 56), ACE_SOIL2 = rgba(86, 68, 48), ACE_SCOPE = rgba(48, 66, 70);
 const ACE_TOX = -1.3;   // the operator's cupola, toward the rear
 function vxACEHull(ph = 0) {
-  const V = new Vox(-3.2, 3.3, -1.65, 1.65, 2.3), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 214, [.5, .32, .18]);
+  const V = new Vox(-3.2, 3.3, -1.65, 1.65, 3.1), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 214, [.5, .32, .18]);
   const link = (x) => ((x / .16 + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
   for (const s of [-1, 1]) {
     // 0.45 m tracks, bare along the sides, with the four road wheels showing at their outer edge
@@ -353,6 +380,8 @@ function vxACEHull(ph = 0) {
   // the blade: full 3.2 m, curved, wings turned forward, bare steel cutting edge
   V.fill(2.3, 3.25, -1.6, 1.6, .15, 1.7, (x, y, z) => { const f = 2.65 + Math.max(0, Math.abs(y) - .9) * .35 + Math.max(0, .9 - z) * .25; return x >= f - .35 && x <= f + .05; }, (x, y, z) => { const f = 2.65 + Math.max(0, Math.abs(y) - .9) * .35; return z < .5 ? ACE_EDGE : x > f - .1 ? ACE_EDGE : ACE_BLADE; });
   V.fill(2.3, 2.9, -1.6, 1.6, 1.6, 1.8, (x, y) => { const f = 2.65 + Math.max(0, Math.abs(y) - .9) * .35; return x >= f - .35 && x < f - .15; }, VXC.natoK);   // rolled top lip
+  KIT.stain(V, -.9, -2.2, .95, .2, .8); KIT.cable(V, [[-2.8, -1.0], [-1.9, -1.05], [-.6, -1.0]]); KIT.rail(V, -2.8, -1.8, -.9, 1.75, VXC.natoK); KIT.cans(V, -2.4, -.85, 1.7, 2); KIT.whip(V, -2.7, 1.0, -.4, -1.2); KIT.line(V, -1.9, -1.1, -1.9, .1, .28);
+  KIT.man(V, -1.35, -.65, 2.35, { r: .24, h: rgba(72, 78, 58), pad: true });
   return V;
 }
 function vxACETur() {

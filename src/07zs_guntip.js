@@ -31,8 +31,9 @@ function tipAt(set, x, y, ha, tox, ta, i = 0) {
   return [bx + Math.cos(ta) * T.L * 2 - Math.sin(ta) * s, by + Math.sin(ta) * T.L * 2 + Math.cos(ta) * s];
 }
 /* a Soviet ground unit's gun; riflemen and anything without a turret fire from where they stand */
+const enemySet = e => e.empty && SPR[e.type + 'E'] || SPR[e.type];   // a launcher that has fired is drawn empty
 function gunTip(e, i = 0) {
-  const S = e.empty ? SPR.gradE : SPR[e.type];
+  const S = enemySet(e);
   if (!S || !S.tur || e.air) return [e.x, e.y];
   return tipAt(S.tur, e.x, e.y, e.ang, S.tox || 0, e.tang ?? e.ang, i);
 }

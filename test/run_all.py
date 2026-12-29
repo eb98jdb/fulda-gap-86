@@ -24,14 +24,14 @@ SKIP = {
 # The fast gate (13 Dec): unit checks, golden replays, the smoke test with real rendering, plus quick existing
 # scripts that cover mission 1, the quality settings, touch input and the offline package. Keep it under ~5 minutes
 # so it is never worth skipping; everything else runs in the full suite before an itch.io release.
-FAST = ['unit', 'soundload', 'heavy', 'lynx', 'support', 'dzcredit', 'dagger', 'orders', 'crtcache', 'wash', 'lessons', 'silent', 'wavesub', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'touchflow', 'touchaim', 'rallytouch', 'radiolog', 'hudreach', 'textover', 'pwa', 'pwaerror', 'phone', 'site', 'reviewpack', 'sfx', 'loudness', 'soundback', 'gfx', 'detail', 'drawcost', 'anim', 'swsite', 'xmas', 'xmasvoice', 'visits']
+FAST = ['unit', 'soundload', 'heavy', 'lynx', 'support', 'dzcredit', 'dagger', 'xsov', 'orders', 'crtcache', 'wash', 'lessons', 'silent', 'wavesub', 'replay', 'smoke', 'opalpha', 'quality', 'touch', 'touchflow', 'touchaim', 'rallytouch', 'radiolog', 'hudreach', 'textover', 'pwa', 'pwaerror', 'phone', 'site', 'reviewpack', 'sfx', 'loudness', 'soundback', 'gfx', 'detail', 'drawcost', 'anim', 'swsite', 'xmas', 'xmasvoice', 'visits']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
 LONG = {'bridges': 900, 'rivers': 1200, 'unit': 900, 'touchflow': 900, 'combined_world': 3000, 'evac_edges': 1500, 'tree_obstacles': 1200, 'sniper_edges': 900, 'mlrs_moving': 900}   # pass 3 scenario tests (21 Dec)   # unit and touchflow take 150 s each locally but over 400 s on a slow CI runner (20 Dec)
 # the browser or machine could not run the test at all: reported as BLOCKED, not as a game failure (ChatGPT review, 19 Dec)
 INFRA = r"Executable doesn't exist[^\n]*|ERR_BLOCKED_BY_ADMINISTRATOR|Host system is missing dependencies|BrowserType\.launch: [^\n]*|playwright install[^\n]*"
 # scripts too long for one job, cut into this many run side by side: unit.py alone took 480 to 900 s on GitHub and was stopped at 900 s (28 Dec)
-PARTS = {'unit': 4}
+PARTS = {'unit': 4, 'detail': 3}   # detail.py ran past 420 s there on 29 Dec
 SAYS_PASS = lambda name: "'PASS'" in open(os.path.join(ROOT, 'test', name + '.py')).read() or '"PASS"' in open(os.path.join(ROOT, 'test', name + '.py')).read()   # scripts that legitimately need longer (bridges plays two whole river missions)
 # How long each script took last time (written after every full run). The slowest start first, so the run doesn't
 # end with one long script going while the other workers sit idle.

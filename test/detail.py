@@ -5,6 +5,7 @@ works (08d_places.js) cover the same ground in the same colours as the ordinary 
 
     python3 test/detail.py            (build first: ./build.sh)
 """
+import sys
 from scenlib import run
 
 SCEN = {}
@@ -99,10 +100,10 @@ SCEN['the store is capped, and comes back after a reset'] = r"""() => { const F 
   const D = HD.D; HD.flush(); pressPhoto(); if (HD.D !== 1 || HD.on !== true) F.push('the press photo is not from the full-size picture'); renderWorld(); if (HD.D !== D) F.push('the level is lost after the press photo');
   return F; }"""
 
-SCEN['block models draw at every heading'] = r"""() => { const F = [], sets = {}, V = SPR.veh; for (const k of ['t72', 'bmp', 'hind', 'brdm', 'at5', 'btr70', 'pt76', 't64', 't80', 'shilka', 'inf', 'svd', 'eng', 'vdv', 'spz', 'bmd', 'sa13', 'sa8', 'grad', 'r145', 'boss', 'bossCmd', 'bossSpot', 'aist', 'jeep']) for (const q of ['hull', 'tur', 'wreck', 'wreckTur']) if (SPR[k][q]) sets[k + ' ' + q] = SPR[k][q];
+SCEN['block models draw at every heading'] = r"""() => { const F = [], sets = {}, V = SPR.veh; for (const k of ['t72', 'bmp', 'hind', 'brdm', 'at5', 'btr70', 'pt76', 't64', 't80', 'shilka', 'inf', 'svd', 'eng', 'vdv', 'spz', 'bmd', 'sa13', 'sa8', 'grad', 'r145', 'boss', 'bossCmd', 'bossSpot', 'aist', 'jeep', 'stilet', 't55ad', 'tos', 'tosE']) for (const q of ['hull', 'tur', 'wreck', 'wreckTur']) if (SPR[k][q]) sets[k + ' ' + q] = SPR[k][q];
   for (const k of ['abrams', 'itv', 'm109', 'm163', 'm60', 'milan', 'stinger']) for (const q of ['hull', 'tur']) if (V[k][q]) sets[k + ' ' + q] = V[k][q]; sets.sol = SPR.sol; sets.solGB = SPR.solGB;
   for (const k of ['bradley', 'gepard', 'm110', 'mlrs']) for (const q of ['hull', 'tur']) sets[k + ' ' + q] = V[k][q]; const C = CIV.sprites(); Object.assign(sets, { ace: V.ace.hull, 'm198 car': SPR.m198C, 'm198 top': SPR.m198T, 'm198 towed': SPR.m198, 'm198 tube': SPR.m198B[0], 'm198 tube high': SPR.m198B[13], radar: SPR.gepRadar, loco: SPR.train.loco, boxcar: SPR.train.box, flatcar: SPR.train.flat, car: C.car[0], tractor: C.tr[0], refugee: C.p[0], partisan: pgSprites('wolv'), gunner: SPR.gunner[0], loader: SPR.gunner[1] });
-  for (const k of ['a10', 'f111', 'f4', 'phantom', 'f104', 'f15', 'f19', 'f14', 'cf18', 'tornado', 'harrier', 'b52', 'b1', 'c130', 'ac130', 'mc130', 'an12', 'c141', 'e3', 'sr71', 'tr1', 'su25', 'mig23', 'su22', 'tu95', 'mig25', 'huey', 'hueyMed', 'apache', 'ah64', 'uh60', 'mh6', 'mh6L', 'chinook', 'ch53', 'gazelle', 'lynx', 'dd', 'bb', 'lha', 'lst', 'ddT', 'bbT', 'bb5T']) sets[k] = SPR[k]; for (const k of ['hip', 'an2', 'mi26']) { sets[k] = SPR[k].hull; sets[k + ' wreck'] = SPR[k].wreck; }
+  for (const k of ['a10', 'f111', 'f4', 'phantom', 'f104', 'f15', 'f19', 'f14', 'cf18', 'tornado', 'harrier', 'b52', 'b1', 'c130', 'ac130', 'mc130', 'an12', 'c141', 'e3', 'sr71', 'tr1', 'su25', 'mig23', 'su22', 'tu95', 'mig25', 'huey', 'hueyMed', 'apache', 'ah64', 'uh60', 'mh6', 'mh6L', 'chinook', 'ch53', 'gazelle', 'lynx', 'dd', 'bb', 'lha', 'lst', 'ddT', 'bbT', 'bb5T']) sets[k] = SPR[k]; for (const k of ['hip', 'an2', 'mi26', 'v80']) { sets[k] = SPR[k].hull; sets[k + ' wreck'] = SPR[k].wreck; }
   for (const k in sets) { const s = sets[k]; if (!s.vox) { F.push(k + ' is not a block model'); continue; } if (/tur$/.test(k) && !(artTip(s) && artTip(s).L > 1.5)) F.push(k + ': no gun tip found'); let lo = 1e9, hi = 0; for (let h = 0; h < s.n; h += 4) { const f = vxFrame(vxBaked(s, 0), h / s.n * TAU, s.S * 2, VX_PPM * 2, s.shc)[0]; let n = 0, edge = 0; for (let i = 0; i < f.d.length; i++) if (f.d[i]) { n++; const x = i % f.w, y = i / f.w | 0; if (!x || !y || x === f.w - 1 || y === f.h - 1) edge++; } lo = Math.min(lo, n); hi = Math.max(hi, n); if (edge) F.push(k + ' runs off its frame'); }
     if (lo < (k === 'radar' ? 40 : k === 'bb5T' ? 60 : 100) || lo < hi * .8) F.push(`${k}: ${lo} to ${hi} pixels round the headings`); }
   return F.slice(0, 6); }"""
@@ -148,4 +149,6 @@ def dice(names):
 import json
 SCEN['the drawing files use no dice'] = '() => ' + json.dumps(dice(['02z_air.js', '02zb_ships.js', '08e_effects.js']))
 
-if __name__ == '__main__': run('detail', SCEN)
+if __name__ == '__main__':
+    # 'python3 test/detail.py 2/3' runs the second third: run_all.py runs the thirds side by side (whole, it took over 420 s on a slow GitHub runner)
+    part = sys.argv[1].split('/') if len(sys.argv) > 1 else ['1', '1']; run('detail', dict(list(SCEN.items())[int(part[0]) - 1::int(part[1])]))

@@ -203,7 +203,7 @@ function drawHUD() {
   }
 }
 /* every enemy that can be killed, in the order the reports list them. A Soviet sniper (svd) counts as a rifleman */
-const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
+const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 'stilet', 'tos', 't55ad', 't72', 't64', 't80', 'hind', 'v80', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
 const killName = k => PLANE_NAME[k] || EDEF[k].name;
 function killLines() { return KILL_ORDER.filter(k => G.killsBy[k]).map(k => `${G.killsBy[k]} × ${killName(k)}`); }
 function drawKillRow(y) {
@@ -211,7 +211,7 @@ function drawKillRow(y) {
   // fits inside the 560px panel however many types were killed; hover (or tap) an icon for its name
   const sp = Math.min(60, 540 / Math.max(1, ks.length - 1)), f = Math.min(1, sp / 58), x0 = LW / 2 - (ks.length - 1) * sp / 2;
   ks.forEach((k, i) => {
-    const x = x0 + i * sp, ic = PLANE_NAME[k] ? UI.icon[k] : UI.icon.enemy[k], sc = (PLANE_NAME[k] ? 46 / ic.width : k === 'boss' ? 1.3 : (k === 'inf' || k === 'vdv') ? 3 : 2) * f, hv = isHover('kr_' + k);
+    const x = x0 + i * sp, ic = PLANE_NAME[k] ? UI.icon[k] : UI.icon.enemy[k], sc = (PLANE_NAME[k] ? 46 / ic.width : k === 'boss' ? 1.3 : (k === 'inf' || k === 'vdv') ? 3 : Math.min(2, 54 / ic.width)) * f, hv = isHover('kr_' + k);
     if (hv) { ctx.fillStyle = 'rgba(255,224,138,.12)'; ctx.fillRect(x - sp / 2 + 2, y - 26, sp - 4, 70); }
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.drawImage(ic, -ic.width / 2, -ic.height / 2); ctx.restore(); T(String(G.killsBy[k]), x, y + 32, Math.round(20 * Math.max(.85, f)), hv ? '#ffe08a' : '#f0e6c8', 'center');
     const nm = SOVJET[k] ? SOVJET[k].name : k === 'an12' ? 'An-12BK "Cub" transport' : k === 'tu95' ? 'Tu-95V "Bear" bomber' : EDEF[k] ? EDEF[k].name : k;
@@ -929,7 +929,7 @@ function draw() {
     if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt) aimClear();
     if (SCREEN === 'play') supOverlay();
     if (G.sel && SCREEN === 'play') drawSelBrackets();
-    safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
+    safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawXsov(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
     if (G.rally) drawRally();
     if (G.ceSel && SCREEN === 'play') drawCeSel();
     drawOpaOverlay();

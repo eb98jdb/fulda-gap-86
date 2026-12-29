@@ -1519,6 +1519,16 @@ CHECKS['the shared finish and fittings'] = r"""() => { const F = [], src = vxFin
   for (const k of ['sol', 'crewN']) if (SPR[k].fin) F.push(k + ': men are not weathered like steel'); if (SPR.t72.hull.fin !== 'veh' || SPR.a10.fin !== 'air' || SPR.dd.fin !== 'sea') F.push('a model has the wrong finish'); return F; }"""
 
 
+# James, 29 Dec: "Yes, Huey's should use door gunners but dust off shouldn't"
+CHECKS['Huey door gunners shoot at soldiers, Dustoff does not'] = r"""() => { const F = []; loadLevel(8, 11);
+  const go = (more, type, dx, dy, ang = 0) => { newGame(); FOW.on = false; G.enemies = []; G.towers = []; spawnEnemy(type, 0, 500); const e = G.enemies[0], a = Object.assign({ k: 'huey', x: e.x - dx, y: e.y - dy, ang, z: 16, rot: 0, st: 'hover', hov: 9 }, more); G.air = [a]; const h = e.hp; for (let i = 0; i < 180 && e.alive; i++) { G.t += 1 / 30; hueyGuns(a, 1 / 30); } return { lost: h - Math.max(0, e.alive ? e.hp : 0), a }; };
+  for (const m of ['resup', 'troops', 'eng']) { const r = go({ mission: m }, 'inf', 0, 90); if (r.lost < 40) F.push(m + ' Huey: a rifleman lost only ' + r.lost); if (!r.a.kills) F.push(m + ' Huey: the kill is not counted'); }
+  if (go({ mission: 'dustoff', med: true }, 'inf', 0, 90).lost) F.push('Dustoff opened fire'); if (go({ mission: 'ammo', howLift: 'ammo' }, 'inf', 0, 90).lost) F.push('Dustoff 1-3, with shells for the howitzer, opened fire'); if (go({ evac: true, med: true }, 'inf', 0, 90).lost) F.push('a Huey fetching civilians opened fire');
+  if (!go({ mission: 'troops' }, 'inf', 0, -90).lost) F.push('the left-hand gun is silent'); if (go({ mission: 'troops' }, 'inf', 90, 0).lost) F.push('it fired through its own nose');
+  if (go({ mission: 'troops' }, 'inf', 0, 190).lost) F.push('it fired too far'); if (go({ mission: 'troops' }, 't72', 0, 90).lost) F.push('it fired at a tank');
+  loadLevel(8, 11); newGame(); G.wave = 1; const med = SPR.hueyMed.make(0), arm = SPR.huey.make(0), wide = V => { let m = 0; for (let j = 0; j < V.ny; j++) for (let i = 0; i < V.nx; i++) for (let k = 0; k < V.nz; k++) if (V.c[(k * V.ny + j) * V.nx + i]) { m = Math.max(m, Math.abs(V.y0 + (j + .5) * VX_RES)); break; } return m; }; if (wide(arm) < wide(med) + .5) F.push('no guns drawn on the armed Huey'); newGame(); return F; }"""
+
+
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side
     part = re.fullmatch(r'(\d+)/(\d+)', sys.argv[1]) if len(sys.argv) > 1 else None

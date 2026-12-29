@@ -128,7 +128,7 @@ function vxLanceLoader(empty = 0) { const V = new Vox(-3.6, 3.4, -1.5, 1.5, 2.6)
 const STRIKER_TOX = -1.35, LANCE_TOX = -.2, HV_TIPS = 4;
 /* a launcher at every stage: g of its missiles gone, and HV_TIPS steps from lo to hi radians nose-up. Frame g * HV_TIPS + step */
 function fillSet(make, n, lo, hi) {
-  const K = [], s = vxSet(p => { const f = Math.round(p * n * HV_TIPS), g = Math.floor(f / HV_TIPS), a = lo + (hi - lo) * (f % HV_TIPS) / (HV_TIPS - 1); if (a < .02) return make(g); if (!K[g]) { K[g] = vxSkin(make(g)); K[g].cz = 14; } return vxTip(K[g], a); }, n * HV_TIPS); return s;
+  const Ks = {}, s = vxSet(p => { const u = vxK(), K = Ks[u] || (Ks[u] = []); const f = Math.round(p * n * HV_TIPS), g = Math.floor(f / HV_TIPS), a = lo + (hi - lo) * (f % HV_TIPS) / (HV_TIPS - 1); if (a < .02) return make(g); if (!K[g]) { K[g] = vxSkin(make(g)); K[g].cz = 14 * u; } return vxTip(K[g], a); }, n * HV_TIPS); return s;
 }
 function heavyInstall() {
   const V = SPR.veh, wr = (make, kind = 'track') => ruinSet(make, { kind });

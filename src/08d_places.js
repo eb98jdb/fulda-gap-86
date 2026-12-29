@@ -416,7 +416,7 @@ function flagFine(c, px, py, kind, t) {
 // ------------------------------ the coast: laid over the close-up ground as the road signs are (HD.over) ------------------------------
 /* o: where the ordinary picture has it (top left) and its size; the painter runs the first time a tile needs it */
 function overFine(o, D) {
-  const m = o.lv || (o.lv = {}); if (m[D]) return m[D]; const R = new Rel(o.pm.w, o.pm.h); o.hd(R); const p = R.done(); m[4] = p; m[2] = placeHalf(p); return m[D];
+  const m = o.lv || (o.lv = {}); if (m[D]) return m[D]; const R = new Rel(o.pm.w, o.pm.h); o.hd(R); const p = R.done(); m[4] = p; m[2] = placeHalf(p); if (D > 4) { const q = new PM(p.w * 2, p.h * 2); q.d.set(scale2x(p.d, p.w, p.h)); m[8] = q; } return m[D];
 }
 const coastPut = (x, y, w, h, hd) => { HD.over.push({ x, y, pm: { w, h }, hd }); };
 function groyneFine(R) {   // two rows of piles with planks between, weed below the tide line

@@ -83,7 +83,7 @@ const DOORS = {
   huey: { under: slideModel('huey', 34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel('huey', 34, 20, 1.12, 2.6, 5.4, 3.4, false) },
   hueyMed: { under: slideModel('huey', 34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel('huey', 34, 20, 1.12, -1, 4.8, 3.4, 'medic') },   // unarmed
   uh60: { under: slideModel('uh60', 38, 22, 1.26, .4, 4.4, 2.65, rgba(80, 90, 60)), over: slotModel('uh60', 38, 22, 1.26, -.2, 4.8, 2.75, true) },
-  lynx: { under: slideModel('lynx', 44, 26, 1, 2, 5.4, 3.2, rgba(70, 84, 52)), over: slotModel('lynx', 44, 26, 1, 2.6, 7.2, 3.35, true) },
+  lynx: { under: slideModel('lynx', 44, 26, 1, 5.8, 4.2, 2.85, rgba(70, 84, 52)), over: slotModel('lynx', 44, 26, 1, 5.8, 10, 3, true) },
   puma: { under: slideModel('puma', 56, 32, 1, 1.4, 6.6, 3.5, rgba(70, 82, 64)), over: slotModel('puma', 56, 32, 1, 1.6, 7.6, 3.6, true) },
   chinook: { under: rampModel('chinook', 70, 18, 1, -22, 9, 2.4, rgba(78, 84, 66)) },
   ch53: { under: rampModel('ch53', 56, 16, 1.67, -5, 7.4, 2.2, rgba(96, 104, 94)) },

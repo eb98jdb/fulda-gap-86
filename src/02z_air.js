@@ -407,34 +407,41 @@ function airPuma() {
   A.round(-9.8, 0, [[.6, AIRC.red], [1.3, AIRC.navy]]);   // low-visibility roundel on the boom
   return A.seam(-2.8, 1.6, -2.8, 3.4).seam(8.6, 0, 8.6, 3.4, .26).seam(3, 2.4, 3, 3.4).seam(-12.6, 0, -12.6, 1).seam(-6.8, .2, -6.8, 1.7).V;
 }
-/* Lynx AH.1 of the Army Air Corps: skids, a wide rounded cabin under a flat engine deck, four TOW tubes each side, and a tail rotor on the
-   left with half a tailplane on the right. True size: nose at 15, tail at -20 */
+/* Lynx AH.1 of the Army Air Corps, drawn again on 29 Dec (James: "That Lynx still looks a bit odd"). At true size, so it needs no BEND: the mast is at
+   4.65, and from there it is 4.57 m to the nose and 7.6 m to the tail rotor. What makes a Lynx from above: more than a metre of solid nose ahead of a
+   steep two-piece windscreen, green windows in the roof over the seats, a cabin that narrows smoothly into the boom behind the engines, thin skids
+   just showing at its sides, small TOW launchers close in, and half a tailplane on the right of the swept tail */
 function airLynx() {
-  const G0 = rgba(84, 100, 60), K0 = rgba(38, 41, 34), A = new Air(44, 26, 12).bend('lynx'), c = (x, y) => { const q = x * .4 + y * .34 + vnoise(x * .3 + 50, y * .3 + 50, 83) * 2.2; return ((q % 3) + 3) % 3 < 1.12 ? K0 : vnoise(x * .5 + 9, y * .5 + 9, 84) > .62 ? cdark(G0, .07) : G0; }   /* broad black bands across the green */, d = (x, y) => cdark(c(x, y), .16), tube = rgba(122, 126, 94), rail = rgba(50, 54, 42), warm = rgba(74, 66, 56);
-  airSkids(A, -3.6, 10.6, 3.2); for (const s of [-1, 1]) A.box(10.4, 11.4, s * 3.2 - .25, s * 3.2 + .25, .5, 1.3, AIRC.dk);   // the skids turn up at the front
-  A.body([[-19.2, .55, 4, 5.4], [-12, .85, 3.4, 5.6], [-5, 1.25, 2.6, 5.9], [-2.4, 2.7, 1.5, 6.2], [0, 3.25, 1.2, 6.4], [8, 3.25, 1.2, 6.4], [11.4, 2.8, 1.2, 5.4], [13.8, 1.8, 1.4, 4], [15.4, .6, 1.9, 3]], c, 0, 3);
-  /* flat engine deck: two Gems side by side behind the gearbox, their intakes ahead and short pipes behind */
-  A.pair(1.3, [[-4.4, .75, 5.8, 7.2], [-2.6, 1.15, 5.8, 7.8], [1.4, 1.2, 5.8, 8]], d, 3).body([[.6, 1.5, 6, 8.3], [2.4, 1.7, 6, 8.7], [5.2, 1.5, 6, 8.4], [7.4, .8, 6, 7.2]], d);
+  const G0 = rgba(84, 100, 60), K0 = rgba(44, 48, 39), A = new Air(44, 26, 12), c = (x, y) => { const q = x * .3 + y * .3 + vnoise(x * .24 + 50, y * .24 + 50, 83) * 2.6; return ((q % 3) + 3) % 3 < 1.05 ? K0 : vnoise(x * .5 + 9, y * .5 + 9, 84) > .62 ? cdark(G0, .07) : G0; }   /* broad black patches across the green */,
+    d = (x, y) => cdark(c(x, y), .1), tube = rgba(92, 98, 66), rail = rgba(50, 54, 42), warm = rgba(74, 66, 56), skid = rgba(58, 66, 46), roof = rgba(84, 128, 104);
+  for (const s of [-1, 1]) { A.box(1.6, 13, s * 3.1 - .2, s * 3.1 + .2, 0, .5, skid).box(13, 13.8, s * 3.1 - .2, s * 3.1 + .2, .3, .9, skid); for (const x of [3.4, 9.6]) A.box(x - .2, x + .2, s > 0 ? 1.8 : -3.1, s > 0 ? 3.1 : -1.8, .4, 1.4, skid); }
+  A.body([[-17.9, .55, 4, 5.3], [-12, .75, 3.6, 5.6], [-6.4, 1.1, 2.8, 5.9], [-3.6, 1.6, 2.1, 6.1], [-.6, 2.35, 1.5, 6.3], [2.4, 2.85, 1.2, 6.4], [10.6, 2.85, 1.2, 6.4], [11.8, 2.75, 1.2, 6.1], [13.7, 2.55, 1.2, 4.3], [15.4, 2.25, 1.3, 3.8], [16.8, 1.7, 1.5, 3.4], [17.6, 1.1, 1.8, 3], [17.9, .7, 2, 2.8]], c, 0, 3);
+  /* the engine deck: one smooth cowling, two Gems side by side behind the gearbox, their intakes ahead and short pipes behind */
+  A.body([[-2.4, .5, 5.8, 6.8], [-.6, 1.7, 5.8, 7.8], [2, 2.1, 5.8, 8.4], [5.6, 1.9, 5.8, 8.6], [8, 1.3, 5.8, 7.8], [9.4, .5, 6, 6.8]], d, 0, 2.8);
   for (const s of [-1, 1]) {
-    A.box(1.4, 2, s * 2.2 - .55, s * 2.2 + .55, 6.2, 7.6, AIRC.black).box(-5.4, -4.2, s * 1.4 - .55, s * 1.4 + .55, 6, 7.2, AIRC.burnD).box(-5.2, -4.4, s * 1.4 - .3, s * 1.4 + .3, 6.6, 7.25, AIRC.black);   // intakes, exhausts
-    A.paint(-2.2, .4, s * 1.4 - .8, s * 1.4 + .8, (x, y, k) => Math.floor((x + 9) * 1.7) & 1 ? cdark(k, .3) : 0);   // cooling louvres
-    A.paint(-10.4, -5.4, s * .7 - .7, s * .7 + .7, (x, y, k) => cmix(k, warm, clamp((x + 10.4) / 7, 0, .5)));   // soot along the boom
-    A.paint(1.2, 7.4, s * 3 - .4, s * 3 + .4, x => x > 2.4 && x < 4.4 || x > 5 && x < 7 ? AIRC.glass : 0);   // the big windows in the sliding doors
+    A.box(5.6, 6.1, s * 1.75 - .4, s * 1.75 + .4, 6.4, 7.6, AIRC.black).box(-2.3, -1.2, s * 1.35 - .42, s * 1.35 + .42, 6, 7.1, AIRC.burnD).box(-2.2, -1.6, s * 1.35 - .25, s * 1.35 + .25, 6.6, 7.15, AIRC.black);   // intakes, exhausts
+    A.paint(-.4, 2, s * 1.2 - .65, s * 1.2 + .65, (x, y, k) => Math.floor((x + 9) * 1.7) & 1 ? cdark(k, .22) : 0);   // cooling louvres
+    A.paint(-7, -2.4, s * .7 - .7, s * .7 + .7, (x, y, k) => cmix(k, warm, clamp((x + 7) / 7, 0, .45)));   // soot along the boom
+    A.paint(7, 9.2, s * 2.7 - .3, s * 2.7 + .3, () => AIRC.glass);   // the window in the sliding door
+    A.paint(9.9, 11.4, s * 1.35 - .8, s * 1.35 + .8, () => roof);   // a green window in the roof over each seat
+    A.paint(10.4, 12.6, s * 2.65 - .3, s * 2.65 + .3, () => AIRC.glass);   // the door windows beside them
   }
-  /* cockpit: a deep windscreen in two panes, a roof window over each seat, doors with their own glass */
-  A.glass(9.4, 14.4, 2.35, 3, 6, 0).box(9.4, 14.2, -.18, .18, 4, 6.15, c); for (const s of [-1, 1]) A.paint(7.4, 8.9, s * 1.45 - .75, s * 1.45 + .75, () => rgba(66, 98, 92)).paint(9.1, 11, s * 2.8 - .35, s * 2.8 + .35, () => AIRC.glass);
-  A.box(8.4, 9.8, -1.75, -.55, 6.2, 7.7, K0).box(9.7, 10, -1.55, -.75, 6.5, 7.4, AIRC.glint);   // the TOW sight, on the roof over the gunner in the left seat
-  A.box(14.2, 15, -.5, .5, 1.2, 1.9, AIRC.dk).box(11.8, 12.1, -.12, .12, 6, 7.2, AIRC.dk);   // landing lamp, wiper and pitot post
+  /* the windscreen: two flat panes on the slope, a pillar between them, the roof's edge above and the solid nose below */
+  A.paint(11.7, 13.9, -2.6, 2.6, (x, y) => Math.abs(y) < .26 || Math.abs(y) > 2.4 ? cdark(c(x, y), .1) : (y < -.8 && y > -1.8 || y > .8 && y < 1.4) && x > 12.4 - y * .15 && x < 13.2 - y * .15 ? AIRC.glint : AIRC.glass);
+  if (vxClose()) A.crew(11.1, -1.35, .36, rgba(98, 108, 76)).crew(11.1, 1.35, .36, rgba(98, 108, 76));
+  A.box(9.6, 10.9, -1.7, -.75, 6.2, 7.5, K0).box(10.8, 11.1, -1.55, -.9, 6.5, 7.3, AIRC.glint);   // the TOW sight, on the roof over the left seat
+  A.seam(14.4, 0, 14.4, 2.2, .2).seam(14.4, .9, 17, .7, .14).box(16.4, 17, -.3, .3, 1.2, 1.8, AIRC.dk).box(14.2, 14.45, -.12, .12, 3.8, 5, AIRC.dk);   // the avionics hatch, landing lamp, pitot post
   /* the swept tail: tail rotor gearbox on the left, half a tailplane on the right */
-  A.fin(-14.6, -18.4, -18.2, -20.8, 0, 4.6, 10.4, c, 0, 1.1).fill(-20.3, -18, .2, 5.6, 9.8, 10.4, (x, y) => x < -18 - (y - .2) * .12, c).box(-20.2, -19, -1.1, 0, 9, 9.9, AIRC.hub).box(-20.9, -20.6, -.2, .2, 8, 8.5, AIRC.red);
-  /* eight TOWs: four tubes each side on an outrigger, pale tubes with dark mouths */
+  A.fin(-13.6, -16.6, -16.6, -18.2, 0, 4.6, 10.2, c, 0, .9).fill(-18.1, -15.9, .2, 5.2, 9.6, 10.2, (x, y) => x < -15.9 - (y - .2) * .16 && x > -18.1 - (y - .2) * .02, (x, y) => clight(c(x, y), .06)).box(-17.9, -16.7, -1, 0, 8.8, 9.7, AIRC.hub).box(-18.2, -17.9, -.2, .2, 7.8, 8.3, AIRC.red);
+  /* eight TOWs: two tubes over two in a small launcher each side, on a stub just behind the doors */
   for (const s of [-1, 1]) {
-    A.box(-1.2, .2, s > 0 ? 2.8 : -5.4, s > 0 ? 5.4 : -2.8, 2.9, 3.5, rail).box(-2.8, 2, s * 5.4 - .3, s * 5.4 + .3, 1.8, 4.1, AIRC.black).box(-1, .2, s * 5.4 - .8, s * 5.4 + .8, 4.2, 5, rail);
-    for (const y of [4.55, 6.25]) for (const z of [1.7, 3.3]) { const Y = s * y; A.fill(-3.2, 2.8, Y - .62, Y + .62, z, z + 1.3, (x, q, h) => Math.hypot(q - Y, h - z - .65) <= .64, (x, q, h) => x > 2.2 ? rgba(176, 172, 138) : x < -2.7 ? AIRC.black : x > -1.9 && x < -1.5 || x > 1.1 && x < 1.5 ? rail : h > z + 1 ? clight(tube, .12) : tube); }
+    A.box(2.6, 3.8, s > 0 ? 2.2 : -4.2, s > 0 ? 4.2 : -2.2, 3.2, 3.8, rail).box(2.9, 3.5, s * 4.55 - .9, s * 4.55 + .9, 3.8, 4.1, rail);
+    for (const y of LYNX_TUBE) for (const z of [1.9, 2.9]) { const Y = s * y; A.fill(1, 5.4, Y - .42, Y + .42, z, z + .9, (x, q, h) => Math.hypot(q - Y, h - z - .45) <= .45, (x, q, h) => x > 5.1 ? rgba(150, 146, 112) : x < 1.3 ? AIRC.black : x > 1.9 && x < 2.2 || x > 4.2 && x < 4.5 ? rail : h > z + .7 ? clight(tube, .1) : tube); }
   }
-  A.seam(1.8, 1.9, 1.8, 3.2).seam(7.5, 0, 7.5, 3.2, .26).seam(-2.2, .4, -2.2, 2.6).seam(-11.4, 0, -11.4, .8);
-  return A.round(-13.4, 0, [[.34, rgba(150, 44, 38)], [.78, rgba(44, 58, 104)]]).V;   // the low-visibility Army roundel
+  A.door(5.8, 10, 2.2, 2.75, .2).seam(.2, .4, .2, 2.4).seam(-9.4, 0, -9.4, .9);
+  return A.round(-11.2, 0, [[.3, rgba(150, 44, 38)], [.68, rgba(44, 58, 104)]]).V;   // the low-visibility Army roundel
 }
+const LYNX_TUBE = [4.1, 5];   // how far out the two columns of TOW tubes sit
 function airHip() {
   const A = new Air(42, 22, 11, 99, 1, 1.36).bend('hip'), c = airCamo([rgba(110, 120, 74), rgba(150, 136, 94)], [.56, .44], .16, 68), d = rgba(84, 92, 58);
   A.body([[-19, .5, 3.6, 5.4], [-7.4, 1.3, 2.6, 5.8], [-5, 2.6, 1.6, 6], [12, 2.7, 1.2, 6], [15.4, 2, 1.4, 5], [18.4, .6, 2, 3.4]], c, 0, 2.6).pair(3.3, [[-3, .5, 1.4, 3.2], [-1, 1.1, 1, 3.8], [6, 1.1, 1, 3.8], [8, .5, 1.4, 3.2]], d).pair(1.2, [[-1, .8, 5.6, 7.6], [2, 1.2, 5.6, 8.2], [8, 1.1, 5.6, 8], [9.4, .7, 5.8, 7.4]], d); for (const s of [-1, 1]) A.box(8.8, 9.8, s * 1.2 - .7, s * 1.2 + .7, 6, 7.6, AIRC.black);

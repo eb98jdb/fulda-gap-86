@@ -179,11 +179,11 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 19 */ { branches: ['ceC'] },                                   // the C-141 airlift (C141.from)
   /* 20 */ { towers: ['ammo'], branches: ['artyC'], feat: ['frog', 'asat'] },           // and the Tu-95 Bear
   /* 21 */ { towers: ['rap'], enemies: ['bmd'], feat: ['lynx'] },   // Kassel: Soest, the Lynx's base, is just up the road (07zzc_lynx.js)
-  /* 22 */ { towers: ['ffr'], feat: ['spectre'] },
-  /* 23 */ { feat: ['f104'] },                // Nuremberg: the FAC can get the last Luftwaffe Starfighters, from Memmingen just down the road
+  /* 22 */ { towers: ['ffr'], enemies: ['stilet'], feat: ['spectre'] },   // the Soviet experimental units come one a mission from here (07zzj_xsov.js)
+  /* 23 */ { enemies: ['v80'], feat: ['f104'] },                // Nuremberg: the FAC can get the last Luftwaffe Starfighters, from Memmingen just down the road
   /* 24 */ { towers: ['awr'], feat: ['ramx'] },                // the unidentified Soviet stealth fighter (07zz_ramx.js)
-  /* 25 */ { feat: ['navy'] },                   // the northern flank (and Scuds replace the FROGs)
-  /* 26 */ { towers: ['cp'] },
+  /* 25 */ { enemies: ['t55ad'], feat: ['navy'] },                   // the northern flank (and Scuds replace the FROGs)
+  /* 26 */ { towers: ['cp'], enemies: ['tos'] },
   /* 27 */ { feat: ['marines', 'hover'] },
   /* 28 */ { towers: ['farp'] },
   /* 29 */ { feat: ['iowa'] },

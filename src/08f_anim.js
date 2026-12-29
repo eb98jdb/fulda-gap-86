@@ -82,7 +82,7 @@ const gunFrame = (S, s, heavy) => S && S.rapid ? (s < .14 ? 1 + (Math.floor(G.t 
 function drawEnemy(c, e, S) {
   if (S.hull.men) { const M = animUnit(e, e.x, e.y, S.hull), s = G.t - M.shot, a = s < 1.2 && M.v < 9 && e.tang !== undefined ? e.tang : e.ang; e.ph = manFrame(M, { low: e.supp > 0 }); drawRot(c, S.hull, e.x / 2, e.y / 2, a, e.ph); return; }
   const M = animUnit(e, e.x, e.y, S, e.def.r), nph = S.hull.fr.length, big = e.arm >= 3; M.h = e.ang; e.ph = ((Math.floor(e.d / 2.5) % nph) + nph) % nph;
-  const [rx, ry] = hullRock(M, big ? 1.5 : 0); drawVehicle(c, S, e.x + rx * 2, e.y + ry * 2, e.ang, e.tang, e.ph, 0, gunFrame(S.tur, G.t - M.shot, big));
+  const [rx, ry] = hullRock(M, big ? 1.5 : 0); drawVehicle(c, S, e.x + rx * 2, e.y + ry * 2, e.ang, e.tang, e.ph, 0, S.tur && S.tur.tip ? Math.round((e.tip || 0) * (S.tur.fr.length - 1)) : gunFrame(S.tur, G.t - M.shot, big));
 }
 /* The missile men: each launcher remembers its own last shot. The kick, a moment watching it go, the empty tube off, a new one on */
 function tubeFrame(M, q, t) {

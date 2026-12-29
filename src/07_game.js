@@ -146,6 +146,7 @@ function updTower2(t, dt) {
   if (t.type === 'dz' || isSup(t)) { if (t.supT > 0) t.supT = Math.max(0, t.supT - dt); return; }
   if (t.type === 'ce') { if (t.supT > 0) t.supT = Math.max(0, t.supT - dt); else updEngineers(t, dt); return; } // suppression wears off for engineers too
   if (t.supT > 0) { t.supT -= dt; if (Math.random() < dt * 6) FX.blob(t.x + rand(-10, 10), t.y, RAMP.smoke, 2, 6, 1.6, { vz: 20, vx: 8, a: .8 }); return; }
+  if (t.blindU > G.t) return;   // a laser in its sights (07zzj_xsov.js)
   const s = t.st;
   // queued launches (Stinger volley, MLRS ripple)
   if (t.queue.length) { for (const q of t.queue) q.d -= dt; while (t.queue.length && t.queue[0].d <= 0) t.queue.shift().fn(); }
@@ -393,6 +394,7 @@ function hurt(e, amt, type, src) {
   if (src === 'f104' && e.aura) m *= F104.aura;   // too fast for the Shilkas to spoil much
   if (e.rally) m *= e.rally === 2 ? .85 : .7;
   statDamage(e.by, e.type, Math.min(e.hp, amt * m)); e.hp -= amt * m; e.hitT = .06; e.lastDmg = amt * m;
+  if (e.v80 && v80Engine(e)) return;
   if (e.hp <= 0) killEnemy(e);
 }
 function splash(x, y, r, amt, type, src) {
@@ -413,7 +415,9 @@ function killEnemy(e) {
   const T = e.type;
   if (T === 'inf' || T === 'vdv' || T === 'eng' || T === 'spz') { FX.puffDust(e.x, e.y, 6, .9); return; }
   if (T === 'mi26') { haloDown(e); return; }
-  if (T === 'hind' || T === 'hip') {
+  if (T === 'v80') RADIO.say('scout', XSOV.say.v80dead[0], { pri: 2 });
+  if (T === 'stilet' && e.las.on > 0) RADIO.say('scout', XSOV.say.clear[0], { pri: 2, delay: 1 });
+  if (T === 'hind' || T === 'hip' || T === 'v80') {
     FX.explode(e.x, e.y, 1.3, { air: true, z: e.z, metal: true });
     if (T === 'hip' && e.hip && (e.hip.st === 'path' || e.hip.st === 'fly')) RADIO.say('scout', 'Hip down with everyone aboard! That is one team that will not be landing.', { pri: 1 });
     G.wrecks.push({ x: e.x + rand(-10, 10), y: e.y + 14, ang: e.ang + rand(-1, 1), set: SPR[T].wreck, t: 0, fall: .6, z: e.z });
@@ -422,8 +426,9 @@ function killEnemy(e) {
   if (e.def.boss && T !== 'boss') { floater(e.x, e.y - 40, EDEF[T].name.toUpperCase() + ' DESTROYED', '#ff8a4a', 2.5, 26); RADIO.say('cmd', T === 'bossSpot' ? 'Spotter is dead! Their artillery is firing blind now.' : 'Command group destroyed! Their attack is losing its head.', { pri: 2 }); G.shake = 16; for (let i = 0; i < 4; i++) setTimeoutG(.15 + i * .2, () => FX.explode(e.x + rand(-24, 24), e.y + rand(-20, 20), rand(1, 1.6))); }
   if (T === 'r145') confuse(e);
   if (T === 'grad' && !e.empty) { RADIO.say('scout', 'Grad is cooking off! Rockets going everywhere!', { pri: 1 }); for (let i = 0; i < 8; i++) setTimeoutG(.2 + i * .15, () => { FX.explode(e.x + rand(-20, 20), e.y + rand(-16, 16), .6, { noCrater: true }); FX.add({ k: 'c', x: e.x, y: e.y, z: 6, vx: rand(-160, 160), vy: rand(-160, 160), vz: rand(60, 140), g: 200, life: .9, ramp: ['#fff0b0', '#ff9a30'], s: 1, trail: .02, trailRamp: RAMP.smokeL }); }); }
+  if (T === 'tos' && !e.empty) tosCook(e);
   if (SAM_KINDS[T] && e.sam.n > 0) for (let i = 0; i < Math.min(3, e.sam.n); i++) setTimeoutG(.3 + i * .25, () => FX.add({ k: 'c', x: e.x, y: e.y, z: 6, vx: rand(-120, 120), vy: rand(-120, 120), vz: rand(120, 200), g: 160, life: 1.2, ramp: ['#ffffff', '#ffd080'], s: 1, trail: .02, trailRamp: RAMP.smokeW }));
-  const p = T === 'boss' ? 3.2 : e.def.boss ? 2.4 : T === 't80' ? 1.7 : T === 't72' || T === 't64' ? 1.6 : T === 'pt76' ? 1.3 : T === 'btr70' ? 1.15 : T === 'grad' && !e.empty ? 1.5 : T === 'shilka' ? 1.4 : T === 'bmp' ? 1.3 : 1;
+  const p = T === 'boss' ? 3.2 : e.def.boss ? 2.4 : T === 't80' ? 1.7 : T === 't72' || T === 't64' ? 1.6 : T === 'pt76' ? 1.3 : T === 'btr70' ? 1.15 : T === 'grad' && !e.empty ? 1.5 : T === 'tos' ? e.empty ? 1.6 : 2.2 : T === 't55ad' ? 1.5 : T === 'shilka' ? 1.4 : T === 'bmp' ? 1.3 : 1;
   FX.explode(e.x, e.y, p, { metal: true });
   if (T === 'boss') { for (let i = 0; i < 6; i++) setTimeoutG(.15 + i * .22, () => FX.explode(e.x + rand(-30, 30), e.y + rand(-24, 24), rand(1.2, 2))); G.shake = 22; floater(e.x, e.y - 40, 'COMMAND TANK DESTROYED', '#ff8a4a', 2.5, 28); RADIO.say('cmd', 'Command tank is burning! Outstanding work, Blackhorse!'); }
   FX.scorch(e.x, e.y, e.r * .9);
@@ -611,6 +616,7 @@ function updEnemy(e, dt) {
   }
   if (e.aist) { updAist(e, dt); return; }
   if (e.join && updJoin(e, dt)) return;
+  if (e.v80) { const W = wx(); e.hitT -= dt; e.cs = e.spd * W.heli; updV80(e, dt); e.stopped = false; return; }
   if (e.halo) { e.hitT -= dt; updHalo(e, dt); e.stopped = false; return; }
   if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowF = 0; }
   e.hitT -= dt;
@@ -732,7 +738,7 @@ function updProj(dt) {
     if (p.k === 'missile') {
       p.life -= dt; p.spd = Math.min(p.max, p.spd + p.acc * dt);
       let tg = p.tg && p.tg.alive ? p.tg : null; if (!tg && p.steer) tg = heavySteer(p);
-      if (tg && cmCheckOurMissile(p, tg)) tg = null;   /* flares or chaff may pull it off */
+      if (tg && cmCheckOurMissile(p, tg)) tg = null;   /* flares or chaff may pull it off */ if (tg && tg.drozd && drozdStops(p, tg)) continue;
       if (tg) { const ty = tg.y - (tg.air ? tg.z : 0); p.tx = tg.x; p.ty = ty; p.ang = turnTo(p.ang, Math.atan2(ty - p.y, tg.x - p.x), p.turn * dt); }
       p.x += Math.cos(p.ang) * p.spd * dt; p.y += Math.sin(p.ang) * p.spd * dt;
       p.tt = (p.tt || 0) - dt; if (p.tt <= 0) { p.tt = .016; FX.blob(p.x - Math.cos(p.ang) * 3, p.y - Math.sin(p.ang) * 3, p.light ? RAMP.smokeL : RAMP.gun, 1, rand(2, 4), rand(.6, 1.1), { vx: rand(-5, 5), vy: rand(-5, 5), a: .7 }); FX.blob(p.x - Math.cos(p.ang) * 2, p.y - Math.sin(p.ang) * 2, RAMP.fire, 1, 1, .05); FX.light(p.x, p.y, 26, .05, 'hot', .7); }

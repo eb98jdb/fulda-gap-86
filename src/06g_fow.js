@@ -71,7 +71,7 @@ const FOW = {
       if (G.satScan >= 0) { const sx = G.satScan * WW; for (let j = 0; j < this.gh; j++) for (let i = 0; i < this.gw; i++) if ((i + .5) * this.C < sx) this.vis[j * this.gw + i] = 1; }
       if (G.satT > 0 && G.satScan < 0) this.vis.fill(1);
       for (const e of G.enemies) e.vis = this.visAt(e.x, e.y) || (G.tr1T > 0 && !e.air && e.def.r > 6); // the TR-1's radar maps every vehicle
-      for (const e of G.enemies) if (e.halo) e.vis = true; // a 40-metre helicopter with a 32-metre rotor is seen for miles
+      for (const e of G.enemies) if (e.halo || e.shown > G.t) e.vis = true; // a 40-metre helicopter with a 32-metre rotor is seen for miles
     }
     // ease the overlay so the fog rolls rather than snaps
     const k = Math.min(1, dt * 5); for (let i = 0; i < this.cur.length; i++) this.cur[i] += ((this.vis[i] ? 0 : 1) - this.cur[i]) * k;

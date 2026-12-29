@@ -1247,7 +1247,7 @@ CHECKS['every aircraft, helicopter and ship has the real proportions'] = r"""() 
     if (R && T.tail) { if (R.tail) near(k + ' tail behind the rotor', (R.main[0][0] - R.tail[0] + R.tail[2]) / VX_PPM, T.tail, .02); if (T.nose) near(k + ' nose ahead of the rotor', m.nose - R.main[0][0] / VX_PPM, T.nose, .09);
       if (R.tail && k !== 'hind' && R.main[0][0] - R.main[0][1] < R.tail[0] + R.tail[2] - 1.5) F.push(k + ' main rotor sweeps over its tail rotor'); } }
   /* vehicles, at one scale: hull length and width */
-  const V = SPR.veh, H = { bmp: [6.74, 3.15], shilka: [6.54, 3.13], brdm: [5.75, 2.35], btr70: [7.54, 2.8], sa8: [9.14, 2.8], sa13: [6.45, 2.85], pt76: [6.91, 3.15], 'veh.abrams': [7.92, 3.66], 'veh.bradley': [6.55, 3.2], 'veh.itv': [4.86, 2.69], 'veh.striker': [4.83, 2.28], 'veh.gama': [5.75, 2.13], jeep: [3.35, 1.6] };
+  const V = SPR.veh, H = { bmp: [6.74, 3.15], shilka: [6.54, 3.13], brdm: [5.75, 2.35], btr70: [7.54, 2.8], sa8: [9.14, 2.8], sa13: [6.45, 2.85], pt76: [6.91, 3.15], stilet: [7.8, 3.1], t55ad: [6.2, 3.27], tos: [6.95, 3.59], 'veh.abrams': [7.92, 3.66], 'veh.bradley': [6.55, 3.2], 'veh.itv': [4.86, 2.69], 'veh.striker': [4.83, 2.28], 'veh.gama': [5.75, 2.13], jeep: [3.35, 1.6] };
   for (const k in H) { const m = size((k.startsWith('veh.') ? V[k.slice(4)] : SPR[k]).hull); near(k + ' length', m.L, H[k][0], .09); near(k + ' width', m.W, H[k][1], .09); }
   near('m992 width', size(V.m992.hull).W, 3.15); near('m198 on tow', size(SPR.m198).W, 2.79); { const a = size(SPR.aist.hull); near('aist length for its width', a.L / a.W, 2.66); } return F; }"""
 
@@ -1565,6 +1565,16 @@ CHECKS['wounded men do not wade a river to their helicopter'] = r"""() => { cons
   const go = (hx, hy) => { for (const m of t.soldiers) { m.board = false; m.hp = m.max; } so.alive = true; so.away = false; so.hp = 1; so.x = at[0][0]; so.y = at[0][1]; hueyArrive({ tgt: t, med: true, trip: 1, hx, hy: hy - 16 }); return !!so.board; };
   if (go(...at[1])) F.push('he runs through the water'); if (!go(at[0][0] + 6, at[0][1])) F.push('he does not board on his own bank');
   newGame(); return F; }"""
+
+# 29 Dec: the V-80's card said "Bort 011" with 010 painted on it, and long icons ran into each other in the kill list
+CHECKS['V-80 number and kill-list icons'] = r"""() => { const F = []; loadLevel(22, 11); newGame();
+  for (let i = 0; i < 12; i++) { const id = sovUnit('v80').id; if (id !== 'Bort 010') { F.push('the card says ' + id + ', the paint says 010'); break; } }
+  G.killsBy = { t72: 1, v80: 1, hind: 1, bmp: 1, tos: 1 }; const real = ctx.drawImage, box = [];
+  ctx.drawImage = function (im, x, y, w) { const m = ctx.getTransform(), W = w || im.width; box.push([m.e + x * m.a, m.e + (x + W) * m.a]); };
+  try { drawKillRow(400); } finally { delete ctx.drawImage; if (ctx.drawImage !== real) ctx.drawImage = real; }
+  const n = Object.keys(G.killsBy).length, b = box.slice(0, 99).filter(q => q[1] - q[0] > 8).sort((p, q) => p[0] - q[0]); if (b.length < n) F.push('only ' + b.length + ' icons drawn');
+  for (let i = 1; i < b.length; i++) if (b[i][0] < b[i - 1][1] - .5) { F.push('kill icons overlap by ' + Math.round(b[i - 1][1] - b[i][0])); break; }
+  return F; }"""
 
 
 def main():

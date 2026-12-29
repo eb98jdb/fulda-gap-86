@@ -106,10 +106,13 @@ const NATO_NAMES = ['Sgt. Miller', 'SSG Johnson', 'Cpl. Ramirez', 'Sgt. Kowalski
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th');
 function sovUnit(type) {
   const area = SOV_DIV[sovArea()], D0 = pick(area.div), D = type === 't72' ? T72_DIV : D0, div = D.n, co = randi(1, 9), bn = randi(1, 3);   /* always four draws, whatever the type: the seed of a battle depends on it */
-  const tanks = type === 't72' || type === 't80' || type === 't64' || (div.includes('Tank') && !['inf', 'btr70'].includes(type)), nums = tanks ? D.tk : D.mr, rg = pick(nums || [0]);
+  const tanks = type === 't72' || type === 't80' || type === 't64' || type === 't55ad' || type === 'tos' || (div.includes('Tank') && !['inf', 'btr70'].includes(type)), nums = tanks ? D.tk : D.mr, rg = pick(nums || [0]);
   if (type === 'hind') return { unit: `Separate Helicopter Regiment, ${area.army}${/Army/.test(area.army) ? ' aviation' : ''}`, cmd: pick(['Capt. ', 'Maj. ', 'Sr. Lt. ']) + pick(['Belov', 'Gromov', 'Zaitsev', 'Pavlov']), id: 'Bort ' + randi(10, 99) };
   if (type === 'hip') return { unit: `Separate Helicopter Regiment, ${area.army}${/Army/.test(area.army) ? ' aviation' : ''}`, cmd: pick(['Capt. ', 'Sr. Lt. ']) + pick(['Fedorov', 'Karpov', 'Ilyin', 'Sorokin']), id: 'Bort ' + randi(10, 99) };
   if (type === 'mi26') return { unit: 'Independent Transport Helicopter Squadron, Group of Soviet Forces in Germany', cmd: pick(['Maj. ', 'Capt. ']) + pick(['Volkov', 'Antonov', 'Klimov', 'Romanov']), id: 'Bort ' + randi(10, 99) + ' yellow' };
+  if (type === 'v80') return { unit: 'State trials, Kamov design bureau, Lyubertsy', cmd: 'Test pilot, name unknown', id: 'Bort 010' };
+  if (type === 'stilet' || type === 'tos') return { unit: `State trials detachment, attached to ${div}`, cmd: pick(SOV_NAMES), id: type === 'stilet' ? 'No markings' : 'Bort 0' + randi(1, 9) };
+  if (type === 't55ad') return { unit: '336th Guards Naval Infantry Brigade, Baltic Fleet', cmd: pick(SOV_NAMES), id: 'Bort ' + randi(100, 199) };
   if (type === 'spz') return { unit: `${ord(randi(1, 3))} Detachment, 3rd Guards Spetsnaz Brigade (GRU)`, cmd: pick(SOV_NAMES), id: 'Operator' };
   if (type === 'grad') return { unit: `Rocket Artillery Battalion, ${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(500, 599) };
   if (type === 'sa8' || type === 'sa13') return { unit: `${type === 'sa8' ? 'SAM Regiment' : 'Air defence battery'}, ${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(600, 699) };

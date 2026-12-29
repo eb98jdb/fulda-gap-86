@@ -1,4 +1,4 @@
-const tankKills = () => ['t72', 't80', 't64', 'pt76', 'boss'].reduce((a, k) => a + (G.killsBy[k] || 0), 0);
+const tankKills = () => ['t72', 't80', 't64', 'pt76', 't55ad', 'boss'].reduce((a, k) => a + (G.killsBy[k] || 0), 0);
 // ---------------------------------------------------------------------------
 // MISSION CODES, MEDALS and the NEWSPAPER FRONT PAGE
 // ---------------------------------------------------------------------------

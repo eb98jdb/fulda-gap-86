@@ -302,10 +302,10 @@ function planeBreakUp(a) {
   //  wings  both wings gone: the fuselage drops like a dart, plummeting almost straight in
   //  tail   tail shot away: the nose drops and it flips end over end
   //  tumble an uncontrolled tumble
-  const art = SPR.art[a.spr] || SPR.art[a.k], W = WINGCUT[a.k], sg = () => Math.random() < .5 ? -1 : 1; let r = Math.random();
+  const art = SPR.art[a.spr] || SPR.art[a.k], W = WINGCUT[a.k], sg = () => Math.random() < .5 ? -1 : 1; let r = Math.random(); const O = (art && art.in || [0])[0];   // where the old sprite's left edge is in the picture
   a.pieces = []; a.dur = 2.2; a.pitch = 0; a.pitchV = 0;
   if (a.k === 'e3' && art && r < .28) {   /* the Sentry's own ending: the rotodome tears off its struts and tumbles away, and the airframe goes out of control */
-    const Wd = art.width, c = Math.cos(a.ang), sn = Math.sin(a.ang), rc = { x0: 13, x1: 31, y0: -9, y1: 9 }, cx = (22 - Wd / 2) * 2;
+    const Wd = art.width, c = Math.cos(a.ang), sn = Math.sin(a.ang), rc = { x0: 13 + O, x1: 31 + O, y0: -9, y1: 9 }, cx = (22 + O - Wd / 2) * 2;
     a.mode = 'dome'; a.domeOff = true; a.spin = sg() * rand(.7, 1.1); a.rollV = sg() * rand(2, 3); a.dur = 3;
     a.pieces.push({ rc, x: a.x + c * cx, y: a.y + sn * cx, ang: a.ang, vx: c * a.spd * .2 - sn * 40 * sg(), vy: sn * a.spd * .2 + c * 40, spin: sg() * rand(6, 10), t: 0, root: [cx, 0] });
   } else if (a.k === 'e3') r = (r - .28) / .72;   /* the usual endings share the rest */
@@ -313,11 +313,11 @@ function planeBreakUp(a) {
   else if (art && W && r < .62) {
     const Wd = art.width, Hd = art.height, c = Math.cos(a.ang), sn = Math.sin(a.ang);
     const piece = (rc, kick) => { const cx = ((rc.x0 + rc.x1) / 2 - Wd / 2) * 2, cy = ((rc.y0 + rc.y1) / 2) * 2; a.pieces.push({ rc, x: a.x + c * cx - sn * cy, y: a.y + sn * cx + c * cy, ang: a.ang, vx: c * a.spd * .5 + kick[0], vy: sn * a.spd * .5 + kick[1], spin: sg() * rand(5, 9), t: 0, root: [cx, cy] }); };
-    const wingRc = s => ({ x0: W.x0, x1: W.x1, y0: s > 0 ? W.hw : -Hd / 2, y1: s > 0 ? Hd / 2 : -W.hw });
+    const wingRc = s => ({ x0: W.x0 + O, x1: W.x1 + O, y0: s > 0 ? W.hw : -Hd / 2, y1: s > 0 ? Hd / 2 : -W.hw });
     if (r < .24) { const s = sg(); a.mode = 'wing'; a.side = s; a.spin = s * rand(1.4, 2); a.rollV = s * rand(4, 6); piece(wingRc(s), [-sn * s * 70, c * s * 70]); }
     else if (r < .42) { a.mode = 'wings'; a.dur = 1.5; a.spin = sg() * rand(.3, .6); a.rollV = sg() * rand(7, 10); for (const s of [-1, 1]) piece(wingRc(s), [-sn * s * 90, c * s * 90]); }
-    else { a.mode = 'tail'; a.spin = sg() * rand(.5, 1); a.rollV = sg() * rand(1, 2); a.pitchV = rand(4, 6.5); const tx = W.tail || Math.round(Wd * (a.k === 'an12' ? .22 : .26));   // the Sentry's wings and tail break clear of its rotodome
-      piece({ x0: 0, x1: tx, y0: -Hd / 2, y1: Hd / 2 }, [-c * a.spd * .45, -sn * a.spd * .45]); }
+    else { a.mode = 'tail'; a.spin = sg() * rand(.5, 1); a.rollV = sg() * rand(1, 2); a.pitchV = rand(4, 6.5); const tx = W.tail || Math.round((Wd - 2 * O) * (a.k === 'an12' ? .22 : .26));   // the Sentry's wings and tail break clear of its rotodome
+      piece({ x0: 0, x1: tx + O, y0: -Hd / 2, y1: Hd / 2 }, [-c * a.spd * .45, -sn * a.spd * .45]); }
   } else { a.mode = 'tumble'; a.spin = sg() * rand(.8, 1.4); a.rollV = sg() * rand(2.5, 4); }
   a.wing = a.pieces[0];
 }

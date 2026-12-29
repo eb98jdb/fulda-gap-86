@@ -119,8 +119,8 @@ function vxTOSBurst() {
 }
 // ---- Kamov V-80 ----
 function airV80() {
-  const k = 2.9, A = new Air(48, 25, 16), base = airCamo([rgba(76, 86, 82), rgba(58, 66, 64), rgba(90, 100, 88)], [.42, .36, .22], .12, 331), d = (x, y) => cdark(base(x, y), .2), yel = rgba(226, 190, 60);
-  /* a slim deep body, sharp in the nose, running back to an ordinary aeroplane's tail: 15.0 m */
+  const k = 2.9, A = new Air(48, 25, 16).bend('v80'), base = airCamo([rgba(76, 86, 82), rgba(58, 66, 64), rgba(90, 100, 88)], [.42, .36, .22], .12, 331), d = (x, y) => cdark(base(x, y), .2), yel = rgba(226, 190, 60);
+  /* a slim deep body, sharp in the nose, running back to an ordinary aeroplane's tail: 15.0 m with the probe on its nose, 13.5 without (BEND) */
   A.body([[-23, .4, 5, 6.2], [-17, 1.1, 3.6, 6], [-9, 1.9, 2, 6.4], [-3, 2.4, 1.2, 7.2], [6, 2.4, .9, 7.2], [12, 2.1, 1, 6], [16.4, 1.7, 1.3, 4.7], [19.2, 1.15, 1.8, 3.8], [20.4, .6, 2.3, 3.3]], base, 0, 2.6);
   /* two TV3 engines high on the shoulders, each in its own nacelle clear of the body, exhausts turned out */
   A.pair(3.3, [[-7.6, .8, 5.4, 7.4], [-5.4, 1.35, 5, 8], [4.2, 1.4, 5, 8.2], [6.2, 1.05, 5.4, 7.8]], d, 2.6);

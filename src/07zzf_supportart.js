@@ -32,7 +32,7 @@ function svCrate(V, x, y, z, l, w, h, seed = 0) { V.box(x - l / 2, x + l / 2, y 
 // ------------------------------ Ammunition Point ------------------------------
 /* M992: the M109's hull, 6.8 x 3.15 m, with a tall armoured box on it and a conveyor out of the back */
 function vxM992(ph = 0) {
-  const V = new Vox(-4.6, 3.5, -1.7, 1.7, 3.5), g = hvUS(61); hvTracks(V, -3.1, 3.1, 1.58, .4, .85, ph); V.box(-3.0, 2.2, -1.2, 1.2, .5, 1.4, g); V.box(-3.0, 1.6, -1.55, 1.55, .95, 1.5, g); V.slope(1.6, 3.25, -1.5, 1.5, .5, 1.6, 1.5, 3.25, .9, g);
+  const V = new Vox(-4.6, 3.5, -1.7, 1.7, 3.5).slim(1, .93), g = hvUS(61); hvTracks(V, -3.1, 3.1, 1.58, .4, .85, ph); V.box(-3.0, 2.2, -1.2, 1.2, .5, 1.4, g); V.box(-3.0, 1.6, -1.55, 1.55, .95, 1.5, g); V.slope(1.6, 3.25, -1.5, 1.5, .5, 1.6, 1.5, 3.25, .9, g);
   hvHatch(V, 2.0, -.95, 1.45, .32, VXC.natoK, SV_LT); V.box(1.55, 2.6, .15, 1.2, 1.2, 1.5, hvGrille); for (const s of [-1, 1]) V.box(2.95, 3.12, s < 0 ? -1.3 : 1.05, s < 0 ? -1.05 : 1.3, .95, 1.3, VXC.lamp);
   V.box(-3.0, 1.0, -1.5, 1.5, 1.4, 3.05, g); V.slope(1.0, 1.7, -1.4, 1.4, 1.4, 1.0, 3.0, 1.7, 1.9, g);   // the box and its sloping front
   for (const x of [-2.1, -1.0, .1]) V.box(x, x + .08, -1.45, 1.45, 3.0, 3.12, VXC.natoK); for (const s of [-1, 1]) V.box(-2.9, .9, s < 0 ? -1.5 : 1.36, s < 0 ? -1.36 : 1.5, 3.0, 3.12, VXC.natoK);
@@ -87,13 +87,13 @@ function vxGen() { const V = new Vox(-1.7, 2.1, -1.1, 1.1, 1.7), g = hvUS(74); V
 // ------------------------------ Air-warning radar ------------------------------
 /* AN/MPQ-49: a Gama Goat, 5.8 x 2.13 m in two halves that bend in the middle, with the radar's mast on the back one */
 function vxGoat() {
-  const V = new Vox(-3.2, 3.2, -1.25, 1.25, 2.6), g = hvUS(81); svWheel(V, 2.0, 1.08, .5, .38); svWheel(V, .45, 1.08, .5, .38); svWheel(V, -1.9, 1.08, .5, .38);
+  const V = new Vox(-3.2, 3.2, -1.25, 1.25, 2.6).slim(.94, .85), g = hvUS(81); svWheel(V, 2.0, 1.08, .5, .38); svWheel(V, .45, 1.08, .5, .38); svWheel(V, -1.9, 1.08, .5, .38);
   V.box(-.2, 1.1, -1.0, 1.0, .6, 1.2, g); V.slope(1.1, 2.9, -.95, .95, .55, 1.1, 1.35, 2.9, 1.0, g); V.box(-.3, 1.0, -1.02, 1.02, 1.2, 1.95, SV_CAN); for (const x of [-.25, .3, .85]) V.box(x, x + .14, -1.0, 1.0, 1.9, 2.02, rgba(78, 80, 54)); V.box(1.0, 1.12, -.95, .95, 1.3, 1.85, VXC.glass); V.box(1.0, 1.16, -.05, .05, 1.3, 1.95, VXC.natoK);
   V.box(1.7, 2.5, -.5, .5, 1.15, 1.32, hvGrille); for (const s of [-1, 1]) V.box(2.75, 2.95, s < 0 ? -.85 : .62, s < 0 ? -.62 : .85, .85, 1.15, VXC.lamp); V.cyl('x', 0, 0, .8, .22, -.75, -.2, VXC.black);
   V.box(-3.1, -.75, -1.0, 1.0, .6, 1.5, g); V.box(-3.0, -2.3, -.85, .85, 1.45, 2.1, VXC.olive); V.box(-2.9, -2.4, -.6, .6, 2.05, 2.16, hvGrille); V.box(-1.4, -.85, -.9, -.2, 1.45, 1.95, g); V.box(-1.4, -.85, .2, .9, 1.45, 1.85, SV_LT); V.cyl('z', -1.8, 0, 0, .3, 1.4, 2.4, VXC.steel); V.cyl('z', -1.8, 0, 0, .4, 1.4, 1.6, VXC.natoK);
   for (const [x, y] of [[-3.05, -1.15], [-3.05, 1.15], [-.85, -1.15], [-.85, 1.15]]) { V.cyl('z', x, y, 0, .07, 0, 1.1, VXC.steel); V.cyl('z', x, y, 0, .2, 0, .1, VXC.metal); } return V;
 }
-const GOAT_TOX = -1.8;
+const GOAT_TOX = -1.7;
 /* the aerial: a curved mesh reflector nearly 4 m wide with its feed horn on a boom, and the friend-or-foe bar on top */
 function vxFaarAnt() {
   const V = new Vox(-1.0, 1.6, -2.0, 2.0, 4.5), M1 = rgba(222, 220, 190), M2 = rgba(158, 162, 128), E = rgba(92, 100, 66); V.cyl('z', 0, 0, 0, .16, 2.2, 3.0, VXC.steel); V.box(-.35, .3, -.35, .35, 2.8, 3.15, VXC.natoG);

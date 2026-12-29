@@ -19,6 +19,9 @@ class Vox {
     this.x0 = x0; this.y0 = y0; this.nx = Math.ceil((x1 - x0) / VX_RES); this.ny = Math.ceil((y1 - y0) / VX_RES); this.nz = Math.ceil(z1 / VX_RES);
     this.b = new Uint32Array(this.nx * this.ny * this.nz); this.q = VX_LATE ? [] : null;
   }
+  /* true proportions (29 Dec, James): everything put in from here on is drawn kx as long and ky as wide (1 or less), so a vehicle first drawn
+     too big comes to its real measurements. Anything under .3 m is moved whole, never thinned. KIT's lines and paint follow it */
+  slim(kx, ky) { this.fit = [kx, ky]; return this; }
   get c() { if (this.q && this.q.length) this.settle(Infinity); return this.b; }
   settle(ms) { const Q = this.q, end = performance.now() + ms; if (!Q) return true; this.q = null; let i = 0; while (i < Q.length && (i === 0 || performance.now() < end)) { const e = Q[i++]; if (typeof e === 'function') e(); else if (ms > 1e5 || !this.slabs(e, Q, i)) this.fill(...e); } Q.splice(0, i); this.q = Q; return !Q.length; }
   // fill every block whose centre passes test(x, y, z) with col (a colour or a function of x, y, z)
@@ -27,7 +30,12 @@ class Vox {
     for (let k = k0; k < k1; k += h) { const p = e.slice(); p.cut = true; p[4] = Math.max(e[4], k * r); p[5] = Math.min(e[5], (k + h) * r); L.push(p); } Q.splice(i, 0, ...L); return true;
   }
   fill(bx0, bx1, by0, by1, bz0, bz1, test, col) {
-    if (this.q) { this.q.push([bx0, bx1, by0, by1, bz0, bz1, test, col]); return this; } const C = this.b;
+    if (this.q) { this.q.push([bx0, bx1, by0, by1, bz0, bz1, test, col]); return this; }
+    if (this.fit) {
+      const side = (a, b, k) => { if (b - a >= .3) return [a * k, b * k, v => v / k]; const d = (a + b) / 2 * (k - 1); return [a + d, b + d, v => v - d]; }, [X0, X1, ix] = side(bx0, bx1, this.fit[0]), [Y0, Y1, iy] = side(by0, by1, this.fit[1]), T = test, C = col;
+      bx0 = X0; bx1 = X1; by0 = Y0; by1 = Y1; if (T) test = (x, y, z) => T(ix(x), iy(y), z); if (typeof C === 'function') { col = (x, y, z) => C(ix(x), iy(y), z); col.flat = C.flat || C.length < 3; }
+    }
+    const C = this.b;
     const r = VX_RES, i0 = Math.max(0, Math.floor((bx0 - this.x0) / r)), i1 = Math.min(this.nx - 1, Math.ceil((bx1 - this.x0) / r)),
       j0 = Math.max(0, Math.floor((by0 - this.y0) / r)), j1 = Math.min(this.ny - 1, Math.ceil((by1 - this.y0) / r)),
       k0 = Math.max(0, Math.floor(bz0 / r)), k1 = Math.min(this.nz - 1, Math.ceil(bz1 / r));
@@ -264,7 +272,7 @@ function vxM1Tur() {
 }
 // ---- Mi-24V Hind, 1986: fuselage 17.5 m, wings 6.66 m, rotor 17.3 m (drawn by the game), two-tone camouflage ----
 function vxHind() {
-  const A = new Air(52, 20.4, 11), c = airCamo([VXC.hindS, VXC.hindG, VXC.hindB], [.42, .4, .18], .11, 81), d = (x, y) => cdark(c(x, y), .16), pod = rgba(96, 102, 84), G = rgba(74, 112, 128);
+  const A = new Air(52, 20.4, 11).bend('hind'), c = airCamo([VXC.hindS, VXC.hindG, VXC.hindB], [.42, .4, .18], .11, 81), d = (x, y) => cdark(c(x, y), .16), pod = rgba(96, 102, 84), G = rgba(74, 112, 128);
   /* fuselage: a deep cabin, then a narrow stepped nose, one cockpit above and behind the other */
   A.body([[-26.6, .5, 4.4, 6], [-16, 1, 3.2, 5.8], [-7.6, 1.6, 2, 6], [-4.4, 2.9, 1, 6.6], [5.6, 3, .6, 6.6], [9, 2.7, .6, 5.8], [14, 2.1, .8, 4.4], [18.4, 1.5, 1.2, 3.4], [20.6, .6, 1.8, 2.8]], c, 0, 2.7);
   A.pair(1.55, [[-6.6, .8, 5.6, 7.4], [-4.6, 1.35, 5.4, 8.2], [5.4, 1.35, 5.4, 8.4], [7.6, 1, 5.8, 8]], d, 2.8);   // the two TV3s side by side over the cabin

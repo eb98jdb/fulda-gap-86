@@ -120,7 +120,8 @@ SCEN['positions, buildings and field works match their ordinary pictures'] = r""
     check(k, st[1], st[4], .5, 2.1, 48); }
   Object.assign(G, W); return F.slice(0, 12); }"""
 
-SCEN['aircraft fill the frames of the old sprites'] = r"""() => { const F = [], old = { a10: a10Sprite, f111: f111Sprite, f15: f15Sprite, b52: b52Sprite, e3: e3Sprite, su25: su25Sprite, mig23: mig23Sprite, tu95: tu95Sprite, huey: hueySprite, ah64: ah64Sprite, chinook: chinookSprite, dd: ddSprite, bb: bbSprite, lha: lhaSprite };
+# the Huey, Apache and Nassau are left out: their old sprites had the wrong proportions, and test/unit.py holds them to the real ones (James, 29 Dec)
+SCEN['aircraft fill the frames of the old sprites'] = r"""() => { const F = [], old = { a10: a10Sprite, f111: f111Sprite, f15: f15Sprite, b52: b52Sprite, e3: e3Sprite, su25: su25Sprite, mig23: mig23Sprite, tu95: tu95Sprite, chinook: chinookSprite, dd: ddSprite, bb: bbSprite };
   const box = p => { let a = 1e9, b = -1, c = 1e9, d = -1; for (let i = 0; i < p.d.length; i++) if (cA(p.d[i])) { const x = i % p.w, y = i / p.w | 0; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [b - a + 1, d - c + 1]; };
   for (const k in old) { const o = box(old[k]()), s = SPR[k], n = box(vxFrame(vxBaked(s, 0), 0, s.S, VX_PPM, s.shc)[0]); for (const q of [0, 1]) if (Math.abs(o[q] - n[q]) > 6) F.push(`${k} is ${n[q]} pixels ${q ? 'wide' : 'long'}, the old one ${o[q]}`); }
   for (const k in SPR.art) { const a = SPR.art[k]; if (!SPR[k] || !SPR[k].vox) continue; const p = a.hd(); if (p.w !== a.width * 4 || p.h !== a.height * 4) F.push(k + ': the crashing picture is the wrong size'); }

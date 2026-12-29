@@ -10,14 +10,14 @@
 // Nothing here may call Math.random or fxRand (see 06i_gfx.js), and with HD.on false the game is exactly as before.
 // ---------------------------------------------------------------------------
 Object.assign(HD, {
-  UP: [1.25, 2.4], DOWN: [1.15, 2.2], FADE: .4, HOLD: .5,   // zoom at which each level comes in and goes out again, the length of the fade, and the longest a finer level is held back
+  LV: [2, 4, 8], UP: [1.25, 2.4, 4.9], DOWN: [1.15, 2.2, 4.5], FADE: .4, HOLD: .5,   // zoom at which each level comes in and goes out again, the length of the fade, and the longest a finer level is held back
   warm: 0, wait: null, asked: 0, lack: 0, skip1: false,   // making the next level's pictures before the zoom gets there (see 'the next level')
-  frame: 0, left: 0, jobs: [[], [], []], bytes: 0, store: new Set(), v: [null, null], cur: null, old: null, tiles: { 2: new Map(), 4: new Map() }, puffs: new Map(), marks: new Map(), late: [], md: 4, crowns: new Map(), over: [],
+  frame: 0, left: 0, jobs: [[], [], []], bytes: 0, store: new Set(), v: [null, null], cur: null, old: null, tiles: { 2: new Map(), 4: new Map(), 8: new Map() }, puffs: new Map(), marks: new Map(), late: [], md: 4, crowns: new Map(), over: [],
   cap() { return [72, 40, 28, 20][QUAL.lv] * 1048576; },
   level() {
     if (!this.on) return 1;
-    let i = this.D >> 1; while (i < 2 && ZOOM >= this.UP[i]) i++; while (i > 0 && ZOOM < this.DOWN[i - 1]) i--;
-    if (QUAL.lv >= 3) i = i === 2 ? 1 : 0; else if (QUAL.lv >= 1) i = Math.min(i, 1);   // a struggling device: two levels, then only close up, where the smaller view costs less than the whole map
+    let i = Math.log2(this.D); while (i < 3 && ZOOM >= this.UP[i]) i++; while (i > 0 && ZOOM < this.DOWN[i - 1]) i--;
+    if (QUAL.lv >= 3) i = i > 1 ? i - 1 : 0; else if (QUAL.lv >= 1) i = Math.min(i, i > 2 ? 2 : 1);   // a struggling device: two levels, then only close up, where the smaller view costs less than the whole map
     return 1 << i;
   },
   // ---- the store of made pictures: each entry is made by a generator, a slice at a time ----
@@ -57,7 +57,7 @@ Object.assign(HD, {
   /* While a level is on screen the drawing code asks, every few frames, for the same pictures at the level a zoom would
      bring in next (HD.warm). They are made in what is left of a frame, so most are ready when the zoom gets there.
      Only at full quality: a struggling device has no time to spare. */
-  next() { const D = this.D; return !this.on || QUAL.lv || SCREEN !== 'play' || QUAL.work > 9 ? 0 : D === 1 ? 2 : D === 2 ? (ZOOM > 1.7 ? 4 : 0) : ZOOM < 3 ? 2 : 0; },
+  next() { const D = this.D; return !this.on || QUAL.lv || SCREEN !== 'play' || QUAL.work > 9 ? 0 : D === 1 ? 2 : D === 2 ? (ZOOM > 1.7 ? 4 : 0) : D === 4 ? (ZOOM < 3 ? 2 : ZOOM > 3.5 ? 8 : 0) : ZOOM < 5.8 ? 4 : 0; },
   near(x, y) { const X = camX() / 2, Y = camY() / 2; return x > X - 8 && y > Y - 8 && x < X + vw() / 2 + 8 && y < Y + vh() / 2 + 8; },
   /* how soon a missing picture is wanted: 0 when it is on screen, 2 when the drawing code reaches past the edge (it draws
      the whole map). x and y are its middle, s its size, in whatever frame the context is in */
@@ -77,18 +77,18 @@ Object.assign(HD, {
   prepare(D) {
     for (const q of [0, 1]) if (!this.v[q]) { hdView(q, 2, 1, 1); return; }   // one a frame
     if (D < this.D) { this.ahead(D, camX() / 2, camY() / 2, vw() / 2, vh() / 2); return; }
-    const k = D === 2 ? 1 : Math.min(1, ZOOM / this.UP[1]), w = vw() / 2 * k, h = vh() / 2 * k; this.ahead(D, camX() / 2 + (vw() / 2 - w) / 2, camY() / 2 + (vh() / 2 - h) / 2, w, h);
+    const k = D === 2 ? 1 : Math.min(1, ZOOM / this.UP[D >> 2]), w = vw() / 2 * k, h = vh() / 2 * k; this.ahead(D, camX() / 2 + (vw() / 2 - w) / 2, camY() / 2 + (vh() / 2 - h) / 2, w, h);
   },
   // ---- the ground ----
   begin() { this.over = []; this.hard = null; this.skip = new Uint8Array(PW * PH); this.hedge = new Uint8Array(PW * PH); this.bales = []; this.poles = []; this.wires = []; },
   terrain(pm, trees, TH, map) { Object.assign(this, map); this.bare = pm.d.slice(); this.trees = trees; this.TH = TH; this.SN = TH.snow; this.poppies = TH === THEMES.summer; this.border = TH.border.map(h => hexc(h)); this.dropGround(); this.crowns.clear(); },
-  dropGround() { for (const D of [2, 4]) for (const e of [...this.tiles[D].values()]) this.drop(e); },
+  dropGround() { for (const D of HD.LV) for (const e of [...this.tiles[D].values()]) this.drop(e); },
   snap(pm) { this.before = pm.d.slice(); if (!this.hard || this.hard.length !== pm.d.length) this.hard = new Uint8Array(pm.d.length); },
   keep(pm) { const a = this.before, H = this.hard; for (let k = 0; k < a.length; k++) if (a[k] !== pm.d[k]) H[k] = 1; this.before = null; },   // built things (rails, fences, slabs, poles) keep their lines: no scatter over them
   veil(pm) { const a = this.before; for (let k = 0; k < a.length; k++) if (a[k] !== pm.d[k]) this.skip[k] = 1; this.before = null; },   // small things drawn afresh close up: their pixels are left out of the ground's colour
-  clean() { this.marks.clear(); this.late.length = 0; this.md = QUAL.lv >= 1 ? 2 : 4; for (const D of [2, 4]) for (const e of [...this.tiles[D].values()]) if (e.touched) this.drop(e); },
+  clean() { this.marks.clear(); this.late.length = 0; this.md = QUAL.lv >= 1 ? 2 : 4; for (const D of HD.LV) for (const e of [...this.tiles[D].values()]) if (e.touched) this.drop(e); },
   touch(x, y, r) {   // a tree has burnt or come down: repaint the ground round it (art pixels)
-    for (const D of [2, 4]) { const T = TILE[D]; for (const e of [...this.tiles[D].values()]) { const [tx, ty] = e.at; if ((tx + 1) * T < x - r || tx * T > x + r || (ty + 1) * T < y - r || ty * T > y + r) continue;
+    for (const D of HD.LV) { const T = TILE[D]; for (const e of [...this.tiles[D].values()]) { const [tx, ty] = e.at; if ((tx + 1) * T < x - r || tx * T > x + r || (ty + 1) * T < y - r || ty * T > y + r) continue;
       if (!e.v || e.used < this.frame - 2) { this.drop(e); continue; } e.touched = true; e.gen = tileGen(tx, ty, D); this.jobs[1].push(e); } }
   },
   tile(tx, ty, D, pri) {
@@ -121,7 +121,7 @@ Object.assign(HD, {
     this.c = oc; this.d = od; this.keeps = false;
   },
 });
-const TILE = { 2: 64, 4: 32 };   // ground tiles, art pixels square: 128 pixels either way
+const TILE = { 2: 64, 4: 32, 8: 16 };   // ground tiles, art pixels square: 128 pixels either way
 const hdSnap = v => Math.round(v * HD.d) / HD.d;   // to the nearest fine pixel
 /* Out of view. The game draws the whole map; close up only a small part of it is seen, and on an iPad every call costs, seen or
    not (iPad Pro slowdowns, 28 Dec: 80 to 90% of the calls close up landed outside the picture). So the picture's context leaves out
@@ -138,7 +138,7 @@ function hdGate(cx) {
 }
 /* the picture canvas for a level: sized for the widest view that level shows, so a pinch does not make a new one every frame */
 function hdView(slot, D, w, h) {
-  let V = HD.v[slot]; const big = (n, L) => Math.max(n * D, ...[2, 4].map(q => (Math.ceil(L / 2 / HD.DOWN[q >> 2]) + 6) * q)), W = big(w, LW), H = big(h, LH);   // big enough for either level, so a change of level finds it ready
+  let V = HD.v[slot]; const big = (n, L) => Math.max(n * D, ...HD.LV.map(q => (Math.ceil(L / 2 / HD.DOWN[q >> 2]) + 6) * q)), W = big(w, LW), H = big(h, LH);   // big enough for either level, so a change of level finds it ready
   if (!V || V.cv.width < w * D || V.cv.height < h * D || V.cv.width > W * 2) {
     const cv = mkCanvas(W, H), cx = cv.getContext('2d'), di = cx.drawImage; hdGate(cx);
     cx.drawImage = function (img, ...a) {
@@ -193,6 +193,7 @@ function hdFade(VX, VY, sx, sy) {
 // ------------------------------ sprites ------------------------------
 /* any canvas picture with no finer version: smoothed by the pixel smoother, once for level 2, twice for level 4 */
 function hdUp(cv, D, pri = 0) {
+  if (D > 4) D = 4;   // a hand-drawn picture has nothing more to show beyond this
   const m = cv.up || (cv.up = new Map()); return HD.get(m, D, function* () {
     if (cv.hd) { const p = cv.hd(); yield; return placePic(p, D); }   // it has a finer picture of its own (08d_places.js)
     const w = cv.width, h = cv.height; let d = new Uint32Array(cv.getContext('2d').getImageData(0, 0, w, h).data.buffer), W = w, H = h;
@@ -217,18 +218,20 @@ function* spriteGen(set, p, k, D) {
   yield; const rl = RIM_LIGHT; RIM_LIGHT = set.rim; rotClean(at, sat, S, 1, shc); RIM_LIGHT = rl;
   return { v: [at.canvas(), sat.canvas()], n: S * S * 8 };
 }
-function* blockGen(set, p, k, D) { const f = vxFrame(vxBaked(set, p), k / set.n * TAU, set.S * D, VX_PPM * D, set.shc, set.shadowOnly); return { v: [f[0].canvas(), f[1].canvas()], n: (set.S * D) ** 2 * 8 }; }
-const hdFrame = (set, p, k, D, pri = 0) => { const m = set.hd || (set.hd = new Map()), key = D * 65536 + p * 256 + k, e = m.get(key); if (e && e.v) { e.used = HD.frame; if (pri === 2) HD.asked++; return e.v; } return HD.get(m, key, () => (set.vox ? blockGen : spriteGen)(set, p, k, D), pri, set.S * D < 200); };
+function* blockGen(set, p, k, D) { const B = D > 4 ? yield* vxFining(set, p) : vxBaked(set, p); if (D > 4) yield; const f = yield* vxFraming(B, k / set.n * TAU, set.S * D, VX_PPM * D, set.shc, set.shadowOnly); return { v: [f[0].canvas(), f[1].canvas()], n: (set.S * D) ** 2 * 8 }; }
+/* the closest level is for what is worth seeing closely: a bomber or a ship at that size would fill the store by itself */
+const hdLev = (set, D) => D > 4 && (!set.vox || set.S > HD_NEAR) ? 4 : D, HD_NEAR = 80;
+const hdFrame = (set, p, k, D0, pri = 0) => { const D = hdLev(set, D0); const m = set.hd || (set.hd = new Map()), key = D * 65536 + p * 256 + k, e = m.get(key); if (e && e.v) { e.used = HD.frame; if (pri === 2) HD.asked++; return e.v; } return HD.get(m, key, () => (set.vox ? blockGen : spriteGen)(set, p, k, D), pri, set.S * D < 200); };
 const hdSoon = (set, a, ph, x, y) => { if (HD.near(x, y)) { const n = set.fr.length; hdFrame(set, (((ph | 0) % n) + n) % n, rotIndex(set, a), HD.warm, 2); } };   // this heading at the next level, when there is time
 function hdRot(c, set, x, y, a, ph, sh) {
   const S = set.S; if (HD.warm) hdSoon(set, a, ph, x, y); if (hdOut(c, x, y, S / 2 + 16)) return;   // a little beyond the edge, so it is ready as the view moves
-  const D = HD.d, np = set.fr.length, k = rotIndex(set, a), p = (((ph | 0) % np) + np) % np; let f = hdFrame(set, p, k, D, set.hd && set.hd.get(D * 65536 + p * 256 + k)?.v ? 0 : HD.first(c, x, y, S));
+  const D = hdLev(set, HD.d), np = set.fr.length, k = rotIndex(set, a), p = (((ph | 0) % np) + np) % np; let f = hdFrame(set, p, k, D, set.hd && set.hd.get(D * 65536 + p * 256 + k)?.v ? 0 : HD.first(c, x, y, S));
   if (!f) for (const q of [1, set.n - 1]) { const e = set.hd.get(D * 65536 + p * 256 + (k + q) % set.n); if (e && e.v) { f = e.v; break; } }   // the next heading round will do for a frame or two
   if (!f) { if (!set.fr[p][k]) rotFrame(set, p, k); f = [set.fr[p][k], set.sh[p][k]]; }
   const di = c.drawImage, i = f[sh]; i.fine = true; di.call(c, i, hdSnap(x - S / 2), hdSnap(y - S / 2), S, S);
 }
 function hdLine(c, x0, y0, x1, y1, col) {   // as pline, in fine pixels: two wide at level 2, three at level 4
-  const D = HD.d, T = D > 2 ? 3 : 2, o = T >> 1; c.fillStyle = col; if (hdOut(c, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2 + 2)) return;
+  const D = HD.d, T = D > 4 ? 5 : D > 2 ? 3 : 2, o = T >> 1; c.fillStyle = col; if (hdOut(c, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2 + 2)) return;
   x0 = Math.floor((x0 + .5) * D); y0 = Math.floor((y0 + .5) * D); x1 = Math.floor((x1 + .5) * D); y1 = Math.floor((y1 + .5) * D);
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, hz = dx >= -dy; let e = dx + dy, n = 0, rx = x0, ry = y0, len = 0;
   const flush = () => { if (len) { if (hz) c.fillRect((sx > 0 ? rx : rx - len + 1) / D, (ry - o) / D, len / D, T / D); else c.fillRect((rx - o) / D, (sy > 0 ? ry : ry - len + 1) / D, T / D, len / D); len = 0; } };
@@ -262,12 +265,12 @@ function* puffGen(col, R, v) {
   const cv = pm.canvas(); cv.fine = true; return { v: cv, n: S * S * 4 };
 }
 function hdPuff(c, col, r, v, x, y) {
-  const D = HD.d, R = puffStep(Math.max(1, Math.round(r * D))), key = col + R + v, e = HD.puffs.get(key), img = e && e.v ? (e.used = HD.frame, e.v) : HD.get(HD.puffs, key, () => puffGen(col, R, v), 0, true);
+  const D = Math.min(4, HD.d), R = puffStep(Math.max(1, Math.round(r * D))), key = col + R + v, e = HD.puffs.get(key), img = e && e.v ? (e.used = HD.frame, e.v) : HD.get(HD.puffs, key, () => puffGen(col, R, v), 0, true);
   if (img) { const s = (R * 2 + 2) / D; c.drawImage(img, hdSnap(x - s / 2), hdSnap(y - s / 2), s, s); }
   else { const B = BLOB[col], q = clamp(Math.round(r), 1, GFX.RMAX), S = q * 2 + 2; c.drawImage(B.cv, v * B.M, B.oy[q], S, S, hdSnap(x - q - 1), hdSnap(y - q - 1), S, S); }
 }
 function hdPuffSoon(col, r, v, x, y) {   // for the next level; not counted, as a cloud always needs a few new ones and its plain picture passes for it
-  if (!HD.near(x, y)) return; const R = puffStep(Math.max(1, Math.round(r * HD.warm))), a = HD.asked, l = HD.lack; HD.get(HD.puffs, col + R + v, () => puffGen(col, R, v), 2); HD.asked = a; HD.lack = l;
+  if (!HD.near(x, y)) return; const R = puffStep(Math.max(1, Math.round(r * Math.min(4, HD.warm)))), a = HD.asked, l = HD.lack; HD.get(HD.puffs, col + R + v, () => puffGen(col, R, v), 2); HD.asked = a; HD.lack = l;
 }
 const CHAR = ['#14100c', '#241d18', '#382f28', '#54483c'];
 /* a tree's crown: the big clumps of paintTree with leaf clusters over them, or a fir's ragged branches */

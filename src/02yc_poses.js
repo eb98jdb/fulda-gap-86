@@ -27,11 +27,11 @@ function vxPose(o, k) {
   if (o.tool) { V.box(tx - .95, tx + .35, .7, .9, z(1), z(1.5), MAN.shovel); V.box(tx - 1.15, tx - .75, .6, 1, z(1), z(1.6), MAN.steel); }
   /* the weapon: gun is how far it swings across his chest, kick how far it jumps back */
   const g = -P.gun * .9, cg = Math.cos(g), sg = Math.sin(g), wx = bx + .1 - (P.kick || 0), wy = .22 + (P.gun > .3 ? .2 : 0), at = (u, v = 0) => [wx + cg * u - sg * v, wy + sg * u + cg * v], wood = o.wood || VXC.black, bar = (u0, u1, r, z0, z1, col) => { const [a, b] = at(u0), [c, e] = at(u1); limb(a, b, c, e, r, z(z0), z(z1), col); };
-  if (o.len !== 0) { bar(0, .55, .15, 1.5, 2.1, wood); bar(.55, L - .6, .15, 1.6, 2.14, MAN.gun); bar(L - .85, L - .55, .16, 1.6, 2.16, wood); bar(L - .55, L - .1, .1, 1.7, 2.12, MAN.gun); }
-  if (o.mag && P.load !== 0) { const [a, b] = at(.85, .25); V.box(a - .1, a + .1, b - .1, b + .15, z(1.4), z(2), MAN.gun); } if (o.scope) { const [a, b] = at(.75, -.05); V.box(a - .25, a + .25, b - .12, b + .12, z(2.1), z(2.4), MAN.scope); }
+  if (o.len !== 0 && vxClose()) manRifle(V, o, at, z, L); else if (o.len !== 0) { bar(0, .55, .15, 1.5, 2.1, wood); bar(.55, L - .6, .15, 1.6, 2.14, MAN.gun); bar(L - .85, L - .55, .16, 1.6, 2.16, wood); bar(L - .55, L - .1, .1, 1.7, 2.12, MAN.gun); }
+  if (vxClose()) { } else if (o.mag && P.load !== 0) { const [a, b] = at(.85, .25); V.box(a - .1, a + .1, b - .1, b + .15, z(1.4), z(2), MAN.gun); } if (o.scope) { const [a, b] = at(.75, -.05); V.box(a - .25, a + .25, b - .12, b + .12, z(2.1), z(2.4), MAN.scope); }
   /* hands: the right on the grip, the left under the barrel, or at his belt for a full magazine */
   const [rx, ry] = at(.45, .1), [lx, ly] = P.load === 0 ? [bx - .1, -.75] : P.load === 1 ? at(.85, -.2) : at(1.0, 0);
-  limb(tx + .05, sw + .75, rx, ry, .2, z(1.2), z(1.9), cam); limb(tx + .05, sw - .75, lx, ly, .2, z(1.2), z(1.9), cam); for (const [a, b] of [[rx, ry], [lx, ly]]) V.box(a - .1, a + .15, b - .15, b + .15, z(1.4), z(2.05), MAN.hand); if (P.load === 1) V.box(lx + .1, lx + .35, ly - .1, ly + .15, z(1.6), z(2.1), MAN.gun);
+  limb(tx + .05, sw + .75, rx, ry, .2, z(1.2), z(1.9), cam); limb(tx + .05, sw - .75, lx, ly, .2, z(1.2), z(1.9), cam); if (vxClose()) { manHand(V, rx, ry, g, z, 1); manHand(V, lx, ly, P.load === 0 ? 0 : g, z, -1); if (P.load !== 0 && o.len !== 0) manMag(V, o, at, z); } else for (const [a, b] of [[rx, ry], [lx, ly]]) V.box(a - .1, a + .15, b - .15, b + .15, z(1.4), z(2.05), MAN.hand); if (P.load === 1) V.box(lx + .1, lx + .35, ly - .1, ly + .15, z(1.6), z(2.1), MAN.gun);
   if (o.collar) V.box(tx + .4, tx + .65, sw - .2, sw + .2, z(1.6), z(2), o.collar); manHead(V, o, bx + .08 + (P.lean > .2 ? .15 : 0), sw * .5 + (P.gun === 0 ? .06 : 0), d); return V;
 }
 function manHead(V, o, hx, hy, d) {
@@ -40,7 +40,7 @@ function manHead(V, o, hx, hy, d) {
   else if (o.hat === 'beret') { V.cyl('z', hx, hy, 0, .42, z(1.8), z(2.3), MAN.hand); V.dome(hx - .04, hy + .06, .44, .48, .5, z(2), z(2.7), 2, h); V.box(hx + .3, hx + .5, hy - .2, hy, z(2.2), z(2.6), o.badge || VXC.metal); }
   else if (o.hat === 'pad') { V.dome(hx, hy, .46, .46, .46, z(1.9), z(2.8), 2.2, h); for (const s of [-.28, 0, .28]) V.box(hx - .4, hx + .35, hy + s - .06, hy + s + .06, z(2.5), z(2.9), clight(h, .14)); }
   else V.dome(hx, hy, .48, .5, .46, z(1.9), z(2.95), 2.2, o.cover ? vxCamo(o.cover, 1.6, 9, o.w) : h);
-  manHat(V, o, hx, hy);
+  V.top3 = d; manHat(V, o, hx, hy);
 }
 /* 0 hit: arms thrown out, knees going; 1 on his side, half down; 2 lying, the weapon beside him; 3 the same lying the other way */
 function vxFallen(o, k) {
@@ -82,19 +82,23 @@ Object.assign(MEN, { crewS: { b: rgba(74, 76, 80), h: rgba(40, 40, 42), hat: 'pa
 /* A turret with its gun at rest, half way back and right back. The gun is whatever sticks out narrow ahead of the turret; recoiling, it slides
    back into it. Missile launchers, clusters of tubes and very short guns have nothing to slide and keep their one picture */
 function gunSet(make) {
-  const V = make(0), { nx, ny, nz, c } = V, wide = i => { let a = ny, b = -1; for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) if (c[(k * ny + j) * nx + i]) { a = Math.min(a, j); b = Math.max(b, j); break; } return b < 0 ? 0 : b - a + 1; };
-  let i = nx - 1; while (i > 0 && !wide(i)) i--; const tip = i; while (i > 0 && wide(i) <= (tip - i < 10 ? 10 : 5)) i--; const L = (tip - i) * VX_RES; if (L < 1.4) return vxSet(make);
-  const back = Math.round(clamp(L * .16, .2, .6) / VX_RES), root = i + 1;
-  const s = vxSet(p => { const M = make(0), q = Math.round(p * 3 / 2 * back); if (!q) return M; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx; for (let x = root; x < nx; x++) M.c[o + x] = x + q < nx ? M.c[o + x + q] : 0; } return M; }, 3); s.gun = true; return s;
+  const G = gunRoot(make), M = { 1: G }; if (!G) return vxSet(make);
+  const s = vxSet(p => { const V = make(0); if (!p) return V; const { nx, ny, nz } = V, { back, root } = M[vxK()] || (M[vxK()] = gunRoot(make) || { back: 0, root: 0 }), q = Math.round(p * 3 / 2 * back); if (!q) return V; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const o = (k * ny + j) * nx; for (let x = root; x < nx; x++) V.c[o + x] = x + q < nx ? V.c[o + x + q] : 0; } return V; }, 3); s.gun = true; return s;
+}
+/* where the gun leaves the turret, and how far it runs back, in blocks of the size in use; nothing when there is no gun to slide */
+function gunRoot(make) {
+  const u = vxK(), V = make(0), { nx, ny, nz, c } = V, wide = i => { let a = ny, b = -1; for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) if (c[(k * ny + j) * nx + i]) { a = Math.min(a, j); b = Math.max(b, j); break; } return b < 0 ? 0 : b - a + 1; };
+  let i = nx - 1; while (i > 0 && !wide(i)) i--; const tip = i; while (i > 0 && wide(i) <= (tip - i < 10 * u ? 10 * u : 5 * u)) i--; const L = (tip - i) * VX_RES; if (L < 1.4) return null;
+  return { back: Math.round(clamp(L * .16, .2, .6) / VX_RES), root: i + 1 };
 }
 /* a gun with several barrels: at rest, then those on the left run back, then those on the right. Barrels start at x0 and lie beyond y0 of the middle */
 function rapidSet(make, x0, y0 = 0) {
-  const s = vxSet(p => { const V = make(0), f = Math.round(p * 3), { nx, ny, nz, c } = V; if (!f) return V; const i0 = Math.round((x0 - V.x0) / VX_RES), q = 3;
+  const s = vxSet(p => { const V = make(0), f = Math.round(p * 3), { nx, ny, nz, c } = V; if (!f) return V; const i0 = Math.round((x0 - V.x0) / VX_RES), q = 3 * vxK();
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) { const y = V.y0 + (j + .5) * VX_RES; if (Math.abs(y) < y0 || (y < 0) !== (f === 1)) continue; const o = (k * ny + j) * nx; for (let i = i0; i < nx; i++) c[o + i] = i + q < nx ? c[o + i + q] : 0; } return V; }, 3); s.rapid = true; return s;
 }
 const stepSet = (make, n) => vxSet(p => make(Math.round(p * n)), n);   // a model made at n numbered stages
 /* a launcher box level, and in steps up to a (radians) */
-function tipSet(make, a, n = 5) { let K = null; const s = vxSet(p => { const q = Math.round(p * n); if (!q) return make(0); if (!K) { K = vxSkin(vxWorn(make(0), 'veh')); K.cz = 12; } return vxTip(K, q / (n - 1) * a); }, n); s.tip = true; return s; }
+function tipSet(make, a, n = 5) { const Ks = {}; const s = vxSet(p => { const q = Math.round(p * n); if (!q) return make(0); const g = vxK(); let K = Ks[g]; if (!K) { K = Ks[g] = vxSkin(vxWorn(make(0), 'veh')); K.cz = 12 * g; } return vxTip(K, q / (n - 1) * a); }, n); s.tip = true; return s; }
 /* what is left of a position with no vehicle: a burnt tripod, split crates, a tube and tins thrown about */
 function vxCampWreck() {
   const V = new Vox(-2.2, 2.2, -2, 2, 1.2), A = VXC.olive, W = VXC.wood;

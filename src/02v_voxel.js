@@ -4,7 +4,12 @@
 // ambient occlusion. A set from vxSet stands in for one from rotSet, so a model can replace a hand-drawn sprite.
 // Scale is one figure for every unit: VX_PPM pixels per metre (the hand-drawn T-72 hull works out at 2.9).
 // ---------------------------------------------------------------------------
-const VX_RES = .1, VX_PPM = 2.9;
+const VX_PPM = 2.9;
+/* the size of a block. 10 cm, except while a model is being made for the closest zoom (vxBakedFine), when it is 5 cm: the same
+   lines of code then give rounder shapes and thinner edges. Work in metres, or in blocks times vxK(), and both come out alike.
+   Parts that only make sense that close ask vxClose() */
+let VX_RES = .1;
+const vxK = () => Math.round(.1 / VX_RES), vxClose = () => VX_RES < .1;
 class Vox {
   // a box of space in metres, x forward, y to the right, z up; origin at the model's pivot
   constructor(x0, x1, y0, y1, z1) {
@@ -16,9 +21,10 @@ class Vox {
     const r = VX_RES, i0 = Math.max(0, Math.floor((bx0 - this.x0) / r)), i1 = Math.min(this.nx - 1, Math.ceil((bx1 - this.x0) / r)),
       j0 = Math.max(0, Math.floor((by0 - this.y0) / r)), j1 = Math.min(this.ny - 1, Math.ceil((by1 - this.y0) / r)),
       k0 = Math.max(0, Math.floor(bz0 / r)), k1 = Math.min(this.nz - 1, Math.ceil(bz1 / r));
-    for (let k = k0; k <= k1; k++) { const z = (k + .5) * r; for (let j = j0; j <= j1; j++) { const y = this.y0 + (j + .5) * r; for (let i = i0; i <= i1; i++) { const x = this.x0 + (i + .5) * r;
-      if (x < bx0 || x > bx1 || y < by0 || y > by1 || z < bz0 || z > bz1 || (test && !test(x, y, z))) continue;
-      this.c[(k * this.ny + j) * this.nx + i] = typeof col === 'function' ? col(x, y, z) : col; } } }
+    const own = typeof col === 'function', w = i1 - i0 + 1, memo = own && w > 0 && j1 >= j0 && k1 > k0 && (col.flat || col.length < 3) ? new Float64Array(w * (j1 - j0 + 1)).fill(-1) : null;   // a colour that asks only for x and y is the same at every height, so it is worked out once a column
+    for (let k = k0; k <= k1; k++) { const z = (k + .5) * r; if (z < bz0 || z > bz1) continue; for (let j = j0; j <= j1; j++) { const y = this.y0 + (j + .5) * r; if (y < by0 || y > by1) continue; for (let i = i0; i <= i1; i++) { const x = this.x0 + (i + .5) * r;
+      if (x < bx0 || x > bx1 || (test && !test(x, y, z))) continue;
+      let q = col; if (memo) { const m = (j - j0) * w + i - i0; q = memo[m]; if (q < 0) q = memo[m] = col(x, y, z) >>> 0; } else if (own) q = col(x, y, z); this.c[(k * this.ny + j) * this.nx + i] = q; } } }
     return this;
   }
   box(x0, x1, y0, y1, z0, z1, col) { return this.fill(x0, x1, y0, y1, z0, z1, null, col); }
@@ -39,7 +45,9 @@ class Vox {
   // inPoly for fill: the outline is the same at every height, so each place is worked out once (it was the slowest part of a big bomber)
   // k: points a metre, for a model drawn to another scale (02z_air.js)
   outline(pts, k = 1) {
-    const M = new Uint8Array(this.nx * this.ny); return (x, y) => { const o = Math.floor((y / k - this.y0) / VX_RES) * this.nx + Math.floor((x / k - this.x0) / VX_RES); if (!M[o]) M[o] = inPoly(x, y, pts) ? 2 : 1; return M[o] === 2; };
+    const M = new Uint8Array(this.nx * this.ny), R = [], n = pts.length;   // R: where the outline crosses each row, so a place costs two or three comparisons and not a walk round every corner
+    const row = y => { const X = []; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y)) X.push((xj - xi) * (y - yi) / (yj - yi) + xi); } return X; };
+    return (x, y) => { const q = Math.floor((y / k - this.y0) / VX_RES), o = q * this.nx + Math.floor((x / k - this.x0) / VX_RES); let m = M[o]; if (!m) { const X = R[q] || (R[q] = row(y)); m = 1; for (let i = 0; i < X.length; i++) if (x < X[i]) m = 3 - m; M[o] = m; } return m === 2; };
   }
 }
 function inPoly(x, y, P) { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; }
@@ -57,8 +65,8 @@ function vxSet(make, ph = 1, opt = {}) {
   return { n: opt.n || 32, S: Math.ceil(ext * 2 * VX_PPM) + 4, lazy: true, vox: true, make, fin: opt.fin || (opt.ground || opt.char || opt.shadowA ? 0 : 'veh'), char: !!opt.char, soft: opt.soft || 0, ground: !!opt.ground, bk: [], shc: rgba(8, 10, 6, opt.shadowA ?? 95), fr: L(), sh: L() };
 }
 /* the model boiled down to what is seen from above: height, colour and how sheltered each block is */
-function vxBaked(set, p) {
-  if (set.bk[p]) return set.bk[p]; const V = set.make(p / set.fr.length); if (V.Hm) return (set.bk[p] = V);   /* tipped models come as a height map already */
+function vxBaked(set, p, made) {
+  if (set.bk[p]) return set.bk[p]; const V = made || set.make(p / set.fr.length); if (V.Hm) return (set.bk[p] = V);   /* tipped models come as a height map already */
   if (V.pipes) set.pipes = V.pipes;
   const nx = V.nx, ny = V.ny, nz = V.nz, r = VX_RES, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny);
   for (let k = nz - 1, n = nx * ny; k >= 0; k--) for (let o = 0, q = k * n; o < n; o++, q++) if (V.c[q] && !Cm[o]) { Hm[o] = (k + 1) * r; Cm[o] = V.c[q]; }   // layer by layer from the top, as the blocks lie in memory
@@ -66,11 +74,20 @@ function vxBaked(set, p) {
   for (let q = 0; q < set.soft; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 1.6) { s += g; m++; } } Hm[o] = s / m; } }   // aircraft skins: a curve one block high at a time is smoothed, so tapering bodies don't show terraces
   set.bk[p] = vxField(Hm, Cm, nx, ny, V.x0, V.y0); set.bk[p].ground = set.ground; return set.bk[p];
 }
+/* the same model in 5 cm blocks. Wrecks and bare earth stay as they are */
+function vxBakedFine(set, p) { const g = vxFining(set, p); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+/* in two steps, the model and then what is seen of it, so a frame need not carry both */
+function* vxFining(set, p) {
+  if (set.char || set.ground) return vxBaked(set, p); const F = set.bf || (set.bf = []); if (F[p]) return F[p];
+  const was = VX_RES, s = Object.create(set); s.bk = []; s.soft = set.soft * 2; let V;
+  VX_RES = .05; try { V = set.make(p / set.fr.length); } finally { VX_RES = was; } yield; if (F[p]) return F[p];
+  VX_RES = .05; try { F[p] = vxBaked(s, p, V); } finally { VX_RES = was; } return F[p];
+}
 /* the slopes and the sheltered places, worked out from the height map */
 function vxField(Hm, Cm, nx, ny, x0, y0) {
-  const r = VX_RES, hAt = (i, j) => (i < 0 || j < 0 || i >= nx || j >= ny) ? 0 : Math.max(0, Hm[j * nx + i]), AO = new Float32Array(nx * ny), GX = new Float32Array(nx * ny), GY = new Float32Array(nx * ny);   // AO: how far a block sits below its neighbourhood, so crevices and the foot of the turret darken
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0) continue; let s = 0, m = 0; for (let dj = -4; dj <= 4; dj += 2) for (let di = -4; di <= 4; di += 2) { s += Math.max(0, hAt(i + di, j + dj) - Hm[o]); m++; } AO[o] = clamp(1 - s / m * 1.6, .45, 1); GX[o] = (hAt(i + 1, j) - hAt(i - 1, j)) / (2 * r); GY[o] = (hAt(i, j + 1) - hAt(i, j - 1)) / (2 * r); }
-  return { nx, ny, x0, y0, Hm, Cm, AO, GX, GY };
+  const r = VX_RES, g = vxK(), hAt = (i, j) => (i < 0 || j < 0 || i >= nx || j >= ny) ? 0 : Math.max(0, Hm[j * nx + i]), AO = new Float32Array(nx * ny), GX = new Float32Array(nx * ny), GY = new Float32Array(nx * ny);   // AO: how far a block sits below its neighbourhood, so crevices and the foot of the turret darken
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i; if (Hm[o] < 0) continue; let s = 0, m = 0; for (let dj = -4 * g; dj <= 4 * g; dj += 2 * g) for (let di = -4 * g; di <= 4 * g; di += 2 * g) { s += Math.max(0, hAt(i + di, j + dj) - Hm[o]); m++; } AO[o] = clamp(1 - s / m * 1.6, .45, 1); GX[o] = (hAt(i + 1, j) - hAt(i - 1, j)) / (2 * r); GY[o] = (hAt(i, j + 1) - hAt(i, j - 1)) / (2 * r); }
+  return { nx, ny, x0, y0, Hm, Cm, AO, GX, GY, r };
 }
 /* burnt out: soot over everything, rust and bare metal showing through, paint left in a few places, the thin plates sagging */
 function vxBurn(Hm, Cm, nx, ny, v = 0) {   // v: which look. 0 sooty, 1 burnt from the back with paint left in front, 2 burnt right through to rust and ash
@@ -90,11 +107,11 @@ function* vxSkinning(V) {   // the same a layer at a time, for a big model made 
 }
 /* the skin tipped nose-up by p about the middle, as a height map vxFrame can light */
 function vxTip(K, p, hk = .05) {
-  const { X, N, C, V } = K, r = VX_RES, nx = K.nx + 8, ny = K.ny, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny), W = new Int32Array(nx * ny), cp = Math.cos(p), sp = Math.sin(p), cx = -V.x0 / r, cz = K.cz ?? 9;
+  const { X, N, C, V } = K, r = VX_RES, nx = K.nx + 8 * vxK(), ny = K.ny, Hm = new Float32Array(nx * ny).fill(-1), Cm = new Uint32Array(nx * ny), W = new Int32Array(nx * ny), cp = Math.cos(p), sp = Math.sin(p), cx = -V.x0 / r, g = vxK(), cz = K.cz ?? 9 * g;
   let lo = 1e9; for (let i = 0; i < C.length; i++) lo = Math.min(lo, (X[i * 3] - cx) * sp + (X[i * 3 + 2] - cz) * cp);
-  for (let i = 0; i < C.length; i++) { const dx = X[i * 3] - cx, dz = X[i * 3 + 2] - cz, x = dx * cp - dz * sp + cx + 4, z = (dx * sp + dz * cp - lo + 1) * r; for (const q of [-.35, .35]) for (const [a, b] of [[q, q * sp], [-q * sp, q]]) { const u = Math.round(x + a), o = X[i * 3 + 1] * nx + u; if (u >= 0 && u < nx && z > Hm[o]) { Hm[o] = z; Cm[o] = C[i]; W[o] = i; } if (!b) break; } }
+  for (let i = 0; i < C.length; i++) { const dx = X[i * 3] - cx, dz = X[i * 3 + 2] - cz, x = dx * cp - dz * sp + cx + 4 * g, z = (dx * sp + dz * cp - lo + 1) * r; for (const q of [-.35, .35]) for (const [a, b] of [[q, q * sp], [-q * sp, q]]) { const u = Math.round(x + a), o = X[i * 3 + 1] * nx + u; if (u >= 0 && u < nx && z > Hm[o]) { Hm[o] = z; Cm[o] = C[i]; W[o] = i; } if (!b) break; } }
   for (let q = 0; q < 2; q++) { const F = Hm.slice(); for (let j = 2; j < ny - 2; j++) for (let i = 2; i < nx - 2; i++) { const o = j * nx + i, h = F[o]; if (h < 0) continue; let s = 0, m = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const g = F[o + b * nx + a]; if (Math.abs(g - h) < r * 2.6) { s += g; m++; } } Hm[o] = s / m; } }
-  const B = vxField(Hm, Cm, nx, ny, V.x0 - 4 * r, V.y0);
+  const B = vxField(Hm, Cm, nx, ny, V.x0 - 4 * g * r, V.y0);
   for (let o = 0; o < nx * ny; o++) if (Hm[o] >= 0) { const i = W[o] * 3, a = N[i] * cp - N[i + 2] * sp, z = Math.max(.12, N[i] * sp + N[i + 2] * cp); B.GX[o] = -a / z; B.GY[o] = -N[i + 1] / z; if (p > .5) B.AO[o] = Math.min(1, .55 + B.AO[o] * .5); }   // lit by the way each block faces, not by the steps between blocks
   B.hk = hk; B.lift = Math.abs(p) > .5 ? .35 : .12; return B;
 }
@@ -102,15 +119,16 @@ function vxTip(K, p, hk = .05) {
 function vxRoll(K, a, hk) {
   const S = K.side || (K.side = (() => { const X = K.X.slice(), N = K.N.slice(); for (let i = 0; i < X.length; i += 3) { const x = X[i], n = N[i]; X[i] = X[i + 1]; X[i + 1] = x; N[i] = N[i + 1]; N[i + 1] = n; } return { X, N, C: K.C, nx: K.ny, ny: K.nx, nz: K.nz, cz: K.cz, V: { x0: K.V.y0, y0: K.V.x0 } }; })()), B = vxTip(S, -a, hk), w = B.nx, h = B.ny;
   const T = (A, M) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) M[i * h + j] = A[j * w + i]; return M; }, n = w * h;
-  return { nx: h, ny: w, x0: B.y0, y0: B.x0, Hm: T(B.Hm, new Float32Array(n)), Cm: T(B.Cm, new Uint32Array(n)), AO: T(B.AO, new Float32Array(n)), GX: T(B.GY, new Float32Array(n)), GY: T(B.GX, new Float32Array(n)), hk: B.hk, lift: B.lift };
+  return { nx: h, ny: w, x0: B.y0, y0: B.x0, Hm: T(B.Hm, new Float32Array(n)), Cm: T(B.Cm, new Uint32Array(n)), AO: T(B.AO, new Float32Array(n)), GX: T(B.GY, new Float32Array(n)), GY: T(B.GX, new Float32Array(n)), hk: B.hk, lift: B.lift, r: B.r };
 }
 const VX_SUN = (() => { const L = [-.55, -.62, .56], n = Math.hypot(...L), h = Math.hypot(L[0], L[1]) / n; return { x: L[0] / n, y: L[1] / n, z: L[2] / n, hx: L[0] / n / h, hy: L[1] / n / h, hz: L[2] / n / h }; })();   // from the upper left, as the hand-drawn art
 /* one heading: S pixels square at ppm pixels a metre, each pixel averaged over several points, lit in the world's light and shading itself */
-function vxFrame(B, a, S, ppm, shc) {
-  const { nx, ny, Hm, Cm, AO, GX, GY, hk = .05, lift = .04 } = B, r = VX_RES, SS = ppm > 9 ? 2 : ppm > 4 ? 3 : 4, fr = new PM(S, S), sh = new PM(S, S), ca = Math.cos(a), sa = Math.sin(a), U = VX_SUN, need = B.ground ? 1 : SS * SS / 2, step = .15 / r;
+function vxFrame(B, a, S, ppm, shc) { const g = vxFraming(B, a, S, ppm, shc); let q; do q = g.next(); while (!q.done); return q.value; }
+function* vxFraming(B, a, S, ppm, shc) {   // a few rows at a time, for pictures made while the game runs
+  const { nx, ny, Hm, Cm, AO, GX, GY, hk = .05, lift = .04, r } = B, SS = ppm > 9 ? 2 : ppm > 4 ? 3 : 4, fr = new PM(S, S), sh = new PM(S, S), ca = Math.cos(a), sa = Math.sin(a), U = VX_SUN, need = B.ground ? 1 : SS * SS / 2, step = .15 / r;
   /* steps in blocks: across the screen, and from a block toward the sun */
   const ux = ca / r, uy = -sa / r, vx = sa / r, vy = ca / r, qx = (U.hx * ca + U.hy * sa) * step, qy = (-U.hx * sa + U.hy * ca) * step, ox = -B.x0 / r, oy = -B.y0 / r;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+  for (let y = 0; y < S; y++) { if ((y & 15) === 15) yield; for (let x = 0; x < S; x++) {
     let R = 0, G = 0, Bl = 0, hit = 0;
     for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
       const wx = (x + (sx + .5) / SS - S / 2) / ppm, wy = (y + (sy + .5) / SS - S / 2) / ppm, mx = wx * ux + wy * vx + ox, my = wx * uy + wy * vy + oy; if (mx < 0 || my < 0 || mx >= nx || my >= ny) continue;
@@ -120,7 +138,7 @@ function vxFrame(B, a, S, ppm, shc) {
       const k = clamp((.58 + .8 * lam * sd) * AO[o] * (.92 + h * hk), 0, 1.45), c = Cm[o], w = Math.min(1, lam * sd); R += Math.min(255, (c & 255) * k * (.95 + .08 * w)); G += Math.min(255, ((c >>> 8) & 255) * k); Bl += Math.min(255, ((c >>> 16) & 255) * k * (1.1 - .15 * w)); hit++;   /* w: how much sun; sunlit faces a little warm, shaded ones a little blue from the sky */
     }
     if (hit < need) continue; fr.d[y * S + x] = rgba(R / hit, G / hit, Bl / hit, B.ground ? 255 * hit / SS / SS : 255); sh.d[y * S + x] = shc;
-  }
+  } }
   if (B.ground) return [fr, sh];   /* bare earth fades into the grass: no outline */
   /* a one-pixel dark outline, and the same rim of light as the hand-drawn sprites */
   const f = fr.d, out = []; for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const o = y * S + x; if (!f[o] && (f[o - 1] || f[o + 1] || f[o - S] || f[o + S])) out.push(o); } for (const o of out) { f[o] = OUTLINE_C; sh.d[o] = shc; }
@@ -239,6 +257,7 @@ function vxHind() {
   for (const s of [-1, 1]) A.dome(8, s * 1.55, 1.1, 1.05, 5.8, 8, AIRC.steel).box(-7.6, -5.4, s * 2.5 - .8, s * 2.5 + .8, 5.6, 7.4, AIRC.burnD).box(-7.4, -6.6, s * 2.7 - .5, s * 2.7 + .5, 6, 7.5, AIRC.black);   // dust filters over the intakes, exhausts turned outward
   /* canopies: the pilot's, then the gunner's in front of it and lower, each with a flat windscreen and a frame */
   A.dome(10.6, 0, 3.2, 1.75, 4.4, 7.4, (x, y) => Math.abs(x - 11.6) < .35 || Math.abs(x - 8.6) < .3 ? d(x, y) : y < -.2 && y > -1.05 && x > 9 && x < 12.9 && x < 11.2 + (x > 12 ? 9 : 0) ? AIRC.glint : G).dome(15.9, 0, 2.5, 1.5, 3, 5.8, (x, y) => Math.abs(x - 16.6) < .35 ? d(x, y) : y < -.25 && y > -.9 && x > 14.6 && x < 17.6 ? AIRC.glint : G);
+  if (vxClose()) A.airman(10, 0, .85, rgba(150, 122, 84)).airman(15.4, 0, .75, rgba(150, 122, 84));
   A.paint(17.8, 18.4, -1.2, 1.2, (x, y) => cdark(c(x, y), .25));
   A.dome(19.8, 0, 1, .95, .5, 2.6, AIRC.steel).box(20.4, 23.6, -.22, .22, 1, 1.5, AIRC.black).box(17.6, 19, 1.1, 1.9, 1, 2.4, AIRC.dk).box(17.4, 19, -1.9, -1.1, .8, 2, AIRC.dk).box(11.6, 14.6, 2, 2.3, 3.4, 3.8, AIRC.steel);   // chin turret and its four-barrel 12.7 mm, sight and guidance pods, air-data boom
   /* stub wings: two rocket pods and two Shturm tubes a side */

@@ -1,6 +1,7 @@
 (args) => {
   /* A test player that plays like a person (James, 29 Dec: job 1 of the big plan). Same call and same answer as auto.js, so
      test/soak4.py runs either: FG_PLAYER=person. The third argument is who is playing:
+       0         nobody: buys nothing and calls nothing, to show what a mission does by itself
        under .5  a beginner: spends as he earns on whatever looks nice, sites it badly, seldom thinks of his call-ins
        under .9  a steady player: buys what the last wave showed he lacks, reacts in a couple of seconds, saves for nothing
        from .9   an expert: reads the next wave, saves for the thing worth having, uses everything the mission gives him
@@ -53,11 +54,11 @@
     if (feat('abilUp') && g.wave >= 2) for (const [id, v] of Object.entries({ a10: [[350, 350, 420, 0], [900, 600, 500, 0]], f111: [[200, 500, 900, 0]], mines: [[0, 150, 200, 0]], para: [[250, 150, 60, 80], [700, 500, 300, 0]], therm: [[120, 120, 120, 40], [120, 120, 120, 40]], sat: [[60, 40, 40, 0], [60, 40, 40, 0]] })) { const L = g.abilLv[id], A = ABIL_LV[id]; if (!U.abil.has(id) || !v[L - 1] || L >= abMax(id) || A.need && A.need[L - 1] && !feat(A.need[L - 1])) continue; put(gain(all(v[L - 1].map(a => a * W.call / P.length))), A.cost[L - 1], () => upgradeAbil(id), 'call ' + id); }
     return out.sort((a, b) => b.r - a.r);
   }
-  const buys = {};
+  const buys = {}, no = {};   // no: refused just now (a full Drop Zone, no room), so think of something else for ten seconds
   function spend(g) {
-    for (let k = 0; k < 4; k++) { const O = options(g); if (!O.length) return; const ok = O.filter(o => o.cost <= g.supply), a = ok[0]; if (!a) return;
+    for (let k = 0; k < 4; k++) { const O = options(g); if (!O.length) return; const a = O.filter(o => o.cost <= g.supply && !(no[o.name] > g.t))[0]; if (!a) return;
       const pressed = g.towers.length < 4 || g.lives < 8 || late > 45; if (!pressed && a.r < O[0].r * K.wait) return;   // worth waiting for the better thing
-      if (!a.fn()) return; buys[a.name] = (buys[a.name] || 0) + 1; late = 0; }
+      if (!a.fn()) { no[a.name] = g.t + 10; continue; } buys[a.name] = (buys[a.name] || 0) + 1; late = 0; }
   }
   const civs = (x, y, r) => typeof CIV !== 'undefined' && (CIV.L || []).some(c => !c.dead && !c.gone && dist(c.x, c.y, x, y) < r), jit = () => (rnd() * 2 - 1) * K.aim;
   function calls(g) {
@@ -72,7 +73,7 @@
   function care(g) { if (rnd() > K.fix) return; const w = g.towers.filter(t => t.tmax && t.thp < t.tmax * .5).sort((a, b) => a.thp / a.tmax - b.thp / b.tmax)[0]; if (w && g.repPri !== w && (g.engs || []).length) sendEngineers(w); for (const t of g.towers) if (canSmoke(t) && !(t.smokeCd > 0) && t.hitT !== undefined && g.t - t.hitT < 3 && t.thp < t.tmax * .7) popSmoke(t); }
   const log = []; let lw = 0, step = 0, started = false;
   while (step < 30 * 60 * 30) { step++; const g = G();
-    if (step % (30 * K.think) === 0) { late += K.think; spend(g); calls(g); care(g); }
+    if (who > 0 && step % (30 * K.think) === 0) { late += K.think; spend(g); calls(g); care(g); }
     if (!started && step > 30 * 10) { T.startWave(); started = true; }
     if (started && g.countdown !== null && who >= .9 && W.early > 0 && g.lives > 10 && !g.enemies.some(e => e.alive) && g.countdown > 3 && !g.spawning) { const C = can(g.towers), D = need(g); if (worth(C, D) > .62 / W.early * D.flat().reduce((a, b) => a + b, 0)) T.startWave(); }
     T.update(1 / 30); if (G().wave !== lw) { lw = G().wave; log.push(G().lives); } if (T.screen !== 'play') break; }

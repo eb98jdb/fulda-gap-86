@@ -203,7 +203,7 @@ function drawHUD() {
   }
 }
 /* every enemy that can be killed, in the order the reports list them. A Soviet sniper (svd) counts as a rifleman */
-const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 't72', 't64', 't80', 'hind', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
+const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 'stilet', 'tos', 't55ad', 't72', 't64', 't80', 'hind', 'v80', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
 const killName = k => PLANE_NAME[k] || EDEF[k].name;
 function killLines() { return KILL_ORDER.filter(k => G.killsBy[k]).map(k => `${G.killsBy[k]} × ${killName(k)}`); }
 function drawKillRow(y) {
@@ -929,7 +929,7 @@ function draw() {
     if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt) aimClear();
     if (SCREEN === 'play') supOverlay();
     if (G.sel && SCREEN === 'play') drawSelBrackets();
-    safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
+    safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawXsov(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
     if (G.rally) drawRally();
     if (G.ceSel && SCREEN === 'play') drawCeSel();
     drawOpaOverlay();

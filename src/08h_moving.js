@@ -18,6 +18,7 @@ const ROTORS = {
   lynx: { n: 4, main: [[3.4, 18.6, 1]], tail: [-19.6, -1.2, 3.2, 4], w: 1.15, dark: 1, hub: 1 },
   puma: { n: 4, main: [[2, 21.8, 1]], tail: [-21.9, 1.4, 4.4, 5], w: 1.35, dark: 1, hub: 1.1 },
   hind: { n: 5, main: [[0, 25, 1]], tail: [-25.5, -1.2, 5.7, 3], w: 1.4, dark: 1, hub: 1.2 },
+  v80: { n: 3, main: [[.6, 21, 1], [.6, 21, -1]], w: 1.5, dark: 1, hub: 1.1 },   // two rotors on one mast, turning opposite ways: no tail rotor
   hip: { n: 5, main: [[4, 31, 1]], tail: [-25.4, 1.3, 5.7, 3], w: 1.4, dark: 1, hub: 1.3 },
   mi26: { n: 8, main: [[9, 46, 1]], tail: [-41, 1.6, 11, 5], w: 2, dark: 1, hub: 2 },
 };

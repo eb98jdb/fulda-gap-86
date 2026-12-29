@@ -936,6 +936,7 @@ function buildSprites() {
   SPR.t64 = { hull: rotSet([0, 1, 2].map(ph => hullTank({ L: 19, W: 10, ph, body: hexc('#3c4628'), base: hexc('#3c4628'), deck: 5, wheels: true, nolog: false }))), tur: rotSet(turretTank({ R: 16, rx: 4.6, ry: 4.1, gun: 15, col: hexc('#3c4628'), seed: 49, lightLeft: true, plain: true })), tox: -1 };
   SPR.t64.wreck = rotSet(charr(hullTank({ L: 19, W: 10, ph: 0, body: hexc('#3c4628'), base: hexc('#3c4628'), deck: 5, wheels: true, nolog: false }))); SPR.t64.wreckTur = rotSet(charr(turretTank({ R: 16, rx: 4.6, ry: 4.1, gun: 15, col: hexc('#3c4628'), seed: 49, lightLeft: true, plain: true, star: false })));
   if (typeof sov2Sprites === 'function') sov2Sprites(charr);
+  for (const k of ['stilet', 't55ad', 'tos', 'tosE', 'v80']) SPR[k] = Object.assign({}, k === 'v80' ? SPR.hind : SPR.t72);   // stand-ins until the block models go in (02wz_xsov.js)
   SPR.pt76 = { hull: rotSet([0, 1, 2].map(hullPT76)), tur: rotSet(turretPT76()), tox: 3, wreck: rotSet(charr(hullPT76(0))), wreckTur: rotSet(charr(turretPT76())) };
   SPR.grad = { hull: rotSet([hullGrad(0), hullGrad(1)]), tur: rotSet(turretGrad()), turE: rotSet(turretGrad(true)), tox: -3, wreck: rotSet(charr(hullGrad(0))) };
   SPR.gradE = Object.assign({}, SPR.grad, { tur: SPR.grad.turE });

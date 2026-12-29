@@ -70,7 +70,7 @@ const LOW_AIR = { a10: 1, apache: 1, huey: 1, chinook: 1, c130: 1, ac130: 0, f11
 // --------------------------------- spawning ---------------------------------
 function newUnitSpawn(e) {
   const T = e.type;
-  if (T === 't64') e.kobraCd = rand(4, 8);
+  if (T === 't64') e.kobraCd = rand(4, 8); xsovSpawn(e);
   if (T === 'at5') at5Spawn(e);
   if (T === 'grad') e.grad = { at: e.P.len * rand(.24, .4), st: 'drive', t: 0 };
   if (SAM_KINDS[T]) { e.sam = { n: SAM_KINDS[T].n, cd: rand(1, 3) }; HINTS.add('sam', 2); }
@@ -86,6 +86,7 @@ function updNewUnit(e, dt, stopped) {
   const T = e.type;
   if (T === 'bmp' || T === 'btr70') return updDismount(e, dt, stopped);
   if (T === 't64') return updT64(e, dt, stopped);
+  if (e.las || e.tosS) return updXsovUnit(e, dt, stopped);
   if (T === 'at5') return updAT5(e, dt, stopped);
   if (T === 'grad') return updGrad(e, dt, stopped);
   if (SAM_KINDS[T]) { updSAM(e, dt); return false; }
@@ -158,6 +159,7 @@ function updGradRocket(p, dt) {
   p.tt -= dt; if (p.tt <= 0) { p.tt = .03; FX.blob(p.x, p.y, RAMP.smokeL, 1, rand(2, 4), rand(.8, 1.4), { z: p.z, a: .6 }); }
   if (!p.wh && p.T - p.t < .6) { p.wh = true; if (Math.random() < .25) AU.whistle(p.x1, .6); }
   if (f < 1) return true;
+  if (p.tos) { tosImpact(p); return false; }
   FX.explode(p.x1, p.y1, .75, { noShake: Math.random() < .6 }); hurtFriendly(p.x1, p.y1, 30, 26);
   for (const t of G.towers) if (!t.lifted && dist(p.x1, p.y1, t.x, t.y) < 36) suppressTower(t, 3.5 * warnArt(), pick(['Rockets everywhere! We are pinned!', 'Grad is walking right across us!']));
   return false;

@@ -9,6 +9,7 @@ JS = r"""([lv, wx, wave, zoom]) => __TD.ev(`(() => { performance.now = () => 141
   for (let i = 0; i < 12; i++) shot(); const diff = (a, b) => { let n = 0, m = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d > 4) n++; if (d > m) m = d; } return [+(n / a.length * 100).toFixed(3), m]; };
   const A = shot(), used = WXV.pre, o = wxPre; wxPre = () => { WXV.pre = false; (HD.cur || pbuf).washed = false; }; const B = shot(), B2 = shot(); wxPre = () => { WXV.pre = true; }; const N = shot(); wxPre = o;
   /* a change of level: the fading picture is washed exactly once. Compared halfway through with the washes on the screen */
+  HD.step = () => HD.level();   /* change level at once: the clock is stopped here, so the wait for the next level's pictures would never end */
   const fade = pre => { let s = 9; Math.random = () => { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }; wxPre = pre ? o : () => { WXV.pre = false; (HD.cur || pbuf).washed = false; }; HD.old = null; setZoom(1); camCentre(WW / 2, WH / 2); draw(); setZoom(2.4); camCentre(WW / 2, WH / 2); draw(); draw(); const f = !!HD.old, d = ctx.getImageData(0, 0, cvs.width, cvs.height).data; HD.old = null; Math.random = M; return [d, f]; };
   const F1 = fade(true), F2 = fade(false); wxPre = o;
   return JSON.stringify({ used, D: HD.cur ? HD.cur.D : 1, same: diff(A, B), again: diff(B, B2), without: diff(N, B), fade: diff(F1[0], F2[0]), fading: F1[1] }); })()`)"""

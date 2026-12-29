@@ -96,8 +96,8 @@ function paintBeast(R, a, kind, v, a0, ph, body) {
 }
 /* feet move with the ground covered; standing ones graze, look up and turn their heads in their own time */
 function beastFine(c, a, body) {
-  if (hdOut(c, a.x / 2, (a.y - (a.z || 0) / 2) / 2, 28 + (a.z || 0) / 4)) return true; const S = 12, still = a.st !== 'flee' && a.st !== 'walk', k = !a.alive ? 6 : still ? (Math.sin(G.t * .35 + a.var * 60) > .55 ? 5 : 4) : Math.floor(a.walk / (BEAST[a.kind][0] * .55)) & 3, y = (a.y - (a.z || 0)) / 2, d = Math.round(a.ang / TAU * 32) & 31, v = Math.round(a.var * 5) / 5;
-  c.fillStyle = 'rgba(0,0,0,.24)'; hdDisc(c, a.x / 2 + .6, a.y / 2 + .7, BEAST[a.kind][0] * .42); return hdPic(c, `ba${a.kind}|${v}|${body}|${d}|${k}`, a.x / 2, y, S, S, R => { paintBeast(R, a, a.kind, v, d / 32 * TAU, k, body); R.done(.8, .6); R.pm.outline(rgba(20, 16, 12, 190)); });
+  if (!HD.warm && hdOut(c, a.x / 2, (a.y - (a.z || 0) / 2) / 2, 28 + (a.z || 0) / 4)) return true; const S = 12, still = a.st !== 'flee' && a.st !== 'walk', k = !a.alive ? 6 : still ? (Math.sin(G.t * .35 + a.var * 60) > .55 ? 5 : 4) : Math.floor(a.walk / (BEAST[a.kind][0] * .55)) & 3, y = (a.y - (a.z || 0)) / 2, d = Math.round(a.ang / TAU * 32) & 31, v = Math.round(a.var * 5) / 5;
+  if (c === HD.c) { c.fillStyle = 'rgba(0,0,0,.24)'; hdDisc(c, a.x / 2 + .6, a.y / 2 + .7, BEAST[a.kind][0] * .42); } return hdPic(c, `ba${a.kind}|${v}|${body}|${d}|${k}`, a.x / 2, y, S, S, R => { paintBeast(R, a, a.kind, v, d / 32 * TAU, k, body); R.done(.8, .6); R.pm.outline(rgba(20, 16, 12, 190)); });
 }
 /* birds: wings beat from the same clock the ordinary picture uses, and the bigger ones glide */
 const BIRD = { crow: [1.4, .45, 1.9, '#1c1a18', '#34302c'], pigeon: [1.2, .45, 1.5, '#8a8a94', '#b4b4bc'], duck: [1.6, .5, 1.6, '#6a5a3a', '#2a6a3a'], buzzard: [2.2, .55, 3.6, '#4a3a2a', '#7a644a'] };

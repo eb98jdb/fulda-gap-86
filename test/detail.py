@@ -18,6 +18,17 @@ SCEN['levels follow the zoom'] = r"""() => { const F = []; S.setup(3); QUAL.lv =
   CAM.x = 300.6; if (camX() !== 300.5) F.push('camera steps at level 4: ' + camX()); seen(1); if (camX() % 2) F.push('camera steps at level 1: ' + camX());
   return F; }"""
 
+SCEN['the next level is made before the zoom gets there'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; QUAL.work = 5; SCREEN = 'play'; HD.on = true; for (let i = 0; i < 6; i++) spawnEnemy(['t72', 'bmp', 'shilka'][i % 3], 0, 300 + i * 40); const e = G.enemies[2], see = z => { setZoom(z); camCentre(e.x, e.y); renderWorld(true); };
+  const need = () => { const n = new Set(); for (const Q of [HD.jobs[0], HD.jobs[1]]) for (const j of Q) if (j.gen && !j.v && j.used === HD.frame) n.add(j); return n.size; };
+  see(1); if (HD.D !== 1) return ['does not start at level 1']; for (let i = 0; i < 400; i++) { see(1.1); if (i % 6 === 0) HD.work(20); }
+  let n = 0; do see(1.6); while (HD.D < 2 && ++n < 200); if (n > 3) F.push(`everything was made ahead, but level 2 still waited ${n} frames`); if (need()) F.push(`${need()} pictures on screen were not ready at level 2`);
+  /* nothing ready: the finer level waits, one step at a time, but not for long */
+  see(1); HD.forget(); const w0 = HD.work; HD.work = () => { }; const t = performance.now(); see(3); if (HD.D !== 1) F.push('level ' + HD.D + ' came in with nothing ready'); let up = 0; while (HD.D < 2 && performance.now() - t < 3000) see(3); up = performance.now() - t; HD.work = w0; if (HD.D !== 2) F.push('from level 1 the next is ' + HD.D); if (up > HD.HOLD * 1000 + 400) F.push(`held back for ${up | 0} ms`);
+  QUAL.lv = 1; see(1); if (HD.next()) F.push('a struggling device makes pictures ahead'); see(1.6); if (HD.D !== 2) F.push('a struggling device is made to wait'); QUAL.lv = 0;
+  /* looking ahead throws no dice, and leaves the drawing context as it was */
+  see(1); const r0 = Math.random, dice = live => { let k = 0; HD.frame = 5; Math.random = () => { k++; return .5; }; try { renderWorld(live); } finally { Math.random = r0; } return k; }, a = dice(false), b = dice(true); if (a !== b) F.push(`${b} random numbers when looking ahead, ${a} when not`);
+  if (Object.hasOwn(pc, 'drawImage') || HD.warm) F.push('the drawing context is left changed'); return F; }"""
+
 SCEN['drawing leaves the dice alone'] = r"""() => { const F = []; S.setup(4); QUAL.lv = 0; WXV.cloud = 1; S.tick(5); spawnEnemy('t72', 0, 300); spawnEnemy('hind', 0, 340);
   const e = G.enemies[G.enemies.length - 1]; FX.explode(e.x, e.y, 1); FX.update(1 / 30); const r0 = Math.random;
   for (const z of [1.6, 3]) { setZoom(z); camCentre(e.x, e.y); const n = {}; for (const on of [false, true]) { HD.on = on; renderWorld(); let k = 0; Math.random = () => { k++; return .5; }; try { renderWorld(); HD.work(1e9); renderWorld(); } finally { Math.random = r0; } n[on] = k; }

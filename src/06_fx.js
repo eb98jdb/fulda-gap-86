@@ -119,7 +119,7 @@ const FX = {
         let a = (p.a ?? 1) * (f > .55 ? 1 - (f - .55) / .45 : 1); if (p.fadeIn && f < .1) a *= f / .1;
         if (a <= .02) continue;
         if (fine && (x + ri < V.x0 || x - ri > V.x0 + V.w || y + ri < V.y0 || y - ri > V.y0 + V.h)) continue;   // close up, a big puff is a big picture: skip what is out of view
-        if (a !== c.globalAlpha) c.globalAlpha = a; drawPuff(c, p.ramp[Math.min(ci, p.ramp.length - 1)], ri, Math.floor(p.life * 997) % GFX.VAR, x, y);
+        if (a !== c.globalAlpha) c.globalAlpha = a; const col = p.ramp[Math.min(ci, p.ramp.length - 1)], v = Math.floor(p.life * 997) % GFX.VAR; if (HD.warm) hdPuffSoon(col, clamp(rf, .75, 16), v, x, y); drawPuff(c, col, ri, v, x, y);
       } else if (p.k === 'c') {
         if (c.globalAlpha !== 1) c.globalAlpha = 1;
         const ramp = p.ramp, col = ramp[Math.min(ramp.length - 1, Math.floor(f * ramp.length))];

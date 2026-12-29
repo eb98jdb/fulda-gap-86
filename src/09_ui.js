@@ -856,7 +856,8 @@ function upsGL(x0, y0, w, h) {
 function drawWorldBuf(VX, VY, sx, sy) {
   if (HD.cur) { hdBlit(VX, VY, sx, sy); return; }
   const srcX = (VX - sx) / 2, srcY = (VY - sy) / 2, sw = vw() / 2, sh = vh() / 2;
-  if (ZOOM < 1.2 || UPS.off || QUAL.lv >= 1) { ctx.drawImage(pbuf, srcX, srcY, sw, sh, 0, 0, LW, LH); return; }
+  if (ZOOM < 1.2 || UPS.off || QUAL.lv >= 1 || HD.on) {   /* with the closer levels on, this picture is only seen up to 1.25 or for a moment while one is made ready: starting the smoother for that cost a 100 ms frame in the middle of the first pinch */
+    ctx.drawImage(pbuf, srcX, srcY, sw, sh, 0, 0, LW, LH); return; }
   const x0 = clamp(Math.floor(srcX) - 1, 0, PW - 2), y0 = clamp(Math.floor(srcY) - 1, 0, PH - 2), w = Math.min(PW - x0, Math.ceil(sw) + 3), h = Math.min(PH - y0, Math.ceil(sh) + 3);
   /* frame-rate review (1 Dec): the smoother runs on the graphics card when it can. The old way read the whole picture
      back from the card every frame (getImageData), which stalls Chrome's GPU pipeline and can pull it under 60 fps */
@@ -899,7 +900,7 @@ function draw() {
   UI.hits = []; UI.infoB = UI.infoR; UI.infoR = null; UI.menuB = UI.menuR; UI.menuR = null;   /* where the info panel and the open menu were last frame */
   if (FAULTS.dirty) { FAULTS.dirty = false; try { if (ctx.reset) ctx.reset(); } catch (e) { } }   // a part that failed last frame may have left a clip or transform behind
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#080906'; ctx.fillRect(0, 0, cvs.width, cvs.height);
-  const xm = XMAS.scr(SCREEN); const wxOn = !xm && !(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1); WXV.pre = false; if (!xm) { renderWorld(); if (wxOn) wxPre(); else (HD.cur || pbuf).washed = false; }   // the Christmas scene covers the map
+  const xm = XMAS.scr(SCREEN); const wxOn = !xm && !(SCREEN === 'play' && G && G.thermT > 0 && thermK() >= 1); WXV.pre = false; if (!xm) { renderWorld(true); if (wxOn) wxPre(); else (HD.cur || pbuf).washed = false; }   // the Christmas scene covers the map
   const s = VIEW.s * VIEW.dpr; ctx.setTransform(s, 0, 0, s, VIEW.ox * VIEW.dpr, VIEW.oy * VIEW.dpr);
   ctx.imageSmoothingEnabled = false;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, LW, LH); ctx.clip();

@@ -102,7 +102,7 @@ function updHowitzer(dt) {
   }
   if (H.resup && H.resupT !== null) { H.resupT -= dt; if (H.resupT <= 0) { H.resupT = null; const big = H.resup === 'chinook', [x0, y0] = rearEntry(H.x, H.y);
     G.air.push({ k: big ? 'chinook' : 'huey', howLift: 'ammo', id: big ? 'ammolift' : 'ammohuey', rounds: big ? HOW.chinook : HOW.huey, x: x0, y: y0, z: 50, ang: Math.atan2(H.y - y0, H.x - x0), tx: H.x - 30, ty: H.y + 26, st: 'in', t: 0, sx: x0, sy: y0, cargo: big ? 'ammo' : null, mission: 'ammo' });
-    RADIO.say(big ? 'HOOK 2' : 'DUSTOFF 1-3', big ? 'Hook Two inbound to King Six with two dozen rounds under us.' : 'Huey inbound to the gun with eight rounds.', { col: '#b8d8a0', pri: 1 }); } }
+    RADIO.say(big ? 'HOOK 2' : 'EAGLE 5', big ? 'Hook Two inbound to King Six with two dozen rounds under us.' : 'Huey inbound to the gun with eight rounds.', { col: '#b8d8a0', pri: 1 }); } }
   if (!H.shells) return;
   H.cd -= dt; if (!H.brk && H.cd < HOW.reload * .2 && H.cd > 0) { H.brk = true; AU.breech(H.x); }   // the loaders ram the round and the breech slams shut
   if (H.cd > 0) return;

@@ -838,6 +838,7 @@ function updAir(dt) {
   for (const a of G.air) {
     if (pilotLoss(a)) { if (updPlaneCrash(a, dt)) keep.push(a); continue; }   // a NATO jet brought down by a SAM (07zz_eject.js)
     if (a.csar) { if (updJolly(a, dt)) keep.push(a); continue; }
+    hueyGuns(a, dt);
     if (a.howLift) { if (updHowLift(a, dt)) keep.push(a); continue; }
     if (a.evac) { if (updEvacHeli(a, dt)) keep.push(a); continue; }
     if (a.snip) { if (updSnipDrop(a, dt)) keep.push(a); continue; }   // sniper team insertion (07zw_snipers.js)   // civilian evacuation (07zv_civevac.js)

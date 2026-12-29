@@ -223,7 +223,7 @@ function paintWorld() {
         drawRotSh(c, SPR.jeep.hull, jx + 6, jy + 9, a.ang); drawRotSh(c, SPR.netLoad, bx + 6, by + 9, a.ang); drawRot(c, SPR.jeep.hull, jx, jy, a.ang); drawRot(c, SPR.netLoad, bx, by, a.ang);
         for (const [u, d] of [[9, 4], [-9, 3]]) for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pline(c, hx + ca * u, hy + sa * u, ...at(u + p * d, q * 2.4), 'rgba(30,28,22,.75)');
       }
-      const df = doorFrame(a.k, a); drawDoors(c, a.k, a, hx, hy, false, df); drawRot(c, heS(a), hx, hy, a.ang, animBank(a, a.x, a.y, a.ang, heS(a))); drawDoors(c, a.k, a, hx, hy, true, df);
+      const dk = a.k === 'huey' && a.med ? 'hueyMed' : a.k, df = doorFrame(dk, a); drawDoors(c, dk, a, hx, hy, false, df); drawRot(c, heS(a), hx, hy, a.ang, animBank(a, a.x, a.y, a.ang, heS(a))); drawDoors(c, dk, a, hx, hy, true, df);
       if (a.k === 'lynx') drawTowTubes(c, a, hx, hy);
       drawRotors(c, a.k === 'apache' && a.ah64 ? 'ah64' : a.k, hx, hy, a.ang, a.rot || 0);
       continue;

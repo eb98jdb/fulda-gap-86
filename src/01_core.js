@@ -8,7 +8,7 @@ const CAM = { x: 192, y: 108 };
 let WINTER = false;
 // ZOOM: screen pixels per world pixel. 1 = native; below 1 shows more of the battlefield, above 1 closes in
 let ZOOM = 1;
-const zMin = () => Math.max(LW / WW, LH / WH), zMax = () => 4;
+const zMin = () => Math.max(LW / WW, LH / WH), zMax = () => 12;
 /* drawing detail when zoomed in: the working parts are in 08b_detail.js. D is how many pixels stand where the ordinary picture has one */
 const HD = { on: true, D: 1, c: null, d: 1 };
 const vw = () => LW / ZOOM, vh = () => LH / ZOOM;

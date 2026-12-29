@@ -24,7 +24,7 @@ const ROTORS = {
 const inShot = (c, x, y, r) => { const V = HD.cur; return !V || c !== V.cx || (x + r > V.x0 && y + r > V.y0 && x - r < V.x0 + V.w && y - r < V.y0 + V.h); };
 /* one blade, as wide as it should be close up; from far off a single line of pixels */
 function rotorBlade(c, x, y, a, r0, r1, w, col) {
-  const ca = Math.cos(a), sa = Math.sin(a), T = HD.d > 2 ? 3 : 2, n = c === HD.c ? Math.max(1, Math.ceil(w * HD.d / T - .2)) : 1, W = w - T / HD.d;   // a close-up line is T fine pixels thick: side by side, not on top of each other
+  const ca = Math.cos(a), sa = Math.sin(a), T = HD.d > 4 ? 5 : HD.d > 2 ? 3 : 2, n = c === HD.c ? Math.max(1, Math.ceil(w * HD.d / T - .2)) : 1, W = w - T / HD.d;   // a close-up line is T fine pixels thick: side by side, not on top of each other
   for (let i = 0; i < n; i++) { const o = n > 1 ? (i / (n - 1) - .5) * Math.max(.25, W) : 0; pline(c, x + ca * r0 - sa * o, y + sa * r0 + ca * o, x + ca * r1 - sa * o, y + sa * r1 + ca * o, col); }
 }
 function drawRotors(c, k, x, y, ang, rot) {
@@ -76,10 +76,11 @@ const shellModel = (w, h, size, x, l, hw, col, ramp) => k => {
 /* side doors slid back along the body, both sides */
 const slideModel = (w, h, size, x0, l, y, col) => k => { const A = doorAir(w, h, size); if (k > .05) for (const s of [-1, 1]) A.box(x0 - l * k, x0 - l * k + l, s * y, s * (y + .55), 1.4, 5.2, (X) => { const q = (X - x0 + l * k) / l; return q > .3 && q < .5 || q > .56 && q < .76 ? AIRC.glass : col; }); return A.V; };
 const slotModel = (w, h, size, x0, x1, y, man) => k => {
-  const A = doorAir(w, h, size); if (k < .3) return A.V; for (const s of [-1, 1]) { A.box(lerp(x1, x0, k), x1, s * (y - .75), s * y, 5, 5.4, AIRC.black); if (man && k > .6) { A.dome(x0 + 1, s * (y + .3), 1, .9, 3, 5.4, rgba(92, 88, 60)); A.dome(x0 + 1.1, s * (y + .5), .72, .72, 5, 6.6, rgba(66, 76, 50)); A.box(x0 + 1.4, x0 + 3.6, s * (y + .8) - .2, s * (y + .8) + .2, 4.6, 5.2, AIRC.dk); } } return A.V;
+  const A = doorAir(w, h, size); if (k < .3) return A.V; for (const s of [-1, 1]) { A.box(lerp(x1, x0, k), x1, s * (y - .75), s * y, 5, 5.4, AIRC.black); if (man && k > .6) airGunner(A, x0 + 1.4, y, s, man !== 'medic'); } return A.V;
 };
 const DOORS = {
-  huey: { under: slideModel(34, 20, 1.12, -.4, 4.2, 2.55, rgba(86, 94, 62)), over: slotModel(34, 20, 1.12, -1, 4.8, 2.7, true) },
+  huey: { under: slideModel(34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel(34, 20, 1.12, 2.6, 5.4, 3.4, false) },
+  hueyMed: { under: slideModel(34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel(34, 20, 1.12, -1, 4.8, 3.4, 'medic') },   // unarmed
   uh60: { under: slideModel(38, 22, 1.26, .4, 4.4, 2.65, rgba(80, 90, 60)), over: slotModel(38, 22, 1.26, -.2, 4.8, 2.75, true) },
   lynx: { under: slideModel(44, 26, 1, 2, 5.4, 3.2, rgba(70, 84, 52)), over: slotModel(44, 26, 1, 2.6, 7.2, 3.35, true) },
   chinook: { under: rampModel(70, 18, 1, -22, 9, 2.4, rgba(78, 84, 66)) },

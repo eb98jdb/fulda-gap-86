@@ -37,7 +37,8 @@ class Air {
   }
   /* paint over whatever is on top there: f(x, y, colour now) gives the new colour or 0 */
   paint(x0, x1, y0, y1, f) {
-    const V = this.V, K = this.K, r = VX_RES, B = V.c, lo = (a, o) => Math.max(0, Math.floor((a / K - o) / r) - 1), hi = (a, o, n) => Math.min(n, Math.ceil((a / K - o) / r) + 1), i0 = lo(x0, V.x0), i1 = hi(x1, V.x0, V.nx), j0 = lo(y0, V.y0), j1 = hi(y1, V.y0, V.ny);
+    const V = this.V, K = this.K, r = VX_RES; if (V.q) { V.q.push(() => this.paint(x0, x1, y0, y1, f)); return this; }
+    const B = V.c, lo = (a, o) => Math.max(0, Math.floor((a / K - o) / r) - 1), hi = (a, o, n) => Math.min(n, Math.ceil((a / K - o) / r) + 1), i0 = lo(x0, V.x0), i1 = hi(x1, V.x0, V.nx), j0 = lo(y0, V.y0), j1 = hi(y1, V.y0, V.ny);
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const x = (V.x0 + (i + .5) * r) * K, y = (V.y0 + (j + .5) * r) * K; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
       for (let k = V.nz - 1; k >= 0; k--) { const o = (k * V.ny + j) * V.nx + i, c = B[o]; if (c) { const n = f(x, y, c); if (n) B[o] = n; break; } } } return this;
   }
@@ -405,6 +406,7 @@ function airLynx() {
     A.paint(1.2, 7.4, s * 3 - .4, s * 3 + .4, x => x > 2.4 && x < 4.4 || x > 5 && x < 7 ? AIRC.glass : 0);   // the big windows in the sliding doors
   }
   /* cockpit: a deep windscreen in two panes, a roof window over each seat, doors with their own glass */
+  if (vxClose()) A.crew(12.1, -1.05, .46, rgba(104, 112, 78)).crew(12.1, 1.05, .46, rgba(104, 112, 78));   // two green helmets
   A.glass(9.4, 14.4, 2.35, 3, 6, 0).box(9.4, 14.2, -.18, .18, 4, 6.15, c); for (const s of [-1, 1]) A.paint(7.4, 8.9, s * 1.45 - .75, s * 1.45 + .75, () => rgba(66, 98, 92)).paint(9.1, 11, s * 2.8 - .35, s * 2.8 + .35, () => AIRC.glass);
   A.box(8.4, 9.8, -1.75, -.55, 6.2, 7.7, K0).box(9.7, 10, -1.55, -.75, 6.5, 7.4, AIRC.glint);   // the TOW sight, on the roof over the gunner in the left seat
   A.box(14.2, 15, -.5, .5, 1.2, 1.9, AIRC.dk).box(11.8, 12.1, -.12, .12, 6, 7.2, AIRC.dk);   // landing lamp, wiper and pitot post
@@ -441,11 +443,12 @@ function airArt(set, w, h) {
 }
 /* a round parachute close up: gores running down from the vent, a scalloped skirt with daylight under it, and its lines */
 function canopyFine(sov) {
-  const p = new PM(60, 64), a = sov ? hexc('#d0ccb8') : hexc('#62743c'), b = sov ? hexc('#a8a490') : hexc('#4a5a30'), ln = rgba(40, 40, 34, 190);
-  for (let i = 0; i <= 10; i++) p.line(3 + i * 5.4, 24 + Math.sin(i / 10 * Math.PI) * 3, 30, 58, i % 2 ? rgba(40, 40, 34, 120) : ln);
-  for (let y = 0; y < 30; y++) for (let x = 0; x < 60; x++) {
+  const k = REL_K / 4, near = k > 1, p = new PM(60 * k, 64 * k), a = sov ? hexc('#d0ccb8') : hexc('#62743c'), b = sov ? hexc('#a8a490') : hexc('#4a5a30'), ln = rgba(40, 40, 34, 190);
+  for (let i = 0; i <= 10; i++) p.line((3 + i * 5.4) * k, (24 + Math.sin(i / 10 * Math.PI) * 3) * k, 30 * k, 58 * k, i % 2 ? rgba(40, 40, 34, 120) : ln);
+  for (let v = 0; v < 30 * k; v++) for (let u = 0; u < 60 * k; u++) {
+    const x = u / k, y = v / k;
     const X = (x + .5 - 30) / 28, Y = (y + .5 - 22) / 20; if (X * X + Y * Y > 1) continue; const t = Math.acos(clamp(X / Math.max(.02, Math.sqrt(1 - Math.min(.98, Y * Y * (Y < 0 ? 1 : 0)))), -1, 1)) / Math.PI * 10, f = t % 1, sk = 23 + Math.sin(X * 1.4 + 1.57) * 2.6 + Math.abs(f - .5) * 3; if (y > sk) continue;
-    const l = .16 - X * .3 - (y / 30) * .34 + (f < .5 ? .06 : -.06); let c = (t | 0) % 2 ? a : cmix(a, b, .45); if (f < .1) c = b; if (y > sk - 2) c = cdark(b, .12); if (Math.hypot(x - 30, (y - 4) * 1.6) < 3.2) c = cdark(b, .4); p.d[y * 60 + x] = l > 0 ? clight(c, Math.min(.3, l)) : cdark(c, Math.min(.35, -l));
+    const l = .16 - X * .3 - (y / 30) * .34 + (f < .5 ? .06 : -.06); let c = (t | 0) % 2 ? a : cmix(a, b, .45); if (f < .1) c = b; if (y > sk - 2) c = cdark(b, .12); if (Math.hypot(x - 30, (y - 4) * 1.6) < 3.2) c = cdark(b, .4); if (near && (Math.abs(f - .55) < .025 || Math.abs((y + Math.abs(f - .5) * 2.4) % 6.5 - 1) < .24)) c = cdark(c, .13); else if (near) c = shade(c, (vnoise(f * 5 + (t | 0) * 9, y * .22, 471) - .5) * .2); p.d[v * 60 * k + u] = l > 0 ? clight(c, Math.min(.3, l)) : cdark(c, Math.min(.35, -l));
   }
   p.outline(OUTLINE_C); return p;
 }

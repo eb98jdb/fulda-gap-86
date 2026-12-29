@@ -11,8 +11,8 @@ SCEN = {}
 VIEW = "const at = (z, x, y) => { setZoom(z); camCentre(x, y); HD.flush(); }, px = (x, y) => { const V = HD.cur; return V ? [...V.cx.getImageData((x / 2 - V.x0) * V.D, (y / 2 - V.y0) * V.D, 1, 1).data] : [...pc.getImageData(x / 2, y / 2, 1, 1).data]; }, mean = (x, y, r) => { let s = 0, n = 0; for (let j = -r; j <= r; j += 2) for (let i = -r; i <= r; i += 2) { const p = px(x + i, y + j); s += p[0] + p[1] + p[2]; n++; } return s / n / 3; };"
 
 SCEN['levels follow the zoom'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; const seen = z => { setZoom(z); renderWorld(); return HD.D; };
-  for (const [z, D] of [[1, 1], [1.2, 1], [1.3, 2], [1.2, 2], [1.1, 1], [2, 2], [2.5, 4], [2.3, 4], [2.1, 2], [4, 4], [4.8, 4], [5, 8], [4.6, 8], [4.4, 4], [12, 8], [1, 1]]) { const d = seen(z); if (d !== D) F.push(`zoom ${z}: level ${d}, not ${D}`); }
-  setZoom(99); if (ZOOM !== 12) F.push('closest zoom is ' + ZOOM + ', not 12'); setZoom(0); if (ZOOM !== zMin()) F.push('widest zoom is wrong');
+  for (const [z, D] of [[1, 1], [1.2, 1], [1.3, 2], [1.2, 2], [1.1, 1], [2, 2], [2.5, 4], [2.3, 4], [2.1, 2], [4, 4], [4.8, 4], [5, 8], [4.6, 8], [4.4, 4], [8, 8], [1, 1]]) { const d = seen(z); if (d !== D) F.push(`zoom ${z}: level ${d}, not ${D}`); }
+  setZoom(99); if (ZOOM !== 8) F.push('closest zoom is ' + ZOOM + ', not 8'); setZoom(0); if (ZOOM !== zMin()) F.push('widest zoom is wrong');
   for (const [lv, z, D] of [[1, 4, 2], [2, 4, 2], [3, 1.6, 1], [3, 4, 2]]) { QUAL.lv = lv; seen(1); const d = seen(z); if (d !== D) F.push(`quality ${lv} at zoom ${z}: level ${d}, not ${D}`); }
   QUAL.lv = 0; HD.on = false; if (seen(4) !== 1) F.push('off is not off'); HD.on = true; seen(4);
   CAM.x = 300.6; if (camX() !== 300.5) F.push('camera steps at level 4: ' + camX()); seen(1); if (camX() % 2) F.push('camera steps at level 1: ' + camX());

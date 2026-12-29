@@ -31,6 +31,11 @@ SCEN['the closest level is made of finer blocks'] = r"""() => { const F = [], M 
   if (vxBakedFine(SPR.t72.wreck, 0) !== vxBaked(SPR.t72.wreck, 0)) F.push('a wreck is made twice'); if (hdLev(SPR.b52, 8) !== 4) F.push('a B-52 is made at the closest level'); if (hdLev(SPR.t72.hull, 8) !== 8) F.push('a T-72 is not');
   return F; }"""
 
+SCEN['every map draws at the closest zoom'] = r"""() => { const F = []; QUAL.lv = 0;   /* 29 Dec: boats, piers and lighthouses had no picture for the closest level, and the drawing stopped */
+  for (let l = 0; l < LEVELS.length; l++) { loadLevel(l, 11); if (l % 6 && !HD.over.some(o => o.hd)) continue; S.setup(l + 1); FOW.on = false; const P = HD.over.filter(o => o.hd).slice(0, 4).map(o => [o.x * 2 + 10, o.y * 2 + 10]).concat([[WW / 2, WH / 2]]);
+    for (const [x, y] of P) try { setZoom(zMax()); camCentre(x, y); HD.flush(); } catch (e) { F.push(`mission ${l + 1} at ${x | 0}, ${y | 0}: ${e.message}`); break; } }
+  return F; }"""
+
 SCEN['the next level is made before the zoom gets there'] = r"""() => { const F = []; S.setup(3); QUAL.lv = 0; QUAL.work = 5; SCREEN = 'play'; HD.on = true; for (let i = 0; i < 6; i++) spawnEnemy(['t72', 'bmp', 'shilka'][i % 3], 0, 300 + i * 40); const e = G.enemies[2], see = z => { setZoom(z); camCentre(e.x, e.y); renderWorld(true); };
   const need = () => { const n = new Set(); for (const Q of [HD.jobs[0], HD.jobs[1]]) for (const j of Q) if (j.gen && !j.v && j.used === HD.frame) n.add(j); return n.size; };
   see(1); if (HD.D !== 1) return ['does not start at level 1']; for (let i = 0; i < 400; i++) { see(1.1); if (i % 6 === 0) HD.work(20); }

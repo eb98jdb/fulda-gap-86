@@ -11,11 +11,12 @@
   const [li, seed, who] = args; let s = seed; Math.random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
   let q = seed * 7919 + 13; const rnd = () => { q = (q * 48271) % 2147483647; return q / 2147483647; };   // his own dice: the battle's stay the battle's
   const T = __TD; T.loadLevel(li); T.newGame(); const G = () => T.G, U = T.UNL, S = T.SLOTS, P = T.PATHS;
+  for (const k of String(window.__BAN || '').split(',')) for (const c of ['towers', 'branches', 'abil', 'feat']) U[c].delete(k);   // window.__BAN = 'thC,ammo,dz': plays without these, to learn what they are worth
   const W = Object.assign({ air: 1.3, heavy: 1.1, block: .5, ce: .5, dz: 1, call: 1, sup: 1, up: 1, wait: .7, grow: 1.15, early: 1 }, who >= .9 ? window.__W : {});
   const K = who < .5 ? { noise: 1.6, think: 4, wait: 0, call: .25, aim: 45, know: 0, fix: .3 } : who < .9 ? { noise: .5, think: 2, wait: 0, call: .6, aim: 25, know: 0, fix: .7 } : { noise: .05, think: 1, wait: W.wait, call: 1, aim: 8, know: 1, fix: 1 };
   const cls = e => e.air ? 3 : e.arm >= 3 ? 2 : e.arm >= 2 ? 1 : 0, WT = 40;   // soft, medium, heavy, air; seconds a position fires in a wave
-  const pts = P.map(p => { const o = []; for (let d = 0; d < p.len; d += 20) { const k = pathAt(p, d); o.push([k.x, k.y]); } return o; });
-  const memo = {}, cover = (x, y, r) => { const k = x + ',' + y + ',' + r; return memo[k] || (memo[k] = pts.map(L => { let n = 0; for (const [a, b] of L) if (a > 20 && a < WW - 20 && Math.hypot(a - x, b - y) < r) n++; return n * 20 / (n * 20 + 160); })); };
+  let pts, memo; const learn = () => { memo = {}; pts = P.map(p => { const o = []; for (let d = 0; d < p.len; d += 20) { const k = pathAt(p, d); o.push([k.x, k.y]); } return o; }); }; learn();   // again when the sappers open a new road
+  const cover = (x, y, r) => { const k = x + ',' + y + ',' + r; return memo[k] || (memo[k] = pts.map(L => { let n = 0; for (const [a, b] of L) if (a > 20 && a < WW - 20 && Math.hypot(a - x, b - y) < r) n++; return n * 20 / (n * 20 + 160); })); };
   /* damage a wave to each kind of enemy where every shot has a target */
   const power = {}, pw = (ty, lv, br) => { const k = ty + lv + (br || ''); if (power[k]) return power[k]; const M = towerMetrics(ty, lv, br), st = towerStats(ty, lv, br); let v = [0, 0, 0, 0]; const add = (row, d, m = [1, 1, 1]) => { for (let i = 0; i < 3; i++) v[i] += (i ? ARMOUR[row][i + 1] : (ARMOUR[row][0] + ARMOUR[row][1]) / 2) * d * m[i]; };
     if (ty === 'trench') { const at = st.milan ? st.milan.dmg / st.milan.cd : 0; add('SA', M.dps - at); add('AT', at); } else if (ty === 'arty') { if (st.lance) add('ARTY', M.dps, [6, 4, 3]); else add('ARTY', M.dps, [3, 1.7, 1.3]); }
@@ -33,6 +34,7 @@
   const near = (g, x, y, r) => g.towers.filter(t => dist(t.x, t.y, x, y) < r);
   let late = 0;   // seconds without a purchase
   function options(g) {
+    if (pts.length !== P.length) learn();
     const C = can(g.towers), D = need(g), u0 = worth(C, D), out = [], gain = (dC) => worth(C.map((r, p) => r.map((v, i) => v + dC[p][i])), D) - u0;
     const vec = (ty, lv, br, x, y, k = 1) => { const v = pw(ty, lv, br), c = cover(x, y, rng(ty, lv, br)); return P.map((_, p) => v.map(a => a * c[p] * k)); }, all = v => P.map(() => v), put = (v, cost, fn, name) => { if (v > 0 && cost) out.push({ r: v / cost * Math.max(.05, 1 + (rnd() * 2 - 1) * K.noise), cost, fn, name }); };
     /* helping others: a share of what the positions in reach can do */
@@ -46,7 +48,9 @@
     for (const k of SUP_TYPES) { if (!U.towers.has(k) || supFull(k) || !free.length) continue; let b = null, bv = 0; const share = { ammo: .2, ffr: .25, awr: .15, cp: .15, farp: 0 }[k];
       for (const i of free) { const [x, y] = S[i], L = g.towers.filter(o => supHelps(k, o) && supInReach(k, x, y, o)), N = can(L).map(R => R.map(v => v * share)); let v = gain(N) + (k === 'farp' ? gain(all([200, 300, 500, 0].map(a => a / P.length))) : 0); if (v > bv) { bv = v; b = i; } }
       if (b !== null) put(bv * W.sup, TDEF[k].cost[0], () => T.build(b, k), 'build ' + k); }
-    for (const t of g.towers) { if (isSup(t) || t.level >= U.maxLv && t.type !== 'dz' || t.level >= 5 || t.type === 'dz' && t.level >= 3) continue; if (t.type === 'dz') { if (t.level + 1 <= U.maxLv) put(gain(all([420, 260, 170, 0].map(a => a * W.dz * .8 / P.length))), towerCost('dz', t.level + 1), () => T.upgrade(t), 'up dz'); continue; }
+    /* window.__WIDE = 1: no upgrades while a site is free. window.__TALL = 1: no new site while something can be upgraded and eight stand */
+    if (window.__TALL && g.towers.length >= 8) out.length = 0;
+    if (!(window.__WIDE && free.length)) for (const t of g.towers) { if (isSup(t) || t.level >= U.maxLv && t.type !== 'dz' || t.level >= 5 || t.type === 'dz' && t.level >= 3) continue; if (t.type === 'dz') { if (t.level + 1 <= U.maxLv) put(gain(all([420, 260, 170, 0].map(a => a * W.dz * .8 / P.length))), towerCost('dz', t.level + 1), () => T.upgrade(t), 'up dz'); continue; }
       const brs = t.level === 3 ? ['A', 'B', 'C'].filter(b => U.branches.has(t.type + b)) : [t.branch];
       for (const b of brs) { const now = vec(t.type, t.level, t.branch, t.x, t.y), nx = vec(t.type, t.level + 1, b, t.x, t.y), dv = nx.map((r, p) => r.map((v, i) => v - now[p][i])); let v = gain(dv); if (t.type === 'trench') v += gain(helped(t.x, t.y, 230, .1 * W.block, o => o !== t)); if (t.type === 'ce') v += gain(helped(t.x, t.y, 230, .1 * W.ce, o => o.type !== 'ce'));
         put(v * W.up, towerCost(t.type, t.level + 1, b), () => T.upgrade(t, b), 'up ' + t.type + (b || '')); } }

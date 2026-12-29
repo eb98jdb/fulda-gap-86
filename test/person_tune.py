@@ -10,12 +10,13 @@ import json, os, random, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 W0 = {'air': 1.3, 'heavy': 1.1, 'block': .5, 'ce': .5, 'dz': 1, 'call': 1, 'sup': 1, 'up': 1, 'wait': .7, 'grow': 1.15, 'early': 1}
+HARD = 'PROGRESS.diff="veteran"; for (let i = 0; i < LVLHP.length; i++) LVLHP[i] *= 1.35; '   # on Regular the expert wins nearly everything, which tells nothing
 BATTERY = [(5, 1), (9, 2), (13, 3), (17, 1), (20, 2), (23, 3), (26, 1), (29, 2)]
 
 
 def play(a):
     W, (li, sd) = a
-    r = subprocess.run([sys.executable, f'{HERE}/soak4.py', str(li), '1', str(sd), 'window.__W=' + json.dumps(W)], capture_output=True, text=True, env=dict(os.environ, FG_PLAYER='person'))
+    r = subprocess.run([sys.executable, f'{HERE}/soak4.py', str(li), '1', str(sd), HARD + 'window.__W=' + json.dumps(W)], capture_output=True, text=True, env=dict(os.environ, FG_PLAYER='person'))
     try: d = json.loads(r.stdout.splitlines()[0]); w, n = map(int, d['w'].split('/')) if d.get('w') else (0, 1); return (1 if d['end'] == 'win' else (len(d['lbw'].split()) - 1) / 20) + max(0, d['lives']) / 20
     except Exception: return None
 

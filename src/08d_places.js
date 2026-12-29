@@ -310,13 +310,17 @@ function dzFine(c, x, y) {
   });
 }
 function hideFine(c, o, x, y, W, dry) {
-  return hdPic(c, 'hide' + (o.num || 0) + (o.kind || '') + (W ? 'w' : dry ? 'd' : ''), x, y - 2, 26, 24, R => {
+  return hdPic(c, 'hide' + (o.num || 0) + (o.kind || '') + (o.kind === 'sas' ? o.sam ?? 4 : '') + (W ? 'w' : dry ? 'd' : ''), x, y - 2, 26, 24, R => {
     const cx = 13, cy = 14, sd = (o.num || 0) * 13 + (o.kind === 'fac' ? 7 : 0), net = (W ? ['#d8dcd8', '#b8bcb4', '#c8ccc4'] : dry ? ['#6a5a32', '#4e5a2c', '#7a6a3a'] : ['#3e4a28', '#55622f', '#2e3820']).map(hx), hi = hx(W ? '#f4f8f4' : dry ? '#a08a4a' : '#7a8a40');
     R.earth(cx, cy + 1, 10.6, 5.4, 281 + sd, hx(W ? '#a4a89e' : '#4a3c28'), hx(W ? '#8a8e84' : '#33291a'), hx(W ? '#c0c4bc' : '#5e4c32'), .2);
     R.shape(cx - 10, cy - 5, cx + 10, cy + 5, (X, Y) => { const d = ((X - cx) / 9.6) ** 2 + ((Y - cy + .4) / 4.6) ** 2 + (vnoise(X * 1.3, Y * 1.3, sd + 5) - .5) * .25; return d <= 1 ? 1 + (1 - d) * 1.6 + vnoise(X * .7, Y * .7, sd) * .7 : NaN; }, (X, Y) => { const q = hash2(X >> 1, Y >> 1, 282 + sd), p = vnoise(X * .16, Y * .22, 283 + sd); return q > .95 ? hi : q < .08 ? hx(W ? '#8a8e84' : '#1c2214') : net[p < .4 ? 2 : p < .6 ? 0 : 1]; });   // scrim over a low frame
     R.rect(cx + 5, cy - .1, 4, 1, .9, hx(W ? '#4a4e48' : '#0c0f07')).rect(cx + 6.4, cy + .1, .4, .5, 1.1, hx('#8ab0c8'));   // the slit, a lens behind it
     for (const [dx, dy, a] of [[-8, -2, .4], [7, 2, 2.3], [-3, 3, 1.2], [2, -3.6, 5]]) for (let k = 0; k < 6; k++) { const t = a + (k - 2.5) * .3; R.bar(cx + dx, cy + dy, cx + dx + Math.cos(t) * 2.4, cy + dy + Math.sin(t) * 2, .24, 2, hx(W ? (k % 2 ? '#d8dcd4' : '#9aa094') : k % 2 ? '#4e6a2c' : '#3a5222')); }   // cut branches
     R.bar(cx - 5, cy - 2, cx - 6, cy - 9.5, .13, 4, hx(W ? '#6a6a60' : '#22221a'));
+    if (o.kind === 'sas') {   /* the SAS man's open case and the Stingers he has not fired yet, laid ready on a groundsheet; he holds one himself */
+      R.rect(cx - 9.5, cy + 4.6, 11, 4, .5, hx(W ? '#8a8e80' : '#4a4630')).rect(cx - 9, cy + 4.9, 1.2, 3.4, 1.4, hx('#5e6440')).rect(cx + .2, cy + 4.9, 1, 3.4, 1.4, hx('#5e6440'));
+      for (let i = 0; i < Math.min(3, (o.sam ?? 4) - 1); i++) { const y = cy + 5.5 + i * 1.15; R.bar(cx - 7.6, y, cx, y, .42, 1.7, hx('#7c8650')).bar(cx - 7.9, y, cx - 7.2, y, .5, 1.8, hx('#22241c')).bar(cx - .6, y, cx + .2, y, .5, 1.8, hx('#22241c')).bar(cx - 3, y - .3, cx - 2.4, y - .3, .3, 2.4, hx('#c8a83a')); }
+    }
   });
 }
 function breachFine(c, x, y) {

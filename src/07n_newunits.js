@@ -166,7 +166,7 @@ function updGradRocket(p, dt) {
 // ------------------------------- SAM launchers -------------------------------
 const HELI_K = { huey: 1, apache: 1, chinook: 1, harrier: 1, ch53: 1 };
 function airPos(a) { return { x: a.x, y: HELI_K[a.k] ? a.y - (a.z || 0) * .3 : a.y }; } // where the aircraft is drawn
-function samCall(a) { return { a10: 'hog', f111: a.spr === 'tornado' ? 'BLACKBIRD 2' : 'pig', apache: a.ah64 ? AH64.call : 'SNAKE 6', harrier: a.call, ch53: a.call, ac130: 'SPECTRE', huey: a.call || 'EAGLE 5', chinook: 'HOOK 2', c130: 'para', uh60: 'SUPER 6-1', mh6: 'NIGHT STALKER 2-1', cf18: 'NIGHTHAWK 1-1', gazelle: 'VAUTOUR 1', lynx: LYNX.call, f104: F104.call }[a.k]; }
+function samCall(a) { return { a10: 'hog', f111: a.spr === 'tornado' ? 'BLACKBIRD 2' : 'pig', apache: a.ah64 ? AH64.call : 'SNAKE 6', harrier: a.call, ch53: a.call, ac130: 'SPECTRE', huey: a.call || 'EAGLE 5', chinook: 'HOOK 2', c130: 'para', uh60: 'SUPER 6-1', mh6: 'NIGHT STALKER 2-1', cf18: 'NIGHTHAWK 1-1', gazelle: 'VAUTOUR 1', lynx: LYNX.call, puma: STK.call, f104: F104.call }[a.k]; }
 function samTargets(e, K) {
   return G.air.filter(a => !a.enemy && a.x !== undefined && LOW_AIR[a.k] !== undefined && (!K.low || LOW_AIR[a.k]) && a.x > -40 && a.x < WW + 40 && dist(a.x, a.y, e.x, e.y) < K.r && !(a.samT > G.t));
 }

@@ -8,8 +8,8 @@ const ARM_NAMES = ['None', 'Light', 'Medium', 'Heavy'];
 
 const TDEF = {
   dz: {
-    name: 'Special Forces DZ', names: ['Drop Zone', 'Forward Operating Base', 'SF Operations Base'], cost: [110, 130, 170], maxLv: 3,
-    desc: 'A drop zone for 10th Special Forces Group. From here you send out single specialists: an artillery forward observer, a forward air controller, or a Green Beret who raises partisans behind the lines.',
+    name: 'Special Forces DZ', names: ['Drop Zone', 'Forward Operating Base', 'SF Operations Base'], cost: [230, 130, 170], maxLv: 3,   /* James, 29 Dec: dearer (was 110), but one man comes with it: DZ_GIFT in 07t_special.js */
+    desc: 'A drop zone for 10th Special Forces Group. One specialist drops in with it, and you never know which. From here you send out more: an artillery forward observer, a forward air controller, or a Green Beret who raises partisans behind the lines. Later in the campaign an SAS trooper with a Stinger joins them.',
     br: {},
   },
   trench: {
@@ -124,7 +124,7 @@ function statLines(type, lv, br) {
     else if (s.lance) L.push(`${s.dmg} HE  ·  splash ${s.splash}  ·  one missile every ${s.reload}s`, 'Range: the whole map  ·  ground only');
     else L.push(`${s.dmg} HE  ·  splash ${s.splash}  ·  reload ${s.reload}s`, `Range ${s.range}  ·  ground only${s.dpicm ? '  ·  +6 bomblets' : ''}`);
   } else if (type === 'dz') {
-    L.push(`Up to ${s.ops} operator${s.ops > 1 ? 's' : ''} in the field at once`, `FO ${OPS.fo.cost}  ·  FAC ${OPS.fac.cost}  ·  Green Beret ${OPS.gb.cost} supply each`, 'While a man is out: towers within 220 hit 10% harder');
+    L.push(`Up to ${s.ops} operator${s.ops > 1 ? 's' : ''} in the field at once`, `FO ${OPS.fo.cost}  ·  FAC ${OPS.fac.cost}  ·  Green Beret ${OPS.gb.cost}${feat('sas') ? `  ·  SAS ${OPS.sas.cost}` : ''} supply each`, 'While a man is out: towers within 220 hit 10% harder'); if (lv === 1) L.push('One man comes with it: the luck of the draw');
   } else if (type === 'ce') {
     L.push(`${s.sites} obstacle${s.sites > 1 ? 's' : ''} on the road  ·  vehicles slowed ${Math.round((1 - s.slow) * 100)}%`, `Reach ${s.range}${s.ditch ? '  ·  ditches cross-country routes' : ''}`);
     if (s.crater) L.push(`Cratering charge ${s.crater.dmg} HE  ·  every ${s.crater.cd}s`);
@@ -137,7 +137,7 @@ function statLines(type, lv, br) {
     else L.push(`20mm ${s.dmg} dmg / ${s.rate}s  ·  range ${s.range}`, `Full damage vs helicopters, half vs ground`);
   } else {
     if (s.abrams) L.push(`120mm/105mm ${s.dmg} AT / ${s.reload}s`, `Range ${s.range}  ·  ground only, prefers armour`);
-    else if (s.swing) L.push(`Swingfire ${s.dmg} AT / ${s.reload}s`, `Range ${s.range}, nothing closer than ${s.min}  ·  ground only`, `Tanks cannot see it beyond ${HEAVY.hide}`);
+    else if (s.swing) L.push(`Swingfire ${s.dmg} AT / ${s.reload}s`, `Range ${s.range}, nothing closer than ${s.min}  ·  ground only`, `Carries ${STK.full} missiles; a Puma brings more`, `Tanks cannot see it beyond ${HEAVY.hide}`);
     else if (s.bradley) { L.push(`25mm ${s.dmg} AP / ${s.rate}s  ·  range ${s.range}`, `Hits helicopters too`); if (s.tow) L.push(`TOW ${s.tow.dmg} AT every ${s.tow.reload}s`); }
     else L.push(`TOW ${s.dmg} AT / ${s.reload}s  ·  range ${s.range}`, `Ground only, prefers armour`);
   }

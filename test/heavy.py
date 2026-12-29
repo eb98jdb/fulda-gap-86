@@ -22,7 +22,7 @@ HELP = r"""window.H = {
 };"""
 C = {}
 C['each opens in its mission, and only then'] = r"""() => { const F = [];
-  for (const [k, m] of [['trenchC', 16], ['aaC', 17], ['thC', 18], ['ceC', 19], ['artyC', 20]]) { if (firstLevelWith('branches', k) !== m - 1) F.push(k + ' opens in mission ' + (firstLevelWith('branches', k) + 1)); if (!UI.icon[k]) F.push(k + ' has no icon'); if (!HINT_TXT[k]) F.push(k + ' has no hint'); if (!LOCK_SHORT[k]) F.push(k + ' has no short name'); if (!CALLNAME[k]) F.push(k + ' has no callsign'); }
+  for (const [k, m] of [['trenchC', 16], ['aaC', 17], ['thC', 18], ['ceC', 19], ['artyC', 20]]) { if (firstLevelWith('branches', k) !== m - 1) F.push(k + ' opens in mission ' + (firstLevelWith('branches', k) + 1)); if (!UI.icon[k]) F.push(k + ' has no icon'); if (!ORDER[k]) F.push(k + ' has no hint'); if (!LOCK_SHORT[k]) F.push(k + ' has no short name'); if (!CALLNAME[k]) F.push(k + ' has no callsign'); }
   H.start(10); const t = build(0, 'trench'); H.up(t, 'A', 3); if (upgrade(t, 'C')) F.push('the Milan team can be bought in mission 11');
   H.start(19); for (const [i, k] of ['trench', 'aa', 'th', 'ce', 'arty'].entries()) { const o = build(i, k); if (!H.up(o, 'C', 5) || o.branch !== 'C' || o.level !== 5) F.push(k + ' did not reach level 5 of the heavy branch'); }
   return F; }"""

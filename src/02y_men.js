@@ -38,6 +38,7 @@ const MEN = {
   vdv: { b: rgba(136, 132, 92), h: rgba(62, 104, 186), hat: 'beret', badge: rgba(208, 60, 48), collar: rgba(168, 188, 218), pack: [.6, .3, rgba(84, 82, 56)], wood: MAN.wood, mag: true, len: 1.6 },
   spz: { b: [rgba(176, 166, 122), rgba(104, 112, 74), rgba(68, 62, 46)], w: [.4, .42, .18], h: rgba(66, 74, 50), hat: 'cap', pack: [.4, .25, rgba(62, 62, 44)], mag: true, len: 1.6, seed: 11 },
   sol: { b: [rgba(92, 124, 76), rgba(122, 126, 80), rgba(106, 84, 58), rgba(54, 56, 46)], w: [.42, .3, .17, .11], h: rgba(74, 86, 56), cover: [rgba(96, 120, 76), rgba(110, 104, 70), rgba(68, 74, 50)], rim: .64, pack: [.5, .38, rgba(74, 80, 54)], len: 1.9 },
+sas: { b: [rgba(138, 130, 88), rgba(104, 84, 56), rgba(70, 82, 50), rgba(50, 46, 38)], w: [.38, .3, .2, .12], h: rgba(206, 178, 122), hat: 'beret', badge: rgba(60, 92, 150), web: rgba(74, 70, 48), pack: [.7, .45, rgba(88, 82, 56)], len: 1.9, seed: 33 },
   gb: { b: [rgba(144, 134, 86), rgba(112, 88, 58), rgba(74, 86, 52), rgba(52, 48, 38)], w: [.38, .3, .2, .12], h: rgba(80, 74, 50), rim: .54, pack: [.55, .4, rgba(92, 84, 56)], len: 1.9, seed: 21 },
 };
 // ---- the crews who stay in a position with their weapon. The origin is the middle of the weapon's mount ----
@@ -59,9 +60,9 @@ function vxDragonTur(f = 0) {   // M47 Dragon: the front of the tube on its bipo
   return V;
 }
 /* f: 0 on target, 1 the shot, 2 the spent tube coming down off his shoulder, 3 a fresh one going up */
-function vxStingerTur(f = 0) {   // FIM-92: one man on his feet, the long tube on his right shoulder
+function vxStingerTur(f = 0, who = MEN.sol) {   // FIM-92: one man on his feet, the long tube on his right shoulder
   const V = new Vox(-1.5, 2.6, -1.2, 1.3, 3.4);
-  vxBody(V, f === 1 ? -.3 : -.1, 0, { ...MEN.sol, pack: null }, f === 1 ? -1 : 1);
+  vxBody(V, f === 1 ? -.3 : -.1, 0, { ...who, pack: null }, f === 1 ? -1 : 1);
   if (f > 1) { const a = f === 2 ? -.95 : -.5, ca = Math.cos(a), sa = Math.sin(a), z = f === 2 ? 1.6 : 2.1; V.fill(-1.5, 2.6, -1.2, 1.3, z - .25, z + .25, (x, y, k) => { const X = x - .7, Y = y - .1, l = X * ca + Y * sa, d = -X * sa + Y * ca; return Math.abs(l) < 1.55 && d * d + (k - z) ** 2 < .05; }, (x, y) => Math.abs((x - .7) * ca + (y - .1) * sa) > 1.3 ? MAN.gun : f === 2 ? rgba(78, 84, 60) : rgba(104, 116, 72)); return V; }
   V.cyl('x', 0, .5, 2.75, .2, -1.3, 2.3, rgba(104, 116, 72)); V.cyl('x', 0, .5, 2.75, .26, 2.0, 2.4, MAN.gun); V.cyl('x', 0, .5, 2.75, .26, -1.4, -1.1, MAN.gun); V.box(.4, 1.2, .1, .4, 2.3, 2.9, MAN.gun); V.box(1.0, 1.2, .3, .7, 2.9, 3.2, VXC.metal);   // grip and gripstock, the folded aerial
   return V;

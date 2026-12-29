@@ -172,7 +172,7 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 12 */ { feat: ['nuke', 'sovAir'], enemies: ['grad'] },
   /* 13 */ { enemies: ['bossSpot', 'pt76'], feat: ['sadm', 'smoke'] },
   /* 14 */ { enemies: ['r145', 'svd'], feat: ['gazelle', 'arclight'] },
-  /* 15 */ { enemies: ['bossCmd'], feat: ['fpf'] },
+  /* 15 */ { enemies: ['bossCmd'], feat: ['fpf', 'sas'] },
   /* 16 */ { branches: ['trenchC'], enemies: ['hip'] },   // the heavy upgrades come one a mission from here (07zza_heavy.js)                 // and the M198 howitzer (HOW.from)
   /* 17 */ { branches: ['aaC'], enemies: ['sa8'] },                 // and the Mi-26 Halo (HALO.from)
   /* 18 */ { branches: ['thC'], enemies: ['at5'] },

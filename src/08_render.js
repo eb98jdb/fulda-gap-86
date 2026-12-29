@@ -153,12 +153,12 @@ function paintWorld() {
   for (const it of items) {
     if (it.e) { const S = it.e.empty ? SPR.gradE : SPR[it.e.type]; drawVehicleSh(c, S, it.e.x, it.e.y, it.e.ang, it.e.tang, it.e.ph, it.e.def.r <= 6 ? 1 : 1.5);
       if (SNOWLIT) drawVehicleSh(c, S, it.e.x, it.e.y, it.e.ang, it.e.tang, it.e.ph, it.e.def.r <= 6 ? .5 : .8); }   // on snow a second, tighter shadow gives every vehicle a dark edge to read against the white
-    else if (it.sol) { const so = it.sol; drawManSh(c, so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
+    else if (it.sol) { const so = it.sol; drawManSh(c, so.kind === 'sas' ? SPR.solSAS : so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
   }
   items.sort((a, b) => a.y - b.y);
   for (const it of items) {
     if (it.f) it.f();
-    else if (it.sol) { const so = it.sol; drawMan(c, so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
+    else if (it.sol) { const so = it.sol; drawMan(c, so.kind === 'sas' ? SPR.solSAS : so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
     else { const e = it.e, S = e.empty ? SPR.gradE : SPR[e.type]; drawEnemy(c, e, S); drawEnemyExtra(c, e);
       if (e.def.r > 6) { const tx = e.x / 2 + Math.cos(e.ang) * (S.tox || 0), ty = e.y / 2 + Math.sin(e.ang) * (S.tox || 0); antenna(c, tx - Math.cos(e.tang) * 3 - Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 3 + Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 10 : 6, e.id, !e.stopped); if (e.type === 'boss' || e.type === 't80') antenna(c, tx - Math.cos(e.tang) * 4 + Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 4 - Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 12 : 5, e.id + 3, !e.stopped); } if (e.aura && e.type === 'shilka') { c.fillStyle = 'rgba(255,120,80,.5)'; const r = 95 / 2; for (let a = (t * .3) % (TAU / 40); a < TAU; a += TAU / 40) fleck(c, e.x / 2 + Math.cos(a) * r, e.y / 2 + Math.sin(a) * r * .9, 1, 1); } }
   }
@@ -206,7 +206,7 @@ function paintWorld() {
   }
   // aircraft
   const acS = a => a.spr ? SPR[a.spr] : a.k === 'su22' ? SPR.su22 : a.k === 'a10' ? SPR.a10 : a.k === 'c130' ? SPR.c130 : a.k === 'an12' ? SPR.an12 : a.k === 'b52' ? SPR.b52 : a.k === 'f19' ? SPR.f19 : a.k === 'f15' ? SPR.f15 : a.k === 'su25' ? SPR.su25 : a.k === 'mig23' ? SPR.mig23 : a.k === 'b1' ? SPR.b1 : a.k === 'ac130' ? SPR.ac130 : f111Set(a);
-  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1 }, heS = a => a.k === 'gazelle' || a.k === 'lynx' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : SPR.huey;
+  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1, puma: 1 }, heS = a => a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : SPR.huey;
   const snowy = !!(MAP && MAP.theme === 'winter');
   drawAsat(c); drawSkyhook(c); drawPilotChutes(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
   for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow

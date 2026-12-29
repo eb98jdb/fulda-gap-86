@@ -318,7 +318,7 @@ function vxInstall() {
   Object.assign(SPR.hind, { hull: bankSet(vxHind), wreck: ruinSet(vxHind, { kind: 'heli' }) });
   /* soldiers: two halves of a stride */
   const men = menSet; for (const k of ['inf', 'svd', 'eng', 'vdv', 'spz']) SPR[k] = { hull: men(MEN[k]), r: 5 };
-  SPR.sol = men(MEN.sol); SPR.solGB = men(MEN.gb); SPR.crewS = men(MEN.crewS); SPR.crewN = men(MEN.crewN); SPR.sapN = men({ ...MEN.sol, len: 0, pack: null, tool: true }); SPR.sapWork = workSet({ ...MEN.sol, pack: null }); SPR.pilotN = men(MEN.pilotN); SPR.pilotS = men(MEN.pilotS);
+  SPR.sol = men(MEN.sol); SPR.solGB = men(MEN.gb); SPR.solSAS = men(MEN.sas); SPR.crewS = men(MEN.crewS); SPR.crewN = men(MEN.crewN); SPR.sapN = men({ ...MEN.sol, len: 0, pack: null, tool: true }); SPR.sapWork = workSet({ ...MEN.sol, pack: null }); SPR.pilotN = men(MEN.pilotN); SPR.pilotS = men(MEN.pilotS);
   SPR.balloon = vxSet(p => vxBalloon(p * 4 / 3), 4, { n: 64, shadowA: 60, soft: 2 }); SPR.capsule = vxSet(vxCapsule, 1, { n: 64 }); SPR.netLoad = vxSet(vxNetLoad);
   const V = SPR.veh; Object.assign(V.abrams, { hull: vxSet(vxM1Hull, 3), tur: gunSet(vxM1Tur), tox: -1, wreck: ruinSet(() => vxJoin(vxM1Hull(), vxM1Tur(), -1 / VX_PPM), { kind: 'track', dx: -1 / VX_PPM }) });
   /* shells and missiles are still launched from where the old picture had the turret (from, art pixels, and barrel, world units: muzzle() in
@@ -329,6 +329,6 @@ function vxInstall() {
   N('ace', (ph = 0) => vxJoin(vxACEHull(ph), vxACETur(), ACE_TOX), vxACETur, 0).tur = null;   // the earthmover's cupola does not turn with the crew's work
   SPR.gepRadar = vxSet(vxGepardAerial); SPR.sa8Radar = vxSet(vxSA8Aerial); SPR.prpRadar = vxSet(vxPRP3Aerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
   SPR.campW = vxSet(vxCampWreck, 1, { char: true });
-  V.m60.tur = stepSet(vxM60Tur, 3); V.milan.tur = stepSet(vxDragonTur, 4); V.stinger.tur = stepSet(vxStingerTur, 4); V.m163.tur.rapid = true; SPR.shilka.tur = rapidSet(vxSHILKATur, 1.5);
+  V.m60.tur = stepSet(vxM60Tur, 3); V.milan.tur = stepSet(vxDragonTur, 4); V.stinger.tur = stepSet(vxStingerTur, 4); V.stingerGB = { tur: stepSet(f => vxStingerTur(f, MEN.sas), 4), barrel: 12 }; V.m163.tur.rapid = true; SPR.shilka.tur = rapidSet(vxSHILKATur, 1.5);
   heavyInstall(); supportInstall(); placesInstall(); airInstall(); shipInstall(); effectsInstall();
 }

@@ -1447,6 +1447,14 @@ CHECKS['a Hind landing troops can be hit from the ground'] = r"""() => { const F
   } finally { Math.random = rnd; newGame(); } return F; }"""
 
 
+# James, 29 Dec: "The dz should be more expensive but include one random special forces person"
+CHECKS['a new Drop Zone costs 230 and one man, any of them, comes with it'] = r"""() => { const F = [], seen = new Set(), wait = s => { for (let i = 0; i < s * 30; i++) { G.countdown = 1e9; update(1 / 30); } };
+  try { for (let i = 0; i < 24; i++) { loadLevel(12, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.countdown = 1e9; G.supply = 1000; const t = build(0, 'dz'), s0 = G.supply; if (s0 !== 770) return ['cost ' + (1000 - s0)]; G.menu = 'open'; wait(3); const o = G.ops || []; if (o.length !== 1 || o[0].home !== t) return [o.length + ' men came']; if (G.supply !== s0) return ['he was charged for']; if (G.menu !== 'open') return ['his landing shut the menu']; seen.add(o[0].kind); if (sellValue(t) > 66) return ['sells for ' + sellValue(t) + ': men on the cheap']; wait(3); if (G.ops.length !== 1) return ['a second man came']; }
+    if (seen.size !== 3) F.push('only ever ' + [...seen]);
+    newGame(); G.supply = 1000; G.countdown = 1e9; const t = build(0, 'dz'); recruitOp(t, 'gb'); const s1 = G.supply; wait(3); if (G.ops.length !== 1 || G.supply !== s1 + DZ_GIFT) F.push('a place already filled: ' + [G.ops.length, G.supply - s1]);
+  } finally { newGame(); } return F; }"""
+
+
 # James, 28 Dec: "credit it to the drop Zone". Every weapon a specialist fires or calls in, and his partisans', counts for the base that sent him
 CHECKS['what the Special Forces do counts for their Drop Zone'] = r"""() => { const F = [], put = (k, x, y) => { const e = spawnEnemy(k, 0, 300); if (x !== undefined) { e.x = x; e.y = y; } return e; };
   try { loadLevel(22, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.supply = 1e6; const t = build(0, 'dz'); upgrade(t); upgrade(t); for (const k of ['fo', 'fac', 'gb']) recruitOp(t, k); const [fo, fac, gb] = G.ops;

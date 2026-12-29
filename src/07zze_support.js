@@ -22,22 +22,22 @@ const SUP = {
 const SUP_TYPES = ['ammo', 'ffr', 'awr', 'cp', 'farp'], isSup = t => !!t && SUP_TYPES.includes(t.type), supReach = k => k === 'ammo' || k === 'cp' ? SUP.reach : 0;
 Object.assign(TDEF, {
   ammo: { name: 'Ammunition Point', names: ['Ammunition Point'], cost: [450], maxLv: 1, br: {}, sup: true, desc: 'An armoured ammunition carrier, stacked shells and lorries running rounds out to the guns. Every position in reach reloads faster. If it is destroyed it blows up, and the positions beside it suffer.' },
-  ffr: { name: 'Firefinder Radar', names: ['Firefinder Radar'], cost: [500], maxLv: 1, br: {}, sup: true, desc: 'A radar that follows shells in flight. Your gunners correct their fire while it is still in the air, everyone gets under cover before a Soviet barrage lands, and the guns that fired it are hit harder. Soviet artillery will want it gone.' },
-  awr: { name: 'Air-Warning Radar', names: ['Air-Warning Radar'], cost: [500], maxLv: 1, br: {}, sup: true, desc: 'A turning radar that sees low-flying aircraft before anyone else does. Air defence opens fire sooner, and every crew is under cover when the rockets and bombs come down. It does nothing against tanks or artillery.' },
+  ffr: { name: 'Firefinder Radar', names: ['Firefinder Radar'], cost: [500], maxLv: 1, br: {}, sup: true, desc: 'A radar that follows shells in flight. Your artillery positions correct their fire while it is still in the air, positions are warned before a Soviet barrage lands, and the guns that fired it are hit harder. Men in the open are not protected. Soviet artillery will want it gone.' },
+  awr: { name: 'Air-Warning Radar', names: ['Air-Warning Radar'], cost: [500], maxLv: 1, br: {}, sup: true, desc: 'A turning radar that sees low-flying aircraft before anyone else does. Air defence opens fire sooner, and positions are ready when the rockets and bombs come down. Men in the open are not protected. It does nothing against tanks or artillery.' },
   cp: { name: 'Regimental Command Post', names: ['Regimental Command Post'], cost: [600], maxLv: 1, br: {}, sup: true, desc: 'Three command carriers back to back under one tent. The positions in reach share what they see and hit the targets that matter, even at night and in fog. If it is destroyed they are pinned down until they sort themselves out.' },
   farp: { name: 'Helicopter Refuelling Point', names: ['Helicopter Refuelling Point'], cost: [650], maxLv: 1, br: {}, sup: true, desc: 'Fuel lorries and stacked rockets in a field. Cobras, Apaches and Gazelles land here, fill up and go back for a second attack, and all your call-ins are ready sooner. Hinds will come looking for it.' },
 });
 const SUP_LINES = {
   ammo: [`Positions within ${SUP.reach} reload ${Math.round((SUP.ammo.rate - 1) * 100)}% faster`, 'Explodes if destroyed'],
-  ffr: [`Whole map: your artillery does ${Math.round((SUP.ffr.dmg - 1) * 100)}% more damage`, `Soviet barrages do ${Math.round((1 - SUP.ffr.soften) * 100)}% less damage`, `Counter-battery fire ${Math.round((SUP.ffr.cb - 1) * 100)}% stronger`],
-  awr: [`Whole map: air defence reaches ${Math.round((SUP.awr.reach - 1) * 100)}% further at aircraft`, 'Jets and helicopters do a third less damage'],
+  ffr: [`Whole map: artillery positions do ${Math.round((SUP.ffr.dmg - 1) * 100)}% more damage`, `Soviet barrages do ${Math.round((1 - SUP.ffr.soften) * 100)}% less damage to positions`, `Counter-battery fire ${Math.round((SUP.ffr.cb - 1) * 100)}% stronger`],
+  awr: [`Whole map: air defence reaches ${Math.round((SUP.awr.reach - 1) * 100)}% further at aircraft`, 'Jets and helicopters do a third less damage to positions'],
   cp: [`Positions within ${SUP.reach} do ${Math.round((SUP.cp.dmg - 1) * 100)}% more damage`, 'They see further, and weather costs them half as much range', `If it is lost they are pinned for ${SUP.cp.shock} seconds`],
   farp: ['Gunships land, rearm and make a second attack', `All call-ins ready ${Math.round((SUP.farp.charge - 1) * 100)}% faster`, 'Burns if destroyed'],
 };
 Object.assign(HINT_TXT, {
   ammo: ['Ammunition Point', 'Support units are new: open SUPPORT on a building site. They never fire, but they make other positions better. An Ammunition Point makes everything within reach reload 20% faster, so put it among your guns. You can have two support units, one of each kind.'],
-  ffr: ['Firefinder Radar', 'Works across the whole map, so put it on a quiet site. It corrects your shells in the air, so your artillery does a quarter more damage, and Soviet barrages do half as much.'],
-  awr: ['Air-Warning Radar', 'Works across the whole map. Air defence reaches further, and all your crews are under cover when jets and helicopters attack. Worth having where Hinds come in numbers.'],
+  ffr: ['Firefinder Radar', 'Works across the whole map, so put it on a quiet site. It corrects shells in the air, so your artillery positions do a quarter more damage, and Soviet barrages do half as much to your positions.'],
+  awr: ['Air-Warning Radar', 'Works across the whole map. Air defence reaches further, and jets and helicopters do a third less damage to your positions. Worth having where Hinds come in numbers.'],
   cp: ['Regimental Command Post', 'Positions within reach hit 15% harder and weather costs them half as much range. Keep it safe: if it is destroyed they are all pinned for a few seconds.'],
   farp: ['Helicopter Refuelling Point', 'Cobras, Apaches and Gazelles land here to rearm and attack a second time, and your call-ins are ready sooner. Guard it with air defence.'],
 });
@@ -145,7 +145,7 @@ function farpRun(a, dt) {
     const d = approach(a, P.x, P.y, dt, 220, 50, 1.6, 2.6); if (d < 90) a.z += (3 - a.z) * Math.min(1, dt * 1.4);
     if (d < 6) { a.st = 'pad'; a.padT = 0; a.x = P.x; a.y = P.y; FX.puffDust(P.x, P.y, 10, 1.6); } return true;
   }
-  a.padT += dt; const up = a.padT > SUP.farp.fill; a.x = P.x; a.y = P.y;
+  if (supWorks(t) || a.padT > SUP.farp.fill) a.padT += dt; const up = a.padT > SUP.farp.fill;   /* under fire nobody pumps: the filling stops until they can work again. One that is full may leave */ a.x = P.x; a.y = P.y;
   if (!up || !(a.task = a.task || farpTask(a))) { a.z = Math.max(0, a.z - dt * 8); if (a.padT > SUP.farp.fill + SUP.farp.wait) { a.st = 'out'; a.farp = null; } if (Math.random() < dt * 3) FX.puffDust(P.x + rand(-30, 30), P.y + rand(-24, 24), 1, .8); return true; }
   a.z += dt * 16; if (a.z < 26) return true;
   [a.hx, a.hy] = a.task; a.task = null; a.st = 'in'; a.via = null; a.farp = null; a.hp = 1; a.again = true; a.age = Math.min(a.age || 0, 40); a.mcd = 1;

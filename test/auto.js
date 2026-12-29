@@ -32,6 +32,8 @@
     }
     /* window.__GIFT = '-' or 'ammo': at wave 6 every game is given 650 supply; the second kind must spend its price on that unit, the first spends it as it likes */
     if (window.__GIFT && g.wave >= 6 && !window.__gave) { window.__gave = 1; g.supply += 650; for (const k of window.__GIFT.split(',')) if (k !== '-') { g.supply = Math.max(g.supply, TDEF[k].cost); if (T.build(bestSite(k), k)) (window.__supAt = window.__supAt || []).push(k + ':' + g.wave); } }
+    /* window.__DZMEN = 1: a Drop Zone that stands gets its men before anything else is bought. The usual bot only sends them from spare money, which it seldom has, so two in three of its Drop Zones never send anybody (29 Dec) */
+    if (window.__DZMEN) for (const dz of g.towers.filter(t => t.type === 'dz')) for (const k of (feat('sas') && window.__SAS ? ['sas', 'fo', 'fac', 'gb'] : ['fo', 'fac', 'gb']).slice(0, dz.level)) { if ((g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) continue; try { if (!recruitOp(dz, k) && g.supply < 150) return calls(g); } catch (e) { } }
     // alternate: build next if we have fewer than 3 towers per 2 upgrades
     for (let k = 0; k < 4; k++) {
       const nUp = g.towers.reduce((a, t) => a + t.level - 1, 0);
@@ -43,7 +45,7 @@
     }
     // Special Forces: an observer first (he also calls the navy), then the air controller, then a Green Beret
     if (window.__GBEARLY) for (const dz of g.towers.filter(t => t.type === 'dz')) { if (g.supply >= 150 && !(g.ops || []).some(o => o.alive && o.home === dz && o.kind === 'gb')) try { recruitOp(dz, 'gb'); } catch (e) { } }
-    if (!AB) for (const [di, dz] of g.towers.filter(t => t.type === 'dz').entries()) for (const k of (di % 2 && !window.__GBALL ? ['fo', 'fac', 'gb'] : ['gb', 'fo', 'fac'])) {   /* build 123: every other DZ sends a Green Beret first, so partisans get played; window.__GBALL = true makes every DZ do it */ if (g.supply < 240 || g.towers.length < 7) break; try { if (!(g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) recruitOp(dz, k); } catch (e) { } }
+    if (!AB) for (const [di, dz] of g.towers.filter(t => t.type === 'dz').entries()) for (const k of (di % 2 && !window.__GBALL ? ['fo', 'fac', 'gb'] : ['gb', 'fo', 'fac']).concat(feat('sas') ? 'sas' : [])) {   /* build 123: every other DZ sends a Green Beret first, so partisans get played; window.__GBALL = true makes every DZ do it */ if (g.supply < 240 || g.towers.length < 7) break; try { if (!(g.ops || []).some(o => o.alive && o.home === dz && o.kind === k)) recruitOp(dz, k); } catch (e) { } }
     // call-in upgrades once the line is built: no nuclear release (F-111 level 3) and no SADM (mines level 3)
     if (g.wave >= 3 && g.towers.length >= 7) for (const id of ['a10', 'para', 'f111', 'mines', 'therm', 'sat']) { if (!U.abil.has(id)) continue; const L = g.abilLv[id], cap = id === 'f111' || id === 'mines' ? 2 : 3; if (L >= cap || L >= abMax(id)) continue; const c = ABIL_LV[id].cost[L - 1]; if (g.supply > c + 260) { try { upgradeAbil(id); } catch (e) { } } }
     calls(g);

@@ -52,6 +52,7 @@ function build(slotIdx, type) {
   refreshTower(t); t.unit = natoUnit(t); t.cmdr = pick(NATO_NAMES); t.kills = 0; rosterJoin(t); t.kills0 = t.kills || 0;
   G.towers.push(t); CHAT.build(t); G.mostPos = Math.max(G.mostPos || 0, G.towers.length);
   FX.puffDust(x, y + 6, 10, 1.6); AU.build(x); BLD.onBuild(t);
+  if (type === 'dz') dzGift(t);
   return t;
 }
 function refreshTower(t) {
@@ -80,7 +81,7 @@ function upgrade(t, branch) {
    (James, 1 Dec): the value falls with the square of the damage, so a scratched position loses almost nothing,
    half-wrecked keeps three-quarters, and a near-wreck is worth very little. 0.6 x (1 - damage squared) */
 function sellCond(t) { if (!t.tmax) return 1; const d = clamp(1 - t.thp / t.tmax, 0, 1); return 1 - d * d; }
-function sellValue(t) { return Math.round(t.spent * .6 * sellCond(t)); }
+function sellValue(t) { return Math.round((t.spent - (t.gift || 0)) * .6 * sellCond(t)); /* the man who came with a Drop Zone is not sold with it */ }
 function sellLines(t, extra) { const c = sellCond(t), L = [`Returns ${sellValue(t)} supply`]; if (c < .995) L.push(`Damage: ${Math.round(t.thp)} / ${t.tmax} condition, refund ${Math.round(c * 100)}% of full value`); if (extra) L.push(extra); return L; }
 // Why this position cannot be sold just now, or null (James, 28 Dec): it has called final protective fire on itself, a FROG or Scud is
 // about to land on it, or it is where the Bear's bomb will fall. Under jets and artillery he wants it sold as usual
@@ -839,6 +840,7 @@ function updAir(dt) {
     if (pilotLoss(a)) { if (updPlaneCrash(a, dt)) keep.push(a); continue; }   // a NATO jet brought down by a SAM (07zz_eject.js)
     if (a.csar) { if (updJolly(a, dt)) keep.push(a); continue; }
     if (a.howLift) { if (updHowLift(a, dt)) keep.push(a); continue; }
+    if (a.k === 'puma') { if (updPuma(a, dt)) keep.push(a); continue; }
     if (a.evac) { if (updEvacHeli(a, dt)) keep.push(a); continue; }
     if (a.snip) { if (updSnipDrop(a, dt)) keep.push(a); continue; }   // sniper team insertion (07zw_snipers.js)   // civilian evacuation (07zv_civevac.js)
     if (a.skyhook) { if (updSkyhookPlane(a, dt)) keep.push(a); continue; }
@@ -1014,7 +1016,7 @@ function update(dt) {
   for (const e of G.enemies) e.aura = !e.air && sh.some(s => dist(s.x, s.y, e.x, e.y) <= 95);
   for (const e of G.enemies) if (e.alive) { const x = e.x, y = e.y; updEnemy(e, dt); e.vx = (e.x - x) / dt; e.vy = (e.y - y) / dt; }   /* his real pace, for predict */
   for (const t of G.towers) if (!t.lifted) updTower(t, dt);
-  updStingerCalls(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updRamxCalls(dt); updBossExtras(dt); updNight(dt); if (G.tut) LES.keep(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
+  updStingerCalls(dt); updSwingfire(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updRamxCalls(dt); updBossExtras(dt); updNight(dt); if (G.tut) LES.keep(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
   CHAT.update();
   if (G.countdown !== null && !G.spawning && !G.enemies.length && G.clearedWave !== G.wave && G.wave > 0) { G.clearedWave = G.wave; CHAT.waveClear(); if (G.wave < WAVES.length) AU.sting('clear'); }
   updProj(dt); updMines(dt); updFelling(dt); updObstLife(dt); updEvac(dt); updSnipers(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updPilots(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);

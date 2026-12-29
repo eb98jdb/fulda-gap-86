@@ -48,8 +48,8 @@ function heavyLaunch(t, x, y, a, k) {
 }
 // ---- Striker ----
 function updStriker(t, dt, step) {
-  const s = t.st, e = holdT(t, inRange(t.x, t.y, rg(t, s.range), o => !o.air && dist(t.x, t.y, o.x, o.y) >= s.min)); if (!e || t.cd > 0) return;
-  t.cd = s.reload + carry(t.cd, step); heavyShot(t); t.ang = t.hullAng;   // the bin does not turn: the missile does, once it is out
+  const s = t.st, e = holdT(t, inRange(t.x, t.y, rg(t, s.range), o => !o.air && dist(t.x, t.y, o.x, o.y) >= s.min)); if (!e || t.cd > 0 || !swLoad(t)) return;
+  t.cd = s.reload + carry(t.cd, step); heavyShot(t); t.sw--; t.ang = t.hullAng;   // the bin does not turn: the missile does, once it is out
   const [mx, my] = muzzle(t, 10);
   G.proj.push({ k: 'missile', x: mx, y: my, ox: mx, oy: my, ang: t.ang, spd: 90, acc: 160, max: 210, turn: 4.5, tg: e, dmg: s.dmg, type: 'AT', life: 7, wire: true, steer: HEAVY.steer });
   heavyLaunch(t, mx - Math.cos(t.ang) * 4, my - Math.sin(t.ang) * 4 - 3, t.ang, 1); AU.missile(t.x, 'tow');   /* the flash is at the mouth of the raised bin */

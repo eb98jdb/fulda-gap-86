@@ -114,7 +114,7 @@ function paintWorld() {
   const t = G ? G.t : performance.now() / 1000;
   // water glints
   const W = TERRAIN.water; c.fillStyle = '#a8d0e0';
-  for (let i = 0; i < W.length; i += 3) { const k = W[i], y = (k / PW) | 0, x = k % PW; if (Math.sin(y * .45 - t * 3.2 + hash2(x, 0, 1) * 6) > .94) { if (c === HD.c) c.fillRect(x, y + .25, 1, .5); else { c.fillRect(x, y, 1, 1); if ((i & 7) === 0) c.fillRect(x, y + 1, 1, 1); } } }
+  for (let i = 0; i < W.length; i += 3) { const k = W[i], y = (k / PW) | 0, x = k % PW; if (Math.sin(y * .45 - t * 3.2 + hash2(x, 0, 1) * 6) > .94) { if (c === HD.c && HD.d > 4) foamFine(c, x, y + .25, 1.1, .8, '168,208,224'); else if (c === HD.c) c.fillRect(x, y + .25, 1, .5); else { c.fillRect(x, y, 1, 1); if ((i & 7) === 0) c.fillRect(x, y + 1, 1, 1); } } }
   if (!G) { wxDrawPixel(c); return; }
   // build slots
   SLOTS.forEach((s, i) => {
@@ -135,11 +135,11 @@ function paintWorld() {
     else { drawRot(c, w.set, w.x / 2, w.y / 2, w.ang, wreckLook(w)); if (w.tur) { if (w.tur.z > 0) drawRotSh(c, w.tur.set, (w.x + w.tur.ox) / 2 + 2, (w.y + w.tur.oy) / 2 + 2, w.tur.ang); drawRot(c, w.tur.set, (w.x + w.tur.ox) / 2, (w.y + w.tur.oy - w.tur.z) / 2, w.tur.ang, wreckLook(w)); } }
     drawWreckFire(c, w); c.globalAlpha = 1;
   }
-  FX.draw(c, 0);
+  FX.draw(c, 0); drawGau(c);
   // depth-sorted ground objects
   const SNOWLIT = MAP.theme === 'winter';
   const items = [];
-  for (const j of G.jeeps || []) if (j.alive) items.push({ y: j.y, f: () => { drawRotSh(c, SPR.jeep.hull, j.x / 2 + 1, j.y / 2 + 1, j.ang); drawRot(c, SPR.jeep.hull, j.x / 2, j.y / 2, j.ang, Math.floor(j.walk / 4) % 2); if (j.gun !== undefined) pline(c, j.x / 2, j.y / 2 - 1, j.x / 2 + Math.cos(j.gun) * 4, j.y / 2 - 1 + Math.sin(j.gun) * 4, '#1a1a14'); if (j.hp < j.max) hpBar(c, j.x / 2, j.y / 2 - 8, 8, j.hp / j.max); } });
+  for (const j of G.jeeps || []) if (j.alive) items.push({ y: j.y, f: () => { drawRotSh(c, SPR.jeep.hull, j.x / 2 + 1, j.y / 2 + 1, j.ang); drawRot(c, SPR.jeep.hull, j.x / 2, j.y / 2, j.ang, Math.floor(j.walk / 4) % 2); if (j.gun !== undefined && c === HD.c && HD.d > 4) jeepGun(c, j); else if (j.gun !== undefined) pline(c, j.x / 2, j.y / 2 - 1, j.x / 2 + Math.cos(j.gun) * 4, j.y / 2 - 1 + Math.sin(j.gun) * 4, '#1a1a14'); if (j.hp < j.max) hpBar(c, j.x / 2, j.y / 2 - 8, 8, j.hp / j.max); } });
   CIV.items(items, c); BLD.items(items, c);   /* houses, the church and the windmill (20 Dec) */   /* refugees sort with the soldiers (build 120) */
   for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away && !so.inB) items.push({ y: so.y, sol: so }); }   /* men inside their house are out of sight (James, 21 Dec) */
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z <= 0) items.push({ y: so.y, sol: so });
@@ -232,7 +232,7 @@ function paintWorld() {
     // pale airframes (grey AWACS, F-15, Bear...) all but vanish over snow: give them a dark rim on winter maps
     if (snowy && PALE_AIR[a.k]) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { drawRotSh(c, acS(a), a.x / 2 + ox, a.y / 2 + oy, a.ang); drawRotSh(c, acS(a), a.x / 2 + ox, a.y / 2 + oy, a.ang); }
     const set = acS(a), pic = a.spr || a.k; drawDoors(c, pic, a, a.x / 2, a.y / 2, false, doorFrame(pic, a)); drawReheat(c, a, set, a.spr || a.k); drawRot(c, set, a.x / 2, a.y / 2, a.ang, animBank(a, a.x, a.y, a.ang, set));
-    if (hasProps(a)) drawProps(c, a); else if ((a.spr || a.k) === 'tu95') bearProps(c, a);
+    if (a.k === 'a10') gauFlame(c, a); if (hasProps(a)) drawProps(c, a); else if ((a.spr || a.k) === 'tu95') bearProps(c, a);
   }
   if (!an2) drawAn2Air(c);
   AMB.drawAir(c);

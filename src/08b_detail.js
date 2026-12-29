@@ -99,7 +99,7 @@ Object.assign(HD, {
     const V = this.cur, D = this.D, T = TILE[D], X0 = Math.max(0, Math.floor(V.x0 / T)), Y0 = Math.max(0, Math.floor(V.y0 / T)), X1 = Math.min(Math.ceil(PW / T), Math.ceil((V.x0 + V.w) / T)), Y1 = Math.min(Math.ceil(PH / T), Math.ceil((V.y0 + V.h) / T));
     for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const t = this.tile(x, y, D, 1);
       if (t) di.call(c, t, x * T, y * T, T, T); else { const w = Math.min(T, PW - x * T), h = Math.min(T, PH - y * T); di.call(c, FX.decal, x * T, y * T, w, h, x * T, y * T, w, h); } }
-    if (this.marks.size) { const M = 64; c.imageSmoothingEnabled = D < this.md; for (let y = Math.max(0, Math.floor(V.y0 / M)); y * M < V.y0 + V.h; y++) for (let x = Math.max(0, Math.floor(V.x0 / M)); x * M < V.x0 + V.w; x++) { const m = this.marks.get(y * 1024 + x); if (m) di.call(c, m.canvas, x * M, y * M, M, M); } c.imageSmoothingEnabled = false; }
+    if (this.marks.size) { const M = 64; c.imageSmoothingEnabled = D !== this.md; for (let y = Math.max(0, Math.floor(V.y0 / M)); y * M < V.y0 + V.h; y++) for (let x = Math.max(0, Math.floor(V.x0 / M)); x * M < V.x0 + V.w; x++) { const m = this.marks.get(y * 1024 + x); if (m) di.call(c, m.canvas, x * M, y * M, M, M); } c.imageSmoothingEnabled = false; }
   },
   ahead(D, x0, y0, w, h) {   // the ground just outside the view, or for the next level in
     const T = TILE[D]; for (let y = Math.max(0, Math.floor(y0 / T)); y * T < Math.min(PH, y0 + h); y++) for (let x = Math.max(0, Math.floor(x0 / T)); x * T < Math.min(PW, x0 + w); x++) { const e = this.tiles[D].get(y * 1024 + x); if (this.warm && e && e.v) this.asked++; this.tile(x, y, D, 2); }
@@ -193,9 +193,9 @@ function hdFade(VX, VY, sx, sy) {
 // ------------------------------ sprites ------------------------------
 /* any canvas picture with no finer version: smoothed by the pixel smoother, once for level 2, twice for level 4 */
 function hdUp(cv, D, pri = 0) {
-  if (D > 4) D = 4;   // a hand-drawn picture has nothing more to show beyond this
+  if (D > 4 && !cv.hd && cv.width * cv.height > 6400) D = 4;   // a big plain picture has nothing more to show beyond this
   const m = cv.up || (cv.up = new Map()); return HD.get(m, D, function* () {
-    if (cv.hd) { const p = cv.hd(); yield; return placePic(p, D); }   // it has a finer picture of its own (08d_places.js)
+    if (cv.hd) { const p = relAt(D, () => cv.hd()); yield; return placePic(p, D); }   // it has a finer picture of its own (08d_places.js)
     const w = cv.width, h = cv.height; let d = new Uint32Array(cv.getContext('2d').getImageData(0, 0, w, h).data.buffer), W = w, H = h;
     for (let s = 1; s < D; s *= 2) { d = scale2x(d, W, H); W *= 2; H *= 2; yield; }
     const p = new PM(W, H); p.d.set(d); return { v: p.canvas(), n: W * H * 4 };
@@ -218,9 +218,14 @@ function* spriteGen(set, p, k, D) {
   yield; const rl = RIM_LIGHT; RIM_LIGHT = set.rim; rotClean(at, sat, S, 1, shc); RIM_LIGHT = rl;
   return { v: [at.canvas(), sat.canvas()], n: S * S * 8 };
 }
-function* blockGen(set, p, k, D) { const B = D > 4 ? yield* vxFining(set, p) : vxBaked(set, p); if (D > 4) yield; const f = yield* vxFraming(B, k / set.n * TAU, set.S * D, VX_PPM * D, set.shc, set.shadowOnly); return { v: [f[0].canvas(), f[1].canvas()], n: (set.S * D) ** 2 * 8 }; }
-/* the closest level is for what is worth seeing closely: a bomber or a ship at that size would fill the store by itself */
-const hdLev = (set, D) => D > 4 && (!set.vox || set.S > HD_NEAR) ? 4 : D, HD_NEAR = 80;
+function* blockGen(set, p, k, D) { const B = D > 4 ? yield* vxFining(set, p) : vxBaked(set, p); if (D > 4) yield; const f = yield* vxFraming(B, k / set.n * TAU, set.S * D, VX_PPM * D, set.shc, set.shadowOnly); return D > 4 ? hdCrop(f, D) : { v: [f[0].canvas(), f[1].canvas()], n: (set.S * D) ** 2 * 8 }; }
+/* at the closest level a heading is kept without its empty margins (a ship's is two thirds nothing); at, in art pixels, says where it goes */
+function hdCrop(f, D) {
+  const W = f[0].w, b = [W, W, 0, 0]; for (const { d } of f) for (let y = 0, o = 0; y < W; y++) for (let x = 0; x < W; x++, o++) if (d[o]) { if (x < b[0]) b[0] = x; if (x > b[2]) b[2] = x; if (y < b[1]) b[1] = y; if (y > b[3]) b[3] = y; }
+  if (b[2] < b[0]) b.fill(0); const w = b[2] - b[0] + 1, h = b[3] - b[1] + 1, at = [b[0] / D, b[1] / D, w / D, h / D];
+  return { v: f.map(q => { const p = new PM(w, h); for (let y = 0; y < h; y++) p.d.set(q.d.subarray((y + b[1]) * W + b[0], (y + b[1]) * W + b[0] + w), y * w); const cv = p.canvas(); cv.at = at; return cv; }), n: w * h * 8 };
+}
+const hdLev = (set, D) => D > 4 && !set.vox ? 4 : D;   // a hand-drawn sprite has nothing more to show beyond level 4
 const hdFrame = (set, p, k, D0, pri = 0) => { const D = hdLev(set, D0); const m = set.hd || (set.hd = new Map()), key = D * 65536 + p * 256 + k, e = m.get(key); if (e && e.v) { e.used = HD.frame; if (pri === 2) HD.asked++; return e.v; } return HD.get(m, key, () => (set.vox ? blockGen : spriteGen)(set, p, k, D), pri, set.S * D < 200); };
 const hdSoon = (set, a, ph, x, y) => { if (HD.near(x, y)) { const n = set.fr.length; hdFrame(set, (((ph | 0) % n) + n) % n, rotIndex(set, a), HD.warm, 2); } };   // this heading at the next level, when there is time
 function hdRot(c, set, x, y, a, ph, sh) {
@@ -228,7 +233,7 @@ function hdRot(c, set, x, y, a, ph, sh) {
   const D = hdLev(set, HD.d), np = set.fr.length, k = rotIndex(set, a), p = (((ph | 0) % np) + np) % np; let f = hdFrame(set, p, k, D, set.hd && set.hd.get(D * 65536 + p * 256 + k)?.v ? 0 : HD.first(c, x, y, S));
   if (!f) for (const q of [1, set.n - 1]) { const e = set.hd.get(D * 65536 + p * 256 + (k + q) % set.n); if (e && e.v) { f = e.v; break; } }   // the next heading round will do for a frame or two
   if (!f) { if (!set.fr[p][k]) rotFrame(set, p, k); f = [set.fr[p][k], set.sh[p][k]]; }
-  const di = c.drawImage, i = f[sh]; i.fine = true; di.call(c, i, hdSnap(x - S / 2), hdSnap(y - S / 2), S, S);
+  const di = c.drawImage, i = f[sh], X = hdSnap(x - S / 2), Y = hdSnap(y - S / 2); i.fine = true; if (i.at) di.call(c, i, X + i.at[0], Y + i.at[1], i.at[2], i.at[3]); else di.call(c, i, X, Y, S, S);
 }
 function hdLine(c, x0, y0, x1, y1, col) {   // as pline, in fine pixels: two wide at level 2, three at level 4
   const D = HD.d, T = D > 4 ? 5 : D > 2 ? 3 : 2, o = T >> 1; c.fillStyle = col; if (hdOut(c, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2 + 2)) return;
@@ -247,6 +252,7 @@ function hdDot(c, x, y, s) {   // a speck: square at level 2, its corners off at
 // ------------------------------ smoke, dust and fire ------------------------------
 /* the same lobed ball as puffShapes, with small lobes over it. Shapes are kept as numbers and coloured per shade. Radii come in
    steps, fine for small puffs and coarser for big ones, so a growing cloud does not need a new shape every frame */
+const PUFF8 = 34, puffD = (D, r) => D > 4 && r * 8 > PUFF8 ? 4 : D;   // only the small balls are worth making at the closest level: a big one is soft all over
 const PUFFX = new Map(), puffStep = R => R <= 16 ? R : R <= 32 ? Math.round(R / 2) * 2 : Math.round(R / 4) * 4;
 function puffFine(R, v) {
   const key = R * 8 + v; let s = PUFFX.get(key); if (s) return s; const S = R * 2 + 2, c = S / 2, Z = new Float32Array(S * S), Lt = new Float32Array(S * S), L = [[0, 0, .78, 0]];
@@ -265,20 +271,33 @@ function* puffGen(col, R, v) {
   const cv = pm.canvas(); cv.fine = true; return { v: cv, n: S * S * 4 };
 }
 function hdPuff(c, col, r, v, x, y) {
-  const D = Math.min(4, HD.d), R = puffStep(Math.max(1, Math.round(r * D))), key = col + R + v, e = HD.puffs.get(key), img = e && e.v ? (e.used = HD.frame, e.v) : HD.get(HD.puffs, key, () => puffGen(col, R, v), 0, true);
-  if (img) { const s = (R * 2 + 2) / D; c.drawImage(img, hdSnap(x - s / 2), hdSnap(y - s / 2), s, s); }
+  const D = puffD(HD.d, r), R = puffStep(Math.max(1, Math.round(r * D))), key = col + R + v, e = HD.puffs.get(key), img = e && e.v ? (e.used = HD.frame, e.v) : HD.get(HD.puffs, key, () => puffGen(col, R, v), 0, true);
+  if (img) { const s = (R * 2 + 2) / D, soft = D < HD.d; if (soft) c.imageSmoothingEnabled = true; c.drawImage(img, hdSnap(x - s / 2), hdSnap(y - s / 2), s, s); if (soft) c.imageSmoothingEnabled = false; }
   else { const B = BLOB[col], q = clamp(Math.round(r), 1, GFX.RMAX), S = q * 2 + 2; c.drawImage(B.cv, v * B.M, B.oy[q], S, S, hdSnap(x - q - 1), hdSnap(y - q - 1), S, S); }
 }
 function hdPuffSoon(col, r, v, x, y) {   // for the next level; not counted, as a cloud always needs a few new ones and its plain picture passes for it
-  if (!HD.near(x, y)) return; const R = puffStep(Math.max(1, Math.round(r * Math.min(4, HD.warm)))), a = HD.asked, l = HD.lack; HD.get(HD.puffs, col + R + v, () => puffGen(col, R, v), 2); HD.asked = a; HD.lack = l;
+  if (!HD.near(x, y)) return; const R = puffStep(Math.max(1, Math.round(r * puffD(HD.warm, r)))), a = HD.asked, l = HD.lack; HD.get(HD.puffs, col + R + v, () => puffGen(col, R, v), 2); HD.asked = a; HD.lack = l;
 }
 const CHAR = ['#14100c', '#241d18', '#382f28', '#54483c'];
+/* a tree without its leaves close to: limbs from the trunk that fork and fork again, thinner each time, lit along the upper left, with snow lying on them */
+function twigs(tp, S, R, sx, sy, burnt, P, SN) {
+  const lit = burnt ? P[2] : cmix(P[2], P[3], .4), mid = P[1], dk = cdark(P[0], .2), snow = hexc('#eef2f4'), c0 = S / 2, dot = (x, y, w, c, hi) => { const r = w / 2; for (let Y = Math.floor(y - r); Y <= y + r; Y++) for (let X = Math.floor(x - r); X <= x + r; X++) { if (X < 1 || Y < 1 || X >= S - 1 || Y >= S - 1) continue; const d = Math.hypot(X - x, Y - y); if (d > r + .3) continue; tp.set(X, Y, w > 1.6 && X - x + Y - y < -r * .5 ? hi : w > 2 && X - x + Y - y > r * .6 ? dk : c); } };
+  const grow = (x, y, a, len, w, lv, id) => {
+    const n = Math.max(2, Math.ceil(len)), bend = (hash2(id, sx, 461) - .5) * .7; let X = x, Y = y, A = a; const kids = lv < 4 ? (lv ? 3 : 3) : 0;
+    for (let i = 0; i <= n; i++) { const q = i / n; A = a + bend * q + Math.sin(q * 5 + id) * .12; if (Math.hypot(X - c0, Y - c0) > R * 1.02) break; const wt = SN && !burnt && hash2(id, i >> 2, 462) > .42; dot(X, Y, w * (1 - q * .5), wt && w < 2.2 ? snow : mid, wt ? snow : lit); X += Math.cos(A); Y += Math.sin(A);
+      for (let k = 1; k <= kids; k++) if (i === Math.round(n * k / (kids + .4))) grow(X, Y, A + (k & 1 ? 1 : -1) * (.45 + hash2(id + k, sy, 463) * .5), len * (.62 - k * .06) * (burnt && lv > 1 ? .5 : 1), Math.max(.7, w * .6), lv + 1, id * 5 + k); }
+  };
+  for (let k = 0; k < 7; k++) grow(c0, c0, (k + hash2(k, sx + sy, 464) * .6) / 7 * TAU, R * (.8 + hash2(k, sx, 465) * .22), Math.max(2.2, R * .085), 0, k + 1);
+  dot(c0, c0, Math.max(4, R * .16), mid, lit);
+}
 /* a tree's crown: the big clumps of paintTree with leaf clusters over them, or a fir's ragged branches */
 function hdTree(t, D, SN) {
   const key = D + '_' + t.x + '_' + t.y + (t.burnt ? 'b' : ''), C = HD.crowns; let e = C.get(key); if (e) return e;
   const R = t.r / 2 * D, S = Math.ceil(R * 2 + 6), tp = new PM(S, S), c0 = S / 2, sx = Math.floor(t.x / 2), sy = Math.floor(t.y / 2), tint = hash2(sx, sy, 321), P = t.burnt ? CHAR.map(h => hexc(h)) : t.pal, cx = P.map(c => SN || t.burnt ? c : tint > .5 ? cmix(c, hexc('#8a8a3a'), (tint - .5) * .3) : cmix(c, hexc('#1e4a34'), (.5 - tint) * .34));
   const ramp = [cdark(cx[0], .25), cx[0], cmix(cx[0], cx[1], .7), cmix(cx[1], cx[2], .4), cx[2], cmix(cx[2], cx[3], .6), SN ? cx[3] : clight(cx[3], .08), SN ? cx[3] : clight(cx[3], .2)], ember = hexc('#c8501e'), bare = t.bare || t.burnt;
-  const Z = new Float32Array(S * S), NX = new Float32Array(S * S), NY = new Float32Array(S * S);
+  const Z = new Float32Array(S * S), NX = new Float32Array(S * S), NY = new Float32Array(S * S), near = D > 4;
+  /* close to, single leaves: one to a cell of the picture, turned its own way, lit or shaded by itself, with a dark gap between */
+  const leaf = (x, y) => { const X = x + sx * D, Y = y + sy * D, i = Math.floor(X / 3.4), j = Math.floor(Y / 3.4); let best = 9, v = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const p = hash2(i + a, j + b, 341), q = hash2(i + a, j + b, 342), dx = X - (i + a + .5 + (p - .5) * .8) * 3.4, dy = Y - (j + b + .5 + (q - .5) * .8) * 3.4, w = p * TAU, u = dx * Math.cos(w) + dy * Math.sin(w), n = dy * Math.cos(w) - dx * Math.sin(w), d = u * u / 5.8 + n * n / 2; if (d < best) { best = d; v = (q - .5) * .5 - (dx * .06 + dy * .07); } } return best > 1 ? -.34 : v; };
   if (!t.conifer) {
     const L = [[0, 0, .74, .12]]; for (let i = 0; i < 5; i++) { const a = (i + hash2(sx, i, 322) * .7) / 5 * TAU; L.push([Math.cos(a) * .5, Math.sin(a) * .5, .5 + hash2(i, sy, 323) * .14, 0]); }
     for (let i = 0; i < (D > 2 ? 46 : 20); i++) { const a = hash2(sx + i, sy, 331) * TAU, d = Math.sqrt(hash2(sx, sy + i, 332)) * .88; L.push([Math.cos(a) * d, Math.sin(a) * d, (D > 2 ? .13 : .18) + hash2(i, sx + sy, 333) * .09, .62 * Math.sqrt(1 - d * d * .9)]); }
@@ -286,11 +305,14 @@ function hdTree(t, D, SN) {
   }
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const dx = (x + .5 - c0) / R, dy = (y + .5 - c0) / R, h = hash2(x + sx, y + sy, 324); let l;
-    if (t.conifer) { const d = Math.hypot(dx, dy), arm = Math.cos(Math.atan2(dy, dx) * 7 + tint * 6), tw = Math.abs(((d * (D > 2 ? 9 : 6) + arm * .8) % 1 + 1) % 1 - .5); if (d > .92 + arm * .16 + (h - .5) * .12 || (t.burnt && h > .72)) continue; l = -(dx * .62 + dy * .7) * .9 + arm * .22 + (1 - d) * .3 + (tw - .25) * .9 - (d > .75 ? .15 : 0); }
-    else { const z = Z[y * S + x]; if (!z || (bare && h > .5)) continue; l = -(NX[y * S + x] * .42 + dx * .55) * .62 - (NY[y * S + x] * .42 + dy * .55) * .7 + z * .22; }
+    if (t.conifer) { const d = Math.hypot(dx, dy), arm = Math.cos(Math.atan2(dy, dx) * 7 + tint * 6), tw = Math.abs(((d * (D > 2 ? 9 : 6) + arm * .8) % 1 + 1) % 1 - .5), an = Math.atan2(dy, dx); if (d > .92 + arm * .16 + (h - .5) * .12 || (t.burnt && h > .72)) continue; l = -(dx * .62 + dy * .7) * .9 + arm * .22 + (1 - d) * .3 + (tw - .25) * .9 - (d > .75 ? .15 : 0);
+      if (near) { l -= .12; for (let q = 1; q < 4; q++) { const rr = .98 - q * .22, n = 9 - q, ph = tint * 9 + q * 1.7, w = (an + ph) / TAU * n, k = Math.floor(w + .5), off = Math.abs(w - k), len = rr * (.8 + .2 * hash2(k + q * 20, sx, 343)); if (d < len * (1 - off * .9)) l = -(dx * .62 + dy * .7) * .8 + q * .15 - off * 1.15 + (d > len * (1 - off * .9) - .05 ? -.16 : 0); else if (d < (len + .07) * (1 - off * .8)) l -= .2; }   // whorl on whorl of boughs, each shading the one below
+        l += Math.sin((d * R * .9 + Math.abs(Math.sin(an * 8)) * 3) * 1.5) * .13 + (h - .5) * .14; } }
+    else { const z = Z[y * S + x]; if (!z || (bare && (near || h > .5))) continue; l = -(NX[y * S + x] * .42 + dx * .55) * .62 - (NY[y * S + x] * .42 + dy * .55) * .7 + z * .22; if (near && !bare) { const f = leaf(x, y); if (z < .3 && f < -.3) continue; l += f; } }
     tp.set(x, y, t.burnt && h > .28 && h < .29 ? ember : ramp[clamp(Math.floor((l + (h - .5) * .22) * 4.2 + 3.4), 0, 7)]);
   }
-  tp.outline(calpha(cdark(cx[0], .5), 215)); if (C.size > 160) C.delete(C.keys().next().value); e = { tp, S }; C.set(key, e); return e;
+  if (near && bare && !t.conifer) twigs(tp, S, R, sx, sy, t.burnt, cx, SN);
+  tp.outline(calpha(cdark(cx[0], .5), near ? (bare ? 60 : 150) : 215)); if (C.size > 160) C.delete(C.keys().next().value); e = { tp, S }; C.set(key, e); return e;
 }
 // ------------------------------ marks on the ground, close up ------------------------------
 /* a hole with its far wall in the sun, a broken rim of thrown earth, clods and rays round it: crater in 06_fx.js at a finer grain */

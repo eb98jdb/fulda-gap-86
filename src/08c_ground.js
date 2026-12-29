@@ -26,10 +26,17 @@ function fieldLook(F, i, c, X, Y, gx, gy, h, SN) {
   if (k === 'rows') { const r = pr / 1.5, ri = Math.floor(r), a = al / 1.25 + hash2(ri, i, 513), ai = Math.floor(a), dx = (r - ri - .5) * 1.5, dy = (a - ai - .5) * 1.25, d = Math.hypot(dx, dy) / (.52 + .14 * hash2(ri, ai, 514)); return d < 1 ? shade(c, .11 - .16 * ((dx * ca - dy * sa) + (dx * sa + dy * ca)) - d * .1 + (h - .5) * .08) : cmix(cdark(c, .14), GND.SOIL[h2 > .3 ? 0 : 1], .34); }   // beet: a leafy head every few feet
   return null;
 }
+/* a flower close to: four petals round a middle (2), 0 beside them */
+const petal = (X, Y) => { const x = (frac(X * 2) - .5) * 4, y = (frac(Y * 2) - .5) * 4, a = Math.abs(x), b = Math.abs(y); return a < .6 && b < .6 ? 2 : a > 1 && b > 1 ? 0 : 1; };
 function meadow(c, X, Y, gx, gy, h, D, SN) {
   const q = vnoise(X * .8, Y * .8, 12), b = hash2(gx, (gy + (hash2(gx, 0, 3) * 3 | 0)) / 3 | 0, 503);
+  if (SN && D > 4) { const i = Math.floor(X * 2), j = Math.floor(Y * 1.5); if (hash2(i, j, 515) > .994) { const x = frac(X * 2) - .5, y = 1 - frac(Y * 1.5), b = Math.abs(frac((x / (y + .3)) * 2.2 + hash2(i, j, 516)) - .5); if (y < .95 - Math.abs(x) && b < .2) return cmix(c, GND.SOIL[0], .7); } return shade(c, (q - .5) * .06 + (h > .997 ? .25 : b < .05 ? -.05 : 0)); }   // dead grass through the snow
   if (SN) return hash2(Math.floor(X * 2), Math.floor(Y * 1.5), 515) > .994 ? cmix(c, GND.SOIL[0], .5) : shade(c, (q - .5) * .06 + (h > .997 ? .25 : b < .05 ? -.05 : 0));
-  if (hash2(Math.floor(X * 2), Math.floor(Y * 2), 505) > .989 && vnoise(X * .07, Y * .07, 15) > .54 && !HD.TH.bare) { const v = Math.floor(vnoise(X * .05, Y * .05, 17) * 3 + hash2(Math.floor(X * 2), Math.floor(Y * 2), 506)) & 3; return GND.FLOW[v === 2 && !HD.poppies ? 0 : v]; }
+  if (hash2(Math.floor(X * 2), Math.floor(Y * 2), 505) > .989 && (D < 8 || petal(X, Y)) && vnoise(X * .07, Y * .07, 15) > .54 && !HD.TH.bare) { const v = Math.floor(vnoise(X * .05, Y * .05, 17) * 3 + hash2(Math.floor(X * 2), Math.floor(Y * 2), 506)) & 3; if (D > 4 && petal(X, Y) > 1) return v ? GND.STRAW[0] : GND.IGB[0]; return GND.FLOW[v === 2 && !HD.poppies ? 0 : v]; }
+  if (D > 4) {   // tufts: blades fanning from a root, with clover and bare spots between
+    const i = Math.floor(X * 1.1), j = Math.floor(Y * 1.1), r = hash2(i, j, 506); if (r > .72) { const x = X * 1.1 - i - .3 - r * .3, y = j + .85 - Y * 1.1, w = Math.abs(x) - y * .55, bl = Math.abs(frac((x / (y + .35)) * 2.6 + r * 9) - .5); if (y > 0 && y < .62 + r * .2 - Math.abs(x) * .5 && w < .08 && bl < .24) return shade(c, x < 0 ? .2 : .1); }
+    if (r < .05) { const x = frac(X * 2.2) - .5, y = frac(Y * 2.2) - .5; if (x * x + y * y < .12) return shade(c, x + y < 0 ? .06 : -.1); }
+  }
   return shade(c, (q - .5) * .2 + (b > .84 ? .11 : b < .15 ? -.12 : 0));
 }
 function railLook(X, Y, dy, c, over, gx, gy, h, SN) {
@@ -78,20 +85,20 @@ function* tileGen(tx, ty, D) {
       const px = x + M * D, py = y + M * D, gx = tx * T + x, gy = ty * T + y, X = (gx + .5) / D, Y = (gy + .5) / D, o = (y / D + M | 0) * n + (x / D + M | 0), h = hash2(gx, gy, 501), j = hash2(gx, gy, 504); if (X >= PW || Y >= PH) continue; let c = 0;
       const dr = at(rd, X, Y), dw = at(rv, X, Y), out = y * T + x;
       if (TERRAIN.rail && X < PW - 24) { const dy = Y - (PH - 13.5 + 3 * Math.sin(X / 37)); if (Math.abs(dy) < 4.3) { c = railLook(X, Y, dy, mean[o], dw < 10.5, gx, gy, h, SN); if (c) { pm.d[out] = c; continue; } } }
-      if (X >= IX && X < BX && dr >= 10 && hard[o] && !(Math.abs(X - IX - 41.5) < .5 && lum(src[o]) !== lum(P.IGB[6]) && lum(src[o]) !== lum(P.IGB[7])) && X - IX >= 1) { pm.d[out] = igbLook(X - IX, Y, mean[o], gx, gy, h, D, SN); continue; }
-      if (X >= BX && dr >= 10) {   /* the strip along the frontier: raked earth between its fences */
+      if (X >= IX && X < BX && dr >= (D > 4 ? 11.3 : 10) && (hard[o] || (D > 4 && dr < 14)) && !(Math.abs(X - IX - 41.5) < .5 && lum(src[o]) !== lum(P.IGB[6]) && lum(src[o]) !== lum(P.IGB[7])) && X - IX >= 1) { pm.d[out] = igbLook(X - IX, Y, mean[o], gx, gy, h, D, SN); continue; }
+      if (X >= BX && dr >= (D > 4 ? 11.3 : 10)) {   /* the strip along the frontier: raked earth between its fences */
         const bx = X - BX; if (bx >= 2 && bx < 3) { const q = frac(Y / 6) * 6; pm.d[out] = q < .8 ? cdark(P.IGB[6], .3) : bx > 2.3 && bx < 2.6 ? P.IGB[7] : cdark(HD.border[0], .15); continue; }
         if (bx >= 4 && bx < 5) { const q = frac(Y / 3) * 3; pm.d[out] = q < .7 && bx < 4.7 ? P.IGB[6] : shade(HD.border[1], (h - .5) * .1); continue; }
         const L = lum(src[o]), a = lum(HD.border[0]), b = lum(HD.border[1]), near = Math.min(Math.abs(L - a), Math.abs(L - b)) < .14 && cG(src[o]) >= cB(src[o]) && Math.abs(cR(src[o]) - cR(HD.border[0])) < 60;
-        if (near) { pm.d[out] = shade(cmix(HD.border[0], HD.border[1], .5), Math.sin(X * Math.PI) * .09 + (hash2(gx >> 1, gy >> 1, 502) - .5) * .14); continue; }
+        if (near || (D > 4 && dr < 14 && bx > 5)) { pm.d[out] = shade(cmix(HD.border[0], HD.border[1], .5), Math.sin(X * Math.PI) * .09 + (hash2(gx >> 1, gy >> 1, 502) - .5) * .14); continue; }
       }
-      if (hard[o]) { pm.d[out] = cl(px, py); continue; }
-      const f0 = id[o];
+      if (hard[o] && !(D > 4 && X >= IX && dr < 11.3)) { pm.d[out] = cl(px, py); continue; }
+      let f0 = id[o]; if (D > 4 && f0 === -6 && COAST && coastY(X * 2) - Y * 2 < -29.4 + (h - .5) * 2.5) f0 = fd[o];   // the back of the beach, not in steps
       if (f0 === -5 || f0 === -6) {   /* the sea and the beach */
         const lx = X * 2, ly = Y * 2, s = coastY(lx) - ly, v = vnoise(X * 1.1, Y * 1.4, 23);
         if (s > 0) { c = base(-5, X, Y, h, j); if (lum(c) > .5) c = shal; const w = Math.sin(ly * .85 + Math.sin(lx * .07) * 2.4 + vnoise(X * .16, Y * .16, 24) * 7); c = shade(c, w > .86 ? .1 : w < -.8 ? -.06 : 0); const q = s + Math.sin(lx * .05) * 3 + (v - .5) * 9; if (q < 3.4 || (q > 9 && q < 11 && v > .5)) c = cmix(c, P.FOAM[0], v > .38 ? .8 : .3); else if (q < 6) c = clight(c, .08);
           if (ICE && s > 10 && s < 120) { const f = fbm((X - .5) * .11, (Y - .5) * .11, 71) + (s < 40 ? .04 : 0) - s / 900 + (v - .5) * .02; if (f > .7) c = f < .708 ? P.ICEC[0] : Math.abs(vnoise(X * .5, Y * .5, 30) - .5) < .02 ? P.ICEC[2] : shade(cmix(P.ICEC[0], P.ICEC[1], vnoise(X * .3, Y * .3, 29)), (h - .5) * .05); else if (f > .685) c = cmix(c, P.ICEC[2], .55); } }   // pack ice, its edge showing pale and the rest of each floe under the water
-        else { c = base(-6, X, Y, h, j); const q = -s + (v - .5) * 5; c = q < 3 ? cmix(cdark(c, .12), P.FOAM[0], v > .62 ? .45 : 0) : shade(c, Math.sin(Y * 3.4 + vnoise(X * .3, Y * .3, 25) * 8) * .035 + (h - .5) * .09); const p = hash2(Math.floor(X * 2), Math.floor(Y * 2), 541); if (p > .985) c = P.PEB[p > .993 ? 0 : 1]; if (-s > 20 && hash2(gx, gy / 5 | 0, 542) > .8) c = cmix(c, reed, .55); }
+        else { c = base(-6, X, Y, h, j); const q = -s + (v - .5) * 5; c = q < 3 ? cmix(cdark(c, .12), P.FOAM[0], v > .62 ? .45 : 0) : shade(c, Math.sin(Y * 3.4 + vnoise(X * .3, Y * .3, 25) * 8) * .035 + (h - .5) * .09); const p = hash2(Math.floor(X * 2), Math.floor(Y * 2), 541); if (p > .985) { const u = frac(X * 2) - .5, w = frac(Y * 2) - .5, r = D > 4 ? Math.hypot(u, w * 1.3) : 0; if (r < .26 + (p - .985) * 12) c = r && u + w < -.12 ? clight(P.PEB[p > .993 ? 0 : 1], .2) : P.PEB[p > .993 ? 0 : 1]; } if (-s > 20 && hash2(gx, gy / 5 | 0, 542) > .8) c = cmix(c, reed, .55); }
       } else if (dw < 12 && dr < 10.5) {   /* a bridge: joints across the deck, a kerb, the parapet with its posts and shadow */
         const S = along(X, Y); if (dr < 7.7) c = frac(S / 6) < .03 ? P.DECK[3] : shade(P.DECK[frac(S / 6) < .5 ? 0 : 1], (h - .5) * .09 + (Math.abs(dr - 4.5) < .8 ? -.09 : 0) + .05); else if (dr < 8.4) c = shade(P.DECK[2], (h - .5) * .08); else if (dr < 9.3) c = frac(S / 3) < .2 ? P.DECK[1] : shade(P.DECK[2], .22); else c = dr < 10 ? P.DECK[3] : cdark(cl(px, py), .2);
         if (dr < .5 && Math.floor(S / 4) % 2 === 0) c = P.DASH[1];
@@ -100,17 +107,17 @@ function* tileGen(tx, ty, D) {
         if (ICE && (dw > 4.5 + (v - .5) || fbm(X * .15, Y * .15, 21) > .6)) { const q = Math.abs(v - .5); c = q < .018 ? P.ICEC[2] : shade(cmix(P.ICEC[0], P.ICEC[1], vnoise(X * .2, Y * .2, 26)), (h - .5) * .05 + (q < .05 ? .08 : 0)); }   // plates of ice with cracks between them
         else { c = w > .9 ? clight(c, .14) : w < -.8 ? cdark(c, .08) : c; if (dw > 6.9 && v > .5) c = cmix(c, P.FOAM[0], .22); if (h > .9985) c = P.FOAM[0]; }
       } else if (dr < 10) {
-        const raw = cl(px, py), lb = lum(raw), S = dr < .6 ? along(X, Y) : 0;
+        const raw = D > 4 ? cl(Math.round(px + (vnoise(X * 1.7, Y * 1.7, 548) - .5) * D * 3.4 + (h - .5) * 3), Math.round(py + (vnoise(X * 1.7, Y * 1.7, 549) - .5) * D * 3.4 + (j - .5) * 3)) : cl(px, py), lb = lum(raw), S = dr < .6 ? along(X, Y) : 0;
         if (dr > 8.4) c = shade(P.EDGE[h > .84 ? 2 : h > .6 ? 0 : 1], SN && j > .6 ? .4 : 0); else if (dr < .52 && Math.floor(S / 4) % 2 === 0 && !(SN && h > .6)) c = P.DASH[h < .16 ? 0 : 1];
         else {
-          c = SN && lb > .5 ? cl(px + Math.round((h - .5) * D * 2), py + Math.round((j - .5) * D * 2)) : cmix(P.ASPH[0], lb > .6 ? P.ASPH[0] : raw, .3); if (h < .12) c = cdark(c, .12); else if (h > .93) c = clight(c, .12);
+          c = SN && lb > .5 ? D > 4 ? shade(raw, (h - .5) * .06) : cl(px + Math.round((h - .5) * D * 2), py + Math.round((j - .5) * D * 2)) : cmix(P.ASPH[0], lb > .6 ? P.ASPH[0] : raw, .3); if (h < .12) c = cdark(c, .12); else if (h > .93) c = clight(c, .12);
           const q = Math.abs(dr - 4.5); if (q < .7) c = cdark(c, .12 * (1 - q / .7) + .03); if (vnoise(X * .12, Y * .12, 9) > .66) c = cdark(c, .1);
-          if (D > 2 && Math.abs(vnoise(gx * .05, gy * .05, 8) - .5) < .018 && vnoise(gx * .012, gy * .012, 10) > .5) c = cdark(c, .3); if (dr > 7 && h > .8 && !SN) c = cmix(c, P.DIRT[0], .35);
+          if (D > 4) { const wx = gx * .03 + (vnoise(X * .9, Y * .9, 550) - .5) * 1.6, wy = gy * .03 + (vnoise(X * .9, Y * .9, 551) - .5) * 1.6, k = Math.abs(vnoise(wx, wy, 8) - .5); if (k < .02 && vnoise(gx * .008, gy * .008, 10) > .52) c = k < .011 ? cdark(c, .32) : clight(c, .05); } else if (D > 2 && Math.abs(vnoise(gx * .05, gy * .05, 8) - .5) < .018 && vnoise(gx * .012, gy * .012, 10) > .5) c = cdark(c, .3); if (dr > 7 && h > .8 && !SN) c = cmix(c, P.DIRT[0], .35);
         }
       } else if (dw < 10.5) {   /* the bank: wet mud at the water, stones, clumps of reed */
         c = base(-3, X, Y, h, j); const v = hash2(Math.floor(X * 2), Math.floor(Y * 2), 543), r = vnoise(X * .5, Y * .5, 27); c = shade(c, (dw < 8.1 ? -.2 : 0) + (h - .5) * .12);
-        if (r > .52 && dw > 7.9) { const b = hash2(gx, (gy + (hash2(gx, 1, 3) * 5 | 0)) / 5 | 0, 544); if (b > .5) c = shade(reed, b > .8 ? .16 : b < .6 ? -.2 : 0); } else if (v > .9) c = shade(P.PEB[v > .95 ? 0 : 1], (h - .5) * .15);
-      } else if (dr < 12) { c = base(-4, X, Y, h, j); const v = hash2(gx >> 1, gy >> 1, 545); c = v > .88 ? P.PEB[v > .95 ? 0 : 1] : shade(c, (v - .5) * .14); if (SN && v > .3) c = P.SNOW[v > .6 ? 0 : 1]; }
+        if (r > .52 && dw > 7.9) { const b = hash2(gx, (gy + (hash2(gx, 1, 3) * 5 | 0)) / 5 | 0, 544); if (b > .5) c = shade(reed, b > .8 ? .16 : b < .6 ? -.2 : 0); } else if (v > .9) { const u = frac(X * 2) - .5, w = frac(Y * 2) - .5, k = D > 4 ? Math.hypot(u, w * 1.25) : 0; if (k < .24 + (v - .9) * 2.4) c = shade(P.PEB[v > .95 ? 0 : 1], (h - .5) * .15 - (k ? (u + w) * .3 : 0)); }
+      } else if (dr < 12) { c = base(-4, X, Y, h, j); const v = hash2(gx >> 1, gy >> 1, 545); c = v > .88 ? P.PEB[v > .95 ? 0 : 1] : shade(c, (v - .5) * .14); if (SN && D > 4) { const n = vnoise(X * 1.1, Y * 1.1, 546) * .75 + vnoise(X * 3.5, Y * 3.5, 547) * .25 + (h - .5) * .05; if (n > .42) c = shade(P.SNOW[0], (h - .5) * .04 - (n < .5 ? .1 : 0)); } else if (SN && v > .3) c = P.SNOW[v > .6 ? 0 : 1]; }
       else {
         let f = fd[o]; if (!one[o]) { f = -1; for (let q = -1; q < 2; q++) for (let r = -1; r < 2; r++) { const e = fd[o + q * n + r]; if (e > f && inField(HD.fields[e], X, Y)) f = e; } }
         const m = PATCH ? fbm((X - .5) * .03 + 11, (Y - .5) * .03, 61) + (vnoise(X * .7, Y * .7, 28) - .5) * .02 - 1 + PATCH * .95 : -1;
@@ -139,7 +146,7 @@ function hedgeRow(pm, D, x0, y0, n, hg, T, M, SN, TH) {
   const each = (cx, cy, r, f) => { for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(T, cy + r); y++) for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(T, cx + r); x++) { const dx = (x + .5 - cx) / r, dy = (y + .5 - cy) / r, d = dx * dx + dy * dy; if (d < 1) f(y * T + x, dx, dy, d, x, y); } };
   for (const [cx, cy, r] of L) for (const q of [.55, 1.1]) each(cx + q * D, cy + q * D * .8, r, k => { sm[k] = 1; });
   for (let k = 0; k < sm.length; k++) if (sm[k]) pm.d[k] = cdark(pm.d[k], SN ? .16 : .3);
-  for (const [cx, cy, r, t] of L) each(cx, cy, r, (k, dx, dy, d, x, y) => { const e = hash2(x + x0 * D, y + y0 * D, 555); if (d > .7 && e > .6) return; pm.d[k] = ramp[clamp(Math.floor((-dx * .55 - dy * .65 + Math.sqrt(1 - d) * .5 + (e - .5) * .7 + (t - .5) * .4) * 2 + 1.8), 0, 4)]; });
+  for (const [cx, cy, r, t] of L) each(cx, cy, r, (k, dx, dy, d, x, y) => { const e = D > 4 ? hash2((x + (y >> 1 & 1)) >> 1, y >> 1, 555) * .8 + hash2(x, y, 556) * .2 : hash2(x + x0 * D, y + y0 * D, 555); if (d > .7 && e > .6) return; pm.d[k] = ramp[clamp(Math.floor((-dx * .55 - dy * .65 + Math.sqrt(1 - d) * .5 + (e - .5) * .7 + (t - .5) * .4) * 2 + 1.8), 0, 4)]; });
 }
 /* what stands on the ground and used to be painted as single pixels: hay bales, telegraph poles and their wires. Art pixels */
 function groundThings(pm, ax, ay, TS, D, SN) {

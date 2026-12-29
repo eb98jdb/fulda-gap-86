@@ -167,7 +167,7 @@ function drawPilotChutes(c) {
     c.fillStyle = `rgba(0,0,0,${(.35 - f * .2).toFixed(2)})`; fleck(c, px + 4 * f - 2, p.y / 2 + 6 * f, 5, 2);
     if (p.capsule) {   // the F-111's whole cockpit comes down under one big canopy
       if (p.st === 'chute') c.drawImage(SPR.canopy, Math.round(px - 11 + Math.sin(p.sway) * 1.5), Math.round(py - 23), 23, 23 * SPR.canopy.height / SPR.canopy.width | 0);
-      const sw = Math.sin(p.sway); for (const [q, w] of [[-3, -8], [3, 8], [-1, -3], [1, 3]]) pline(c, px + q, py - 1, px + w + sw * 1.5, py - 10, 'rgba(40,40,34,.6)'); drawRot(c, SPR.capsule, px, py, -.5 + sw * .12); animChute(p, false);
+      const sw = Math.sin(p.sway); for (const [q, w] of [[-3, -8], [3, 8], [-1, -3], [1, 3]]) cord(c, px + q, py - 1, px + w + sw * 1.5, py - 10, 'rgba(40,40,34,.6)'); drawRot(c, SPR.capsule, px, py, -.5 + sw * .12); animChute(p, false);
     } else for (let i = 0; i < p.crew; i++) {
       const x = px + i * 14, y = py - i * 8;
       if (p.st === 'chute') c.drawImage(p.side === 'nato' ? SPR.canopy : SPR.canopyS, Math.round(x - 7.5 + Math.sin(p.sway + i) * 1.5), Math.round(y - 15));

@@ -414,12 +414,28 @@ CHECKS['positions engage enemies in range'] = r"""() => { const F = [];
   }
   return F; }"""
 
-CHECKS['targeting modes'] = r"""() => { const F = [];
-  loadLevel(0, 5); newGame(); G.supply = 1e4; const t = build(0, 'trench'); if (!t) return ['no trench'];
-  const a = spawnEnemy('inf', 0, 100), b = spawnEnemy('inf', 0, 400); b.hp = b.max * .3;
-  for (const m of TMODES) { t.mode = m; const p = pickT(t, [a, b]); if (p !== a && p !== b) F.push('mode ' + m + ' picked nothing'); }
-  t.mode = 'weak'; if (pickT(t, [a, b]) !== b) F.push('weak should pick the wounded one');
-  t.mode = 'strong'; if (pickT(t, [a, b]) !== a) F.push('strong should pick the healthy one');
+# 28 Dec (James: "Remove the different targeting modes ... they should just use intelligent targeting"): replaces the check of the six modes
+CHECKS['every position picks the target its fire does most to, and keeps to it'] = r"""() => { const F = [];
+  loadLevel(20, 5); newGame(); G.supply = 1e5; G.enemies = []; const mk = (type, d) => { const e = spawnEnemy(type, 0, d); e.vis = true; return e; };
+  const tw = (type, lv, br) => { const i = SLOTS.findIndex((_, j) => !G.towers.some(t => t.slot === j)); const t = build(i, type); while (t && t.level < Math.min(lv, 3)) upgrade(t); if (t && lv > 3) upgrade(t, br); return t; };
+  const best = (t, l) => { G.enemies = l; return pickT(t, l); }, name = e => e ? e.type : 'nothing';
+  const T = { m60: tw('trench', 4, 'B'), dragon: tw('trench', 4, 'A'), itv: tw('th', 3), abrams: tw('th', 4, 'A'), gun: tw('arty', 3), vulcan: tw('aa', 3) }; for (const k in T) if (!T[k]) return ['could not build ' + k];
+  const inf = mk('inf', 300), tank = mk('t72', 300), shilka = mk('shilka', 300), bmp = mk('bmp', 300);
+  for (const k of ['m60', 'vulcan']) if (best(T[k], [tank, inf]) !== inf) F.push(k + ' shoots at a tank with riflemen in reach');
+  for (const k of ['dragon', 'itv', 'abrams']) if (best(T[k], [inf, tank]) !== tank) F.push(k + ' wastes a missile on ' + name(best(T[k], [inf, tank])));
+  if (best(T.itv, [bmp, shilka]) !== shilka) F.push('the ITV leaves the Shilka for a BMP');
+  /* the one nearer the exit, when they are otherwise the same */
+  const a = mk('t72', 100), b = mk('t72', PATHS[0].len - 80); if (best(T.itv, [a, b]) !== b) F.push('the tank about to get through is left alone');
+  /* no second missile at one that is as good as dead */
+  const c = mk('t72', 300), d = mk('t72', 299); c.hp = 60; G.enemies = [c, d]; if (pickT(T.itv, [c, d]) !== c) F.push('a tank one hit from death is not finished off'); G.proj = [{ k: 'missile', tg: c, dmg: 170, type: 'AT' }]; if (pickT(T.itv, [c, d]) !== d) F.push('two missiles at a tank that needs one'); G.proj = [];
+  /* guns: the crowd, not the straggler */
+  const far = mk('inf', 700), men = [0, 1, 2, 3, 4].map(i => mk('inf', 300 + i * 8)); if (!men.includes(best(T.gun, [far, ...men]))) F.push('the howitzer picks a straggler, not the group');
+  /* it stays on a target: like for like is not a reason to change, and a better one waits two seconds */
+  const t = T.itv, e1 = mk('t72', 300), e2 = mk('t72', 340); G.enemies = [e1]; t.lock = null; t.lookT = 0; if (holdT(t, [e1]) !== e1) F.push('nothing picked'); G.enemies = [e1, e2]; for (let i = 0; i < 200; i++) { G.t += 1 / 30; if (holdT(t, [e1, e2]) !== e1) { F.push('it changed to a tank no better'); break; } }
+  e1.alive = false; if (holdT(t, [e2]) !== e2) F.push('it stays on a dead one');
+  const v = mk('bmp', 300), s2 = mk('t80', PATHS[0].len - 60); s2.hp = 150; G.enemies = [v, s2]; t.lock = v; t.lockT = G.t; t.lookT = 0; if (holdT(t, [v, s2]) !== v) F.push('it changed at once'); G.t += 2.5; if (holdT(t, [v, s2]) !== s2) F.push('it never changes to a much better target');
+  /* nothing left to set: no button in the menu, no line in the panel */
+  for (const k in T) { G.menu = { kind: 'tower', tower: T[k] }; const M = menuItems(); if (M.items.some(i => i.id === 'tgt' || /target/i.test((i.info && i.info.title) || ''))) F.push(k + ' still has a targeting button'); if (/Targeting/.test(towerInfo0(T[k]).lines.join())) F.push(k + ' still lists a targeting mode'); } G.menu = null; newGame();
   return F; }"""
 
 CHECKS['battle log and turning point'] = r"""() => { const F = [];
@@ -1449,6 +1465,18 @@ CHECKS['what the Special Forces do counts for their Drop Zone'] = r"""() => { co
     k = t.kills; const e = put('inf'); LASTBY = { strike: { k: 'a10' } }; hurt(e, 1e4, 'SA', 'a10'); LASTBY = null; if (t.kills !== k) F.push('your own A-10 is counted for the Drop Zone'); if (!(G.killsW.Partisans > 0)) F.push('partisans are gone from the list of weapons');
     if (/faster/.test(towerInfo0(Object.assign({}, t, { rank: 2 })).lines.join())) F.push('the Drop Zone is promised faster fire');
   } finally { LASTBY = null; newGame(); } return F; }"""
+
+
+CHECKS['A resupply Huey arriving from any side reaches its landing spot'] = r"""() => { loadLevel(25, 5); newGame(); G.supply = 1e6; const t = build(0, 'trench'), F = []; let stuck = 0; const ha = hueyArrive; hueyArrive = () => {};
+  try { for (let r = 20; r <= 300; r += 40) for (let k = 0; k < 24; k++) { const a = { k: 'huey', x: t.x + r, y: t.y, hx: t.x, hy: t.y, ang: k / 24 * TAU, st: 'in', z: 40, rot: 0, trip: 1, aboard: [], tgt: t };
+    for (let i = 0; i < 30 * 30 && a.st === 'in'; i++) { G.t += 1 / 30; updHuey(a, 1 / 30); } if (a.st === 'in') stuck++; }
+  if (stuck) F.push(stuck + ' of 192 circle it for ever'); } finally { hueyArrive = ha; newGame(); } return F; }"""
+
+
+CHECKS['An AC-130 called in anywhere on the map reaches its orbit'] = r"""() => { loadLevel(29, 5); newGame(); const bad = []; let n = 0;
+  for (let x = 40; x < WW; x += 90) for (let y = 40; y < WH; y += 90) { G.air = []; G.wx = 'clear'; G.abilLv.para = 3; castSpectre(x, y); const a = G.air.find(a => a.k === 'ac130'); if (!a) return ['no AC-130 came']; n++;
+    for (let i = 0; i < 30 * 40 && a.st === 'in'; i++) updSpectre(a, 1 / 30); if (a.st === 'in') bad.push(x + ',' + y); }
+  newGame(); return bad.length ? [bad.length + ' of ' + n + ' never get there, such as ' + bad.slice(0, 3).join(' ')] : []; }"""
 
 
 def main():

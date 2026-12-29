@@ -59,6 +59,7 @@ const TDEF = {
   },
 };
 function towerStats(type, lv, br) {
+  if (TDEF[type].sup) return { range: 0 };
   if (type === 'dz') return { ops: [1, 2, 3][clamp(lv, 1, 3) - 1], range: 120 };
   if (type === 'ce') {
     if (lv <= 3) return [null, { sites: 1, slow: .55, range: 210 }, { sites: 2, slow: .45, range: 225 }, { sites: 3, slow: .38, range: 240, ditch: true }][lv];
@@ -112,6 +113,7 @@ function towerGains(type, lv, br, nlv, nbr) {
 function towerRange(type, lv, br) { const s = towerStats(type, lv, br); return type === 'trench' ? s.milan && s.milan.night ? s.milan.range : s.leash + 40 : s.viper ? s.viper.range : s.range; }
 function statLines(type, lv, br) {
   const s = towerStats(type, lv, br), L = [];
+  if (TDEF[type].sup) return SUP_LINES[type].slice();
   if (type === 'trench') {
     L.push(`Soldiers ${s.soldiers}  ·  HP ${s.hp}  ·  Respawn ${s.respawn}s`, `Rifle ${s.dmg} dmg / ${s.rate}s (small arms)`);
     if (s.milan && s.milan.night) L.push(`Milan ${s.milan.dmg} AT / ${s.milan.cd}s  ·  range ${s.milan.range} in any weather`);

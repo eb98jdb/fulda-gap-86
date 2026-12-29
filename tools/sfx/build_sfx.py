@@ -7,6 +7,7 @@ pieces listed in CLIPS, filters and levels them, turns the beds into seamless lo
 small mono MP3 and writes them, base64, into one JS file that build.sh puts in both versions of the game.
 
   python3 tools/sfx/build_sfx.py [cache_dir]          (needs ffmpeg with libmp3lame, numpy)
+  python3 tools/sfx/build_sfx.py cache_dir gen pump   (makes only these clips; every other one is kept as it is in the file)
 """
 import base64, json, os, subprocess, sys, urllib.request
 import numpy as np
@@ -26,6 +27,16 @@ SOURCES = {
     205839: ('205/205839_3848664', 'dendolder', 'Passing Locomotive with freight cars Amsterdam Centraal Station', 'CC0'),
     267927: ('267/267927_5071238', 'Hazmattproductions', 'Freight train passing.wav', 'CC BY 3.0'),
     714978: ('714/714978_1661766', 'felix.blume', 'Freight train passing in desert with horn and slight wind', 'CC0'),
+    # 28 Dec: the five support units (07zze_support.js)
+    169940: ('169/169940_74558', 'JeffWojo', 'Generator StartUp, Run, Shutdown.wav', 'CC0'),
+    435730: ('435/435730_2328828', 'scivirus', 'motor noise.wav', 'CC0'),
+    519027: ('519/519027_2247456', 'Kinoton', 'Industrial Conveyor Belt', 'CC0'),
+    386698: ('386/386698_5798760', 'tommy_mooney', 'ammo box opening.wav', 'CC0'),
+    697573: ('697/697573_4877546', 'JakLocke', 'Opening metal box', 'CC BY 4.0'),
+    438135: ('438/438135_2524442', 'craigsmith', 'G16-11-Police Teletype and Ambience.wav', 'CC0'),
+    340890: ('340/340890_843915', 'Filmscore', 'Old Gas Pump', 'CC0'),
+    693866: ('693/693866_9395330', 'Fission9', 'Helicopter Landing and Idle', 'CC0'),
+    244926: ('244/244926_3983630', 'hnhnh', 'fire-whoosh.wav', 'CC0'),
     # 28 Dec: the ten additions from the 28 Dec sound review
     205582: ('205/205582_71257', 'qubodup', 'A-10.ogg', 'CC0'),
     350574: ('350/350574_1181971', 'ycbcr', 'Low passing aeroplane, An-2R (HA-MEN), a bit farther', 'CC BY 4.0'),
@@ -231,6 +242,15 @@ CLIPS = {
     'nukeR':   dict(shots=[(265459, 0.55, 14.0)], band=(18, 6000), peak=-1, fo=5.0),   # the nuclear blast and its long rumble
     'tornado': dict(shots=[(349871, 8.6, 9.0)], band=(30, 9000), peak=-1, fo=2.5),   # RAF Tornado at low level
     'dig':     dict(shots=[(384361, t, .8) for t in (0.05, 1.65, 4.1, 6.15, 8.2, 10.4, 12.45)], band=(80, 9000), peak=-1, fo=.2),   # shovelling
+    # the support units
+    'gen':     dict(src=169940, cut=[(24.0, 8.4)], loop=8.0, band=(40, 5000), rms=-20),     # generators: the radars and the command post
+    'antenna': dict(src=435730, cut=[(.3, 3.5)], loop=3.1, band=(80, 6000), rms=-20),       # the motor that turns the air-warning radar
+    'conv':    dict(src=519027, cut=[(30.0, 6.4)], loop=6.0, band=(60, 6000), rms=-20),     # the ammunition carrier's conveyor
+    'ammobox': dict(shots=[(386698, 0, 1.9), (697573, 0, 1.7)], band=(80, 9000), peak=-1, fo=.2),   # boxes of rounds
+    'staff':   dict(src=438135, cut=[(20.0, 12.4)], loop=12.0, band=(150, 6000), rms=-20),  # command post: a teletype and a busy room
+    'pump':    dict(src=340890, cut=[(21.5, 6.4)], loop=6.0, band=(80, 7000), rms=-20),     # the fuel pump
+    'heliG':   dict(src=693866, cut=[(120.0, 8.4)], loop=8.0, band=(45, 8000), rms=-20),    # a helicopter on the ground, engine running
+    'fuelup':  dict(shots=[(244926, 0, 3.8)], band=(30, 9000), peak=-1, fo=.8),             # fuel going up
     'miclic':  dict(shots=[(854511, 0.0, 5.8)], band=(25, 9000), peak=-1, fo=1.5),   # line charge rocket launch (Giant Viper)
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
@@ -321,8 +341,10 @@ def finish(name, C, a, meta, src):
 
 
 def main():
-    out, total = {}, 0
+    out, total, only = {}, 0, sys.argv[2:]
+    old = json.loads(open(os.path.join(ROOT, 'src', '05g_sfxdata.js')).read().split('const SFX_DATA = ', 1)[1].split(';\nconst SFX_CREDITS', 1)[0]) if only else {}
     for name, C in CLIPS.items():
+        if only and name not in only: out[name] = old[name]; continue
         meta, dur, size = make(name, C); out[name] = meta; total += size
         srcs = meta['src'] if isinstance(meta['src'], list) else [meta['src']]
         print(f'{name:8s} {dur:5.1f}s {size // 1024:4d} KB  ' + ', '.join(f'{SOURCES[s][1]} ({SOURCES[s][3]})' for s in srcs) + (f'  {len(meta["hits"])} hits' if 'hits' in meta else ''))

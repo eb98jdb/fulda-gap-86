@@ -67,7 +67,8 @@ function towerBase(t) {
 function drawTower(c, t) {
   if (t.lifted) return;
   if (t.type === 'dz') { drawDZ(c, t); return; }
-  drawBase(c, t); const k = vehKey(t), V = SPR.veh, M = animUnit(t, t.x, t.y, V[k], 12), since = G.t - M.shot, up = builtK(t) >= .62, crewed = t.type !== 'trench' && k !== 'stinger'; if (t.built < BUILDUP + SETTLE) drawBuilders(c, t, crewed);
+  if (isSup(t)) { drawSupport(c, t); return; }
+  drawBase(c, t); if (t.sAmmo || t.sCp) drawSupGift(c, t); const k = vehKey(t), V = SPR.veh, M = animUnit(t, t.x, t.y, V[k], 12), since = G.t - M.shot, up = builtK(t) >= .62, crewed = t.type !== 'trench' && k !== 'stinger'; if (t.built < BUILDUP + SETTLE) drawBuilders(c, t, crewed);
   if (t.type === 'trench') {
     if (up && t.branch === 'C') drawMilanStack(c, t);
     if (up && (t.branch === 'A' || t.branch === 'C')) for (const sx of [-12, 12]) { drawRot(c, V[k].tur, (t.x + sx) / 2, (t.y - 8) / 2, t.ang, tubeFrame(M, sx < 0 ? 0 : 1, t)); if (since < 1.1 && (sx < 0) === (M.n % 2 === 1)) backblast(c, (t.x + sx) / 2 - Math.cos(t.ang) * 6, (t.y - 8) / 2 - Math.sin(t.ang) * 6, t.ang, since, 1); }

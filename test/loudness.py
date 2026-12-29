@@ -25,7 +25,7 @@ JS = r"""async()=>{
    return [s/SR/2,pk]; }
  /* the same with nothing played: the floor every take is measured above */
  const T={ tank:[()=>AU.tankgun(X,Y),2], exp:[()=>AU.explosion(X,1,Y),3], huge:[()=>AU.explosion(X,3,Y),4], collapse:[()=>AU.collapse(X,1),5], b16:[()=>AU.big16(X,true),4], cow:[()=>AU.animal('cow',X),2.5],
-  how8:[()=>AU.howitzer(X,true),3], lance:[()=>AU.lanceLaunch(X),3], hawk:[()=>AU.hawkLaunch(X),3], crush:[()=>AU.crush(X),2.5] };
+  how8:[()=>AU.howitzer(X,true),3], lance:[()=>AU.lanceLaunch(X),3], hawk:[()=>AU.hawkLaunch(X),3], crush:[()=>AU.crush(X),2.5], fuelup:[()=>AU.fuelUp(X,Y),4] };
  const out={};
  for(const [k,[fn,secs]] of Object.entries(T)){ const [e0]=await meas(()=>{},secs); let e=0,pk=0; seed=7; const N=8; for(let i=0;i<N;i++){ const m=await meas(fn,secs); e+=Math.max(1e-12,m[0]-e0)/N; pk=Math.max(pk,m[1]); } out[k]={e:10*Math.log10(e), pk:20*Math.log10(pk)}; }
  return out; }"""
@@ -47,6 +47,8 @@ async def main():
     # the ten additions (28 Dec): the heavy test units' rockets stay under the 8-inch guns; a crushed car under a tank gun
     if max(r['lance']['e'], r['hawk']['e']) > r['how8']['e'] - 3: F.append('a HAWK or Lance launch is as loud as an 8-inch gun')
     if r['crush']['e'] > r['tank']['e'] - 6: F.append('a crushed car is nearly as loud as a tank gun')
+    # the support units (28 Dec): burning fuel fills out an explosion, it does not drown it
+    if r['fuelup']['e'] > r['huge']['e'] - 3: F.append('burning fuel is nearly as loud as the huge explosion')
     if r['b16']['e'] > -11.8: F.append('the battleship guns are louder than -11.8 dB')
     if r['b16']['e'] < max(v['e'] for k, v in r.items() if k != 'b16') - 1: F.append('the battleship guns are no longer the loudest sound')
     F += ['page error: ' + e for e in errs]

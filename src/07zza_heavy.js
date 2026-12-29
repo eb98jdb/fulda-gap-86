@@ -28,10 +28,10 @@ function heavyWait(t, dt, dmg, seen) { t.hvT = seen ? (t.hvT || 0) + dt : 0; ret
 
 // ---- HAWK ----
 function updHawk(t, dt, step) {
-  const s = t.st, R = rg(t, s.range), far = e => dist(t.x, t.y, e.x, e.y) >= s.min;
+  const s = t.st, R = airReach(rg(t, s.range)), far = e => dist(t.x, t.y, e.x, e.y) >= s.min;
   const up = f => G.air.find(a => f(a) && !a.down && a.x > 0 && a.y > 0 && a.x < WW && a.y < WH && dist(t.x, t.y, a.x, a.y) <= R && far(a));
   const plane = up(a => a.k === 'an12' || a.k === 'tu95');   // the men in it are worth more than any helicopter
-  const e = plane || pickT(t, inRange(t.x, t.y, R, o => o.air && far(o) && airSeen(t, o, R))) || up(a => SOVJET[a.k]); if (!e) return;
+  const e = plane || holdT(t, inRange(t.x, t.y, R, o => o.air && far(o) && airSeen(t, o, R))) || up(a => SOVJET[a.k]); if (!e) return;
   const ok = aimTurn(t, e.x, e.y - (e.z || 0), dt, 2.6);
   if (t.cd > 0 || !ok) return;
   t.cd = s.reload + carry(t.cd, step); heavyShot(t);
@@ -48,7 +48,7 @@ function heavyLaunch(t, x, y, a, k) {
 }
 // ---- Striker ----
 function updStriker(t, dt, step) {
-  const s = t.st, e = pickT(t, inRange(t.x, t.y, rg(t, s.range), o => !o.air && dist(t.x, t.y, o.x, o.y) >= s.min)); if (!e || t.cd > 0) return;
+  const s = t.st, e = holdT(t, inRange(t.x, t.y, rg(t, s.range), o => !o.air && dist(t.x, t.y, o.x, o.y) >= s.min)); if (!e || t.cd > 0) return;
   t.cd = s.reload + carry(t.cd, step); heavyShot(t); t.ang = t.hullAng;   // the bin does not turn: the missile does, once it is out
   const [mx, my] = muzzle(t, 10);
   G.proj.push({ k: 'missile', x: mx, y: my, ox: mx, oy: my, ang: t.ang, spd: 90, acc: 160, max: 210, turn: 4.5, tg: e, dmg: s.dmg, type: 'AT', life: 7, wire: true, steer: HEAVY.steer });

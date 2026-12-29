@@ -154,7 +154,8 @@ function castSpectre(x, y) {
 function updSpectre(a, dt) {
   const ox = a.cx + Math.cos(a.th) * a.R, oy = a.cy + Math.sin(a.th) * a.R * .8;
   if (a.st === 'in') {
-    const d = dist(a.x, a.y, ox, oy), ang = Math.atan2(oy - a.y, ox - a.x); a.ang = turnTo(a.ang, ang, 1.5 * dt);
+    const d = dist(a.x, a.y, ox, oy), ang = Math.atan2(oy - a.y, ox - a.x); if (d > 300) a.nearT = 0; else a.nearT = (a.nearT || 0) + dt;
+    a.ang = turnTo(a.ang, ang, (a.nearT > 3 ? 9 : 1.5) * dt);   // called in by the map's edge, it could circle the start of its orbit for ever and never fire (found 29 Dec): after three seconds close by, turn in hard
     a.x += Math.cos(a.ang) * 220 * dt; a.y += Math.sin(a.ang) * 220 * dt; if (d < 30) a.st = 'orbit';
     return true;
   }

@@ -140,7 +140,7 @@ function sovUnit(type) {
 const TROOP = { 1: ['A', 'B', 'C', 'D'], 2: ['E', 'F', 'G', 'H'], 3: ['I', 'K', 'L', 'M'] };
 function natoUnit(t) {
   const sq = 1 + ((t.num || 1) - 1) % 3, tr = TROOP[sq][((t.num || 1) - 1) % 3], acr = `${ord(sq)} Squadron, 11th ACR`;   // short form: the card subtitle has to fit on one line
-  const k = t.type + (t.branch || '');
+  const k = t.type + (t.branch || ''); if (isSup(t)) return SUP_UNIT[t.type];
   return {
     trench: `${ord(randi(1, 3))} Platoon, Troop ${tr}, ${acr}`, trenchA: `Dragon team, Weapons Squad, ${ord(randi(1, 3))} Platoon, Troop ${tr}, ${acr}`, trenchB: `Weapons Platoon, Troop ${tr}, ${acr}`,
     dz: 'A-Team, 1st Battalion, 10th Special Forces Group',
@@ -180,7 +180,7 @@ function approach(a, tx, ty, dt, max, base, k, turn) {
   return d;
 }
 function updApache(a, dt) {
-  a.rot += dt * 32; a.sway += dt;
+  a.rot += dt * 32; a.sway += dt; if (a.farp) return farpRun(a, dt); a.dur0 = a.dur0 || a.dur;
   if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, a.ah64 ? AH64.call : 'SNAKE 6', '#9ad0ff');   /* look for Shilkas and SAMs before settling (build 119) */
   if (a.st === 'in') { const R = heliRoute(a, a.hx, a.hy), d = approach(a, R[0], R[1], dt, 280, 50, 1.6, 2.6); if (d < 8 && !a.via) { a.st = 'hover'; } return true; }
   if (a.st === 'hover') {
@@ -197,6 +197,7 @@ function updApache(a, dt) {
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 200);
     if (zsu) { a.hp -= dt * .22 * (a.ah64 ? AH64.armour : 1); if (Math.random() < dt * 8) { zsu.gb = (zsu.gb || 0) + 1; const [zx, zy] = gunTip(zsu, zsu.gb); FX.tracer(zx, zy, a.x + rand(-10, 10), airDrawY(a) + rand(-8, 8), trS()); } if (Math.random() < dt * 3) FX.add({ k: 'b', x: a.x, y: a.y, z: 20, vx: rand(-40, 40), vy: rand(-40, 40), vz: -5, drag: 1, ramp: RAMP.spark, r0: 2, r1: 1, life: 1.2, trail: .05, trailRamp: RAMP.smokeL }); }
     if (a.ah64 && a.hf <= 0 && a.hyd <= 0 && a.dur > 4) a.dur = 4;   // out of missiles and rockets: a few more gun runs, then home
+    if (a.dur <= 0 && farpTurn(a)) return true;   // down to the refuelling point, then back for more
     if (a.hp <= 0 || a.dur <= 0) { a.st = 'out'; if (a.i === 0) { if (a.ah64) RADIO.say(AH64.call, a.hp <= 0 ? 'Gunfighter taking ZSU hits, breaking off! Kill those Shilkas!' : `Gunfighter flight egressing, ${(a.kills || 0)} confirmed. Hope they let us keep these.`, { col: '#b8e0ff', pri: 1 }); else RADIO.say('SNAKE 6', a.hp <= 0 ? 'Taking heavy ZSU fire, breaking off! Kill those Shilkas!' : `Winchester. Snake flight egressing, ${(a.kills || 0)} confirmed.`, { col: '#9ad0ff', pri: 1 }); } }
     return true;
   }
@@ -270,8 +271,8 @@ function planeAA(a, dt) {
   if (a.hp < a.max * .3 && Math.random() < dt * 20) FX.blob(a.x - a.ux * 16, a.y - a.uy * 16, RAMP.fire, 2, 1, .2);
   for (const t of G.towers) {
     if (t.lifted || t.st.hawk /* the HAWK looks after itself: updHawk */ || !(t.type === 'aa' || (t.type === 'th' && t.branch === 'B'))) continue;
-    const R = rg(t, t.st.range) + 20; if (dist(t.x, t.y, a.x, a.y) > R) continue;
-    t.pcd = (t.pcd || 0) - dt; if (t.pcd > 0) continue;
+    const R = airReach(rg(t, t.st.range)) + 20; if (dist(t.x, t.y, a.x, a.y) > R) continue;
+    t.pcd = (t.pcd || 0) - dt * supRate(t); if (t.pcd > 0) continue;
     if (!a.engaged) { a.engaged = true; tsay(t, a.k === 'tu95' ? pick(['The Bear is in range! Everything we have, engage!', 'Big four-engine bomber overhead! Hosing it!']) : a.k === 'an12' ? pick(['Big transport overhead! Engaging!', 'Cub in range, weapons free!', 'Four-engine job, low and slow. Hosing it!']) : pick(['Jet in range, engaging!', 'Fast mover overhead, weapons free!']), { gap: 0, pri: 1 }); }
     LASTBY = t;
     if (t.st.stinger) {
@@ -412,7 +413,7 @@ function updHind(e, dt) {
     const t = jt || sovPick(G.towers.filter(t => !t.lifted && t.type !== 'trench' && !(t.type === 'aa' && t.branch === 'A') && dist(t.x, t.y, e.x, e.y) < 280), { cls: 'atgm', x: e.x, y: e.y, r: 280, dmg: 24 });
     if (t) {
       e.atCd = rand(10, 14); const ang = Math.atan2(t.y - hy, t.x - e.x);
-      G.proj.push({ k: 'shturm', x: e.x, y: hy, ang, spd: 90, acc: 260, max: 300, turn: 2.5, tw: t, life: 5 }); if (t.type !== 'jeep') sovMark(t, 24, 4);
+      G.proj.push({ k: 'shturm', x: e.x, y: hy, ang, spd: 90, acc: 260, max: 300, turn: 2.5, tw: t, life: 5, air: true }); if (t.type !== 'jeep') sovMark(t, 24, 4);
       FX.blob(e.x, hy, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(e.x, 'shturm');
       if (t.type === 'jeep') RADIO.say(CALLNAME.jeep + ' ' + t.num, 'Missile launch on us! Jink, jink!', { col: CALLCOL.jeep, key: 'jatgm' + t.id, gap: 10, pri: 1 });
       else if (canSmoke(t) && (t.smokeCd || 0) <= 0 && !smokeCovers(t)) popSmoke(t, true);
@@ -443,7 +444,7 @@ function updHRocket(p, dt) {
   if (f < 1) return true;
   FX.explode(p.x, p.y, p.bomb ? 1.05 : .65); hurtFriendly(p.x, p.y, p.bomb ? 34 : 26, p.bomb ? 34 : 22);
   const t = p.salvo.t && p.salvo.t.o && G.towers.includes(p.salvo.t.o) ? p.salvo.t.o : p.salvo.t; if (p.salvo.t && p.salvo.t.o && p.salvo.t.o.type === 'jeep' && dist(p.x, p.y, t.x, t.y) < 30 && t.alive) { t.hp -= 30; t.underFire = G.t; if (t.hp <= 0) killJeep(t); }
-  if (!p.salvo.hit && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 44) { p.salvo.hit = true; suppressTower(t, 2.4, pick(['Rockets! We are pinned down!', 'Rockets on our position, crews are under cover!'])); }
+  if (!p.salvo.hit && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 44) { p.salvo.hit = true; suppressTower(t, 2.4 * warnAir(), pick(['Rockets! We are pinned down!', 'Rockets on our position, crews are under cover!'])); }
   return false;
 }
 function updShturm(p, dt) {
@@ -456,7 +457,7 @@ function updShturm(p, dt) {
   p.tt = (p.tt || 0) - dt; if (p.tt <= 0) { p.tt = .02; FX.blob(p.x, p.y, RAMP.smokeL, 1, rand(2, 4), rand(.8, 1.3), { a: .7 }); FX.light(p.x, p.y, 22, .05, 'hot', .6); }
   if (dist(p.x, p.y, tx, ty) < 8 || p.life <= 0) {
     FX.explode(p.x, p.y, 1, { metal: !blind });
-    if (!blind && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 20) { suppressTower(t, 4.5, pick(['ATGM hit! We are hit, crew is shaken!', 'Missile hit the vehicle, we are out of action for a moment!']), 24); G.shake = Math.min(14, G.shake + 5); }
+    if (!blind && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 20) { suppressTower(t, 4.5 * (p.air ? warnAir() : 1), pick(['ATGM hit! We are hit, crew is shaken!', 'Missile hit the vehicle, we are out of action for a moment!']), 24 * (p.air ? warnAir() : 1)); G.shake = Math.min(14, G.shake + 5); }
     else if (blind) tsay(t, pick(['Missile went wide in the smoke!', 'Their ATGM lost us in the smoke!']), { k: 'sm3', gap: 10, pri: 1 });
     return false;
   }

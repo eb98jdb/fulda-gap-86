@@ -166,7 +166,7 @@ function paintWarm() {
 function renderWorld(live) {
   const D = HD.step(live); HD.frame++; HD.layLate(3); const nx = live ? HD.next() : 0, ask = nx && (HD.wait || HD.frame % 6 === 0);
   if (D !== HD.D) {   // the last picture stays on top for a moment and fades
-    const V = HD.cur; HD.old = SCREEN === 'play' ? (V ? { cv: V.cv, x0: V.x0, y0: V.y0, D: V.D, slot: V.slot, t: performance.now() } : { cv: pbuf, x0: 0, y0: 0, D: 1, slot: -1, t: performance.now() }) : null; HD.D = D;
+    const V = HD.cur; HD.old = SCREEN === 'play' ? (V ? { cv: V.cv, x0: V.x0, y0: V.y0, D: V.D, slot: V.slot, washed: V.washed, t: performance.now() } : { cv: pbuf, x0: 0, y0: 0, D: 1, slot: -1, washed: pbuf.washed, t: performance.now() }) : null; HD.D = D;
   }
   if (HD.old && performance.now() - HD.old.t > HD.FADE * 1000) HD.old = null;
   if (D === 1) { HD.cur = null; HD.c = null; HD.left = 0;

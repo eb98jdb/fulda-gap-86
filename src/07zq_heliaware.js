@@ -102,7 +102,13 @@ function skirt(o, tx, ty, cover) {
   }
   return o.via || [tx, ty];
 }
-const heliRoute = (a, tx, ty) => skirt(a, tx, ty, zsuCover), hindRoute = (e, tx, ty) => heliAware(e) ? skirt(e, tx, ty, aaCover) : [tx, ty];
+// A helicopter that came in side-on could circle its landing spot for ever, 40 metres out, never turning tightly enough to reach it (found 29 Dec by a
+// long unattended battle; the resupply Huey then blocked the next one). A normal approach covers the last 90 metres in under a second, so after five it is circling: turn it in.
+function unCircle(a, tx, ty) {
+  if (dist(a.x, a.y, tx, ty) > 90) { a.nearT = null; return; }
+  if (a.nearT == null) a.nearT = G.t; else if (G.t - a.nearT > 5) a.ang = turnTo(a.ang, Math.atan2(ty - a.y, tx - a.x), .15);
+}
+const heliRoute = (a, tx, ty) => { unCircle(a, tx, ty); return skirt(a, tx, ty, zsuCover); }, hindRoute = (e, tx, ty) => heliAware(e) ? skirt(e, tx, ty, aaCover) : [tx, ty];
 // going home: the heading for the map edge at x = ex, at the height with the least cover on the way
 function awayAng(o, ex = -220, route = heliRoute, cover = zsuCover) {
   if (o.exY === undefined) { let bs = 1e9; for (const d of [0, -130, 130, -260, 260, -400, 400]) { const y = clamp(o.y + d, 40, WH - 40), c = lineCover(o.x, o.y, ex, y, cover) + Math.abs(d) * DETOUR; if (c < bs) { bs = c; o.exY = y; } } }

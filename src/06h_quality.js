@@ -84,7 +84,7 @@ const CANVAS_GUARD = { s: null, probe: null, t: 3, n: 0, busy: false, pending: n
          and reset the map's trees and burn marks with it */
       if (typeof TERRAIN !== 'undefined' && TERRAIN.pm) TERRAIN.canvas = TERRAIN.pm.canvas(); else if (typeof TERRAIN !== 'undefined' && PATHS && PATHS.length) buildTerrain();
       FX.ground();   // the new, empty decal layer starts from the restored terrain
-      if (typeof UI !== 'undefined') UI.briefMap = null;
+      if (typeof UI !== 'undefined') { UI.briefMap = null; CRT.pic = null; }
       /* the smaller caches that are built on first use: forget them so they are drawn again */
       if (typeof panel !== 'undefined') panel.pat = null;
       if (typeof THERM !== 'undefined') { THERM.lut = null; THERM.fc = null; THERM.nz = null; }

@@ -140,16 +140,35 @@ function wxDrawPixel(c) {
     const P = WXV.bolt; for (let i = 0; i < P.length - 1; i++) { pline(c, P[i][0] + 1, P[i][1], P[i + 1][0] + 1, P[i + 1][1], 'rgba(140,170,255,.6)'); pline(c, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], '#f4f6ff'); }
   }
 }
-function wxDrawMain() {
-  if (WXV.dark > .01) { ctx.fillStyle = `rgba(14,18,28,${WXV.dark.toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
+/* the even washes of colour: overcast, winter, rain, then morning and evening light (drawTOD). Each covers the whole view, so they are laid on
+   the battlefield picture before it is enlarged to the screen (wxPre), a quarter of the work at the widest view and less on an iPad (28 Dec);
+   the result is the same. While one level of detail fades into another they go on the screen instead */
+function wxWash(c, x, y, w, h) {
+  if (WXV.dark > .01) { c.fillStyle = `rgba(14,18,28,${WXV.dark.toFixed(3)})`; c.fillRect(x, y, w, h); }
   // winter maps were washed out: pull the whites down and firm up the contrast a little
-  if (MAP && MAP.theme === 'winter' && QUAL.lv >= 2) { ctx.fillStyle = 'rgba(40,44,56,.12)'; ctx.fillRect(0, 0, LW, LH); }
-  else if (MAP && MAP.theme === 'winter') { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#dcdfe6'; ctx.fillRect(0, 0, LW, LH); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = 'rgba(70,70,74,.35)'; ctx.fillRect(0, 0, LW, LH); ctx.restore(); }
+  if (MAP && MAP.theme === 'winter' && QUAL.lv >= 2) { c.fillStyle = 'rgba(40,44,56,.12)'; c.fillRect(x, y, w, h); }
+  else if (MAP && MAP.theme === 'winter') { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#dcdfe6'; c.fillRect(x, y, w, h); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(70,70,74,.35)'; c.fillRect(x, y, w, h); c.restore(); }
   // rain soaks the ground: a cool, wet cast
-  if (WXV.rain > .05) { ctx.fillStyle = `rgba(18,32,52,${(WXV.rain * .11).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
-  // fog thickens with distance: the edges of the view go first
-  if (WXV.fog > .25 && QUAL.lv >= 3) { const cw = MAP && MAP.theme === 'winter' ? '150,160,176' : '200,206,204'; ctx.fillStyle = `rgba(${cw},${((WXV.fog - .25) * .3).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
-  else if (WXV.fog > .25) { const a = (WXV.fog - .25) * .7, cw = MAP && MAP.theme === 'winter' ? '150,160,176' : '200,206,204', g = ctx.createRadialGradient(LW / 2, LH / 2, LH * .32, LW / 2, LH / 2, LW * .62); g.addColorStop(0, `rgba(${cw},0)`); g.addColorStop(1, `rgba(${cw},${a.toFixed(3)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
-  drawTOD(); drawNight(); drawNightLamps();
+  if (WXV.rain > .05) { c.fillStyle = `rgba(18,32,52,${(WXV.rain * .11).toFixed(3)})`; c.fillRect(x, y, w, h); }
+}
+const wxFlat = () => WXV.fog <= .25 || QUAL.lv >= 3;   /* the fog's ring goes between the washes, so then they stay on the screen */
+function wxPre() {
+  const V = HD.cur, c = V ? V.cx : pc; WXV.pre = !HD.old && wxFlat(); (V || pbuf).washed = WXV.pre; if (!WXV.pre) return;
+  c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  if (V) { c.setTransform(1, 0, 0, 1, 0, 0); wxWash(c, 0, 0, V.cv.width, V.cv.height); wxFogFlat(c, 0, 0, V.cv.width, V.cv.height); drawTOD(c, 0, 0, V.cv.width, V.cv.height); }
+  else { const r = [Math.floor(camX() / 2) - 12, Math.floor(camY() / 2) - 12, Math.ceil(vw() / 2) + 25, Math.ceil(vh() / 2) + 25]; wxWash(c, ...r); wxFogFlat(c, ...r); drawTOD(c, ...r); }
+  c.restore();
+}
+function wxFogFlat(c, x, y, w, h) { if (WXV.fog > .25 && QUAL.lv >= 3) { const cw = MAP && MAP.theme === 'winter' ? '150,160,176' : '200,206,204'; c.fillStyle = `rgba(${cw},${((WXV.fog - .25) * .3).toFixed(3)})`; c.fillRect(x, y, w, h); } }
+function wxDrawMain(late) {
+  if (!WXV.pre) {
+    wxWash(ctx, 0, 0, LW, LH);
+    // fog thickens with distance: the edges of the view go first
+    wxFogFlat(ctx, 0, 0, LW, LH);
+    if (WXV.fog > .25 && QUAL.lv < 3) { const a = (WXV.fog - .25) * .7, cw = MAP && MAP.theme === 'winter' ? '150,160,176' : '200,206,204', g = ctx.createRadialGradient(LW / 2, LH / 2, LH * .32, LW / 2, LH / 2, LW * .62); g.addColorStop(0, `rgba(${cw},0)`); g.addColorStop(1, `rgba(${cw},${a.toFixed(3)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, LW, LH); }
+    drawTOD(ctx, 0, 0, LW, LH);
+  }
+  if (late) late();
+  drawNight(); drawNightLamps();
   if (WXV.flash > 0) { ctx.fillStyle = `rgba(226,232,255,${(WXV.flash * WXV.flash * (typeof CALM !== 'undefined' && CALM ? .08 : .55)).toFixed(3)})`; ctx.fillRect(0, 0, LW, LH); }
 }

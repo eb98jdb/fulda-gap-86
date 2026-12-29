@@ -43,6 +43,8 @@ function riverCrossings() {
 function segDist(x, y, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1, t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); }
 function onDeck(x, y, c) { if (Math.abs(x - c.cx) > 120 || Math.abs(y - c.cy) > 120) return false; for (let i = 1; i < c.pts.length; i++) if (segDist(x, y, c.pts[i - 1], c.pts[i]) < c.w) return true; return false; }
 // is this river water a ground unit may not stand in? (bridge decks and an open pontoon are dry)
+/* does a straight run between two points go through the water, off every bridge? */
+function riverBetween(x0, y0, x1, y1) { if (!RIVERP) return false; const n = Math.ceil(dist(x0, y0, x1, y1) / 6); for (let k = 0; k <= n; k++) if (riverWet(lerp(x0, x1, k / n), lerp(y0, y1, k / n))) return true; return false; }
 function riverWet(x, y) {
   if (rivNear(x, y) >= RIVX.wet + 2 || riverD(x, y) >= RIVX.wet) return false;
   for (const c of riverCrossings()) if (onDeck(x, y, c)) return false;

@@ -2,7 +2,7 @@
 from fgpaths import ROOT, CHROME
 import asyncio
 from playwright.async_api import async_playwright
-SETUP = r"""(aa)=>__TD.ev(`(()=>{ loadLevel(12, 77); newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=99999; UNL=unlockedAt(LAST); G.wx='clear';
+SETUP = r"""(aa)=>__TD.ev(`(()=>{ loadLevel(12, 77); DIFF.hpLevel = 1.22; /* the strength this scene was made for: mission 13 got tougher on 29 Dec */ newGame(); SCREEN='play'; G.hintQ=[]; HINTS_OFF=true; G.lives=99; G.supply=99999; UNL=unlockedAt(LAST); G.wx='clear';
   if (${aa}) for (let i=0;i<SLOTS.length;i++){ const t=build(i, i%2?'aa':'trench'); if(t){ upgrade(t); upgrade(t);} }
   G.haloPlan = { wave: 1 }; G.f15cd = 1e9; startWave(); return PATHS.length; })()`)"""
 RUN = r"""(secs)=>__TD.ev(`(()=>{ const log=[]; const rs=RADIO.say.bind(RADIO); RADIO.say=(w,t,o)=>{ if(/Halo|Magic|MAGIC|rotary/i.test(t)) log.push(w+': '+t); return rs(w,t,o); };

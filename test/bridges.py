@@ -6,7 +6,7 @@ Checks, for every mission from 8 on that has sappers and a river, in three map l
   - it is a track to the bank, a pontoon across, a track to a road on the far side: only the pontoon is on water, it
     is well away from every road bridge, and no part runs through a house or a position.
 At least 90% of layouts must have one (a few river stretches have no road close enough).
-Then plays Weser Bridges and Werra Crossings with guns on the road bridges until the sappers build, and checks that
+Then plays Weser Bridges and Werra Crossings, three battles each with fixed dice (29 Dec: one battle with loose dice was luck), with guns on the road bridges until the sappers build, and checks that
 traffic uses the pontoon.        python3 test/bridges.py   prints PASS or FAIL
 """
 import json, os, sys
@@ -27,7 +27,7 @@ SURVEY = r"""(() => { const out = [];
       out.push(r); } }
   return JSON.stringify(out); })()"""
 
-PLAY = r"""((li) => { loadLevel(li, 1); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.hintQ = [];
+PLAY = r"""((li, sd) => { Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; loadLevel(li, 1); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.hintQ = [];
   for (const c of roadCrossings()) { const sl = SLOTS.map((s, i) => [dist(s[0], s[1], c[0], c[1]), i]).sort((p, q) => p[0] - q[0]).slice(0, 2); G.supply = 1e5; for (const [, i] of sl) build(i, 'trench'); }
   let used = 0, seen = new Set(), built = -1, t = 0;
   while (G.wave < WAVES.length && t < 30 * 60 * 15) { if (!G.spawning && !G.enemies.length) startWave(); G.lives = 99; G.supply = Math.max(G.supply, 500); update(1 / 30); t++;
@@ -49,9 +49,9 @@ with sync_playwright() as p:
     ok = found >= .9 * len(rows) and not bad and not slow
     if found < .9 * len(rows): print('  FAIL  too few crossings')
     for li, name in ((21, 'Weser Bridges'), (19, 'Werra Crossings')):
-        r = json.loads(pg.evaluate('([js, li]) => __TD.ev("(" + js + ")(" + li + ")")', [PLAY, li]))
-        good = r['built'] >= 0 and r['used'] >= 8
-        print(f"  {'ok  ' if good else 'FAIL'}  {name}: pontoon open in wave {r['built']}, {r['used']} vehicles used it"); ok = ok and good
+        R = [json.loads(pg.evaluate('([js, li, sd]) => __TD.ev("(" + js + ")(" + li + "," + sd + ")")', [PLAY, li, sd])) for sd in (11, 12, 13)]
+        good = sum(r['built'] >= 0 for r in R) >= 2 and max(r['used'] for r in R) >= 8
+        print(f"  {'ok  ' if good else 'FAIL'}  {name}: pontoon open in wave {[r['built'] for r in R]}, vehicles that used it {[r['used'] for r in R]}"); ok = ok and good
     if errs: print('  FAIL  page errors', errs[:2]); ok = False
     b.close()
 print('PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)

@@ -68,7 +68,8 @@ function updSnipDrop(a, dt) {
 function snipWorth(e, s) {
   if (!e.alive || e.air || e.para || e.halo) return 0;
   if (e.svd) return 100;
-  if (e.type === 'eng') return e.task ? 90 : 70;
+  if (e.type === 'eng' && !e.task && !friendlySoldiers().some(so => dist(so.x, so.y, e.x, e.y) < 120)) return 0;   /* on the march, or carrying pontoons in the dead ground by the river, he is hard to tell from any other rifleman. Until 29 Dec the team shot every sapper it could see, one each two and a half seconds, so from mission 11 on hardly a pontoon was ever built */
+  if (e.type === 'eng' && e.task) return 90;
   if (e.def.r <= 6) { const near = friendlySoldiers().some(so => dist(so.x, so.y, e.x, e.y) < 120) || G.towers.some(t => dist(t.x, t.y, e.x, e.y) < 110); return near ? 60 : 40; }
   if (e.arm >= 2 && !e.buttoned && !e.def.boss) return 30;
   return 0;

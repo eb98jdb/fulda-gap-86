@@ -116,11 +116,12 @@ function bridgeAt(S, f) {
 }
 function setupEngineers() {
   PATHS.length = BASE_PATHS || PATHS.length; BASE_PATHS = PATHS.length;
-  G.bsite = null; G.bplan = feat('engineers') && !!RIVERP; G.bnone = new Set();   // planned when the first sapper nears the river
+  G.bsite = null; G.bplan = feat('engineers') && !!RIVERP; G.bnone = new Set(); G.bhalf = {};   // planned when the first sapper nears the river
 }
 // the first sapper on the move plans the crossing, against the positions as they stand
 function planBridge(e) {
   if (!G.bplan || G.bsite) return; G.bplan = false;
+  const H = G.bhalf[e.path]; if (H && e.d < H.s1) { delete G.bhalf[e.path]; if (trackOk(H.a, H.via[1], [H.a]) && trackOk(H.b, H.via[2], [H.b])) { G.bsite = H; return; } }   /* unless a position now stands on its track */
   let S = findBridgeSite(e.path, e.d + 60);
   if (!S) { G.bnone.add(e.path); S = findBridgeSite(null, 200); }   /* no crossing for this road: remembered, or its sappers drop the other road's site and search again every frame (30 ms a time) */
   if (S) G.bsite = Object.assign(S, { prog: 0, done: false, idx: -1 });
@@ -163,7 +164,7 @@ function updEngineer(e, dt) {
   }
   // build the pontoon bridge
   { const B = G.bsite;   // the sappers who planned it died before they reached the bank: the next ones plan for their own road
-    if (B && !B.done && e.path !== B.path && !G.bnone.has(e.path) && !G.enemies.some(o => o.alive && o.type === 'eng' && o.path === B.path) && !(B.started && G.spawns.some(s => s.type === 'eng' && s.path === B.path))) {   /* a half-built one is given up too, unless this wave has more sappers coming for it */ G.bsite = null; G.bplan = true; } }
+    if (B && !B.done && e.path !== B.path && !G.bnone.has(e.path) && !G.enemies.some(o => o.alive && o.type === 'eng' && o.path === B.path) && !(B.started && G.spawns.some(s => s.type === 'eng' && s.path === B.path))) {   /* a half-built one is given up too, unless this wave has more sappers coming for it */ if (B.prog > 0) G.bhalf[B.path] = B; /* it stays in the river, and the next sappers down that road finish it (29 Dec) */ G.bsite = null; G.bplan = true; } }
   if (G.bplan && e.d > 150) planBridge(e);
   const S = G.bsite;
   if (S && !S.done && e.path === S.path && e.d >= S.s1 - 6) {
@@ -176,7 +177,9 @@ function updEngineer(e, dt) {
   return false;
 }
 function drawBridgeSite(c) {
-  const S = G && G.bsite; if (!S || (!S.started && !S.done)) return;
+  if (!G) return; for (const k in G.bhalf) drawPontoon(c, G.bhalf[k]); const S = G.bsite; if (S && (S.started || S.done)) drawPontoon(c, S);
+}
+function drawPontoon(c, S) {
   const f = S.done ? 1 : clamp(S.prog, 0, 1), V = S.via; let tot = 0; for (let k = 1; k < V.length; k++) tot += dist(V[k - 1][0], V[k - 1][1], V[k][0], V[k][1]);
   if (c === HD.c && bridgeFine(c, S, tot, f)) return;
   for (let s = 0; s < tot * f; s += 2) {   // a dirt track, then grey-green pontoons on the water

@@ -25,7 +25,7 @@
     // a destroyed position gets rebuilt, like a player would
     if ((g.lostTowers || 0) > lostSeen) { for (let k = lostSeen; k < g.lostTowers; k++) plan.push(types.includes('th') ? 'th' : 'trench'); lostSeen = g.lostTowers; oi = 0; }
     /* window.__SUP = 'ammo,cp' : build these support units (07zze_support.js) once six positions stand, on the free site that helps most, saving up for them */
-    const bestSite = k => S.map((sl, i) => [i, g.towers.some(t => t.slot === i) ? -1 : g.towers.filter(o => supHelps(k, o) && supInReach(k, sl[0], sl[1], o)).length + order.slice(oi, oi + 9).filter(j => j !== i && Math.hypot(S[j][0] - sl[0], S[j][1] - sl[1]) < 250).length * .7]).sort((a, b) => b[1] - a[1])[0][0];
+    const bestSite = k => S.map((sl, i) => [i, g.towers.some(t => t.slot === i) ? -1 : g.towers.filter(o => supHelps(k, o) && supInReach(k, sl[0], sl[1], o)).length + order.slice(oi, oi + 9).filter(j => j !== i && Math.hypot(S[j][0] - sl[0], S[j][1] - sl[1]) < 250).length * .7 - cov[i] * .001]).sort((a, b) => b[1] - a[1])[0][0];
     if (window.__SUP && g.towers.length >= 6 && g.wave >= 3) {
       const k = window.__SUP.split(',').find(k => U.towers.has(k) && !g.towers.some(t => t.type === k));
       if (k) { if (g.supply < TDEF[k].cost) return calls(g); if (T.build(bestSite(k), k)) (window.__supAt = window.__supAt || []).push(k + ':' + g.wave); }

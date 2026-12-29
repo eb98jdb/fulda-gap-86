@@ -178,7 +178,7 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 18 */ { branches: ['thC'], enemies: ['at5'] },
   /* 19 */ { branches: ['ceC'] },                                   // the C-141 airlift (C141.from)
   /* 20 */ { towers: ['ammo'], branches: ['artyC'], feat: ['frog', 'asat'] },           // and the Tu-95 Bear
-  /* 21 */ { enemies: ['bmd'], feat: ['lynx'] },   // Kassel: Soest, the Lynx's base, is just up the road (07zzc_lynx.js)
+  /* 21 */ { towers: ['rap'], enemies: ['bmd'], feat: ['lynx'] },   // Kassel: Soest, the Lynx's base, is just up the road (07zzc_lynx.js)
   /* 22 */ { towers: ['ffr'], feat: ['spectre'] },
   /* 23 */ { feat: ['f104'] },                // Nuremberg: the FAC can get the last Luftwaffe Starfighters, from Memmingen just down the road
   /* 24 */ { towers: ['awr'], feat: ['ramx'] },                // the unidentified Soviet stealth fighter (07zz_ramx.js)
@@ -369,7 +369,7 @@ const SAVE_KEY = 'fuldagap85_campaign';
 const DIFFS = { recruit: { name: 'Recruit', hp: .8, supply: 1.15, desc: 'Weaker enemies, more supply' }, regular: { name: 'Regular', hp: 1, supply: 1, desc: 'As intended' }, veteran: { name: 'Veteran', hp: 1.2, supply: .9, desc: 'Tougher enemies, less supply' } };
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const csNew = () => ({ played: 0, won: 0, lost: 0, kills: 0, killsBy: {}, killsW: {}, built: {}, abil: {}, combos: 0, comboKills: 0, best: null, livesLost: 0, secs: 0, nukes: 0, fav: [], missions: {} });
-const SAVE_POS = ['trench', 'arty', 'aa', 'th', 'ce', 'dz', 'ammo', 'ffr', 'awr', 'cp', 'farp'];   /* positions a save may name (TDEF is not loaded yet here) */
+const SAVE_POS = ['trench', 'arty', 'aa', 'th', 'ce', 'dz', 'ammo', 'rap', 'ffr', 'awr', 'cp', 'farp'];   /* positions a save may name (TDEF is not loaded yet here) */
 /* keep what is sound in a save and drop only what is damaged: one bad entry used to blank the report, the roster or the high scores */
 function cleanProgress(p) {
   if (!isObj(p) || !Array.isArray(p.stars)) p = { stars: Array(20).fill(0), all: false, diff: 'regular' };

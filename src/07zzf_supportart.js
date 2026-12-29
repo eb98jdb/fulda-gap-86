@@ -3,7 +3,7 @@
 // in metres from its middle, facing the way the site faces. Drawing only: nothing here changes a battle, and nothing here
 // may call Math.random or fxRand.
 // ============================================================================
-const SUP_VEH = { ammo: 'm992', ffr: 'q37', awr: 'gama', cp: 'm577', farp: 'm978' };
+const SUP_VEH = { ammo: 'm992', rap: 'rapamb', ffr: 'q37', awr: 'gama', cp: 'm577', farp: 'm978' };
 const SV_TAN = rgba(150, 140, 104), SV_BOX = rgba(142, 116, 72), SV_BOXD = rgba(104, 82, 50), SV_YEL = rgba(206, 168, 58), SV_SHELL = rgba(108, 116, 74), SV_LT = rgba(132, 140, 98), SV_CAN = rgba(98, 100, 68), SV_RED = rgba(168, 52, 38), SV_ORG = rgba(232, 112, 42);
 /* trodden earth with a ragged edge, w by d metres, ruts running through it */
 function vxSupPad(w, d, seed) {
@@ -135,26 +135,79 @@ function vxPad() {
   const V = new Vox(-4.2, 4.2, -4.2, 4.2, .2), A = WINTER ? rgba(142, 140, 128) : rgba(104, 104, 74), B = WINTER ? rgba(158, 156, 146) : rgba(116, 116, 84), W = rgba(196, 192, 166);
   V.fill(-4, 4, -4, 4, 0, .1, (x, y) => Math.max(Math.abs(x), Math.abs(y)) < 3.5 + vnoise(x * 1.3 + 9, y * 1.3 + 9, 5) * .4, (x, y) => { const h = Math.abs(Math.abs(x) - 1.35) < .22 && Math.abs(y) < 1.7 || Math.abs(y) < .22 && Math.abs(x) < 1.35, worn = vnoise(x * 2.4 + 3, y * 2.4, 6) > .66; if (h && !worn) return W; const c = Math.max(Math.abs(x), Math.abs(y)) > 3.1 && Math.min(Math.abs(x), Math.abs(y)) > 2.7; if (c) return SV_ORG; return (Math.floor((x + 20) / .5) + (Math.floor((y + 20) / 1.6) & 1)) % 2 ? A : B; }); return V;
 }
+// ------------------------------ Regimental Aid Post ------------------------------
+/* the doctor's men: no rifles and no packs, and the dark blue beret of the medical corps */
+MEN.medGB = { ...MEN.gb, pack: null, len: 0, hat: 'beret', h: rgba(46, 50, 62), badge: rgba(196, 176, 96), web: rgba(150, 140, 100) };
+const RAP_GRN = rgba(36, 128, 72), RAP_WHT = rgba(232, 232, 220), RAP_BLK = rgba(150, 44, 36);
+/* FV432 ambulance, 5.25 x 2.8 m: no turret and no gun, flat roof hatches, stretcher poles strapped along the roof, the rear door open.
+   Its markings are under laced canvas covers, as they were in the field in Germany */
+function vxRapAmb(ph = 0) {
+  const V = new Vox(-3.4, 3.1, -1.6, 1.6, 2.6), c = hvGB(37); hvTracks(V, -2.5, 2.6, 1.4, .42, .85, ph);
+  V.box(-2.5, 1.5, -1.3, 1.3, .7, 1.9, c); V.slope(1.5, 2.5, -1.2, 1.2, .4, 1.5, 1.9, 2.5, 1.0, c);
+  hvHatch(V, 1.05, -.7, 1.9, .34, HV_GBK, HV_GBL); V.box(.55, 1.4, .3, 1.1, 1.85, 2.0, hvGrille); V.cyl('z', .2, .1, 0, .4, 1.85, 2.1, HV_GBK); V.cyl('z', .2, .1, 0, .3, 2.0, 2.18, HV_GBL);
+  V.cyl('z', -1.2, 0, 0, .68, 1.85, 1.98, HV_GBK); V.cyl('z', -1.2, 0, 0, .58, 1.9, 2.04, HV_GB); V.box(-1.24, -1.16, -.58, .58, 1.98, 2.08, HV_GBK);
+  for (const s of [-1, 1]) { V.box(1.85, 2.1, s < 0 ? -1.15 : .9, s < 0 ? -.9 : 1.15, 1.25, 1.6, VXC.lamp); for (const y of [.86, 1.06]) V.cyl('x', 0, s * y, 2.0, .06, -2.3, .1, SV_BOX); V.box(-2.1, -.1, s < 0 ? -1.1 : .84, s < 0 ? -.84 : 1.1, 1.92, 2.0, rgba(156, 148, 108)); }   // two folded stretchers on the roof
+  for (const s of [-1, 1]) { V.box(-2.0, -.7, s < 0 ? -1.42 : 1.28, s < 0 ? -1.28 : 1.42, 1.0, 1.75, SV_CAN); V.box(.1, 1.0, s < 0 ? -1.46 : 1.28, s < 0 ? -1.28 : 1.46, 1.1, 1.55, HV_GBL); }   // the covered panels and the side bins
+  V.box(-3.3, -2.5, 1.0, 1.12, .7, 1.85, c); V.box(-2.56, -2.44, -.8, .8, .8, 1.75, VXC.black); V.box(-2.9, -2.5, -.7, .7, .6, .72, VXC.metal); return V;
+}
+/* the penthouse: canvas on a frame against the back of the ambulance, open at the far end with a lamp inside */
+function vxRapTent() {
+  const V = new Vox(-2.6, 2.6, -2.5, 2.5, 2.8), C = [rgba(112, 116, 78), rgba(94, 98, 66), rgba(130, 132, 92)], top = (x, y) => 2.5 - Math.max(0, Math.abs(y) - .7) * .75 - .1 * Math.sin((x + 2.2) * 2.1) ** 2;
+  V.fill(-2.2, 2.2, -2.0, 2.0, 0, 2.6, (x, y, z) => { const t = top(x, y); return z < t && (z > t - .18 && !(x < -1.5 && Math.abs(y) < .7) || Math.abs(Math.abs(y) - 1.94) < .08); },
+    (x, y) => Math.abs(Math.abs(y) - .7) < .06 ? C[1] : Math.abs(((x + 2.2) % 1.1) - .05) < .07 ? C[1] : vnoise(x * 1.6 + 4, y * 1.6, 47) > .58 ? C[2] : C[0]);
+  V.cyl('z', 1.2, -1.1, 0, .16, 1.6, 2.7, VXC.black); V.cyl('z', 1.2, -1.1, 0, .26, 2.0, 2.2, VXC.metal); V.box(-.6, .3, .9, 1.5, 1.6, 2.02, C[2]); V.box(-2.1, -1.5, -.65, .65, .05, .15, rgba(196, 186, 150)); for (const x of [-2.1, 0, 2.0]) for (const s of [-1, 1]) V.fill(x - .06, x + .06, s < 0 ? -2.45 : 1.95, s < 0 ? -1.95 : 2.45, 0, 1.5, (a, y, z) => Math.abs(z - (2.45 - Math.abs(y)) * 2.8) < .14, rgba(150, 144, 112)); return V;
+}
+/* a stretcher on trestles, 1.9 m long; n: 0 empty with a folded blanket, 1 to 3 a wounded man, his head on a pillow: under a red blanket, a grey one
+   with a drip on its stand beside him, or a green one with an arm bandaged across his chest */
+const RAP_BLANKET = [rgba(134, 66, 54), rgba(134, 66, 54), rgba(122, 124, 122), rgba(88, 98, 64)];
+function vxRapBed(n = 0) {
+  const V = new Vox(-1.5, 1.5, -.8, .8, 2.2), B = rgba(166, 158, 116), W = RAP_BLANKET[n]; for (const x of [-.8, .8]) V.box(x - .06, x + .06, -.45, .45, 0, .5, VXC.metal); for (const s of [-1, 1]) V.cyl('x', 0, s * .42, .6, .08, -1.35, 1.35, SV_BOX); V.box(-1.05, 1.05, -.38, .38, .52, .64, B);
+  if (!n) { V.box(-.95, -.5, -.32, .32, .62, .82, W); return V; }
+  V.box(.6, 1.02, -.3, .3, .62, .78, RAP_WHT); V.dome(.72, 0, .22, .2, .22, .72, 1.05, 2, MAN.hand); V.box(.7, .86, -.21, .21, .92, 1.06, RAP_WHT); V.fill(-1.0, .5, -.38, .38, .6, 1.0, (x, y, z) => z < .98 - y * y * 1.6 - Math.max(0, -x - .7) * .3, (x, y) => Math.abs(x - .4) < .08 ? RAP_WHT : vnoise(x * 3 + 5, y * 3, 30 + n) > .66 ? cdark(W, .16) : W);
+  if (n === 2) { V.cyl('z', .3, .66, 0, .07, 0, 2.0, VXC.steel); V.box(.18, .42, .5, .76, 1.7, 2.1, rgba(206, 220, 214)); V.box(.26, .34, .3, .62, 1.0, 1.1, rgba(206, 220, 214)); } if (n === 3) { V.box(.0, .3, -.3, .3, .9, 1.1, RAP_WHT); V.box(.05, .25, .1, .3, 1.0, 1.15, MAN.hand); } return V;
+}
+/* the sign that brings the bearers in: RAP on a white board, laid back so it reads from above */
+const RAP_FONT = ['111 111 111', '101 101 101', '110 111 111', '101 101 100', '101 101 100'];
+function vxRapSign() {
+  const V = new Vox(-1.4, 1.4, -.9, .9, 1.6); for (const x of [-1, 1]) V.cyl('z', x, -.3, 0, .07, 0, 1.2, VXC.wood); V.box(-1.3, 1.3, -.72, .72, 1.1, 1.25, RAP_BLK); V.box(-1.2, 1.2, -.62, .62, 1.2, 1.35, RAP_WHT);
+  RAP_FONT.forEach((r, j) => [...r].forEach((k, i) => { if (k === '1') V.box(-1.1 + i * .2, -.9 + i * .2, -.5 + j * .2, -.3 + j * .2, 1.3, 1.45, rgba(28, 28, 30)); })); return V;
+}
+/* boxes of dressings, a stack of folded stretchers, jerrycans of water and the tea urn */
+function vxRapStore() {
+  const V = new Vox(-1.9, 1.9, -1.2, 1.2, 1.3); svCrate(V, -1.2, -.4, 0, .9, .7, .45); svCrate(V, -1.2, .4, 0, .9, .7, .45, 1); svCrate(V, -1.15, 0, .45, .9, .7, .4, 2); V.box(-1.45, -.85, -.22, .22, .84, .9, RAP_GRN); V.box(-1.4, -.9, -.05, .05, .9, 1.0, RAP_WHT); V.box(-1.2, -1.1, -.2, .2, .9, 1.0, RAP_WHT);
+  for (let i = 0; i < 4; i++) { const z = .05 + i * .16; for (const s of [-1, 1]) V.cyl('x', 0, -.55 + s * .16, z + .08, .07, -.4, 1.7, SV_BOX); V.box(-.2, 1.5, -.66, -.44, z, z + .12, i & 1 ? rgba(150, 142, 104) : rgba(172, 164, 122)); }
+  for (const x of [.1, .5, .9]) V.box(x - .16, x + .16, .3, .75, 0, .55, HV_GB); V.box(1.25, 1.75, .3, .8, 0, .5, SV_BOX); V.cyl('z', 1.5, .55, 0, .2, .5, 1.0, VXC.steel); V.cyl('z', 1.5, .55, 0, .1, 1.0, 1.1, VXC.black); return V;
+}
+/* the one-tonne Land Rover ambulance, 4.9 x 2.0 m, that fetches the wounded: a tall box body behind a short bonnet */
+function vxRapRover() {
+  const V = new Vox(-2.8, 2.7, -1.25, 1.25, 2.8), c = hvGB(43); svWheel(V, 1.6, 1.0, .42, .3); svWheel(V, -1.3, 1.0, .42, .3); V.box(-2.4, 2.3, -.85, .85, .5, .8, HV_GBK);
+  V.box(1.05, 2.35, -.85, .85, .8, 1.3, c); V.box(1.2, 2.2, -.4, .4, 1.28, 1.4, HV_GBL); V.cyl('z', 1.75, 0, 0, .34, 1.35, 1.5, VXC.rub); for (const s of [-1, 1]) V.box(2.25, 2.4, s < 0 ? -.8 : .55, s < 0 ? -.55 : .8, .9, 1.2, VXC.lamp); V.box(2.35, 2.5, -.9, .9, .55, .75, VXC.metal);
+  V.box(.35, 1.1, -.9, .9, .8, 1.95, c); V.box(1.0, 1.14, -.8, .8, 1.35, 1.85, VXC.glass); V.box(-2.4, .4, -1.05, 1.05, .8, 2.5, c); for (const s of [-1, 1]) { V.box(-2.4, .4, s < 0 ? -1.08 : .96, s < 0 ? -.96 : 1.08, 2.42, 2.56, HV_GBK); V.box(-1.7, -.5, s < 0 ? -1.14 : 1.02, s < 0 ? -1.02 : 1.14, 1.3, 2.1, SV_CAN); }
+  V.box(-1.4, -.7, -.35, .35, 2.48, 2.64, HV_GBL); V.box(-.2, .2, -.8, .8, 2.48, 2.58, HV_GBK); V.box(-2.5, -2.38, -.8, .8, .9, 2.3, HV_GBK); return V;
+}
 // ------------------------------ the sets ------------------------------
 function supportInstall() {
   const V = SPR.veh, wr = (make, kind = 'track') => ruinSet(make, { kind }), S = V.sup = {};
   V.m992 = { hull: vxSet(vxM992, 3), tur: null, tox: 0, barrel: 0, wreck: wr(() => vxM992()) }; V.q37 = { hull: vxSet(vxQ37Base), tur: vxSet(vxQ37Ant), tox: Q37_TOX * VX_PPM, barrel: 0, wreck: wr(() => vxJoin(vxQ37Base(), vxQ37Ant(), Q37_TOX), 'wheel') };
   V.gama = { hull: vxSet(vxGoat), tur: vxSet(vxFaarAnt, 1, { n: 64 }), tox: GOAT_TOX * VX_PPM, barrel: 0, wreck: wr(() => vxJoin(vxGoat(), vxFaarAnt(), GOAT_TOX), 'wheel') }; V.m577 = { hull: vxSet(vxM577), tur: null, tox: 0, barrel: 0, wreck: wr(() => vxM577()) }; V.m978 = { hull: vxSet(() => vxHemtt('tank')), tur: null, tox: 0, barrel: 0, wreck: wr(() => vxHemtt('tank'), 'wheel') };
+  V.rapamb = { hull: vxSet(vxRapAmb), tur: null, tox: 0, barrel: 0, wreck: wr(() => vxRapAmb()) }; S.medGB = menSet(MEN.medGB);
   const pad = (...q) => vxSet(() => vxSupPad(...q), 1, { ground: true }), bags = (L, n) => vxSet(() => { const M = new Vox(-8.5, 8.5, -7.5, 7.5, .9); for (const q of L) svBags(M, ...q, n); return M; });
-  Object.assign(S, { padAmmo: pad(17, 13, 3), padFfr: pad(17, 13, 5), padAwr: pad(12, 11, 7), padCp: pad(17, 16, 9), padFarp: pad(17, 13, 11),
+  Object.assign(S, { padRap: pad(16, 13, 13), bagRap: bags([[6.3, 5.6, 7.5, 1.2], [-6.8, -6, -1.8, -6.4]], 6), rapTent: vxSet(vxRapTent), rapBed: stepSet(f => vxRapBed(f), 4), rapSign: vxSet(vxRapSign), rapStore: vxSet(vxRapStore), rapRover: vxSet(vxRapRover), padAmmo: pad(17, 13, 3), padFfr: pad(17, 13, 5), padAwr: pad(12, 11, 7), padCp: pad(17, 16, 9), padFarp: pad(17, 13, 11),
     bagAmmo: bags([[-7, 6, -1, 6.4], [2, -6.2, 7.5, -5.6]], 1), bagFfr: bags([[5.9, -5, 7, -.5], [7, 1, 5.9, 5]], 2), bagAwr: bags([[4.6, -4, 5.4, 0], [5.4, 0, 4.6, 4]], 3), bagCp: bags([[7.4, -3, 7.9, 1.5]], 4), bagFarp: bags([[-7.2, 6, -2, 6.6]], 5),
     shells: stepSet(f => vxShells(6 - f), 7), powder: vxSet(vxPowder), net: vxSet(vxAmmoNet), m548: vxSet(() => vxM548(1)), m548e: vxSet(() => vxM548(0)), box: vxSet(() => vxM923('box')), gen: vxSet(vxGen), plot: vxSet(vxPlot), tent: vxSet(vxCpTent), map: vxSet(vxMapTable), load: vxSet(() => vxHemtt('load')), bladder: vxSet(vxBladder), rockets: vxSet(() => vxRockets(7)), pad: vxSet(vxPad, 1, { ground: true }), cache: vxSet(() => { const M = new Vox(-1, 1, -.7, .7, .9); svCrate(M, -.35, -.25, 0, 1.0, .5, .35); svCrate(M, -.3, .3, 0, 1.0, .5, .35, 1); svCrate(M, -.3, 0, .35, 1.0, .5, .35, 2); for (const y of [-.4, -.1, .2]) { M.cyl('z', .6, y, 0, .15, 0, .6, SV_SHELL); M.cyl('z', .6, y, 0, .1, .6, .8, SV_YEL); } return M; }) });
 }
 function supIcons() {
   const V = SPR.veh, a = -.75, cv = f => { const c = mkCanvas(34, 34); f(c.getContext('2d')); return c; };
   const star = cv(x => { x.fillStyle = '#e8d8a0'; x.fillRect(14, 6, 6, 22); x.fillRect(6, 14, 22, 6); x.fillStyle = '#a8883c'; x.fillRect(14, 26, 6, 2); x.fillRect(6, 18, 8, 2); x.fillRect(20, 18, 8, 2); x.fillStyle = '#fff6d0'; x.fillRect(14, 6, 6, 1); x.fillRect(6, 14, 8, 1); x.fillRect(20, 14, 8, 1); });
+  const rap = heavyIcon([[V.rapamb.hull, 0, .2]], a, 5.4); { const x = rap.getContext('2d'); x.fillStyle = '#10301c'; x.fillRect(20, 1, 13, 13); x.fillStyle = '#24804a'; x.fillRect(21, 2, 11, 11); x.fillStyle = '#f0f0e4'; x.fillRect(25, 4, 3, 7); x.fillRect(23, 6, 7, 3); }   /* the first-aid sign, white on green */
   const back = cv(x => { x.fillStyle = '#e8d8a0'; for (let i = 0; i < 8; i++) x.fillRect(8 + i, 17 - i, 2, i * 2 + 1); x.fillRect(15, 15, 11, 5); });
-  return { ammo: heavyIcon([[V.m992.hull, 0, .4]], a, 3.9), ffr: heavyIcon([[V.q37.hull, 0, .2], [V.q37.tur, 0, Q37_TOX + .2]], a, 4.3), awr: heavyIcon([[V.gama.hull, 0, .5], [V.gama.tur, 0, GOAT_TOX + .5]], a, 4.8), cp: heavyIcon([[V.m577.hull, 0, 0]], a, 5.2), farp: heavyIcon([[V.m978.hull, 0, 0]], a, 3), support: star, supBack: back };
+  return { rap, ammo: heavyIcon([[V.m992.hull, 0, .4]], a, 3.9), ffr: heavyIcon([[V.q37.hull, 0, .2], [V.q37.tur, 0, Q37_TOX + .2]], a, 4.3), awr: heavyIcon([[V.gama.hull, 0, .5], [V.gama.tur, 0, GOAT_TOX + .5]], a, 4.8), cp: heavyIcon([[V.m577.hull, 0, 0]], a, 5.2), farp: heavyIcon([[V.m978.hull, 0, 0]], a, 3), support: star, supBack: back };
 }
 // ------------------------------ on the map ------------------------------
 /* what stands where: [set, metres forward, metres to the right, turned by]. The first is the unit's own vehicle */
 const SUP_PLAN = {
   ammo: { pad: 'padAmmo', flag: [-7.4, -4.6], own: [-.5, -2.2, 0], parts: [['bagAmmo', 0, 0, 0], ['shells', 3.2, 3.0, .1], ['powder', -4.4, 3.2, 1.5], ['net', -4.6, 3.6, 0]], posts: [[[-6.0, -2.2], [-5.6, .6], [-1.4, 1.2]], [[.2, 3.0], [3.4, .6], [6.4, 2.8]], [[5.2, -2], [.2, 5.2], [6.4, 4.4]]], haul: [[.3, 3.4], [-5.4, -2.2]] },
+  rap: { pad: 'padRap', flag: [6.6, -4.8], own: [2.9, -2.4, 0], parts: [['bagRap', 0, 0, 0], ['rapTent', -2.1, -2.4, 0], ['rapBed', -3.2, 2.7, 1.63], ['rapBed', -1.1, 2.8, 1.54], ['rapBed', 1.0, 2.7, 1.6], ['rapStore', -1.2, 5.7, .05], ['rapSign', 4.6, 2.4, 0]], posts: [[[-1.1, .6], [1.0, .6], [-3.1, .8]], [[2.7, 3.2], [4.0, -.2], [2.8, 1.4]], [[1.6, 5.6], [3.2, 5.4], [-3.9, 5.4]]] },
   ffr: { pad: 'padFfr', flag: [2.2, -5.4], own: [2.4, 1.6, 0], parts: [['bagFfr', 0, 0, 0], ['box', -3.4, -3.0, .12], ['gen', -4.6, 3.4, -.3]], posts: [[[-1.2, 4.6], [.8, -2.2], [-1.8, 1.0]], [[-6.8, .2], [-3.4, .8], [-6.6, 1.6]]] },
   awr: { pad: 'padAwr', flag: [-4.6, -4.4], own: [.2, -1.4, 0], parts: [['bagAwr', 0, 0, 0], ['plot', 1.2, 3.4, 0], ['gen', -4.0, 2.8, 1.2]], posts: [[[3.3, 3.0], [3.3, 3.9], [3.3, 3.4]], [[-1.2, 2.2], [3.9, -1.6], [-1.6, 4.6]]] },
   cp: { pad: 'padCp', flag: [6.6, -4.6], own: [4.9, 0, 0], parts: [['bagCp', 0, 0, 0], ['m577', -3.2, -5.0, -2.3], ['m577', -3.2, 5.0, 2.3], ['tent', -.6, 0, 0], ['map', 3.8, 4.8, .3]], posts: [[[3.2, 3.6], [3.4, 6.0], [3.2, 3.6]], [[5.2, 4.4], [5.0, 5.6], [5.2, 4.4]], [[-5.6, 0], [.6, 4.4], [1.0, -4.0]]] },
@@ -172,20 +225,22 @@ function drawSupport(c, t) {
   const P = SUP_PLAN[t.type], S = SPR.veh.sup, v = SPR.veh[SUP_VEH[t.type]], A = t.hullAng, k = builtK(t), a = clamp((t.built - .5) / .9, 0, 1); let U = SV_U.get(t); if (!U) SV_U.set(t, U = { men: [], ant: -.2 });
   c.save(); c.globalAlpha *= clamp(k * 1.6, 0, 1); drawRot(c, S[P.pad], t.x / 2, t.y / 2, A); c.restore();
   if (t.type === 'farp' && a > 0) for (const p of farpPads(t)) { c.save(); c.globalAlpha *= a; drawRot(c, S.pad, p.x / 2, p.y / 2, A); c.restore(); supHose(c, t, p); }
-  const back = (1 - k) ** 2 * 30, set = n => n === 'm577' ? SPR.veh.m577.hull : S[n], O = P.parts.map(([n, f, r, q]) => { const [x, y] = svAt(t, f, r); return [set(n), x / 2, y / 2, A + q, n === 'shells' ? supShells(t) : 0]; }).sort((p, q) => (p[0] === S.net) - (q[0] === S.net) || p[2] - q[2]);
+  const back = (1 - k) ** 2 * 30, set = n => n === 'm577' ? SPR.veh.m577.hull : S[n], O = P.parts.map(([n, f, r, q]) => { const [x, y] = svAt(t, f, r); return [set(n), x / 2, y / 2, n === 'rapSign' ? 0 : A + q, n === 'shells' ? supShells(t) : n === 'rapBed' ? rapBed(t, f) : 0]; }).sort((p, q) => (p[0] === S.net) - (q[0] === S.net) || p[2] - q[2]);
   if (a > 0) { c.save(); c.globalAlpha *= a; for (const [s, x, y, q, f] of O) drawRotSh(c, s, x + 1.5, y + 1.5, q, f); for (const [s, x, y, q, f] of O) drawRot(c, s, x, y, q, f); c.restore(); }
   const [ox, oy] = svAt(t, P.own[0], P.own[1]), vx = ox - Math.cos(A) * back * 2, vy = oy - Math.sin(A) * back * 2; if (t.type === 'awr' ? k >= 1 : k >= 1) supTurn(t, U);
   if (k > .1) { drawVehicleSh(c, v, vx, vy, A, U.ant); drawVehicle(c, v, vx, vy, A, U.ant); }
   if (k < 1) { for (let q = 0; q < 5; q++) { const f = (G.t * 1.7 + q / 5) % 1; animPuff(c, vx / 2 - Math.cos(A) * (12 + f * 7) + (hash2(q, t.id, 2) - .5) * 9, vy / 2 - Math.sin(A) * (12 + f * 7) + (hash2(q, t.id, 3) - .5) * 7, 1.5 + f * 2.5, (1 - f) * .5, '176,158,120'); } return; }
-  if (t.type === 'ammo') supRun(c, t); if (t.type === 'cp') supMasts(c, t);
-  const men = P.posts.length; for (let i = 0; i < men; i++) supMan(c, t, U, i, P.posts[i], SPR.crewN || SPR.sol, true); for (let i = 0; i < men; i++) supMan(c, t, U, i, P.posts[i], SPR.crewN || SPR.sol, false);
-  supWork(c, t, U, P); const [fx, fy] = svAt(t, ...P.flag); pline(c, fx / 2, fy / 2, fx / 2, fy / 2 - 9, '#2a2a24'); drawFlag(c, Math.round(fx / 2), Math.round(fy / 2) - 9, 'us', G.t + t.id);
+  if (t.type === 'ammo' || t.type === 'rap') supRun(c, t); if (t.type === 'cp') supMasts(c, t);
+  const men = P.posts.length, MS = t.type === 'rap' ? S.medGB : SPR.crewN || SPR.sol; for (let i = 0; i < men; i++) supMan(c, t, U, i, P.posts[i], MS, true); for (let i = 0; i < men; i++) supMan(c, t, U, i, P.posts[i], MS, false);
+  supWork(c, t, U, P); const [fx, fy] = svAt(t, ...P.flag); pline(c, fx / 2, fy / 2, fx / 2, fy / 2 - 9, '#2a2a24'); drawFlag(c, Math.round(fx / 2), Math.round(fy / 2) - 9, t.type === 'rap' ? 'gb' : 'us', G.t + t.id);
   if (t.supT > 0 && Math.floor(G.t * 6) % 2 === 0) { if (c === HD.c) alarmFine(c, t.x / 2, t.y / 2 - 13); else { c.fillStyle = '#ff3a2a'; c.fillRect(Math.round(t.x / 2) - 1, Math.round(t.y / 2) - 20, 2, 5); c.fillRect(Math.round(t.x / 2) - 1, Math.round(t.y / 2) - 14, 2, 2); } }
 }
 /* the work that shows what the place is for: shells carried to the carrier, a helicopter filled and loaded, a generator running, lamps at night */
 function supWork(c, t, U, P) {
   const low = t.supT > 0, gen = P.parts.find(q => q[0] === 'gen'), dark = G.wx === 'night' || G.wx === 'storm' || G.wx === 'fog';
   if (P.haul && !low) { const T = 9, f = (G.t / T + t.id * .3) % 1, there = f < .5, q = there ? clamp(f / .42, 0, 1) : 1 - clamp((f - .52) / .42, 0, 1), A = svAt(t, ...P.haul[0]), B = svAt(t, ...P.haul[1]), M = svAt(t, -2.4, 2.0); supPorter(c, U, 'haul', A, M, B, q, there, 'shell'); }
+  if (t.type === 'rap') { if (!low) rapBearers(c, t, U); { const [x, y] = svAt(t, -.9, -3.5); for (let i = 0; i < 3; i++) { const f = (G.t * .4 + i / 3) % 1; animPuff(c, x / 2 + f * 6 + Math.sin(f * 5 + i), y / 2 - 3 - f * 8, .7 + f * 1.7, (1 - f) * .28, '150,148,140'); } }   /* the stove in the tent */
+    if (dark) for (const [f, r, w] of [[-4.8, -2.4, 8], [-2.1, 4.3, 7], [.1, 4.3, 7], [4.6, 1.0, 5]]) { const [x, y] = svAt(t, f, r); for (const [k, a] of [[1, .13], [.6, .2], [.3, .3]]) { c.fillStyle = `rgba(255,196,112,${a})`; c.beginPath(); c.ellipse(x / 2, y / 2, w * k, w * k * .75, 0, 0, TAU); c.fill(); } supLamp(c, x / 2, y / 2, '255,214,140', 1); } }   /* hurricane lamps: the tent door, over the stretchers and at the sign */
   if (gen && !low) { const [x, y] = svAt(t, gen[1], gen[2]); for (let i = 0; i < 3; i++) { const f = (G.t * .55 + i / 3 + t.id * .1) % 1; animPuff(c, x / 2 + f * 5 + Math.sin(f * 6 + i) * 1.2, y / 2 - 2 - f * 9, .8 + f * 1.9, (1 - f) * .3, '92,90,86'); } }
   if (t.type === 'farp') for (const [i, p] of farpPads(t).entries()) {
     const a = G.air.find(o => o.farp === t && o.pad === i), W = Math.atan2(t.y - p.y, t.x - p.x), mx = p.x + Math.cos(W) * 27, my = p.y + Math.sin(W) * 27, u = U['pad' + i] || (U['pad' + i] = { ang: W + Math.PI }); u.ang += angD(u.ang, a ? Math.atan2(airDrawY(a) - my, a.x - mx) : W + Math.PI + Math.sin(G.t * .4 + i) * .5) * Math.min(1, ANIM.dt * 6);
@@ -210,12 +265,21 @@ function supTurn(t, U) { if (t.supT > 0) return; if (t.type === 'awr') U.ant = (
 const supShells = t => { const f = (G.t / 26 + t.id * .37) % 1; return f > .93 ? 0 : Math.min(5, Math.floor(f * 5)); };
 /* the carrier that takes rounds to the guns: loaded, away towards a position it feeds, back again empty */
 function supRun(c, t) {
-  if (t.supT > 0) return; const T = 13, p = (G.t + t.id * 3) / T, n = Math.floor(p), f = p - n, L = G.towers.filter(o => o.sAmmo); if (!L.length) return; const o = L[n % L.length], a = Math.atan2(o.y - t.y, o.x - t.x), out = f < .5, q = out ? ease01(clamp((f - .08) / .42, 0, 1)) : 1 - ease01(clamp((f - .5) / .42, 0, 1)), d = lerp(24, Math.min(76, dist(o.x, o.y, t.x, t.y) / 2 - 14), q), x = t.x / 2 + Math.cos(a) * d, y = t.y / 2 + Math.sin(a) * d, S = out ? SPR.veh.sup.m548 : SPR.veh.sup.m548e;
+  if (t.supT > 0) return; const T = 13, p = (G.t + t.id * 3) / T, n = Math.floor(p), f = p - n, rap = t.type === 'rap', L = G.towers.filter(o => rap ? o.sRap : o.sAmmo); if (!L.length) return; const o = L[n % L.length], a = Math.atan2(o.y - t.y, o.x - t.x), out = f < .5, q = out ? ease01(clamp((f - .08) / .42, 0, 1)) : 1 - ease01(clamp((f - .5) / .42, 0, 1)), d = lerp(rap ? 42 : 24, Math.min(76, dist(o.x, o.y, t.x, t.y) / 2 - (rap ? 28 : 14)), q), x = t.x / 2 + Math.cos(a) * d, y = t.y / 2 + Math.sin(a) * d, S = rap ? SPR.veh.sup.rapRover : out ? SPR.veh.sup.m548 : SPR.veh.sup.m548e;
   heavyCarrier(c, S, x, y, out ? a : a + Math.PI, 0, (1 - q) * 1.2, t.id);
+}
+/* is there a man on this stretcher? The men it is really treating first, then the ones who come and go */
+function rapBed(t, f) { const i = Math.round((f + 3.2) / 2.1); let n = 0; if (G.rapN) for (const q of G.squads) for (const so of q.soldiers) if (rapHeld(so)) n++; return n > i || hash2(Math.floor(G.t / 19 + i * .37), i, t.id) < .45 ? 1 + i : 0; }
+/* two bearers and a stretcher between them, round the back to the door of the tent, and back with it empty */
+function rapBearers(c, t, U) {
+  const T = 11, f = (G.t / T + t.id * .3) % 1, there = f < .5, q = there ? clamp(f / .42, 0, 1) : 1 - clamp((f - .52) / .42, 0, 1), A = svAt(t, -9.5, 6.4), B = svAt(t, -6.2, -2.2), M = svAt(t, -9.6, -.4), h = p => { const a = (1 - p) ** 2, b = 2 * p * (1 - p), d = p * p; return [A[0] * a + M[0] * b + B[0] * d, A[1] * a + M[1] * b + B[1] * d]; };
+  const [x, y] = h(q), [nx, ny] = h(clamp(q + .02, 0, 1)), [ox, oy] = h(clamp(q - .02, 0, 1)), w = Math.atan2(ny - oy, nx - ox), a = there ? w : w + Math.PI, u = U.bear || (U.bear = [{ ang: a }, { ang: a }]), S = SPR.veh.sup;
+  const at = k => [x + Math.cos(w) * k * 11, y + Math.sin(w) * k * 11]; for (const [i, k] of [[0, 1], [1, -1]]) { const [mx, my] = at(k); u[i].ang += angD(u[i].ang, a) * Math.min(1, ANIM.dt * 9); drawManSh(c, S.medGB, u[i], mx, my, u[i].ang, {}); drawMan(c, S.medGB, u[i], mx, my, u[i].ang, {}); }
+  drawRot(c, S.rapBed, x / 2, y / 2, w + (there ? Math.PI : 0), there ? 1 : 0);
 }
 /* hoses from the fuel to a landing pad */
 function supHose(c, t, p) { const [x0, y0] = svAt(t, -2.2, 3.4), a = Math.atan2(p.y - y0, p.x - x0), x1 = p.x - Math.cos(a) * 26, y1 = p.y - Math.sin(a) * 26; let px = x0 / 2, py = y0 / 2; for (let i = 1; i <= 14; i++) { const f = i / 14, w = Math.sin(f * 9 + t.id) * 2.2 * Math.sin(f * Math.PI), x = lerp(x0, x1, f) / 2 - Math.sin(a) * w, y = lerp(y0, y1, f) / 2 + Math.cos(a) * w; if (c === HD.c) hdLineThin(c, px, py, x, y, '#1e1d18', 2); else pline(c, px, py, x, y, '#26241e'); px = x; py = y; } }
 /* the command post's tall aerials on their guys */
 function supMasts(c, t) { for (const [f, r, h] of [[-6.4, -1.4, 17], [.6, -6.6, 14], [-6.0, 2.2, 13]]) { const [x, y] = svAt(t, f, r), X = x / 2, Y = y / 2, L = (x0, y0, x1, y1, col, w) => c === HD.c ? hdLineThin(c, x0, y0, x1, y1, col, w) : pline(c, x0, y0, x1, y1, col); L(X + 1, Y + 1, X + h * .55, Y + h * .5, 'rgba(8,10,6,.35)', 1); for (const q of [.4, 2.5, 4.5]) L(X + Math.cos(q) * 6, Y + Math.sin(q) * 4, X, Y - h * .7, 'rgba(60,56,44,.6)', 1); L(X, Y, X, Y - h, '#34352a', 2); for (const q of [-1, 0, 1]) L(X, Y - h, X + q * 3.4, Y - h + (q ? 2 : -3.5), '#5a5c48', 1); } }
 /* what a helped position has to show for it: rounds stacked behind it, or a field telephone mast */
-function drawSupGift(c, t) { if (t.sAmmo && !isSup(t)) { const x = t.x / 2 - 17, y = t.y / 2 + 12; drawRotSh(c, SPR.veh.sup.cache, x + 1, y + 1, .3); drawRot(c, SPR.veh.sup.cache, x, y, .3); } if (t.sCp) { const x = Math.round(t.x / 2) - 19, y = Math.round(t.y / 2) + 3; pline(c, x, y, x, y - 12, '#34352a'); pline(c, x - 3, y - 10, x, y - 12, '#5a5c48'); pline(c, x, y - 12, x + 3, y - 10, '#5a5c48'); } }
+function drawSupGift(c, t) { if (t.sAmmo && !isSup(t)) { const x = t.x / 2 - 17, y = t.y / 2 + 12; drawRotSh(c, SPR.veh.sup.cache, x + 1, y + 1, .3); drawRot(c, SPR.veh.sup.cache, x, y, .3); } if (t.sRap) { const x = t.x / 2 + 16, y = t.y / 2 + 13; drawRotSh(c, SPR.veh.sup.rapBed, x + 1, y + 1, -.35); drawRot(c, SPR.veh.sup.rapBed, x, y, -.35); } if (t.sCp) { const x = Math.round(t.x / 2) - 19, y = Math.round(t.y / 2) + 3; pline(c, x, y, x, y - 12, '#34352a'); pline(c, x - 3, y - 10, x, y - 12, '#5a5c48'); pline(c, x, y - 12, x + 3, y - 10, '#5a5c48'); } }

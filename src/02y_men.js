@@ -14,6 +14,27 @@ function vxMan(o, ph = 0) {
   return V;
 }
 const MAN = { gun: rgba(36, 37, 38), scope: rgba(70, 74, 72), wood: rgba(116, 76, 48), shovel: rgba(128, 98, 62), steel: rgba(120, 122, 116), hand: rgba(186, 146, 112), boot: rgba(28, 28, 28) };
+/* belt order and shading on a man seen from above: shoulder seams, elbow and pack shadows, pouches at the front, a water bottle and a haversack
+   behind, the bedroll on an American pack, the entrenching tool and rolled cape on a Soviet's. (x, y) is the middle of his shoulders, z(v) the height that v sinks to in this pose */
+function manKit(V, o, x, y, z = v => v) {
+  const base = typeof o.b === 'number' ? o.b : o.b[0], dk = cdark(base, .3), pouch = o.pouch || (o.rim === .56 || o.hat ? rgba(112, 100, 66) : rgba(78, 86, 56));
+  const strap = o.web ? clight(o.web, .16) : o.collar && o.len === 0 ? 0 : rgba(150, 146, 104);
+  for (const s of [-1, 1]) { if (strap) KIT.paint(V, x - .5, x + .4, y + s * .6 - .1, y + s * .6 + .1, () => strap); KIT.paint(V, x - .15, x + .15, y + s * .82 - .1, y + s * .82 + .1, (a, b, c) => clight(c, .16));   /* the harness over each shoulder, light on the sleeve */ if (o.len !== 0) V.box(x + .35, x + .65, y + s * .34 - .14, y + s * .34 + .14, z(.9), z(1.5), pouch); }
+  if (o.len !== 0) { V.box(x - .55, x - .2, y + .74, y + 1.0, z(.7), z(1.45), cdark(pouch, .1)); V.box(x - .5, x - .2, y - 1.0, y - .76, z(.7), z(1.4), o.hat === 'cap' ? rgba(96, 104, 78) : rgba(66, 74, 48)); }
+  if (o.pack) { const [w, d, col] = o.pack, us = !(o.hat || o.rim === .56) || o.rim > .6, X = x - .42 - d; if (us) V.cyl('y', X + .02, 0, z(1.75), .17, y - w - .08, y + w + .08, (a, b) => Math.abs(Math.abs(b - y) - w * .55) < .08 ? cdark(col, .45) : clight(col, .1)); else V.fill(X - .02, X + d, y - w - .1, y + w + .1, z(1.7), z(2.05), (a, b) => Math.abs(a - X - .12) < .14 || Math.abs(Math.abs(b - y) - w) < .1, cdark(col, .16)); }
+}
+/* what marks one helmet from another, painted on once it is in place at (x, y): the elastic band and pale tabs on an American cover, hessian and
+   leaves in a British net, a worn crown and a star on Soviet steel, the dark visor of a flying helmet, seams and a star on a cap */
+function manHat(V, o, x, y) {
+  const h = o.h, R = (a, b) => Math.hypot(a - x, b - y), on = f => KIT.paint(V, x - .7, x + .7, y - .7, y + .7, f);
+  if (o.hat === 'cap') return on((a, b, c) => { const r = R(a, b); return o.web && a > x + .2 && a < x + .32 && Math.abs(b - y) < .08 ? rgba(196, 54, 44) : r > .3 && r < .42 ? cdark(c, .2) : Math.abs(b - y) < .06 && r < .3 ? cdark(c, .12) : 0; });
+  if (o.hat === 'beret') return on((a, b, c) => { const r = R(a, b); return r > .36 && r < .46 && a < x + .2 ? cdark(c, .28) : r < .2 && a < x ? clight(c, .14) : 0; });
+  if (o.hat === 'pad') return on((a, b, c) => { const r = R(a, b); return Math.abs(Math.abs(b - y) - .42) < .08 && Math.abs(a - x) < .16 ? rgba(24, 24, 24) : a > x + .3 && r < .5 ? rgba(112, 128, 134) : 0; });   // earphones and goggles pushed up
+  if (lum(h) > .75) return on((a, b, c) => { const r = R(a, b); return a > x + .16 && r < .46 ? rgba(44, 52, 62) : a > x + .06 && a <= x + .16 && r < .46 ? rgba(176, 178, 176) : Math.abs(b - y) < .07 && r < .42 ? rgba(190, 74, 54) : 0; });
+  if (o.cover) return on((a, b, c) => { const r = R(a, b); return a < x - .28 && r < .5 && Math.abs(Math.abs(b - y) - .15) < .06 ? rgba(214, 214, 180) : r > .32 && r < .43 ? cdark(c, .34) : r >= .5 ? cdark(c, .12) : 0; });
+  if (o.rim === .56) return on((a, b, c) => { const r = R(a, b); return a > x + .2 && a < x + .36 && Math.abs(b - y) < .07 ? rgba(190, 52, 42) : r > .46 ? cdark(c, .22) : vnoise(a * 5 + 9, b * 5 + 9, 88) > .66 ? clight(c, .13) : 0; });
+  return on((a, b, c) => { const n = hash2(Math.round(a * 10), Math.round(b * 10), 87); return R(a, b) > .56 ? 0 : n > .82 ? rgba(150, 130, 84) : n < .16 ? rgba(66, 88, 44) : Math.floor(a * 10) + Math.floor(b * 10) & 1 ? cdark(c, .14) : 0; });
+}
 /* a man standing at (cx, cy), facing along x: boots a stride apart, body, pack, arms brought together on his weapon, headgear */
 function vxBody(V, cx, cy, o, st = 1, arms = true) {
   const cam = typeof o.b === 'number' ? o.b : vxCamo(o.b, 1.1, o.seed || 5, o.w), dk = typeof o.b === 'number' ? cdark(o.b, .3) : cdark(o.b[0], .3);
@@ -23,12 +44,14 @@ function vxBody(V, cx, cy, o, st = 1, arms = true) {
   if (o.pack) { const [w, d, col] = o.pack; V.box(cx - .5 - d, cx - .4, cy - w, cy + w, .8, 1.9, col); V.box(cx - .4 - d, cx - .4, cy - w + .2, cy + w - .2, 1.9, 2.0, clight(col, .12)); V.box(cx - .5 - d, cx - .4, cy - .1, cy + .1, 1.9, 2.1, cdark(col, .35)); }
   if (o.web) for (const s of [-1, 1]) V.box(cx - .4, cx + .4, cy + s * .5 - .1, cy + s * .5 + .1, 1.5, 1.95, o.web);   // straps over the shoulders
   if (arms) { limb(cx, cy + .75, cx + .65, cy + .35, .2, 1.2, 1.9, cam); limb(cx, cy - .75, cx + 1.05, cy + .05, .2, 1.2, 1.9, cam); V.box(cx + .6, cx + .8, cy + .2, cy + .5, 1.4, 2.0, MAN.hand); V.box(cx + 1.0, cx + 1.2, cy - .1, cy + .2, 1.4, 2.0, MAN.hand); }
+  if (!arms || o.pack) manKit(V, { ...o, len: 0 }, cx - .05, cy);
   if (o.collar) V.box(cx + .35, cx + .6, cy - .2, cy + .2, 1.6, 2.0, o.collar);
   const hx = cx + .08, h = o.h;   // headgear seen from above
   if (o.rim) V.cyl('z', hx, cy, 0, o.rim, 1.9, 2.2, cdark(h, .25));
   if (o.hat === 'cap') { V.cyl('z', hx, cy, 0, .42, 1.9, 2.5, h); V.box(hx + .3, hx + .6, cy - .3, cy + .3, 2.0, 2.3, cdark(h, .3)); }
   else if (o.hat === 'beret') { V.cyl('z', hx, cy, 0, .42, 1.8, 2.3, MAN.hand); V.dome(hx - .04, cy + .06, .44, .48, .5, 2.0, 2.7, 2, h); V.box(hx + .3, hx + .5, cy - .2, cy, 2.2, 2.6, o.badge || VXC.metal); }
   else V.dome(hx, cy, .48, .5, .46, 1.9, 2.95, 2.2, o.cover ? vxCamo(o.cover, 1.6, 9, o.w) : h);
+  manHat(V, o, hx, cy);
 }
 /* who wears what. Soviets are khaki with a round steel helmet; Americans woodland green with a wide, flared one */
 const MEN = {

@@ -23,6 +23,7 @@ function vxPose(o, k) {
   const z = v => v - d, tx = bx - .05; V.dome(tx, sw, .52, .55, .92, .4, z(1.9), 2.3, cam);
   if (o.pack) { const [w, q, col] = o.pack; V.box(tx - .45 - q, tx - .35, sw - w, sw + w, z(.8), z(1.9), col); V.box(tx - .35 - q, tx - .35, sw - w + .2, sw + w - .2, z(1.9), z(2), clight(col, .12)); V.box(tx - .45 - q, tx - .35, sw - .1, sw + .1, z(1.9), z(2.1), cdark(col, .35)); }
   if (o.web) for (const s of [-1, 1]) V.box(tx - .35, tx + .45, sw + s * .5 - .1, sw + s * .5 + .1, z(1.5), z(1.95), o.web);
+  manKit(V, o, tx, sw, z);
   if (o.tool) { V.box(tx - .95, tx + .35, .7, .9, z(1), z(1.5), MAN.shovel); V.box(tx - 1.15, tx - .75, .6, 1, z(1), z(1.6), MAN.steel); }
   /* the weapon: gun is how far it swings across his chest, kick how far it jumps back */
   const g = -P.gun * .9, cg = Math.cos(g), sg = Math.sin(g), wx = bx + .1 - (P.kick || 0), wy = .22 + (P.gun > .3 ? .2 : 0), at = (u, v = 0) => [wx + cg * u - sg * v, wy + sg * u + cg * v], wood = o.wood || VXC.black, bar = (u0, u1, r, z0, z1, col) => { const [a, b] = at(u0), [c, e] = at(u1); limb(a, b, c, e, r, z(z0), z(z1), col); };
@@ -39,6 +40,7 @@ function manHead(V, o, hx, hy, d) {
   else if (o.hat === 'beret') { V.cyl('z', hx, hy, 0, .42, z(1.8), z(2.3), MAN.hand); V.dome(hx - .04, hy + .06, .44, .48, .5, z(2), z(2.7), 2, h); V.box(hx + .3, hx + .5, hy - .2, hy, z(2.2), z(2.6), o.badge || VXC.metal); }
   else if (o.hat === 'pad') { V.dome(hx, hy, .46, .46, .46, z(1.9), z(2.8), 2.2, h); for (const s of [-.28, 0, .28]) V.box(hx - .4, hx + .35, hy + s - .06, hy + s + .06, z(2.5), z(2.9), clight(h, .14)); }
   else V.dome(hx, hy, .48, .5, .46, z(1.9), z(2.95), 2.2, o.cover ? vxCamo(o.cover, 1.6, 9, o.w) : h);
+  manHat(V, o, hx, hy);
 }
 /* 0 hit: arms thrown out, knees going; 1 on his side, half down; 2 lying, the weapon beside him; 3 the same lying the other way */
 function vxFallen(o, k) {
@@ -92,7 +94,7 @@ function rapidSet(make, x0, y0 = 0) {
 }
 const stepSet = (make, n) => vxSet(p => make(Math.round(p * n)), n);   // a model made at n numbered stages
 /* a launcher box level, and in steps up to a (radians) */
-function tipSet(make, a, n = 5) { let K = null; const s = vxSet(p => { const q = Math.round(p * n); if (!q) return make(0); if (!K) { K = vxSkin(make(0)); K.cz = 12; } return vxTip(K, q / (n - 1) * a); }, n); s.tip = true; return s; }
+function tipSet(make, a, n = 5) { let K = null; const s = vxSet(p => { const q = Math.round(p * n); if (!q) return make(0); if (!K) { K = vxSkin(vxWorn(make(0), 'veh')); K.cz = 12; } return vxTip(K, q / (n - 1) * a); }, n); s.tip = true; return s; }
 /* what is left of a position with no vehicle: a burnt tripod, split crates, a tube and tins thrown about */
 function vxCampWreck() {
   const V = new Vox(-2.2, 2.2, -2, 2, 1.2), A = VXC.olive, W = VXC.wood;

@@ -1461,6 +1461,14 @@ CHECKS['a Hind landing troops can be hit from the ground'] = r"""() => { const F
   } finally { Math.random = rnd; newGame(); } return F; }"""
 
 
+# James, 29 Dec: "The dz should be more expensive but include one random special forces person"
+CHECKS['a new Drop Zone costs 230 and one man, any of them, comes with it'] = r"""() => { const F = [], seen = new Set(), wait = s => { for (let i = 0; i < s * 30; i++) { G.countdown = 1e9; update(1 / 30); } };
+  try { for (let i = 0; i < 24; i++) { loadLevel(12, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.countdown = 1e9; G.supply = 1000; const t = build(0, 'dz'), s0 = G.supply; if (s0 !== 770) return ['cost ' + (1000 - s0)]; G.menu = 'open'; wait(3); const o = G.ops || []; if (o.length !== 1 || o[0].home !== t) return [o.length + ' men came']; if (G.supply !== s0) return ['he was charged for']; if (G.menu !== 'open') return ['his landing shut the menu']; seen.add(o[0].kind); if (sellValue(t) > 66) return ['sells for ' + sellValue(t) + ': men on the cheap']; wait(3); if (G.ops.length !== 1) return ['a second man came']; }
+    if (seen.size !== 3) F.push('only ever ' + [...seen]);
+    newGame(); G.supply = 1000; G.countdown = 1e9; const t = build(0, 'dz'); recruitOp(t, 'gb'); const s1 = G.supply; wait(3); if (G.ops.length !== 1 || G.supply !== s1 + DZ_GIFT) F.push('a place already filled: ' + [G.ops.length, G.supply - s1]);
+  } finally { newGame(); } return F; }"""
+
+
 # James, 28 Dec: "credit it to the drop Zone". Every weapon a specialist fires or calls in, and his partisans', counts for the base that sent him
 CHECKS['what the Special Forces do counts for their Drop Zone'] = r"""() => { const F = [], put = (k, x, y) => { const e = spawnEnemy(k, 0, 300); if (x !== undefined) { e.x = x; e.y = y; } return e; };
   try { loadLevel(22, 7); newGame(); SCREEN = 'play'; HINTS_OFF = true; G.supply = 1e6; const t = build(0, 'dz'); upgrade(t); upgrade(t); for (const k of ['fo', 'fac', 'gb']) recruitOp(t, k); const [fo, fac, gb] = G.ops;
@@ -1491,6 +1499,22 @@ CHECKS['An AC-130 called in anywhere on the map reaches its orbit'] = r"""() => 
   for (let x = 40; x < WW; x += 90) for (let y = 40; y < WH; y += 90) { G.air = []; G.wx = 'clear'; G.abilLv.para = 3; castSpectre(x, y); const a = G.air.find(a => a.k === 'ac130'); if (!a) return ['no AC-130 came']; n++;
     for (let i = 0; i < 30 * 40 && a.st === 'in'; i++) updSpectre(a, 1 / 30); if (a.st === 'in') bad.push(x + ',' + y); }
   newGame(); return bad.length ? [bad.length + ' of ' + n + ' never get there, such as ' + bad.slice(0, 3).join(' ')] : []; }"""
+
+CHECKS['the radio does not say the road twice'] = r"""() => { const F = [], say = RADIO.say, rnd = Math.random; let n = 0; try { loadLevel(9, 7); newGame(); G.supply = 1e6; const P = PLACES.filter(p => /^on the /.test(p[0]));
+  for (const ty of ['trench', 'arty']) { const t = build(ty === 'trench' ? 0 : 1, ty); for (const p of P) for (const r of [.01, .34, .5, .99]) { let said = ''; RADIO.say = (w, x) => { said += x; }; t.engWave = -1; t.said = {}; const e = spawnEnemy('inf', 0, 300); e.x = p[1]; e.y = p[2]; Math.random = () => r; CHAT.engage(t, e); Math.random = rnd; RADIO.say = say; if (said) n++; if (/the road on the/.test(said)) F.push(said); } }
+  const one = roadOnce(['Your box is the road on the southern road.'])[0]; if (one !== 'Your box is on the southern road.') F.push(one); if (!P.length || n < 4) F.push('only ' + n + ' lines heard'); }
+  finally { RADIO.say = say; Math.random = rnd; newGame(); } return F; }"""
+
+CHECKS['every newspaper comes out the morning after its battle'] = r"""() => { const F = []; try { for (let li = 0; li < LEVELS.length; li++) { loadLevel(li, 7); newGame(); makePaper('win'); const d = +/^(\d+) /.exec(LEVELS[li].date)[1], m = /(\d+) \w+ \d{4}$/.exec(G.paper.date); if (!m || (+m[1] !== d + 1 && +m[1] !== 1)) F.push('mission ' + (li + 1) + ' fought ' + LEVELS[li].date + ', paper dated ' + G.paper.date); } } finally { G.paper = null; loadLevel(0, 7); newGame(); } return F; }"""
+
+CHECKS['the card about columns switching roads waits for a map with two roads'] = r"""() => { const li = UNLOCKS.findIndex(u => (u.feat || []).includes('divert')); loadLevel(li, 7); const n = BASE_PATHS; loadLevel(0, 7); newGame(); return n > 1 ? [] : ['mission ' + (li + 1) + ' has ' + n + ' road']; }"""
+
+CHECKS['the briefing is printed large enough to read'] = r"""() => { const F = [], sc = SCREEN; try { for (let li = 0; li < LEVELS.length; li++) { loadLevel(li, 7); newGame(); drawBrief(); const m = UI.briefFs; if (m < (li ? 15 : 18)) F.push('mission ' + (li + 1) + ': size ' + m); if (UI.briefEnd > 572) F.push('mission ' + (li + 1) + ' runs into the buttons'); } } finally { SCREEN = sc; loadLevel(0, 7); newGame(); } return F; }"""
+
+CHECKS['weapon names in the resupply call are written properly'] = r"""() => Object.keys(RESUP_W).filter(k => !RESUP_SAY[k] || !/^(M\d|LAW|heavy w)/.test(RESUP_SAY[k]))"""
+
+CHECKS['no card opens over the start of a battle because of where DEPLOY was pressed'] = r"""() => { const F = []; const t0 = UI.touch, sc = SCREEN; try { loadLevel(2, 7); newGame(); SCREEN = 'brief'; UI.mx = 1100; UI.my = 622; draw(); draw(); draw(); SCREEN = 'play'; draw(); draw(); draw(); if (!UI.hover || UI.hover.id !== 'mm') F.push('the overview map is no longer under DEPLOY'); if (UI.infoB) F.push('a card is open');
+  UI.mx += 4; draw(); draw(); draw(); if (!UI.infoB) F.push('and none opens when the pointer moves'); const inf = UI.hover && UI.hover.info; UI.touch = true; draw(); draw(); draw(); const x = UI.hover && UI.hover.info; if (x && /mouse|WASD|Click/.test(JSON.stringify(x))) F.push('mouse and keys on a touch screen'); } finally { UI.touch = t0; UI.mx = UI.my = -1; UI.hover = null; SCREEN = sc; loadLevel(0, 7); newGame(); } return F; }"""
 
 # 29 Dec: skirts, hatches and grilles thinner than a 10 cm block never drew at all on several models (T-72, M1, Hind)
 CHECKS['every part of a model draws something'] = r"""() => { const F = new Set(), fill = Vox.prototype.fill, seen = new Set(); let cur = '';

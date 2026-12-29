@@ -16,6 +16,7 @@ const ROTORS = {
   chinook: { n: 3, main: [[17, 26.5, 1], [-17, 26.5, -1]], w: 1.6, hub: 1.2 },
   gazelle: { n: 3, main: [[5.65, 15.2, 1]], w: .8 },
   lynx: { n: 4, main: [[4.65, 18.6, 1]], tail: [-17.3, -1.2, 3.4, 4], w: 1.15, dark: 1, hub: 1 },
+  puma: { n: 4, main: [[7.55, 21.8, 1]], tail: [-18.95, 1.4, 4.4, 5], w: 1.35, dark: 1, hub: 1.1 },
   hind: { n: 5, main: [[0, 25, 1]], tail: [-26.6, -1.2, 5.7, 3], w: 1.4, dark: 1, hub: 1.2 },
   hip: { n: 5, main: [[11.9, 30.9, 1]], tail: [-24.8, 1.3, 5.7, 3], w: 1.4, dark: 1, hub: 1.3 },
   mi26: { n: 8, main: [[13.9, 46.4, 1]], tail: [-44.7, 1.6, 11, 5], w: 2, dark: 1, hub: 2 },
@@ -83,6 +84,7 @@ const DOORS = {
   hueyMed: { under: slideModel('huey', 34, 20, 1.12, -.4, 4.2, 3.25, rgba(86, 94, 62)), over: slotModel('huey', 34, 20, 1.12, -1, 4.8, 3.4, 'medic') },   // unarmed
   uh60: { under: slideModel('uh60', 38, 22, 1.26, .4, 4.4, 2.65, rgba(80, 90, 60)), over: slotModel('uh60', 38, 22, 1.26, -.2, 4.8, 2.75, true) },
   lynx: { under: slideModel('lynx', 44, 26, 1, 2, 5.4, 3.2, rgba(70, 84, 52)), over: slotModel('lynx', 44, 26, 1, 2.6, 7.2, 3.35, true) },
+  puma: { under: slideModel('puma', 56, 32, 1, 1.4, 6.6, 3.5, rgba(70, 82, 64)), over: slotModel('puma', 56, 32, 1, 1.6, 7.6, 3.6, true) },
   chinook: { under: rampModel('chinook', 70, 18, 1, -22, 9, 2.4, rgba(78, 84, 66)) },
   ch53: { under: rampModel('ch53', 56, 16, 1.67, -5, 7.4, 2.2, rgba(96, 104, 94)) },
   hip: { under: shellModel('hip', 42, 22, 1.36, -5, 4.4, 2.1, rgba(120, 124, 80), 3) },

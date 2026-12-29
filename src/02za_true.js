@@ -9,7 +9,7 @@
    measures every model against this table. Lengths leave out rotors; a swing-wing jet is measured at the sweep it is drawn at */
 const TRUE = {
   huey: { L: 12.77, W: 2.6, tail: 10.3, nose: 3.5 }, apache: { L: 13.6, W: 3.28, tail: 9.44, nose: 4.8 }, ah64: { L: 14.96, W: 5.23, tail: 10.41, nose: 5.3 }, uh60: { L: 15.26, W: 4.38, tail: 11.58, nose: 5 },   // W: the UH-60's tailplane, the gunships' stub wings
-  mh6: { L: 7.5, tail: 5.83, nose: 2.25 }, chinook: { L: 15.54, W: 3.78 }, ch53: { L: 22.35, tail: 18.15, nose: 6.8 }, gazelle: { L: 9.53, tail: 6.72, nose: 2.8 }, lynx: { L: 12.4, tail: 8.76, nose: 4.57 },
+  mh6: { L: 7.5, tail: 5.83, nose: 2.25 }, chinook: { L: 15.54, W: 3.78 }, ch53: { L: 22.35, tail: 18.15, nose: 6.8 }, gazelle: { L: 9.53, tail: 6.72, nose: 2.8 }, lynx: { L: 12.4, tail: 8.76, nose: 4.57 }, puma: { L: 14.06, tail: 10.65, nose: 4.45 },
   hind: { L: 17.5, tail: 11.14 }, hip: { L: 18.22, tail: 14.59, nose: 4.9 }, mi26: { L: 33.7, tail: 24.03, nose: 11.9 },
   a10: { L: 16.26, W: 17.53, as: 1 }, f111a: { L: 22.4, W: 19.2, as: 1 }, f111d: { L: 22.4, W: 9.74, as: 1 }, f4: { L: 19.2, W: 11.7, as: 1 }, phantom: { L: 17.55, W: 11.7, as: 1 }, f104: { L: 16.66, W: 7.7, as: 1 },   // over its tip tanks
   f15: { L: 19.43, W: 13.05, as: 1 }, f19: { L: 20.09, W: 13.2, as: 1 }, f14: { L: 19.1, W: 14.9, as: 1 }, cf18: { L: 17.1, W: 12.3, as: 1 }, tornado: { L: 16.72, W: 12.1, as: 1 }, harrier: { L: 14.12, W: 9.25 },   // CF-18 over its wingtip missiles; F-14 and Tornado at mid sweep
@@ -36,6 +36,7 @@ const BEND = {
   ch53: { x: [[-10.94, -11.2], [-4, -1.6], [-2.3, .2], [1.73, 4.4], [10.6, 11.2]], y: SAME },
   gazelle: { x: [[-5.3, -4.77], [-.69, .5], [.55, 1.95], [4, 4.76]], y: SAME },
   lynx: { x: [[-7.17, -6.35], [-1.72, -1.2], [1.17, 1.6], [5.31, 6.17]], y: [[0, 0], [1.12, 1], [1.57, 1.45], [2.4, 2.3]] },
+  puma: { x: [[-8.07, -7.03], [-1.52, 0], [.69, 2.6], [6.41, 7.05]], y: SAME },
   hind: { x: [[-9.38, -9.7], [-5.5, -5.5], [0, 0], [10, 10]], y: SAME },
   hip: { x: [[-9.47, -9.2], [-3.47, -1.7], [-2.35, -.5], [1.41, 4.1], [8.63, 9]], y: SAME },
   mi26: { x: [[-14.6, -16.8], [-5.5, -5.3], [-3.45, -3], [3.1, 4.8], [13.8, 16.7]], y: SAME },

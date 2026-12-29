@@ -2,7 +2,7 @@
 // CAMPAIGN STATISTICS: tracked through every mission and saved with progress,
 // for the after-action report at the end of the campaign.
 // ---------------------------------------------------------------------------
-const STRIKE_N = { a10: 'A-10 Thunderbolt II', b52: 'B-52 Arc Light', f111: 'F-111 Aardvark', tornado: 'RAF Tornado', f19: 'F-19 Ghostrider', b1: 'B-1B nuclear strike', ac130: 'AC-130 Spectre', apache: 'AH-1F Cobra', f15: 'Fighter cover', jeep: 'Jeep (M60 and TOW)', ah64: 'AH-64 Apache', f4: 'F-4 Phantom firebombs', harrier: 'AV-8B Harrier', gb: 'Green Berets', partisan: 'Partisans', fo: 'Forward observers', fac: 'Forward air controller', opa: 'OP Alpha battery', navy: 'Naval gunfire', m198: 'M198 howitzer', sniper: 'US snipers', tsar: 'Tsar Bomba' };
+const STRIKE_N = { a10: 'A-10 Thunderbolt II', b52: 'B-52 Arc Light', f111: 'F-111 Aardvark', tornado: 'RAF Tornado', f19: 'F-19 Ghostrider', b1: 'B-1B nuclear strike', ac130: 'AC-130 Spectre', apache: 'AH-1F Cobra', f15: 'Fighter cover', jeep: 'Jeep (M60 and TOW)', ah64: 'AH-64 Apache', f4: 'F-4 Phantom firebombs', harrier: 'AV-8B Harrier', gb: 'Green Berets', partisan: 'Partisans', fo: 'Forward observers', sas: 'SAS trooper', fac: 'Forward air controller', opa: 'OP Alpha battery', navy: 'Naval gunfire', m198: 'M198 howitzer', sniper: 'US snipers', tsar: 'Tsar Bomba' };
 const strikeName = s => s.spr === 'tornado' ? STRIKE_N.tornado : s.ah64 ? STRIKE_N.ah64 : STRIKE_N[s.k] || s.k;
 function weaponName(b) {
   if (!b) return 'Other';

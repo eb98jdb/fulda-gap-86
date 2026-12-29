@@ -48,8 +48,8 @@ function heavyLaunch(t, x, y, a, k) {
 }
 // ---- Striker ----
 function updStriker(t, dt, step) {
-  const s = t.st, e = holdT(t, inRange(t.x, t.y, rg(t, s.range), o => !o.air && dist(t.x, t.y, o.x, o.y) >= s.min)); if (!e || t.cd > 0) return;
-  t.cd = s.reload + carry(t.cd, step); heavyShot(t); t.ang = t.hullAng;   // the bin does not turn: the missile does, once it is out
+  const s = t.st, e = holdT(t, inRange(t.x, t.y, rg(t, s.range), o => !o.air && dist(t.x, t.y, o.x, o.y) >= s.min)); if (!e || t.cd > 0 || !swLoad(t)) return;
+  t.cd = s.reload + carry(t.cd, step); heavyShot(t); t.sw--; t.ang = t.hullAng;   // the bin does not turn: the missile does, once it is out
   const [mx, my] = muzzle(t, 10);
   G.proj.push({ k: 'missile', x: mx, y: my, ox: mx, oy: my, ang: t.ang, spd: 90, acc: 160, max: 210, turn: 4.5, tg: e, dmg: s.dmg, type: 'AT', life: 7, wire: true, steer: HEAVY.steer });
   heavyLaunch(t, mx - Math.cos(t.ang) * 4, my - Math.sin(t.ang) * 4 - 3, t.ang, 1); AU.missile(t.x, 'tow');   /* the flash is at the mouth of the raised bin */
@@ -63,7 +63,7 @@ function heavySteer(p) {
 function updLance(t, dt, step) {
   const s = t.st; t.ang = t.hullAng; if (t.cd > 0) return;
   const L = G.enemies.filter(e => e.alive && !e.air && !e.para && e.vis !== false && e.x > 0 && e.x < WW && e.y > 0 && e.y < WH), need = heavyWait(t, dt, s.dmg, L.length > 0);
-  if ((t.lookT = (t.lookT || 0) - dt) > 0) return; t.lookT = .25;
+  if ((t.hvLook = (t.hvLook || 0) - dt) > 0) return; t.hvLook = .25;
   let best = null, bv = need; const at = L.map(e => { const [x, y] = predict(e, HEAVY.lance.T); return { e, x, y }; });
   for (const a of at) { const v = heavyWorth(at.filter(o => dist(o.x, o.y, a.x, a.y) < s.splash * .75).map(o => o.e), s.dmg, 'ARTY'); if (v > bv && !CIV.near(a.x, a.y, s.splash + HEAVY.lance.keep)) { bv = v; best = a; } }
   if (!best) return;
@@ -96,7 +96,7 @@ function viperBest(t) {
 }
 function updViper(t, dt) {
   const s = t.st.viper; if (t.vpW === G.wave || !G.wave || builtK(t) < 1) return;
-  if ((t.lookT = (t.lookT || 0) - dt) > 0) return; t.lookT = .25;   /* one look every quarter second: heavyWait counts that time, once */
+  if ((t.hvLook = (t.hvLook || 0) - dt) > 0) return; t.hvLook = .25;   /* one look every quarter second: heavyWait counts that time, once */
   const b = viperBest(t), need = heavyWait(t, .25, s.dmg, !!b); if (!b || b.v < need) return;
   const pts = []; for (let d = 0; d <= s.len; d += HEAVY.viper.step) { const q = pathAt(b.P, Math.min(b.P.len, b.d0 + d), {}); pts.push([q.x, q.y]); }
   if (pts.some(q => CIV.near(q[0], q[1], s.w + 50))) return;   // never with refugees on that stretch

@@ -834,6 +834,7 @@ const ICON_PAL = {
   o: hexc('#6a4e2e'), O: hexc('#9a7444'), d: hexc('#3a3a32'), t: hexc('#b9a372'), T: hexc('#e0cc98'),
 };
 const ART = {
+  dagger: ['.....k.....', '....kSk....', '.kk.kSk.kk.', 'kYYkkSkkYYk', 'kYYYkSkYYYk', '.kYYkSkYYk.', '..kkkSkkk..', '....kSk....', '...kyyyk...', '....krk....', '....krk....', '.....k.....'],
   beret: ['.....kkkkk...', '...kkGGGggkk.', '..kGGgggggggk', '.kGgggggggggk', 'kggkkkggggdk.', 'kgkYrYkgdkk..', 'kgkyYykkk....', '.kkkkk.......'],
   binoc: ['.kkk...kkk.', 'kSSSk.kSSSk', 'kSdSkkkSdSk', 'kSSSSkSSSSk', 'kSSSk.kSSSk', '.kkk...kkk.'],
   radio: ['......k....', '......k....', '.kkkkkkkkk.', 'kggggggggGk', 'kgddgddgdGk', 'kggggggggGk', 'kgRgggyggGk', 'kggggggggGk', '.kkkkkkkkk.'],

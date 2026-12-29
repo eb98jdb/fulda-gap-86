@@ -5,6 +5,7 @@ works (08d_places.js) cover the same ground in the same colours as the ordinary 
 
     python3 test/detail.py            (build first: ./build.sh)
 """
+import sys
 from scenlib import run
 
 SCEN = {}
@@ -148,4 +149,6 @@ def dice(names):
 import json
 SCEN['the drawing files use no dice'] = '() => ' + json.dumps(dice(['02z_air.js', '02zb_ships.js', '08e_effects.js']))
 
-if __name__ == '__main__': run('detail', SCEN)
+if __name__ == '__main__':
+    # 'python3 test/detail.py 2/3' runs the second third: run_all.py runs the thirds side by side (whole, it took over 420 s on a slow GitHub runner)
+    part = sys.argv[1].split('/') if len(sys.argv) > 1 else ['1', '1']; run('detail', dict(list(SCEN.items())[int(part[0]) - 1::int(part[1])]))

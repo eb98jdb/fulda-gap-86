@@ -31,7 +31,7 @@ LONG = {'bridges': 900, 'rivers': 1200, 'unit': 900, 'touchflow': 900, 'combined
 # the browser or machine could not run the test at all: reported as BLOCKED, not as a game failure (ChatGPT review, 19 Dec)
 INFRA = r"Executable doesn't exist[^\n]*|ERR_BLOCKED_BY_ADMINISTRATOR|Host system is missing dependencies|BrowserType\.launch: [^\n]*|playwright install[^\n]*"
 # scripts too long for one job, cut into this many run side by side: unit.py alone took 480 to 900 s on GitHub and was stopped at 900 s (28 Dec)
-PARTS = {'unit': 4}
+PARTS = {'unit': 4, 'detail': 3}   # detail.py ran past 420 s there on 29 Dec
 SAYS_PASS = lambda name: "'PASS'" in open(os.path.join(ROOT, 'test', name + '.py')).read() or '"PASS"' in open(os.path.join(ROOT, 'test', name + '.py')).read()   # scripts that legitimately need longer (bridges plays two whole river missions)
 # How long each script took last time (written after every full run). The slowest start first, so the run doesn't
 # end with one long script going while the other workers sit idle.

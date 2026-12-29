@@ -191,7 +191,7 @@ function drawHUD() {
       if (lockd) icon(ICONS.lock, x - 27, y - 23, 1.4); else T('+', x - 27, y - 23, 22, can ? '#a8e070' : '#6a6a58', 'center', FH, 0);
       hitR(x - 38, y - 34, 22, 22, () => upgradeAbil(id), { title: nxt && nxt !== abName(id) ? `Upgrade to ${nxt}` : `Upgrade ${abName(id)} to level ${lv + 1}`, sub: `Call-in upgrade  ·  level ${lv} → ${lv + 1}` + (lockd ? '  ·  LOCKED' : ''), lines: ['WHAT CHANGES:'].concat(abilGains(id, lv)).concat([ABIL_LV[id].up[lv - 1]]).concat(lockd ? [`Unlocks in mission ${firstLevelWith('feat', nd) + 1}: ${LEVELS[firstLevelWith('feat', nd)].name}`] : []), desc: lv + 1 < mx ? 'More upgrades follow this one.' : 'Final upgrade.', cost: uc }, { id: 'up_' + id, abil: true });
     }
-    hitC(x, y, 30, () => toggleAim(id), { title: abName(id) + (ABIL_LV[id].names ? '' : ' ' + ['I', 'II', 'III'][lv - 1]), sub: A.auto ? `Infantry call-in  ·  automatic  ·  cooldown ${AS.cd}s` : `Call-in  ·  hotkey ${A.key}  ·  cooldown ${AS.cd}s`, desc: abDesc(id), lines: [AS.sadm ? `W54 atomic demolition · kills everything within radius ${AS.r} · craters the road · fired when enough enemy are on it · costs 2 lives` : AS.stealth ? `${AS.bombs} × GBU-10 laser-guided bombs (${AS.dmg} AT) on the heaviest targets within radius ${AS.r} · ignores Shilka cover` : AS.arclight ? `3 B-52s · ${AS.planes * AS.bombs} × Mk 82 (${AS.dmg} HE) · ${AS.len}-long strip · hits friendlies too` : AS.nuke ? `Total destruction within radius ${AS.r} · heavy damage to radius ${AS.r2} · positions very close by are lost · once per mission · costs 5 lives` : AS.spectre ? `${AS.dur}s orbit · 105mm, 40mm and 20mm into a circle of radius ${AS.r}` : { a10: `${AS.dmg} damage per target · ${AS.len}-long strafe${AS.n > 1 ? ' · 2 aircraft' : ''}`, f111: `${AS.n} bomblets × ${AS.dmg} HE · radius ${AS.r}`, mines: `${AS.n} mines × ${AS.dmg} AT`, sat: `Reveals the whole map for ${AS.dur}s`, therm: `${AS.dur}s · vision +50% · no weather range penalty${AS.dmg > 1 ? ' · +15% damage' : ''}`, para: `${AS.n} troopers · ${AS.hp} HP · ${plu(AS.law, 'LAW')} each · stay all mission`, apache: `${AS.n} Cobras · ${AS.dur}s on station · TOW 280 AT · 20mm cannon`, chinook: `Moves one position, upgrades and all${AS.drop ? ` · +${AS.drop} supply` : ''}` }[id], grounded ? `GROUNDED: ${wx().name}` : cd > 0 ? `Ready in ${Math.ceil(cd)}s` : A.auto ? 'Ready: your infantry will call it when they need it' : 'Ready — click, then aim on the map'] }, { id: 'ab_' + id, abil: true });
+    hitC(x, y, 30, () => toggleAim(id), { title: abName(id) + (ABIL_LV[id].names ? '' : ' ' + ['I', 'II', 'III'][lv - 1]), sub: A.auto ? `Infantry call-in  ·  automatic  ·  cooldown ${AS.cd}s` : `Call-in  ·  hotkey ${A.key}  ·  cooldown ${AS.cd}s`, desc: abDesc(id), lines: [AS.sadm ? `W54 atomic demolition · kills everything within radius ${AS.r} · craters the road · fired when enough enemy are on it · costs 2 lives` : AS.stealth ? `${AS.bombs} × GBU-10 laser-guided bombs (${AS.dmg} AT) on the heaviest targets within radius ${AS.r} · ignores Shilka cover` : AS.arclight ? `3 B-52s · ${AS.planes * AS.bombs} × Mk 82 (${AS.dmg} HE) · ${AS.len}-long strip · hits friendlies too` : AS.nuke ? `Total destruction within radius ${AS.r} · heavy damage to radius ${AS.r2} · positions very close by are lost · once per mission · costs 5 lives` : AS.spectre ? `${AS.dur}s orbit · 105mm, 40mm and 20mm into a circle of radius ${AS.r}` : { a10: `${AS.dmg} damage per target · ${AS.len}-long strafe${AS.n > 1 ? ' · 2 aircraft' : ''}`, f111: `${AS.n} bomblets × ${AS.dmg} HE · radius ${AS.r}`, mines: `${plu(AS.n, 'mine')} × ${AS.dmg} AT`, sat: `Reveals the whole map for ${AS.dur}s`, therm: `${AS.dur}s · vision +50% · no weather range penalty${AS.dmg > 1 ? ' · +15% damage' : ''}`, para: `${AS.n} troopers · ${AS.hp} HP · ${plu(AS.law, 'LAW')} each · stay all mission`, apache: `${AS.n} Cobras · ${AS.dur}s on station · TOW 280 AT · 20mm cannon`, chinook: `Moves one position, upgrades and all${AS.drop ? ` · +${AS.drop} supply` : ''}` }[id], grounded ? `GROUNDED: ${wx().name}` : cd > 0 ? `Ready in ${Math.ceil(cd)}s` : A.auto ? 'Ready: your infantry will call it when they need it' : 'Ready — click, then aim on the map'] }, { id: 'ab_' + id, abil: true });
   });
   // next-wave button
   if (waveReady()) {
@@ -282,7 +282,7 @@ function menuItems() {
   const sideY = t.level === 3 && cap >= 4 ? 14 : 0;   // the buttons either side move down to make room for the three specialisations
   if (canSmoke(t)) { const sc = t.smokeCd || 0; items.push({ dx: -64, dy: 0, img: ICONS.smoke, isc: 3, label: sc > 0 ? Math.ceil(sc) + 's' : 'SMOKE', ok: sc <= 0, max: sc > 0, fn: () => popSmoke(t), info: { title: 'Smoke dischargers', sub: 'Level 4+ vehicles', lines: ['Screens the road in front: enemies inside move 35% slower', 'The command tank\'s 125mm misses through smoke', 'Fires by itself if the command tank lays its gun on this tower', 'Recharges in 30s'] }, id: 'smoke' }); }
   items.push(sellItem(t, 74));
-  if (t.tmax && t.thp < t.tmax - .5) { const n = (G.engs || []).length, sent = G.repPri === t; items.push({ dx: 72, dy: 78, img: ICONS.wrench, isc: 3, label: sent ? 'COMING' : 'REPAIR', ok: !sent, max: sent, fn: () => sendEngineers(t), info: { title: 'Send engineers', sub: `Condition ${Math.ceil(t.thp)} / ${t.tmax}`, lines: [n ? `All ${n} engineers move here until it is repaired` : feat('huey') ? 'No engineers on the map: a Huey flies a team in' : 'No engineers available yet', 'More engineers on one position repair it faster'] }, id: 'repair' }); }
+  if (t.tmax && t.thp < t.tmax - .5) { const n = (G.engs || []).length, sent = G.repPri === t; items.push({ dx: 72, dy: 78, img: ICONS.wrench, isc: 3, label: sent ? 'COMING' : 'REPAIR', ok: !sent, max: sent, fn: () => sendEngineers(t), info: { title: 'Send engineers', sub: `Condition ${Math.ceil(t.thp)} / ${t.tmax}`, lines: [n ? n === 1 ? 'Your engineer moves here until it is repaired' : `All ${n} engineers move here until it is repaired` : feat('huey') ? 'No engineers on the map: a Huey flies a team in' : 'No engineers available yet', 'More engineers on one position repair it faster'] }, id: 'repair' }); }
   if (t.type === 'ce') items.push({ dx: canSmoke(t) ? -72 : sideY ? -76 : -64, dy: canSmoke(t) ? 78 : sideY, /* the smoke button has the left-hand place from level 4: SITE sat on top of it (23 Dec) */ img: ICONS.flag, isc: 3, label: 'SITE', ok: true, fn: () => { G.ceSel = { t, k: 'teeth' }; G.menu = null; G.aim = null; G.rally = null; }, info: { title: 'Site obstacles', sub: 'Choose where the belt goes', lines: ['AP mines, wire and dragon\'s teeth, laid together', 'Click a road in reach; free, about 11 s to lay', 'At the limit, your oldest belt is moved'] }, id: 'cesite' });
   if (t.type === 'trench') items.push({ dx: sideY ? -76 : -64, dy: sideY, img: ICONS.rally, isc: 3, ok: true, fn: () => { G.rally = t; G.menu = null; }, info: { title: 'Set rally point', sub: 'Move the squad', lines: [`${UI.touch ? 'Tap' : 'Click'} a road point near the trench`] }, id: 'rally' });
   return { cx: t.x, cy: t.y, items };
@@ -615,8 +615,9 @@ function newItems(li) {
   if (BIGMAP(li) && !BIGMAP(li - 1)) out.push(['Battlefield', 'A quarter bigger from here on: zoom out to see it all']);
   if (LEVELS[li].D && !(li > 0 && LEVELS[li - 1].D)) out.push(['Battlefield', 'A third road: they come on three axes']);
   if (LEVELS[li].X && new Set(LEVELS[li].X).size > 1 && !(li > 0 && LEVELS[li - 1].X)) out.push(['Battlefield', 'Several exits: each road leaves by its own exit, and a breach on any of them costs you']);
-  for (const e of u.enemies || []) out.push(['Enemy', EDEF[e].name]);
-  for (const w of u.wx || []) out.push(['Weather', WX[w].name]);
+  /* one line for all of them, not one each: the briefing's text can then be bigger (29 Dec) */
+  if ((u.enemies || []).length) out.push(['Enemy', u.enemies.map(e => EDEF[e].name).join(', ')]);
+  if ((u.wx || []).length) out.push(['Weather', u.wx.map(w => WX[w].name).join(', ')]);
   return out;
 }
 function exitList(L) { const nm = t => t.replace(/^TO /, '').toLowerCase().replace(/(^|[ -])./g, c => c.toUpperCase()); const xs = [...new Set(L.X || [L.exit])]; return (xs.length > 1 ? 'exits: ' : 'exit: ') + xs.map(nm).join(', '); }
@@ -642,9 +643,9 @@ function drawBrief() {
     y += 6; Tq('YOUR FORCES', 70, y, 22, '#a8d070', 'left', FH, 1); y += 28;
     for (const [k, v] of [['Positions', tw.join(', ') + `  ·  up\u00a0to\u00a0level\u00a0${UNL.maxLv}`]   /* kept together when the line wraps */, ...(lean ? [] : [['Branches', br.length ? br.join(', ') : 'none yet']]), ['Call-ins', ab.length ? ab.join(', ') : 'none yet']].concat(LV === 0 ? [['Support', 'OP Alpha: its battery, a forward observer and an air controller calling A-10 strikes']] : [])) { const ls = wrap(v, 700, fs); Tq(k.toUpperCase(), 70, y, 16, '#a8d070', 'left', FH, 1); ls.forEach((l, i) => Tq(l, 190, y + i * lh, fs, '#d8d0b8')); y += ls.length * lh + 4; }
     return y; };
-  let fs = 20; while (fs > 15 && body(y, fs, false) > 572) fs--;
+  let fs = 20; while (fs > 18 && body(y, fs, false) > 572) fs--;   /* no smaller than this with the list of branches in */
   if (body(y, fs, false) > 572) { lean = true; fs = 20; while (fs > 14 && body(y, fs, false) > 572) fs--; }
-  y = body(y, fs, true); UI.briefEnd = y;
+  y = body(y, fs, true); UI.briefEnd = y; UI.briefFs = fs;
   const skip = 'You skipped ahead: everything from earlier missions is also available. Hover any button for details.';
   if (!PROGRESS.stars[LV] && LV > 0 && !PROGRESS.stars[LV - 1] && y + 4 <= 580) T(skip, 70, y + 4, fitFont(skip, 840, 19, FU), '#a8a088');
   drawBriefMap(940, 140, 270);
@@ -965,7 +966,7 @@ function draw() {
     else if (SCREEN === 'play') {
       safeDraw('hints', () => HINTS.draw()); safeDraw('lesson', drawLesson); safeDraw('menu', drawMenu); if (!G.les) safeDraw('banner', drawBanner);
       { const h = UI.hover; if (!G.les && !UI.radioLog && !G.aim && !G.rally && !G.ceSel && !(h && h.wave) && !boxHit(UI.menuR, [340, 106, 940, 226])) drawMedalPop(); }   /* a decoration waits while something is open where it goes */
-      const h = UI.hover;
+      const h = UI.still ? null : UI.hover;
       const mi = G.menu && menuItems(), mp = mi && menuPos(mi), mbox = mp && (mi.build ? [mp[0] - BUILD_R - 30, mp[1] - BUILD_R - 30, mp[0] + BUILD_R + 30, mp[1] + BUILD_R + 52] : [mp[0] - 110, mp[1] - 100, mp[0] + 110, mp[1] + 122]);
       if (LES.frozen() && !G.les.L.steps[G.les.step].info) { /* one thing at a time: only the lesson's own card */ }
       else if (h && h.wave) drawWaveTip(h);
@@ -977,6 +978,8 @@ function draw() {
       if (G.speed === 2) tagT('FAST FORWARD ×2', 984, 36, 18, '#ffd84a');   /* left of the top buttons: it used to run into the WAVE button */
     } else if (G.paper && !G.paper.closed) { drawNewspaper(); } else { drawEnd(SCREEN === 'win'); drawMedalPop(); const h = UI.hover; if (!UI.aar && h && h.info && h.id && String(h.id).startsWith('kr_')) drawInfo(h.info); }
   }
+  /* DEPLOY is where the overview map comes up: its card opened over every battle's first seconds, until the pointer next moved (29 Dec) */
+  if (SCREEN !== UI.scr0) { UI.scr0 = SCREEN; UI.stillAt = [UI.mx, UI.my]; } UI.still = !!UI.stillAt && UI.stillAt[0] === UI.mx && UI.stillAt[1] === UI.my; if (!UI.still) UI.stillAt = null;
   UI.prev = UI.hits;
   if (UI.mx >= 0 && !DRAG.down) UI.hover = hitAt(UI.mx, UI.my); // keep tooltips live
   // pointer cursor
@@ -1170,7 +1173,7 @@ function drawMinimap() {
   for (const e of G.enemies) { if (e.vis === false) continue; const s = e.def.boss ? 6 : e.arm >= 2 ? 3 : 2; ctx.fillStyle = e.def.boss ? (blink ? '#ffffff' : '#ff2a1a') : e.air ? '#ffb040' : '#ff4a3a'; ctx.fillRect(Math.round(x + e.x * k - s / 2), Math.round(y + e.y * k - s / 2), s, s); }
   if (waveReady() && blink) for (const pi of nextWavePaths()) { const q = pathAt(PATHS[pi], 150); ctx.strokeStyle = '#ff3a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + q.x * k, y + q.y * k, 5, 0, TAU); ctx.stroke(); }
   ctx.strokeStyle = '#f0e6c8'; ctx.lineWidth = 2; ctx.strokeRect(Math.round(x + camX() * k) + .5, Math.round(y + camY() * k) + .5, Math.round(vw() * k), Math.round(vh() * k));
-  hitR(x, y, w, h, () => { }, { title: 'Map', sub: 'Click or drag to move the view', lines: ['Pan: WASD / arrow keys, drag the map, or push the mouse to the screen edge', 'Zoom: mouse wheel, pinch, or + / − keys'] }, { id: 'mm', mm: true });
+  hitR(x, y, w, h, () => { }, { title: 'Map', sub: `${UI.touch ? 'Tap' : 'Click'} or drag to move the view`, lines: UI.touch ? ['Move: drag the battlefield with one finger', 'Zoom: pinch with two'] : ['Pan: WASD / arrow keys, drag the map, or push the mouse to the screen edge', 'Zoom: mouse wheel or + / − keys'] }, { id: 'mm', mm: true });
   { const [bx, by, bw, bh] = mmBtn(), hv = isHover('mmhide'); ctx.fillStyle = hv ? 'rgba(40,36,20,.95)' : 'rgba(10,12,8,.75)'; ctx.fillRect(bx, by, bw, bh); ctx.strokeStyle = hv ? '#ffe08a' : 'rgba(240,230,200,.6)'; ctx.lineWidth = 1; ctx.strokeRect(bx + .5, by + .5, bw - 1, bh - 1); ctx.fillStyle = hv ? '#ffe08a' : '#f0e6c8'; ctx.fillRect(bx + 5, by + bh / 2 - 1, bw - 10, 2);
     hitR(bx, by, bw, bh, toggleMM, { title: 'Hide map', sub: 'Frees up the corner of the screen', lines: ['Key: N'] }, { id: 'mmhide' }); }
 }

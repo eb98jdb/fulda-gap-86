@@ -249,7 +249,7 @@ function facArcLight(o, tg) {
   if (friendliesInStrip(S, A.w + 30).length) return false;
   for (let i = 0; i < A.planes; i++) G.air.push({ k: 'b52', S, off: (i - 1) * 22, p: -1500 - i * 300, spd: 260, bombs: A.bombs, next: 0, dmg: A.dmg, w: A.w, i, last: i === A.planes - 1 });
   AU.jet(S.cx - S.ux * 900, S.cx + S.ux * 900, 6);
-  RADIO.say(o.call, pick([`Blackhorse, Nail. Big column on the road ${placeName(tg.x, tg.y)}. Requesting Arc Light. The box is clear of friendlies.`, `Arc Light, Nail. Your box is the road ${placeName(tg.x, tg.y)}. No friendlies inside. Cleared to drop.`]), { col: OPS.fac.col, pri: 2 });
+  RADIO.say(o.call, pick(roadOnce([`Blackhorse, Nail. Big column on the road ${placeName(tg.x, tg.y)}. Requesting Arc Light. The box is clear of friendlies.`, `Arc Light, Nail. Your box is the road ${placeName(tg.x, tg.y)}. No friendlies inside. Cleared to drop.`])), { col: OPS.fac.col, pri: 2 });
   setTimeoutG(3, () => RADIO.say('ARC LIGHT', pick(['Arc Light cell, three BUFFs at thirty thousand. Bombs in sixty seconds... make that twenty.', 'Cell of three inbound on your box.']), { col: '#d0c090', pri: 2 }));
   o.arcCd = G.t + 150; o.cd = rand(FAC_CD[0], FAC_CD[1]); o.firedT = G.t - 2; o.actT = G.t; o.actAt = [tg.x, tg.y]; o.actK = 'air'; o.heat += 20;
   return true;
@@ -288,7 +288,7 @@ function updFAC(o, dt) {
   if (facCan('f104') && wx().a10 && (soft && ss >= 4 && (!heavy || ss >= 6) ? Math.random() < F104.share : tg && tg.arm <= 2 && Math.random() < F104.shareHog)) { facF104(o, soft && ss >= 4 ? soft : tg); return; }
   if (facCan('f4') && soft && ss >= 4 && (!heavy || ss >= 6 || !wx().a10)) {
     o.cd = rand(FAC_CD[0], FAC_CD[1]);
-    RADIO.say(o.call, pick([`Panther Two-One, Nail. Troops and trucks in the open ${placeName(soft.x, soft.y)}. Phantoms with nape, cleared hot.`, `Panther flight, Nail. Soft vehicles bunched on the road ${placeName(soft.x, soft.y)}. Burn them. Cleared hot.`]), { col: OPS.fac.col, pri: 2 });
+    RADIO.say(o.call, pick(roadOnce([`Panther Two-One, Nail. Troops and trucks in the open ${placeName(soft.x, soft.y)}. Phantoms with nape, cleared hot.`, `Panther flight, Nail. Soft vehicles bunched on the road ${placeName(soft.x, soft.y)}. Burn them. Cleared hot.`])), { col: OPS.fac.col, pri: 2 });
     setTimeoutG(2.5, () => RADIO.say('PANTHER', pick(['Panther Two-One, in hot with nape.', 'Panther, two ships, Mark Seventy-Sevens. Rolling in.']), { col: '#c8d0a0', pri: 1 }));
     launchF4(o, soft);
     FX.add({ k: 'c', x: o.x, y: o.y, z: 4, vx: (soft.x - o.x) * .8, vy: (soft.y - o.y) * .8, vz: 90, g: 300, life: 1, ramp: ['#e8e0d0', '#c8c0b0'], s: 1 });
@@ -299,7 +299,7 @@ function updFAC(o, dt) {
   o.cd = rand(FAC_CD[0], FAC_CD[1]);
   const nr = nearestRoad(tg.x, tg.y), ux = Math.cos(nr.ang + Math.PI), uy = Math.sin(nr.ang + Math.PI);
   if (wx().a10) {
-    RADIO.say(o.call, pick([`Hog One-One, Nail. Target is armour on the road ${placeName(tg.x, tg.y)}. Run in from the west, cleared hot.`, `One Hog inbound. I am marking with smoke, armour fifty metres north of the mark. Cleared hot.`]), { col: OPS.fac.col, pri: 2 });
+    RADIO.say(o.call, pick(roadOnce([`Hog One-One, Nail. Target is armour on the road ${placeName(tg.x, tg.y)}. Run in from the west, cleared hot.`, `One Hog inbound. I am marking with smoke, armour fifty metres north of the mark. Cleared hot.`])), { col: OPS.fac.col, pri: 2 });
     /* a single Hog, as the radio now says (James, 1 Dec: two were called but the wingman, 520 m behind on the same line, read as one): one pass hits about as hard as the old pair */
     G.air.push({ k: 'a10', cx: nr.x, cy: nr.y, ux, uy, p: -880, spd: 400, hit: new Set(), fired: false, ip0: 0, len: 280, dmg: 260, wing: 0, fac: true, dz: o.dz });
     AU.jet(nr.x - ux * 600, nr.x + ux * 600, 3.2);

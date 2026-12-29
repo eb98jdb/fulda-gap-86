@@ -457,6 +457,7 @@ function updSmokes(dt) {
   G.smokes = G.smokes.filter(s => s.t < s.life);
 }
 // ------------------- HELICOPTER SUPPORT: RESUPPLY, DUSTOFF, REINFORCEMENT -------------------
+const RESUP_SAY = { m203: 'M203 grenades', saw: 'M249 SAWs', law: 'LAW rockets', mega: 'heavy weapons' };
 const RESUP_W = { m203: ['M203 GRENADES', 'Every rifleman fires 40mm grenades at the road'], saw: ['M249 SAWs', 'Squad automatic weapons: rifle fire doubled'], law: ['LAW ROCKETS', 'Two extra LAWs per soldier for armour'] };
 const unitName = t => t.type === 'para' ? (t.call || 'ALL AMERICAN 2-6') : towerCall(t);
 // a para-type squad speaks as All American, or as its own callsign when it is a jeep crew on foot
@@ -504,7 +505,7 @@ function hueyHover(a) {
     if (a.w !== 'law') t.boost = { w: a.w, t: 25 };
     for (const so of t.soldiers) if (so.alive && !so.away) so.hp = Math.min(so.max, so.hp + so.max * .25); // water and a breather
     crates(a); floater(a.hx, a.hy - 20, 'RESUPPLIED: ' + RESUP_W[a.w][0], '#a8e070', 2.2, 18);
-    RADIO.say(a.call, pick([`I see green. Pallets out: ${RESUP_W[a.w][0].toLowerCase()}, ammo and water.`, `Kicking out the load. You have ${RESUP_W[a.w][0].toLowerCase()}. Good luck down there.`]), { col: a.col, pri: 1 });
+    RADIO.say(a.call, pick([`I see green. Pallets out: ${RESUP_SAY[a.w]}, ammo and water.`, `Kicking out the load. You have ${RESUP_SAY[a.w]}. Good luck down there.`]), { col: a.col, pri: 1 });
     AU.coin();
   } else if (a.mission === 'troops') {
     const n = 2 + (Math.random() < .3 ? 1 : 0), hp = t.st.hp;

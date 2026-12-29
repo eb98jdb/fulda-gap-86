@@ -79,7 +79,7 @@ function newsEvents(r) {
   if (by('boss') + by('bossCmd')) P(7, 'A Soviet command group was destroyed in the fighting. Intelligence officers believe a senior commander was among the dead.');
   else if (by('bossSpot')) P(7, 'The armoured vehicle directing the Soviet guns was found and destroyed. Officers said the shelling became wild soon afterwards.');
   if (G.haloKilled) P(5, 'A giant Soviet Mi-26 transport helicopter, the largest in the world, was shot down while ferrying reinforcements to the front.');
-  if (G.boggedN) P(3, `A cavalry scout jeep bogged down in the mud was blown up by its own crew, who carried on the fight on foot.`);
+  if (G.boggedN) P(3, `A cavalry scout jeep bogged down in the ${MAP && MAP.theme === 'winter' ? 'snow' : 'mud'} was blown up by its own crew, who carried on the fight on foot.`);
   if (G.pgs) for (const k in G.pgs) if (k !== 'wolv') P(4, PGROUP[k].news + ' A Special Forces sergeant is said to have organised them.');   /* each partisan group gets its own story (build 121) */
   if (G.wolverines && (!G.pgs || G.pgs.wolv)) P(4, pick(['Behind the Soviet lines a band of local partisans, schoolboys and farmers who call themselves the Wolverines, ambushed supply columns on the forest roads. A Special Forces sergeant is said to have trained them.', 'Soviet supply trucks are being ambushed in the woods by local partisans calling themselves the Wolverines. Moscow radio called them "bandits".']));
   if (G.gbSeen) P(3, 'A section of the Royal Anglian Regiment, lent from the British corps to the north, fought alongside the Americans. "Good lads," said their sergeant. "Shame about the tea."');

@@ -1486,6 +1486,22 @@ CHECKS['An AC-130 called in anywhere on the map reaches its orbit'] = r"""() => 
     for (let i = 0; i < 30 * 40 && a.st === 'in'; i++) updSpectre(a, 1 / 30); if (a.st === 'in') bad.push(x + ',' + y); }
   newGame(); return bad.length ? [bad.length + ' of ' + n + ' never get there, such as ' + bad.slice(0, 3).join(' ')] : []; }"""
 
+CHECKS['the radio does not say the road twice'] = r"""() => { const F = [], say = RADIO.say, rnd = Math.random; let n = 0; try { loadLevel(9, 7); newGame(); G.supply = 1e6; const P = PLACES.filter(p => /^on the /.test(p[0]));
+  for (const ty of ['trench', 'arty']) { const t = build(ty === 'trench' ? 0 : 1, ty); for (const p of P) for (const r of [.01, .34, .5, .99]) { let said = ''; RADIO.say = (w, x) => { said += x; }; t.engWave = -1; t.said = {}; const e = spawnEnemy('inf', 0, 300); e.x = p[1]; e.y = p[2]; Math.random = () => r; CHAT.engage(t, e); Math.random = rnd; RADIO.say = say; if (said) n++; if (/the road on the/.test(said)) F.push(said); } }
+  const one = roadOnce(['Your box is the road on the southern road.'])[0]; if (one !== 'Your box is on the southern road.') F.push(one); if (!P.length || n < 4) F.push('only ' + n + ' lines heard'); }
+  finally { RADIO.say = say; Math.random = rnd; newGame(); } return F; }"""
+
+CHECKS['every newspaper comes out the morning after its battle'] = r"""() => { const F = []; try { for (let li = 0; li < LEVELS.length; li++) { loadLevel(li, 7); newGame(); makePaper('win'); const d = +/^(\d+) /.exec(LEVELS[li].date)[1], m = /(\d+) \w+ \d{4}$/.exec(G.paper.date); if (!m || (+m[1] !== d + 1 && +m[1] !== 1)) F.push('mission ' + (li + 1) + ' fought ' + LEVELS[li].date + ', paper dated ' + G.paper.date); } } finally { G.paper = null; loadLevel(0, 7); newGame(); } return F; }"""
+
+CHECKS['the card about columns switching roads waits for a map with two roads'] = r"""() => { const li = UNLOCKS.findIndex(u => (u.feat || []).includes('divert')); loadLevel(li, 7); const n = BASE_PATHS; loadLevel(0, 7); newGame(); return n > 1 ? [] : ['mission ' + (li + 1) + ' has ' + n + ' road']; }"""
+
+CHECKS['the briefing is printed large enough to read'] = r"""() => { const F = [], sc = SCREEN; try { for (let li = 0; li < LEVELS.length; li++) { loadLevel(li, 7); newGame(); drawBrief(); const m = UI.briefFs; if (m < (li ? 15 : 18)) F.push('mission ' + (li + 1) + ': size ' + m); if (UI.briefEnd > 572) F.push('mission ' + (li + 1) + ' runs into the buttons'); } } finally { SCREEN = sc; loadLevel(0, 7); newGame(); } return F; }"""
+
+CHECKS['weapon names in the resupply call are written properly'] = r"""() => Object.keys(RESUP_W).filter(k => !RESUP_SAY[k] || !/^(M\d|LAW|heavy w)/.test(RESUP_SAY[k]))"""
+
+CHECKS['no card opens over the start of a battle because of where DEPLOY was pressed'] = r"""() => { const F = []; const t0 = UI.touch, sc = SCREEN; try { loadLevel(2, 7); newGame(); SCREEN = 'brief'; UI.mx = 1100; UI.my = 622; draw(); draw(); draw(); SCREEN = 'play'; draw(); draw(); draw(); if (!UI.hover || UI.hover.id !== 'mm') F.push('the overview map is no longer under DEPLOY'); if (UI.infoB) F.push('a card is open');
+  UI.mx += 4; draw(); draw(); draw(); if (!UI.infoB) F.push('and none opens when the pointer moves'); const inf = UI.hover && UI.hover.info; UI.touch = true; draw(); draw(); draw(); const x = UI.hover && UI.hover.info; if (x && /mouse|WASD|Click/.test(JSON.stringify(x))) F.push('mouse and keys on a touch screen'); } finally { UI.touch = t0; UI.mx = UI.my = -1; UI.hover = null; SCREEN = sc; loadLevel(0, 7); newGame(); } return F; }"""
+
 
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side

@@ -131,7 +131,7 @@ function updTlams(dt) {
   });
 }
 function drawOurSubs(c) {
-  if (G.uboat && G.uboat.d < 1) drawSubBoat(c, Object.assign({ k: 'u206', st: 'in' }, G.uboat)); if (G.la && G.la.d < 1) drawSubBoat(c, Object.assign({}, G.la, { k: 'la' }));
+  if (G.uboat && G.uboat.d < 1) drawSubBoat(c, Object.assign({ k: 'u206', st: 'in' }, G.uboat)); if (G.la && G.la.d < 1) drawSubBoat(c, Object.assign({}, G.la, { k: 'la', v: SUB.la.spd }));
   /* the wire behind a guided torpedo */
   for (const p of G.torps || []) if (p.u && c === HD.c) { c.save(); c.strokeStyle = 'rgba(200,220,190,.28)'; c.lineWidth = .12; c.beginPath(); c.moveTo(p.u.x / 2, p.u.y / 2); c.quadraticCurveTo((p.u.x + p.x) / 4, (p.u.y + p.y) / 4 + 6, p.x / 2, p.y / 2); c.stroke(); c.restore(); }
 }

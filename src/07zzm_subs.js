@@ -91,11 +91,10 @@ function subFire(e, t) {
   FX.light(bx, by, 120, .4, 'hot', 1); AU.p6(x);
   if (s.shot === 1) { RADIO.say('scout', SUBSAY.fire, { col: '#ff6a4a', pri: 3, key: 'subF', gap: 8 }); if (isShip(t)) setTimeoutG(1.2, () => shipUp(t) && shipSay(t, SHIPSAY.inb, { pri: 3 })); }
 }
-/* foam where the water closes over it or pours off it, vents blowing, and oil from a boat that is leaking */
+/* vents blowing, and oil from a boat that is leaking */
 function subWater(e, dt, dv) {
-  const s = e.sub, H = SUB.hull[s.k], n = s.d > .97 ? 0 : Math.abs(dv) > .01 ? 46 * (1 - Math.abs(s.d - .45)) : 0; s.fz = (s.fz || 0) + dt * n;
-  while (s.fz >= 1) { s.fz--; const u = rand(-1, 1) * TRUE[s.k].L / 2 * 1.02, sd = Math.random() < .5 ? 1 : -1, [x, y] = subAt(e, u, sd * rand(1, 6)); FX.blob(x, y, RAMP.smokeW, 1, rand(1.6, 4), rand(.4, .9), { vx: -Math.sin(e.ang) * sd * rand(4, 18), vy: Math.cos(e.ang) * sd * rand(4, 18), a: .55 }); }
-  if (s.k !== 'whiskey' && Math.abs(dv) > .01 && s.d < .6 && Math.random() < dt * 9) { const [x, y] = subAt(e, pick([31, 18, -4, -20, -31]), rand(-3, 3)); FX.blob(x, y, RAMP.smokeW, 2, rand(3, 6), rand(.6, 1.1), { vz: rand(26, 46), a: .7, fadeIn: true }); }   // spray from the ballast tank vents
+  const s = e.sub;   // the foam and the bubbles are drawn with the boat (drawSubBoat); only what stands up in the air is an effect
+  if (s.k !== 'whiskey' && Math.abs(dv) > .01 && s.d < .5 && (s.fz = (s.fz || 0) + dt * 13) > 1) { s.fz = 0; const [x, y] = subAt(e, pick([31, 18, -4, -20, -31]), rand(-3, 3)); FX.blob(x, y, RAMP.smokeW, 1, rand(1.2, 2.6), rand(.35, .7), { vz: rand(30, 52), vx: rand(-4, 4), a: .45, fadeIn: true }); }   // thin spray from the ballast tank vents
   if (e.hp < e.max * .6 && (s.oil += dt) > .7 && e.x > 0 && e.x < WW) { s.oil = 0; subOil(e.x + rand(-9, 9), e.y + rand(-4, 4), 3 + (1 - e.hp / e.max) * 4, 16); }
   if (s.d < .4 && e.hp < e.max * .7 && Math.random() < dt * 8) { const [x, y] = subAt(e, rand(-14, 14), 0); FX.blob(x, y, RAMP.smokeO, 2, rand(4, 8), rand(1.4, 2.6), { vz: rand(14, 26), vx: rand(3, 12), a: .7, fadeIn: true }); }
 }
@@ -117,7 +116,7 @@ function updSubSea(dt) {
   if (G.slicks && G.slicks.length) { for (const o of G.slicks) o.t += dt; G.slicks = G.slicks.filter(o => o.t < o.life); }
   if (G.subWrecks && G.subWrecks.length) {
     for (const w of G.subWrecks) {
-      w.t += dt; const k = w.t / SUB_SINK; if (Math.random() < dt * 26 * (1 - k)) { const r = rand(-34, 34); FX.blob(w.x + Math.cos(w.ang) * r, w.y + rand(-9, 9), RAMP.smokeW, 1, rand(3, 7), rand(.5, 1.2), { a: .6 }); }
+      w.t += dt; const k = w.t / SUB_SINK; if (Math.random() < dt * 26 * (1 - k)) { const r = rand(-34, 34); FX.blob(w.x + Math.cos(w.ang) * r, w.y + rand(-9, 9), RAMP.smokeW, 1, rand(1.2, 3), rand(.4, .9), { a: .5 }); }
       if (!w.deep && k < .5 && Math.random() < dt * 14) FX.blob(w.x + rand(-10, 16), w.y + rand(-4, 4), RAMP.smokeO, 3, rand(6, 12), rand(2, 3.4), { vz: rand(16, 30), vx: rand(3, 12), a: .75, fadeIn: true });
       if ((w.o = (w.o || 0) + dt) > .8 && w.t < SUB_SINK * .8) { w.o = 0; subOil(w.x + rand(-24, 24), w.y + rand(-8, 8), rand(6, 12), 45); }
     }
@@ -169,22 +168,64 @@ function torpHit(p, e) {
 }
 
 // ------------------------------------ on the map ------------------------------------
-const foamDot = (c, x, y, w, h) => fleck(c, x, y, w, h);
-/* a boat at any depth. Under water the hull shows dark and faint through it; the sail is the first thing up and the last to go */
+/* A boat at any depth, o.d from 0 (on the surface) to 1 (gone). Going down: the deck floods from the edges inwards, the sail goes under at SUB.deep
+   (so what you can see is what you can hit), then only a dark shape is left, softer and bluer with depth, with a periscope's feather over it. */
+const SUB_FORM = {};
+/* the hull seen from above, off the model itself: half its width at 49 places from stern to bow, in art pixels */
+function subForm(k) {
+  if (SUB_FORM[k]) return SUB_FORM[k]; const B = vxBaked(SPR[k].hull, 0), n = 48, L = SUB.hull[k].L / 2, W = new Array(n + 1).fill(0);
+  for (let i = 0; i < B.nx; i++) { const q = Math.round(((B.x0 + (i + .5) * B.r) * VX_PPM / L + 1) / 2 * n); if (q < 0 || q > n) continue; for (let j = 0; j < B.ny; j++) if (B.Hm[j * B.nx + i] >= 0) W[q] = Math.max(W[q], Math.abs(B.y0 + (j + .5) * B.r) * VX_PPM); }
+  return SUB_FORM[k] = { n, L, W: W.map((w, i) => Math.max(.35, ((W[i - 1] ?? w) + w * 2 + (W[i + 1] ?? w)) / 4)) };
+}
+/* its outline as a path: g wider all round, k of its width (the deck floods from the sides), bent by the swell by up to b */
+function subPath(c, F, P, g, k, b) {
+  const { n, L, W } = F, t = G.t; c.beginPath();
+  for (let i = 0; i <= n * 2 + 1; i++) { const s = i <= n ? 1 : -1, j = i <= n ? i : n * 2 + 1 - i, u = (j / n * 2 - 1) * (L * (.55 + .45 * k) + g), e = g > .5 ? g * Math.sqrt(Math.max(0, 1 - Math.abs(j / n * 2 - 1) ** 5)) : g, w = b * Math.sin(u * .55 + t * 1.5 + s) * .6 + b * Math.sin(u * .21 - t * .9) * .5; c.lineTo(...P(u, s * (W[j] * k + e) + w)); }
+  c.closePath();
+}
+const subLap = (F, u) => F.W[clamp(Math.round((u / F.L + 1) / 2 * F.n), 0, F.n)];
 function drawSubBoat(c, o) {
-  const S = SPR[o.k], x = o.x / 2, y = o.y / 2 + Math.sin(G.t * 1.1 + (o.id || 0)) * .25 * (1 - o.d), H = SUB.hull[o.k], K = SHIP_PX, q = Math.round(o.ang / TAU * 64) / 64 * TAU, ca = Math.cos(q), sa = Math.sin(q), P = (u, v) => [x + ca * u - sa * v, y + sa * u + ca * v], fine = c === HD.c;
-  const hp = Math.round((o.lift || 0) * (S.hull.fr.length - 1)), sp = S.sail ? Math.round((o.rad || 0) * (S.sail.fr.length - 1)) : 0, [sx, sy] = P((SUB_SAIL[o.k] || 0) * K, 0);
-  const ghost = clamp((1 - o.d) * 2.4, 0, 1) * .45, full = clamp((.62 - o.d) / .42, 0, 1), top = clamp((.9 - o.d) / .22, 0, 1);
-  if (full < 1 && ghost > .02) { c.save(); c.globalAlpha = ghost; drawRot(c, S.hull, x, y, o.ang, hp); c.restore(); }
-  if (full > 0) { c.save(); c.globalAlpha = full; drawRotSh(c, S.hull, x + 1, y + 1.4, o.ang, hp); drawRot(c, S.hull, x, y, o.ang, hp); c.restore(); }
-  /* the edge of the water along the hull, lapping: broader while it is coming up or going down */
-  const mv = o.st === 'rise' || o.st === 'dive' ? 1 : 0, n = fine ? 190 : 46, a0 = clamp((1 - o.d) * 3, 0, 1) * (mv ? 1 : .6);
-  for (let i = 0; i < n && a0 > 0; i++) {
-    const h = hash2(i, 3, 321), g = hash2(i, Math.floor(G.t * (mv ? 7 : 2.4) + h * 5), 322), u = (h * 2 - 1) * (H.L / 2 + .6), w = (H.W / 2 - .3) * Math.sqrt(Math.max(.02, 1 - (Math.abs(u) / (H.L / 2 + 1)) ** 3)) * (1 - o.d * .5), s = i & 1 ? 1 : -1, v = s * (w + (g - .35) * (mv ? 2.6 : .9)), [X, Y] = P(u, v);
-    c.fillStyle = `rgba(228,240,244,${(a0 * (.2 + g * .6)).toFixed(2)})`; foamDot(c, X, Y, fine ? .4 + g * (mv ? 1.3 : .8) : 1, fine ? .4 + g * .3 : 1);
+  const S = SPR[o.k], x = o.x / 2, y = o.y / 2 + Math.sin(G.t * 1.1 + (o.id || 0)) * .25 * (1 - o.d), F = subForm(o.k), K = SHIP_PX, q = Math.round(o.ang / TAU * 64) / 64 * TAU, ca = Math.cos(q), sa = Math.sin(q), P = (u, v) => [x + ca * u - sa * v, y + sa * u + ca * v], fine = c === HD.c, d = o.d, t = G.t;
+  const hp = Math.round((o.lift || 0) * (S.hull.fr.length - 1)), sp = S.sail ? Math.round((o.rad || 0) * (S.sail.fr.length - 1)) : 0, su = (SUB_SAIL[o.k] || 0) * K, [sx, sy] = P(su, 0), v = o.v || 0, up = o.st === 'rise', mv = up || o.st === 'dive' ? 1 : 0;
+  const deck = clamp((.56 - d) / .42, 0, 1), sail = clamp((SUB.deep + .02 - d) / .1, 0, 1), dark = clamp((1 - d) * 4.2, 0, 1);
+  if (deck < 1 && dark > .02) {   // what is still under water
+    c.save(); for (let i = 0, m = fine ? 9 : 4; i < m; i++) { const g = (1 - i / (m - 1)) * (2.1 + d * 1.6) - .3, a = (.08 + .1 * i / m) * 4 / m; c.fillStyle = `rgba(5,27,38,${(a * dark).toFixed(3)})`; subPath(c, F, P, g, 1, .25 + d * .7); c.fill(); }
+    const see = clamp((.86 - d) / .3, 0, 1) * .8; if (see > .02) { subPath(c, F, P, -.05, 1, .2); c.clip(); c.globalAlpha = see; drawRot(c, S.hull, x, y, o.ang, hp); if (S.sail && sail < 1) drawRot(c, S.sail, sx, sy, o.ang, sp); c.globalAlpha = 1; c.fillStyle = `rgba(18,68,82,${(.1 + d * .5).toFixed(2)})`; subPath(c, F, P, .4, 1, 0); c.fill(); }
+    else if (S.sail) { c.fillStyle = `rgba(4,20,30,${(.2 * dark).toFixed(2)})`; c.beginPath(); c.ellipse(sx, sy, 3.4, 1.3, q, 0, TAU); c.fill(); }
+    c.restore();
+    for (let i = 0, n = fine ? 26 : 9; i < n; i++) { const h = hash2(i, 5, 331), g = hash2(i, 6, 331), a = Math.sin(t * (.7 + g * .6) + h * TAU); if (a < .2) continue; const u = (h * 2 - 1) * F.L * .94, w = subLap(F, u), [X, Y] = P(u, (g * 2 - 1) * w * .9); c.fillStyle = `rgba(150,206,208,${((a - .2) * .2 * dark).toFixed(3)})`; fleck(c, X + Math.sin(t * .8 + i) * .6, Y, fine ? 1 + g * 1.8 : 2, fine ? .3 : 1); }   // light moving over it
   }
-  if (full > 0) for (const i of o.box || []) { const [, b] = JUL_BOX[i < 2 ? 0 : 1], [X, Y] = P((b - .3) * K, (i & 1 ? JUL_Y : -JUL_Y) * K); c.globalAlpha = full; if (fine) { hdRod(c, X, Y, q + Math.PI / 2, 1.25, .9, '#191a1b'); hdRod(c, X + ca * .3, Y + sa * .3, q + Math.PI / 2, .9, .5, '#050506'); } else { c.fillStyle = '#0a0b0c'; fleck(c, X, Y, 1, 1); } c.globalAlpha = 1; }   // an empty container: its lid gone, the mouth black
-  if (top > 0 && S.sail) { c.save(); c.globalAlpha = top; if (full > .4) drawRotSh(c, S.sail, sx + 1.4, sy + 2, o.ang, sp); drawRot(c, S.sail, sx, sy, o.ang, sp); c.restore(); }
+  if (deck > 0) {   // the part of the deck that is out of the water
+    c.save(); if (deck < 1) { subPath(c, F, P, 0, deck, .25); c.clip(); } else drawRotSh(c, S.hull, x + 1, y + 1.4, o.ang, hp); drawRot(c, S.hull, x, y, o.ang, hp); c.restore();
+  }
+  if (mv && d > .3) for (let i = 0, n = fine ? 240 : 18; i < n; i++) {   // air out of the tanks: pale rings of bubbles that come up and spread
+    const h = hash2(i, 7, 333), T = t * .8 + h * 9, k = T % 1, g = hash2(i, Math.floor(T), 334), e = hash2(i, Math.floor(T), 335), a = Math.sin(k * Math.PI) * clamp((1 - d) * 5, 0, 1) * clamp((d - .3) * 5, 0, 1); if (a < .05) continue;
+    const u = (g * 2 - 1) * F.L * .92, [X, Y] = P(u, (e * 2 - 1) * (subLap(F, u) + 1 + k)); c.fillStyle = `rgba(176,222,224,${(a * (.2 + h * .3)).toFixed(3)})`; if (fine) hdDisc(c, X, Y, .12 + k * h * .32); else fleck(c, X, Y, 1, 1);
+  }
+  if (deck > 0) for (let i = 0, n = Math.round((fine ? 190 : 46) * F.L / 24 * (.5 + .5 * deck)); i < n; i++) {   // the edge of the water, lapping: broader while it is coming up or going down, and never on the deck
+    const h = hash2(i, 3, 321), g = hash2(i, Math.floor(t * (mv ? 5 : 2.4) + h * 5), 322), z = .55 + .45 * deck, u = (h * 2 - 1) * (F.L * z + .5), s = i & 1 ? 1 : -1, w = subLap(F, u / z) * deck, r = g * g * (mv ? 2.2 : .9), [X, Y] = P(u, s * (w + .15 + r));
+    c.fillStyle = `rgba(228,240,244,${(clamp(deck * 4, 0, 1) * (mv ? .85 : .55) * (1 - g * .6)).toFixed(2)})`; fleck(c, X, Y, fine ? .5 + (1 - g) * (mv ? 1.1 : .7) : 1, fine ? .25 + (1 - g) * .25 : 1);
+  }
+  if (up && deck > .05 && d > .02) for (let i = 0, n = fine ? 70 : 14; i < n; i++) {   // water running off the deck
+    const h = hash2(i, 8, 336), k = (t * 1.6 + h * 7) % 1, u = (hash2(i, 9, 336) * 2 - 1) * F.L * .86, s = i & 1 ? 1 : -1, w = subLap(F, u) * deck, [X, Y] = P(u, s * w * (.35 + k * .7)); c.fillStyle = `rgba(214,234,240,${(.5 * (1 - k) * Math.min(1, d * 6)).toFixed(2)})`; if (fine) hdRod(c, X, Y, q + Math.PI / 2, .5 + h * .6, .25, c.fillStyle); else if (i & 2) fleck(c, X, Y, 1, 1);
+  }
+  if (deck > 0) for (const i of o.box || []) { const [, b] = JUL_BOX[i < 2 ? 0 : 1], [X, Y] = P((b - .3) * K, (i & 1 ? JUL_Y : -JUL_Y) * K); c.globalAlpha = deck; if (fine) { hdRod(c, X, Y, q + Math.PI / 2, 1.25, .9, '#191a1b'); hdRod(c, X + ca * .3, Y + sa * .3, q + Math.PI / 2, .9, .5, '#050506'); } else { c.fillStyle = '#0a0b0c'; fleck(c, X, Y, 1, 1); } c.globalAlpha = 1; }   // an empty container: its lid gone, the mouth black
+  if (sail > 0 && S.sail) {
+    c.save(); c.globalAlpha = sail; if (deck > .6) drawRotSh(c, S.sail, sx + 1.4, sy + 2, o.ang, sp); else { c.globalAlpha = sail * .5; drawRotSh(c, S.sail, sx + .7, sy + 1, o.ang, sp); c.globalAlpha = sail; } drawRot(c, S.sail, sx, sy, o.ang, sp); c.restore();
+    if (deck < .5) subFeather(c, P, su + (o.k === 'juliett' ? 5 : 2.2), .9, Math.max(v, 6), sail * (1 - deck * 2), fine, 1);   // the sea parting round it
+  }
+  if (o.k in SUB_MAST && d > .5 && d < .9) {   // the periscope, and the feather of white behind it
+    const a = clamp((.9 - d) / .08, 0, 1), m = su + SUB_MAST[o.k]; if (sail <= 0) subFeather(c, P, m, .3, Math.max(v, 5), a, fine, 0); const [X, Y] = P(m, 0); c.save(); c.globalAlpha = a;
+    if (fine) { c.fillStyle = 'rgba(4,16,22,.5)'; hdRod(c, X + .6, Y + .7, .85, 1.5, .25, 'rgba(4,16,22,.4)'); seaDisc(c, X, Y, .55, '#20262a'); seaDisc(c, X - .12, Y - .16, .28, '#7d888c'); } else { c.fillStyle = '#20262a'; fleck(c, X, Y, 1, 1); } c.restore();
+  }
+  if (v > 8 && d < .5) for (let i = 0, n = fine ? 40 : 10; i < n; i++) { const h = hash2(i, 11, 337), k = (t * .5 + h) % 1, g = hash2(i, 12, 337) * 2 - 1, [X, Y] = P(-F.L - k * v * .5, g * (.8 + k * 2.6)); c.fillStyle = `rgba(220,236,242,${((1 - k) * .5 * (1 - d * 2)).toFixed(2)})`; fleck(c, X, Y, fine ? 1.2 - k * .6 : 1, fine ? .3 : 1); }   // its screws' wash
+}
+const SUB_MAST = { whiskey: .6, u206: .5, la: 0 };   // the periscope, art pixels forward of the middle of the sail
+/* a V of white water behind something sticking out of the sea at u, r wide */
+function subFeather(c, P, u, r, v, a, fine, big) {
+  const L = 3 + v * (big ? .42 : .34), n = fine ? big ? 64 : 34 : big ? 14 : 7; if (a <= .02) return;
+  for (let i = 0; i < n; i++) { const h = hash2(i, 13, 338), k = (h + G.t * (.5 + v * .012)) % 1, g = hash2(i, Math.floor(h + G.t * (.5 + v * .012)), 339), s = i % 5 < 2 ? 1 : i % 5 < 4 ? -1 : 0, [X, Y] = P(u - k * L * (s ? 1 : 1.3), s * (r + k * L * .26) + (g - .5) * (.3 + k * (s ? .6 : 1)));
+    c.fillStyle = `rgba(232,243,246,${(a * (1 - k) * (s ? .8 : .5)).toFixed(2)})`; fleck(c, X, Y, fine ? .5 + (1 - k) * .7 : 1, fine ? .25 + (1 - k) * .2 : 1); }
 }
 const SUB_SAIL = { juliett: 5 };   // where the middle of the sail stands, metres forward of the hull's
 function drawSubs(c) {
@@ -192,7 +233,7 @@ function drawSubs(c) {
   for (const o of G.slicks || []) { const a = Math.min(1, o.t * .8) * clamp((o.life - o.t) / 6, 0, 1); for (let i = 0; i < 3; i++) oilPuff(c, o.x / 2 + (hash2(i, o.id & 1023, 323) - .5) * o.r * 1.4, o.y / 2 + (hash2(i, o.id & 1023, 324) - .5) * o.r * .7, o.r * (.5 + .5 * Math.min(1, o.t / 8)), .15 * a); }
   drawOurSubs(c); for (const p of G.torps || []) drawTorp(c, p); for (const e of G.enemies) if (e.type === 'osa' && e.alive) drawWake(c, e.sub);
   for (const w of G.subWrecks || []) { if (w.deep) drawFlotsam(c, w); else { const k = clamp(w.t / SUB_SINK, 0, 1); if (k < 1) drawSubBoat(c, Object.assign({}, w, { d: k, st: 'dive', y: w.y - k * 4 })); if (k > .4) drawFlotsam(c, w); } }
-  for (const e of G.enemies) if (e.sub && e.alive && e.sub.d < 1) drawSubBoat(c, { k: e.sub.k, x: e.x, y: e.y, ang: e.ang, d: e.sub.d, st: e.sub.st, lift: e.sub.lift, rad: e.sub.rad, box: e.sub.box, id: e.id });
+  for (const e of G.enemies) if (e.sub && e.alive && e.sub.d < 1) drawSubBoat(c, { k: e.sub.k, x: e.x, y: e.y, ang: e.ang, d: e.sub.d, st: e.sub.st, lift: e.sub.lift, rad: e.sub.rad, box: e.sub.box, id: e.id, v: e.sub.v });
 }
 /* planks, a cap, a lifebuoy: what comes up when a boat does not */
 function drawFlotsam(c, w) {

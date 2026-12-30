@@ -1625,6 +1625,16 @@ CHECKS['launchers are as big as on the plan drawings, and the landing ship has a
   for (const k in P) { const [l, w] = m(P[k][0]); if (Math.abs(l - P[k][1]) > .35 || Math.abs(w - P[k][2]) > .25) F.push(k + ' launcher ' + l.toFixed(1) + ' by ' + w.toFixed(1) + ' m, should be ' + P[k][1] + ' by ' + P[k][2]); }
   const B = vxBaked(SPR.lst, 0), W = i => { let n = 0; for (let j = 0; j < B.ny; j++) if (B.Hm[j * B.nx + i] >= 0) n++; return n; }; let x1 = B.nx - 1; while (!W(x1)) x1--; if (W(x1 - 3) < W(B.nx >> 1) * .3) F.push('her bow comes to a point'); return F; }"""
 
+# 30 Dec, James: "How do subs appear under water, do three reviews for improvement". They were a faint grey hull with white specks all over it, no
+# periscope, and a sail that stood out of the water when the boat could not be hit
+CHECKS['a submarine under water is a dark shape with a periscope, and its sail shows only when it can be hit'] = r"""() => { const F = [];
+  const pic = (k, d, st) => { const c = mkCanvas(160, 60).getContext('2d'); drawSubBoat(c, { k, x: 160, y: 60, ang: 0, d, st, v: 10, id: 3, lift: 0, rad: 0, box: [] }); return c.getImageData(0, 0, 160, 60).data; }, at = (p, x, y) => { const o = (Math.round(y) * 160 + Math.round(x)) * 4; return [p[o], p[o + 1], p[o + 2], p[o + 3]]; };
+  for (const [k, d, st] of [['u206', .74, 'in'], ['la', .72, 'up'], ['whiskey', .75, 'duck']]) { const p = pic(k, d, st), m = 80 + SUB_SAIL[k] * SHIP_PX + ({ whiskey: .6, u206: .5 }[k] || 0); let specks = 0, hull = 0, blue = 0;
+    for (let y = 0; y < 60; y++) for (let x = 0; x < 160; x++) { const [r, g, b, a] = at(p, x, y); if (a > 60 && r > 170 && (x > m + 4 || x < m - 14)) specks++; if (a > 60 && Math.abs(x - m) > 5 && r < 110) { hull++; if (b > r + 8) blue++; } }
+    if (specks) F.push(k + ': ' + specks + ' white specks over a hull under water'); if (hull < 25 || blue < hull * .9) F.push(k + ': the hull is not the colour of the sea, ' + blue + ' of ' + hull); if (at(p, m, 30)[3] < 200) F.push(k + ': no periscope'); }
+  for (const k of ['juliett', 'whiskey', 'u206']) { const x = 80 + SUB_SAIL[k] * SHIP_PX - 2, q = d => at(pic(k, d, 'dive'), x, 30)[3]; if (q(SUB.deep - .1) < 225) F.push(k + ': its sail is hidden although it can be hit'); if (k !== 'juliett' && q(SUB.deep + .06) > 225) F.push(k + ': its sail stands out of the water although it cannot be hit'); }
+  for (const k of ['juliett', 'whiskey', 'u206', 'la']) if (pic(k, 1, 'run').some((v, i) => i % 4 === 3 && v > 40)) F.push(k + ': gives itself away at full depth'); return F; }"""
+
 # 30 Dec, the look and sound research James asked for
 CHECKS['rotors turn the right way round, and the Sentry\'s dome goes round every ten seconds'] = r"""() => { const F = [], LEFT = ['huey', 'apache', 'ah64', 'uh60', 'mh6', 'ch53', 'lynx', 'sh2', 'chinook'];
   for (const k in ROTORS) { const d = ROTORS[k].main[0][2], w = LEFT.includes(k) ? -1 : 1; if (d !== w) F.push(k + ' turns ' + d); } if (ROTORS.chinook.main[1][2] !== 1) F.push('Chinook rear rotor');

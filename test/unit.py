@@ -1245,6 +1245,31 @@ CHECKS['rotors are as wide as on the real helicopters, and the tail rotor turns'
   for (const k in M) { const r = ROTORS[k].main[0][1] / 2.9 * 2; if (Math.abs(r / M[k] - 1) > .05) F.push(k + ' rotor ' + r.toFixed(1) + ' m, real ' + M[k]); const T = ROTORS[k].tail; if (!T) { if (k !== 'chinook' && k !== 'gazelle') F.push(k + ' has no tail rotor'); continue; }
     const pic = rot => { const cv = mkCanvas(160, 160), c = cv.getContext('2d'); drawRotors(c, k, 80, 80, 0, rot); return c.getImageData(80 + Math.round(T[0] - T[2]), 80 + Math.round(T[1]), Math.round(T[2] * 2) + 1, 1).data.join(); }; if (new Set([0, .4, .8].map(pic)).size < 2) F.push(k + ' tail rotor stands still'); } return F; }"""
 
+# James, 30 Dec: "Yes 1 and 2": how sure we are of each unit's shape stands beside its real size
+CHECKS['every unit says what its shape was checked against'] = r"""() => { const F = [], A = { ...TRUE, ...TRUE_LAND }, at = k => k.split('.').reduce((o, q) => o && o[q], SPR);
+  for (const k in A) { const T = A[k]; if (!TRUE_BY.includes(T.by)) F.push(k + ' has no tag'); if (T.by !== 'drawing' && !T.gap) F.push(k + ' does not say what is missing'); if (!at(k)) F.push(k + ' is not a unit in the game'); }
+  /* every enemy, every aircraft and every vehicle must be there. The rest are men, parts, stores and second pictures of the same unit */
+  const men = k => SPR[k].hull && SPR[k].hull.men; for (const k in EDEF) if (!men(k) && k !== 'eng' && !A[k]) F.push(k + ' is not in the table'); for (const k in ROTORS) if (k !== 'hh53' && !A[k]) F.push(k + ' is not in the table'); for (const k in NAVY) if (!A[k]) F.push(k + ' is not in the table');
+  const same = ['f111', 'mc130', 'hueyMed', 'hueyBare', 'mh6L']; for (const k in AIR_UP) if (!A[k] && !same.includes(k) && !/^f111/.test(k) && !/^(tu22m|tu160)/.test(k)) F.push(k + ' is not in the table');
+  for (const k in SPR.veh) { const v = SPR.veh[k]; if (v && v.hull && v.hull.vox && !A['veh.' + k]) F.push('veh.' + k + ' is not in the table'); } return F; }"""
+
+# James, 30 Dec: at the zoom people play at, can you tell every unit's front and where its launcher points? (src/02ze_seen.js)
+CHECKS['the front of every vehicle shows at ordinary zoom'] = r"""() => { const F = [], L = q => ((q & 255) + (q >> 8 & 255) + (q >> 16 & 255)) / 3, BG = 100;
+  const pic = (s, k) => { rotFrame(s, 0, k); const d = s.fr[0][k].getContext('2d').getImageData(0, 0, s.S, s.S).data; return new Uint32Array(d.buffer); };
+  /* the picture and the one facing the other way, turned round and laid over it: the sun cancels out, and what is left is the unit */
+  const test = (n, s) => { const S = s.S, a = pic(s, 0), b = pic(s, s.n / 2), g = (x, y) => { const p = a[y * S + x], q = b[(S - 1 - y) * S + S - 1 - x]; return p >>> 24 || q >>> 24 ? ((p >>> 24 ? L(p) : BG) + (q >>> 24 ? L(q) : BG)) / 2 : null; };
+    let x0 = S, x1 = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (g(x, y) !== null) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    let sum = 0, m = 0; const end = [0, 0], w = (x1 - x0) * .5; for (let y = 0; y < S; y++) for (let x = x0; x <= x1; x++) { const p = g(x, y), q = g(x0 + x1 - x, y); if (p === null && q === null) continue; sum += Math.abs((p ?? BG) - (q ?? BG)); m++; if (p !== null) { if (x > x1 - w) end[0] = Math.max(end[0], p); if (x < x0 + w) end[1] = Math.max(end[1], p); } }
+    if (sum / m < 28 && Math.abs(end[0] - end[1]) < 35) F.push(n + ': its two ends look alike (' + (sum / m).toFixed(1) + ', brightest ' + end.map(v => v.toFixed()).join(' and ') + ')'); };
+  const V = SPR.veh, H = { ...Object.fromEntries('brdm at5 btr70 bmp bmd pt76 t55ad t64 t72 t80 boss shilka sa8 sa13 grad stilet tos tosE mtu mtuE r145 bossSpot bossCmd jeep'.split(' ').map(k => [k, SPR[k]])), ...Object.fromEntries('abrams bradley itv m109 m110 mlrs m163 gepard ace hawk striker viper lance lanceLoader m992 q37 gama m577 m978 rapamb'.split(' ').map(k => ['veh.' + k, V[k]])), ...Object.fromEntries('m548 m548e rapRover box'.split(' ').map(k => ['veh.sup.' + k, V.sup[k]])) };
+  for (const k in H) test(k, H[k].hull || H[k]);
+  for (const k of ['pt76', 'shilka', 'sa8', 'sa13', 'grad', 'stilet', 'tos', 'veh.itv', 'veh.bradley', 'veh.m163', 'veh.gepard', 'veh.striker', 'veh.mlrs', 'veh.lance', 'veh.hawk']) test(k + ' turret or launcher', H[k].tur);
+  /* two headlamps at every heading, and a mark never changes a shape */
+  for (const n in SEEN) { const s = n.split('.').reduce((o, q) => o && o[q], SPR); if (!s) { F.push(n + ' is not a picture'); continue; } if (s.seen !== SEEN[n]) F.push(n + ' has not been given its marks');
+    for (let k = 0; k < s.n; k += s.n / 16) { const B = vxBaked(s, 0), p = vxFrame(B, k / s.n * TAU, s.S, VX_PPM, s.shc)[0], was = p.d.slice(); seenPaint(p, B, k / s.n * TAU, s.S, VX_PPM, s.seen); let lamps = 0, moved = 0, any = 0; for (let o = 0; o < was.length; o++) { if (!was[o] !== !p.d[o] || (was[o] === OUTLINE_C) !== (p.d[o] === OUTLINE_C)) moved++; if (was[o] !== p.d[o]) { any++; if (p.d[o] === SEE.lamp) lamps++; } }
+      if (moved) F.push(n + ' changes shape'); if (!any) F.push(n + ' has no mark at heading ' + k); if (s.seen.lamps && lamps < 2) F.push(n + ' shows ' + lamps + ' lamp at heading ' + k); } }
+  return F; }"""
+
 # James, 29 Dec: "the proportions of every unit should be accurate but can be scaled so things like ships or tanks can go on the same map"
 # one scale for each kind (James, 30 Dec): land and air at VX_PPM, everything at sea at SHIP_PX
 CHECKS['every aircraft, helicopter and ship has the real proportions'] = r"""() => { const F = [], near = (n, a, b, tol = .05) => { if (Math.abs(a / b - 1) > tol) F.push(n + ' ' + a.toFixed(2) + ', should be ' + b); };
@@ -1257,8 +1282,9 @@ CHECKS['every aircraft, helicopter and ship has the real proportions'] = r"""() 
     if (R && T.tail) { if (R.tail) near(k + ' tail behind the rotor', (R.main[0][0] - R.tail[0] + R.tail[2]) / VX_PPM, T.tail, .02); if (T.nose) near(k + ' nose ahead of the rotor', m.nose - R.main[0][0] / VX_PPM, T.nose, .09);
       if (R.tail && k !== 'hind' && R.main[0][0] - R.main[0][1] < R.tail[0] + R.tail[2] - 1.5) F.push(k + ' main rotor sweeps over its tail rotor'); } }
   /* vehicles, at one scale: hull length and width */
-  const V = SPR.veh, H = { bmp: [6.74, 3.15], shilka: [6.54, 3.13], brdm: [5.75, 2.35], btr70: [7.54, 2.8], sa8: [9.14, 2.8], sa13: [6.45, 2.85], pt76: [6.91, 3.15], stilet: [7.8, 3.1], t55ad: [6.2, 3.27], tos: [6.95, 3.59], mtu: [11.64, 3.3], mtuE: [7, 3.27], 'veh.abrams': [7.92, 3.66], 'veh.bradley': [6.55, 3.2], 'veh.itv': [4.86, 2.69], 'veh.striker': [4.83, 2.28], 'veh.gama': [5.75, 2.13], jeep: [3.35, 1.6] };
-  for (const k in H) { const m = size((k.startsWith('veh.') ? V[k.slice(4)] : SPR[k]).hull); near(k + ' length', m.L, H[k][0], .09); near(k + ' width', m.W, H[k][1], .09); }
+  const V = SPR.veh, at = k => { const s = k.split('.').reduce((o, q) => o && o[q], SPR); return s && (s.hull || s); };
+  /* hull length and width of everything on the ground, from TRUE_LAND */
+  for (const k in TRUE_LAND) { const T = TRUE_LAND[k]; if (!T.L || T.sea) continue; const m = size(at(k)); near(k + ' length', m.L, T.fit || T.L, .09); if (T.W && k !== 'bossSpot' && k !== 'bossCmd') near(k + ' width', m.W, T.W, .09); }
   { const V = vxMTUBridge(MTU_BR.n - 1), W = vxBaked({ bk: [], fr: [1], make: () => V }, 0), on = []; for (let j = 0; j < W.ny; j++) for (let i = 0; i < W.nx; i++) if (W.Hm[j * W.nx + i] >= 0) on.push(i); near('the bridging tank\'s bridge', (Math.max(...on) - Math.min(...on) + 1) * VX_RES, 20, .02); let top = 0; const U = vxMTUBridge(0), n = U.nx * U.ny; U.c.forEach((c, o) => { if (c) top = Math.max(top, Math.floor(o / n) + 1); }); near('bridging tank height', top * VX_RES, 3.4, .04); }
   near('m992 width', size(V.m992.hull).W, 3.15); near('m198 on tow', size(SPR.m198).W, 2.79); { const a = size(SPR.aist.hull); near('aist length for its width', a.L / a.W, 2.66); near('aist scale of everything at sea', a.L * VX_PPM / 47.3, SHIP_PX, .04); } return F; }"""
 

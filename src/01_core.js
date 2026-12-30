@@ -164,7 +164,7 @@ function rotSet(pms, n = 32, shadowA = 95) {
 }
 function rotFrame(set, ph, k) {
   if (set.men && (set.made = (set.made || 0) + 1) > 320) { set.made = 1; for (const L of [set.fr, set.sh]) for (const q of L) q.length = 0; }   // soldiers have many poses: keep the ones in use, not all 600
-  if (set.vox) { const f = vxFrame(vxBaked(set, ph), k / set.n * TAU, set.S, VX_PPM, set.shc); set.fr[ph][k] = f[0].canvas(); set.sh[ph][k] = f[1].canvas(); return; }
+  if (set.vox) { const B = vxBaked(set, ph), f = vxFrame(B, k / set.n * TAU, set.S, VX_PPM, set.shc); if (set.seen) seenPaint(f[0], B, k / set.n * TAU, set.S, VX_PPM, set.seen); set.fr[ph][k] = f[0].canvas(); set.sh[ph][k] = f[1].canvas(); return; }
   const { S, w, h, n, shc } = set, W = w * 4, H = h * 4;
   let d = set.up[ph]; if (!d) { d = scale2x(set.src[ph], w, h); d = set.up[ph] = scale2x(d, w * 2, h * 2); }
   const atlas = new PM(S, S), sat = new PM(S, S), a = k / n * TAU, ca = Math.cos(a), sa = Math.sin(a);

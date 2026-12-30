@@ -247,7 +247,8 @@ const HOLE = rgba(13, 11, 10);
 function vxRuin(A, v, o) {
   const pad = o.kind === 'heli' ? 2.6 : o.kind === 'tur' ? .4 : 1.2, r = VX_RES, V = new Vox(A.x0 - pad, A.x0 + A.nx * r + pad, A.y0 - pad, A.y0 + A.ny * r + pad, A.nz * r + 1), g = Math.round((A.x0 - V.x0) / r), h = Math.round((A.y0 - V.y0) / r), { nx, ny, nz, c } = V;
   const x0 = A.x0, x1 = A.x0 + A.nx * r, y1 = A.y0 + A.ny * r, s = v === 1 ? -1 : 1, H = (a, b = 0) => hash2(a + v * 13, b, 211), GL = [VXC.glass, VXC.glassL, AIRC.glass, AIRC.glint];
-  for (let k = 0; k < A.nz; k++) for (let j = 0; j < A.ny; j++) for (let i = 0; i < A.nx; i++) { const q = A.c[(k * A.ny + j) * A.nx + i]; if (q) c[(k * ny + j + h) * nx + i + g] = GL.includes(q) ? HOLE : q; }   // every pane is gone
+  const from = A.c;   // asked for once: c looks for parts still waiting each time, which took longer than the copying
+  for (let k = 0; k < A.nz; k++) for (let j = 0; j < A.ny; j++) for (let i = 0; i < A.nx; i++) { const q = from[(k * A.ny + j) * A.nx + i]; if (q) c[(k * ny + j + h) * nx + i + g] = GL.includes(q) ? HOLE : q; }   // every pane is gone
   const top = (x, y) => { const i = clamp(Math.floor((x - V.x0) / r), 0, nx - 1), j = clamp(Math.floor((y - V.y0) / r), 0, ny - 1); for (let k = nz - 1; k >= 0; k--) if (c[(k * ny + j) * nx + i]) return (k + 1) * r; return 0; };
   /* a pit: cut down by d from the top inside the test, black at the bottom */
   const pit = (cx, cy, w, l, d, test) => { const t = top(cx, cy); if (t < .5) return 0; V.fill(cx - l, cx + l, cy - w, cy + w, Math.max(.2, t - d), t + .7, test, 0); V.fill(cx - l, cx + l, cy - w, cy + w, 0, Math.max(.2, t - d), test, HOLE); return t; };

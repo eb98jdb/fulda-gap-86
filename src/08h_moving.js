@@ -139,18 +139,20 @@ function voxHalve(V) {
    twice the size, which takes an eighth of the time and can't be told from the rest */
 function planeRuin(a) {
   const S = SPR[a.spr] || SPR[a.k]; if (!S || !S.vox || !S.make) return SPR.bmp.wreck; if (S.burnt) return S.burnt;
-  const R = S.burnt = ruinSet(() => { const V = S.make(0), w = V.ny * VX_RES / 2; voxCut(V, -99, 99, w * .56, 99); voxCut(V, -99, 99, -99, -w * .36); return V; }, { kind: 'plane' }, { soft: 1 });
+  /* how far it reaches, from the whole aircraft's box and the room vxRuin leaves round it: a wreck made only to be measured cost as much as the wreck */
+  const M = vxSized(S.make), far = (o, n) => Math.max(1.2 - o, o - 1.2 + Math.ceil(n + 2.4 / VX_RES - 1e-6) * VX_RES), ext = Math.hypot(far(M.x0, M.nx), far(M.y0, M.ny));
+  const R = S.burnt = ruinSet(() => { const V = S.make(0), w = V.ny * VX_RES / 2; voxCut(V, -99, 99, w * .56, 99); voxCut(V, -99, 99, -99, -w * .36); return V; }, { kind: 'plane' }, { soft: 1, ext });
   if (airUp(a) > 1.5) { const make = R.make; R.make = p => { const was = VX_RES, late = VX_LATE; let V; VX_RES = was * 2; VX_LATE = false; try { V = make(p); V.c; } finally { VX_RES = was; VX_LATE = late; } return voxHalve(V); }; }
   return R;
 }
 function voxPart(V, x0, x1, y0, y1, z0 = 0, z1 = 1e9) {   // the blocks inside, as a model about the middle of the box
   const r = VX_RES, i0 = Math.max(0, Math.round((x0 - V.x0) / r)), i1 = Math.min(V.nx, Math.round((x1 - V.x0) / r)), j0 = Math.max(0, Math.round((y0 - V.y0) / r)), j1 = Math.min(V.ny, Math.round((y1 - V.y0) / r)), nx = i1 - i0, ny = j1 - j0; if (nx < 1 || ny < 1) return null;
-  const P = { x0: V.x0 + i0 * r - (x0 + x1) / 2, y0: V.y0 + j0 * r - (y0 + y1) / 2, nx, ny, nz: V.nz, c: new Uint32Array(nx * ny * V.nz) }; let n = 0;
-  for (let k = 0; k < V.nz; k++) if ((k + .5) * r >= z0 && (k + .5) * r < z1) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = V.c[(k * V.ny + j + j0) * V.nx + i + i0]; if (c) { P.c[(k * ny + j) * nx + i] = c; n++; } } return n ? P : null;
+  const C = V.c, P = { x0: V.x0 + i0 * r - (x0 + x1) / 2, y0: V.y0 + j0 * r - (y0 + y1) / 2, nx, ny, nz: V.nz, c: new Uint32Array(nx * ny * V.nz) }; let n = 0;
+  for (let k = 0; k < V.nz; k++) if ((k + .5) * r >= z0 && (k + .5) * r < z1) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = C[(k * V.ny + j + j0) * V.nx + i + i0]; if (c) { P.c[(k * ny + j) * nx + i] = c; n++; } } return n ? P : null;
 }
 function voxCut(V, x0, x1, y0, y1, z0 = 0) {   // the same blocks taken out of it
-  const r = VX_RES; let i0 = 0, i1 = V.nx; while (i0 < i1 && V.x0 + (i0 + .5) * r < x0) i0++; while (i1 > i0 && V.x0 + (i1 - .5) * r > x1) i1--;
-  for (let k = Math.round(z0 / r); k < V.nz; k++) for (let j = 0; j < V.ny; j++) { const y = V.y0 + (j + .5) * r; if (y < y0 || y > y1) continue; const o = (k * V.ny + j) * V.nx; for (let i = i0; i < i1; i++) V.c[o + i] = 0; }
+  const r = VX_RES, C = V.c; let i0 = 0, i1 = V.nx; while (i0 < i1 && V.x0 + (i0 + .5) * r < x0) i0++; while (i1 > i0 && V.x0 + (i1 - .5) * r > x1) i1--;
+  for (let k = Math.round(z0 / r); k < V.nz; k++) for (let j = 0; j < V.ny; j++) { const y = V.y0 + (j + .5) * r; if (y < y0 || y > y1) continue; const o = (k * V.ny + j) * V.nx; for (let i = i0; i < i1; i++) C[o + i] = 0; }
 }
 /* scraps the cut left hanging in the air go: only the biggest connected part, seen from above, is kept */
 function voxTidy(V) {

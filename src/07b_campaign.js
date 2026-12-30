@@ -29,7 +29,7 @@ const HINT_TXT = {
   storm: ['Thunderstorm', 'Storms ground the A-10 and every helicopter. Lightning can set the woods on fire.'],
   snow: ['Snow', 'Snow and ice slow their vehicles and shorten your range a little.'],
   blizzard: ['Blizzard', 'Blizzards ground the A-10, the C-130 and all helicopters, and cut visibility badly. Lean on artillery and mines.'],
-  divert: ['They switch roads', 'The Soviets watch where your firepower is. If one road is much better defended, later columns divert to the weaker one. Keep both roads covered.'],
+  divert: ['They switch roads', 'The Soviets watch where your firepower is. If one road is much better defended, later columns divert to a weaker one. Keep every road covered.'],
   flank: ['Armour off the road', 'Tracked vehicles can cut across the fields on the amber dashed routes, round a bend or over to another road, more often when you have stacked one road. Cover the routes with Tank-Hunters or artillery, not just the road.'],
   touch: ['On a touchscreen', 'Drag to move the map and pinch to zoom. Press and hold a unit to inspect it. Tap a build or upgrade button once to see its cost and range, and again to buy it. With a call-in selected, tap the map to place the strike, drag it to move it, then tap the marker again to call it in. An A-10 run follows the road by itself. Tap a call-in again to cancel it.'],
   pontoon: ['Pontoon bridge', 'Soviet sappers can bridge the river away from your defended crossings: a track to the bank, then pontoons across. Kill the sappers on the bank before they finish, or cover the new crossing.'],
@@ -213,6 +213,7 @@ function updStingerCalls(dt) {
 // ---------------------------------------------------------------------------
 const ENEMY_INFO = {
   inf: { title: 'Motor Rifleman', weap: 'AK-74 rifle, RPG-7', weak: 'Anything. Trenches pin them in place.' },
+  svd: { title: 'Sniper', weap: 'SVD Dragunov rifle, very long range', weak: 'Your sniper team, artillery, anything that reaches him. Men in buildings take less from him.' },
   brdm: { title: 'BRDM-2 scout car', weap: '14.5mm KPVT machine gun', weak: 'Small arms at range, Vulcans, mines' },
   bmp: { title: 'BMP-2 infantry fighting vehicle', weap: '30mm 2A42 cannon, Konkurs ATGM', weak: 'TOW, Bradleys, MLRS. Carries 2 riflemen' },
   t72: { title: 'T-72A main battle tank', weap: '125mm 2A46 gun, 7.62mm coaxial', weak: 'TOW, Dragon, Abrams, mines, A-10, Cobra' },
@@ -223,10 +224,10 @@ const ENEMY_INFO = {
   boss: { title: 'Guards command T-80', weap: '125mm gun (suppresses positions)', weak: 'Cannot be blocked. Abrams, mines, A-10, Cobras. Smoke makes it miss.' },
 };
 function enemyCard(e) {
-  const I = ENEMY_INFO[e.type], D = e.def, st = [];
+  const I = ENEMY_INFO[e.svd ? 'svd' : e.type], D = e.def, st = [];
   if (e.para) st.push('Descending under canopy'); if (e.stopped) st.push('Pinned by blocker'); if (e.slowT > 0) st.push('Slowed'); if (e.aura && e.type !== 'shilka') st.push('Under Shilka cover');
   if (G.smokes.some(s => dist(s.x, s.y, e.x, e.y) < s.r)) st.push('In smoke');
-  return { title: I.title, sub: e.unit.unit, lines: [`HP ${Math.ceil(Math.max(0, e.hp))} / ${e.max}  ·  armour ${ARM_NAMES[e.arm]}  ·  speed ${Math.round(e.cs)}`, `${e.unit.id}  ·  commander ${e.unit.cmd}`, `Weapons: ${I.weap}`, `Blockable: ${D.block === 'yes' ? 'yes' : D.block === 'at' ? 'only by Dragon teams' : 'no'}  ·  breach costs ${D.lives} ${D.lives > 1 ? 'lives' : 'life'}`].concat(st.length ? ['Status: ' + st.join(', ')] : []), desc: 'Counter: ' + I.weak };
+  return { title: I.title, sub: e.unit.unit, lines: [`HP ${Math.ceil(Math.max(0, e.hp))} / ${e.max}  ·  armour ${ARM_NAMES[e.arm]}  ·  speed ${Math.round(e.cs)}`, `${e.unit.id}  ·  commander ${e.unit.cmd}`, `Weapons: ${I.weap}`, `Blockable: ${D.block === 'yes' ? 'yes' : D.block === 'at' ? 'only by Dragon teams' : 'no'}  ·  ${D.lives ? `breach costs ${plu(D.lives, 'life', 'lives')}` : 'never crosses your line'}`].concat(st.length ? ['Status: ' + st.join(', ')] : []), desc: 'Counter: ' + I.weak };
 }
 function squadCard(q) {
   const live = q.soldiers.filter(s => !s.away);

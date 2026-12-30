@@ -227,7 +227,7 @@ function castApache(x, y, qq) {
   if (!q) { floater(x, y - 10, 'Click one of your infantry positions', '#ffb070', 1.4, 18); return false; }
   const A = abil('apache'), bx = q.rx, by = q.ry;
   for (let i = 0; i < A.n; i++) { const hx = bx + (i - (A.n - 1) / 2) * 50 + (q.x !== undefined ? (q.x - q.rx) * .4 : 0), hy = by + (i % 2 ? 26 : -14) + (q.y !== undefined ? (q.y - q.ry) * .4 : 0), sx = -80, sy = clamp(hy + rand(-120, 120), 40, WH - 40); G.air.push({ k: 'apache', x: sx, y: sy, hx, hy, ang: Math.atan2(hy - sy, hx - sx), st: 'in', z: 34, dur: A.dur, hp: 1, mcd: rand(.5, 1.5), gcd: 0, rot: rand(0, TAU), kills: 0, i, sway: rand(0, TAU) }); }
-  G.abil.apache = A.cd; G.apReq = null; AU.jet(-60, bx, 4);
+  G.abil.apache = A.cd; G.apReq = null;
   if (ah64Answer(q, A.n)) return true;
   RADIO.say('SNAKE 6', `Snake flight inbound to ${unitLabel(q)}. TOWs ready, mark the armour.`, { col: '#9ad0ff', pri: 2 });
   return true;

@@ -349,12 +349,13 @@ function drawSea(c) {
   if (!COAST) return;
   const t = G ? G.t : performance.now() / 1000, x0 = Math.max(0, Math.floor(camX() / 2) - 4), x1 = Math.min(PW, Math.ceil((camX() + vw()) / 2) + 4);
   if (c === HD.c) surfFine(c, t);
-  else for (let px = x0; px < x1; px += 2) {
-    const lx = px * 2 + 1, sy = coastY(lx) / 2, n = hash2(px >> 3, 0, 77);
+  else for (let g = x0; g < x1;) {   // eight pixels of shore share one wave: drawn as runs at the same height, not dot by dot
+    const n = hash2(g >> 3, 0, 77), S = []; let e = g; for (; e < x1 && e >> 3 === g >> 3; e += 2) S.push(coastY(e * 2 + 1) / 2);
     for (const off of [0, .5]) {
-      const ph = (t * .28 + n + off) % 1, y = sy - (1 - ph) * 7, a = Math.sin(ph * Math.PI) * .55;
-      if (a < .05) continue; c.fillStyle = `rgba(236,244,246,${a.toFixed(2)})`; c.fillRect(px, Math.round(y), 2, 1);
+      const ph = (t * .28 + n + off) % 1, a = Math.sin(ph * Math.PI) * .55; if (a < .05) continue; c.fillStyle = `rgba(236,244,246,${a.toFixed(2)})`;
+      for (let i = 0; i < S.length;) { const y = Math.round(S[i] - (1 - ph) * 7); let j = i + 1; while (j < S.length && Math.round(S[j] - (1 - ph) * 7) === y) j++; c.fillRect(g + i * 2, y, (j - i) * 2, 1); i = j; }
     }
+    g = e;
   }
   if (!SEA.pts || SEA.w !== WW) { SEA.w = WW; SEA.pts = []; const r = mulberry(55 + MAPSEED); for (let i = 0; i < WW / 5; i++) SEA.pts.push([r() * WW, r(), .5 + r()]); }
   c.fillStyle = 'rgba(220,236,244,.12)';

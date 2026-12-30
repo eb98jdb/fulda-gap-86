@@ -167,5 +167,5 @@ function updSVD(e, dt) {
   for (const T of svdTargets()) if (dist(T.u.x, T.u.y, e.x, e.y) < SNIP.svdRange * .9 && !BLD.blocks(e.x, e.y, T.u.x, T.u.y)) { e.svdSet = SNIP.svdStay; e.svdFire = 1.4; e.svdAim = 1.4; return true; }   // drops out of the column and settles
   return false;
 }
-HINT_TXT.sniper = ['Sniper team', 'A Little Bird puts a US sniper team into a hide overlooking the road. They shoot enemy snipers and sappers first, then infantry near your positions and tank commanders. Too many shots give the hide away: they move when the Soviets search it. A lost team is replaced.'];
+HINT_TXT.sniper = ['Sniper team', 'A Little Bird puts a US sniper team into a hide overlooking the road. They shoot enemy snipers, and sappers at work, first, then infantry near your positions and tank commanders. Too many shots give the hide away: they move when the Soviets search it. A lost team is replaced.'];
 HINT_TXT.svd = ['Enemy sniper', 'Soviet snipers come with the motor riflemen. They stop to shoot your specialists, Stinger gunners and riflemen from long range. Squads in buildings take less from them, and your sniper team hunts them first.'];

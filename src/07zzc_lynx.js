@@ -45,7 +45,7 @@ function lynxSpot() {
 function lynxPad(x, y, face) {
   let best = [x - Math.cos(face) * 40, y - Math.sin(face) * 40], bv = -1e9;
   for (const r of [40, 52, 66]) for (let i = 0; i < 12; i++) {
-    const a = face + Math.PI + i / 12 * TAU, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (X < 40 || Y < 40 || X > WW - 40 || Y > WH - 40 || wetD(X, Y) < 18 || blockedAt(X, Y, 14)) continue;
+    const a = face + Math.PI + i / 12 * TAU, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; if (X < 40 || Y < 40 || X > WW - 40 || Y > WH - 40 || wetD(X, Y) < 18 || blockedAt(X, Y, 14) || [.2, .35, .5, .65, .8].some(t => wetD(x + (X - x) * t, y + (Y - y) * t) < 8)) continue;   /* no stream between the two: they would stand on the bank for ever (endless mode, 30 Dec) */
     const v = Math.cos(a - face - Math.PI) * 1.5 - TF.near(X, Y, 34).length * 2 - (blockedAt(X, Y, 26) ? 3 : 0) - r / 40; if (v > bv) { bv = v; best = [X, Y]; }
   } return best;
 }
@@ -63,7 +63,7 @@ function lynxLaunch(S) {
   for (let i = 0; i < 2; i++) T.men.push({ x: S.x, y: S.y, ang: 0, walk: 0, hp: LYNX.hp, max: LYNX.hp, alive: true, gb: true, i });
   G.lynxTeam = T;
   G.air.push({ k: 'lynx', id: 'lynx', isAlly: true, st: 'in', team: T, x: -90, y: sy, z: 26, ang: Math.atan2(S.y - sy, S.x + 90), lx: T.lx, ly: T.ly, hx: H.x, hy: H.y, rot: rand(0, TAU), sway: rand(0, 6), tow: LYNX.tow, mcd: 1.5, dur: LYNX.dur, hp: 1 });
-  AU.jet(-60, S.x, 4); HINTS.add('lynx', 2); G.stats && (G.stats.lynx = (G.stats.lynx || 0) + 1);
+  HINTS.add('lynx', 2); G.stats && (G.stats.lynx = (G.stats.lynx || 0) + 1);
   RADIO.say(LYNX.call, pick(['Kingfisher One, Lynx inbound with a Milan team. We will put them down ahead of the tanks.', 'Morning, Blackhorse. British Lynx, very low. We have two chaps with a Milan for you.', 'Kingfisher One, Army Air Corps. Dropping a Milan team, then we will cover them with TOW.']), { col: LYNX.col, pri: 2 });
 }
 /* each frame, from updAir's own round: send one when tanks are about, run the team, and send it back for men left behind */
@@ -85,6 +85,7 @@ function updMilanPair(T, dt) {
       const s = m.i ? 1 : -1, [tx, ty] = home ? [H.x - Math.sin(H.ang) * 8 * s, H.y + Math.cos(H.ang) * 8 * s] : [T.x - Math.cos(T.face) * 3 - Math.sin(T.face) * 5 * s, T.y - Math.sin(T.face) * 3 + Math.cos(T.face) * 5 * s], d = dist(m.x, m.y, tx, ty);
       if (d > 3) { there = false; const v = Math.min(d, 52 * dt); m.ang = Math.atan2(ty - m.y, tx - m.x); m.x += Math.cos(m.ang) * v; m.y += Math.sin(m.ang) * v; m.walk += v; } else if (home) m.in = true;
     }
+    if (T.st === 'run' && !there && (T.runT = (T.runT || 0) + dt) > 6) { T.x = live[0].x; T.y = live[0].y; there = true; }   /* cannot get there: they set up where they are */
     if (there && T.st === 'run') { T.st = 'set'; T.cd = 1.2; T.ang = T.face; RADIO.say(LYNX.team, pick(['Milan team set. We can see the road.', 'Bugle Two in position. Bring them on.']), { col: LYNX.col, pri: 1 }); }
     if (!home && T.st === 'board') T.st = 'set';   /* it had to leave without them: back to the launcher */
     if (T.st === 'board' && live.every(m => m.in)) { T.st = 'done'; H.got = live.length; }

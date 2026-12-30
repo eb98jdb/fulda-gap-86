@@ -301,7 +301,7 @@ function loadLevel(li, seed) {
   const marks = [];
   if (L.border) marks.push({ name: 'wire', d: 70, lines: ['Lead elements are through the wire.', 'They have cut the border fence. Here they come.'] });
   else marks.push({ name: 'wire', d: 70, lines: ['Lead elements are on the map. Here they come.', 'Enemy column entering our sector.'] });
-  const jn = PLACES.find(p => p[0] === 'at the junction'); if (jn) marks.push({ name: 'junction', pt: [jn[1], jn[2]], lines: ['They are at the junction. Both roads joining up.', 'Lead vehicles passing the junction.'] });
+  const jn = PLACES.find(p => p[0] === 'at the junction'); if (jn) marks.push({ name: 'junction', pt: [jn[1], jn[2]], lines: PATHS.length === 2 ? ['They are at the junction. Both roads joining up.', 'Lead vehicles passing the junction.'] : ['Lead vehicles passing the junction.'] });
   const br = PLACES.find(p => p[0].includes('bridge')); if (br) marks.push({ name: 'bridge', pt: [br[1], br[2]], lines: ['They are on the bridge!', 'Enemy crossing the river!'] });
   const mid = pathAt(PATHS[0], PATHS[0].len * .68); marks.push({ name: 'mid', pt: [mid.x, mid.y], lines: [`Lead elements passing ${placeName(mid.x, mid.y).replace(/^(near|at|on) /, '')}.`, 'They are more than halfway through.'] });
   const ex2 = pathAt(PATHS[0], PATHS[0].len * .9); marks.push({ name: 'exit', pt: [ex2.x, ex2.y], cmd: true, lines: [`They are nearly on ${exitName(L)}! Stop them!`, 'Enemy approaching the exit road!'] });

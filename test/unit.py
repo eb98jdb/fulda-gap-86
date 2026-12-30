@@ -1273,7 +1273,7 @@ CHECKS['doors open over the drop and shut again'] = r"""() => { const F = []; lo
 CHECKS['wrecks have three looks, and a wreck keeps its own'] = r"""() => { const F = [], look = (s, p) => { const B = vxBaked(s, p); return B.Hm.join() + B.Cm.join(); }; for (const [k, s] of [['t72', SPR.t72.wreck], ['bmp', SPR.bmp.wreck], ['brdm', SPR.brdm.wreck]]) if (s.fr.length < 3 || new Set([0, 1, 2].map(p => look(s, p))).size < 3) F.push(k + ' wrecks are alike');
   const n = new Set(); for (let i = 0; i < 60; i++) { const w = { x: 100 + i * 17.3, y: 200 + i * 9.1 }, a = wreckLook(w); w.x += 30; if (wreckLook(w) !== a) F.push('a wreck changed its look when it was pushed'); n.add(a); } if (n.size < 3) F.push('only ' + n.size + ' looks used'); return F; }"""
 
-CHECKS['a falling aircraft turns over and shows its belly'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const k of ['f15', 'an12', 'tu95']) { const a = { k, spr: k, x: 400, y: 400, ang: 0, spd: 60 }; planeBreakUp(a); let M = null; for (let i = 0; i < 5; i++) { ANIM.frame++; M = fallModel(a, a.art || mkCanvas(SPR[k].S, SPR[k].S)); } if (!M) { F.push(k + ' has no falling model'); continue; }
+CHECKS['a falling aircraft turns over and shows its belly'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); HD.live = false;   /* all of it at once; test/smooth.py watches it being shared out over frames */ for (const k of ['f15', 'an12', 'tu95']) { const a = { k, spr: k, x: 400, y: 400, ang: 0, spd: 60 }; planeBreakUp(a); let M = null; for (let i = 0; i < 5; i++) { ANIM.frame++; M = fallModel(a, a.art || mkCanvas(SPR[k].S, SPR[k].S)); } if (!M) { F.push(k + ' has no falling model'); continue; }
     const px = t => { const e = fallPic(M.body, t, 0, false, 1), p = e.f[0]; return p ? p.getContext('2d').getImageData(0, 0, p.width, p.height).data.join() : ''; }, A = px(0), B = px(Math.PI); if (!A || A === B) F.push(k + ' looks the same upside down'); } newGame(); return F; }"""
 
 CHECKS['guns move when they fire'] = r"""() => { const F = [], V = SPR.veh, look = (s, p) => { const B = vxBaked(s, p); return B.Hm.join() + B.Cm.join(); }; for (const [k, s] of [['m60', V.m60.tur], ['milan', V.milan.tur], ['stinger', V.stinger.tur], ['itv', V.itv.tur], ['m163', V.m163.tur], ['gepard', V.gepard.tur], ['shilka', SPR.shilka.tur]]) { if (s.fr.length < 2) F.push(k + ' has one picture only'); else if (look(s, 0) === look(s, 1)) F.push(k + ' does not change'); }
@@ -1575,6 +1575,20 @@ CHECKS['V-80 number and kill-list icons'] = r"""() => { const F = []; loadLevel(
   const n = Object.keys(G.killsBy).length, b = box.slice(0, 99).filter(q => q[1] - q[0] > 8).sort((p, q) => p[0] - q[0]); if (b.length < n) F.push('only ' + b.length + ' icons drawn');
   for (let i = 1; i < b.length; i++) if (b[i][0] < b[i - 1][1] - .5) { F.push('kill icons overlap by ' + Math.round(b[i - 1][1] - b[i][0])); break; }
   return F; }"""
+
+
+# 30 Dec, overnight review of build 210
+CHECKS['the card on an enemy says what he is'] = r"""() => { const F = []; loadLevel(20, 1); newGame(); SCREEN = 'play'; G.wave = 5; let s = null; for (let i = 0; i < 30 && !(s && s.svd); i++) s = spawnEnemy('inf', 0, 300); if (!s.svd) return ['no sniper came'];
+  const text = e => { const c = enemyCard(e); return [c.title, ...c.lines, c.desc].join(' | '); }; if (!/Sniper/.test(text(s)) || !/Dragunov/.test(text(s)) || /RPG/.test(text(s))) F.push('sniper: ' + text(s)); if (!/Motor Rifleman/.test(text(spawnEnemy('inf', 0, 300)))) F.push('a rifleman is no longer one');
+  for (const k in EDEF) if (k !== 'svd') { const t = text(spawnEnemy(k, 0, 300)); if (/\b0 li|\b1 lives|undefined|NaN/.test(t)) F.push(k + ': ' + t); } newGame(); return F; }"""
+CHECKS['every helicopter of ours has its own rotor beat'] = r"""() => { const F = []; loadLevel(20, 1); newGame(); SCREEN = 'play'; let got; const no = { setTargetAtTime() { } }, L = () => ({ g: { gain: no }, off: true, o: { frequency: no }, lfo: { frequency: no } }), S = Object.create(AU);
+  Object.assign(S, { ctx: { currentTime: 0 }, on: true, loops: { track: L(), wheel: L(), wind: L(), rotS: L(), rotN: { g: { gain: no }, lfo: { frequency: { setTargetAtTime: v => got = v } } } }, setLoop() { }, extraTick: null, sceneTick() { } });
+  const seen = {}; for (const k of ['huey', 'uh60', 'apache', 'mh6', 'ch53', 'gazelle', 'lynx', 'puma']) { got = undefined; G.air = [{ k, x: WW / 2, y: WH / 2, st: 'in' }]; S._lpAcc = 1; S.loopTick(.1); if (!(got > 0)) F.push(k + ' has none'); seen[k] = got; } G.air = []; return F; }"""
+
+CHECKS['partisans and Green Berets are heard when they shoot; our helicopters do not arrive like jets'] = r"""() => { const F = []; loadLevel(20, 1); newGame(); SCREEN = 'play'; const said = [], was = {}; for (const k of ['rifle', 'missile', 'jet']) { was[k] = AU[k]; AU[k] = (x, a) => said.push(k + (typeof a === 'string' ? ':' + a : '')); }
+  try { const q = pathAt(PATHS[0], 500), e = spawnEnemy('inf', 0, 500), o = { pg: 'heim', kind: 'gb', num: 1, heat: 0, dz: null }; e.x = q.x; e.y = q.y; e.vis = true; pgFight(o, { x: q.x + 20, y: q.y, cd: 0, rpg: 0 }, .1); if (!said.includes('rifle')) F.push('a silent rifle: ' + said);
+    e.alive = false; G.enemies = []; const b = spawnEnemy('btr70', 0, 500); b.x = q.x; b.y = q.y; b.vis = true; pgFight(o, { x: q.x + 20, y: q.y, cd: 0, rpg: 1 }, .1); if (!said.includes('missile:law')) F.push('a silent Panzerfaust: ' + said);
+    said.length = 0; const t = build(2, 'trench'); launchGazelles([b]); lynxLaunch({ P: PATHS[0], d: 500, s: 1, x: q.x, y: q.y }); castApache(0, 0, t); if (said.includes('jet')) F.push('a helicopter arrives like a jet'); } finally { Object.assign(AU, was); G = null; } return F; }"""
 
 
 def main():

@@ -240,14 +240,14 @@ const rotXY = (set, k) => set.cols ? [(k % set.cols) * set.S, Math.floor(k / set
 function drawRot(c, set, x, y, a, ph = 0) {
   if (c === HD.c) return hdRot(c, set, x, y, a, ph, 0); if (HD.warm) { hdSoon(set, a, ph, x, y); HD.skip1 = true; }
   const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.fr.length) + set.fr.length) % set.fr.length;
-  if (set.lazy) { if (!set.fr[p][k]) rotFrame(set, p, k); c.drawImage(set.fr[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
+  if (set.lazy) { const q = PICS.heading(set, set.fr, p, k); c.drawImage(set.fr[PICS.p][q], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
   const img = set.fr[p];
   const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }
 function drawRotSh(c, set, x, y, a, ph = 0) {
   if (c === HD.c) return hdRot(c, set, x, y, a, ph, 1); if (HD.warm) { hdSoon(set, a, ph, x, y); HD.skip1 = true; }
   const k = rotIndex(set, a), S = set.S, p = (((ph | 0) % set.sh.length) + set.sh.length) % set.sh.length;
-  if (set.lazy) { if (!set.sh[p][k]) rotFrame(set, p, k); c.drawImage(set.sh[p][k], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
+  if (set.lazy) { const q = PICS.heading(set, set.sh, p, k); c.drawImage(set.sh[PICS.p][q], Math.round(x - S / 2), Math.round(y - S / 2)); return; }
   const img = set.sh[p];
   const [sx, sy] = rotXY(set, k); c.drawImage(img, sx, sy, S, S, Math.round(x - S / 2), Math.round(y - S / 2), S, S);
 }

@@ -140,8 +140,9 @@ const JEEP_G = rgba(104, 114, 70), JEEP_D = rgba(56, 62, 40), JEEP_S = rgba(120,
 function vxJeep(ph = 0) {
   const V = new Vox(-2.2, 2.3, -1.15, 1.15, 2.1).slim(.79, .71);   // 3.35 x 1.6 m
   for (const s of [-1, 1]) for (const x of [-1.15, 1.2]) { V.cyl('y', x, 0, .4, .42, s < 0 ? -1.1 : .75, s < 0 ? -.75 : 1.1, (px) => (Math.floor((px + 9 + ph * .15) / .15) & 1) ? VXC.trk : VXC.rub); }
-  V.box(-1.9, 2.0, -.8, .8, .4, .9, JEEP_G); V.box(.7, 2.0, -.75, .75, .9, 1.1, JEEP_G); V.box(.9, 1.8, -.1, .1, 1.1, 1.2, JEEP_D); V.box(1.9, 2.1, -.7, .7, .5, 1.0, JEEP_D);   // bonnet and grille
-  for (const s of [-1, 1]) { V.box(.7, 1.8, s < 0 ? -1.0 : .75, s < 0 ? -.75 : 1.0, .8, 1.0, JEEP_G); V.box(-1.8, -.6, s < 0 ? -1.0 : .75, s < 0 ? -.75 : 1.0, .8, 1.1, JEEP_G); V.box(1.9, 2.1, s * .5 - .1, s * .5 + .1, .8, 1.12, VXC.lamp); }
+  V.box(-2.0, 2.0, -.8, .8, .4, .9, JEEP_G); V.box(.7, 2.0, -.75, .75, .9, 1.1, JEEP_G); for (const s of [-1, 1]) V.box(-2.05, .8, s < 0 ? -1.05 : .8, s < 0 ? -.8 : 1.05, .8, 1.05, JEEP_G);   // slab sides the whole length, as the plan has them
+  V.box(.9, 1.8, -.1, .1, 1.1, 1.2, JEEP_D); V.box(1.9, 2.1, -.7, .7, .5, 1.0, JEEP_D);   // bonnet and grille
+  for (const s of [-1, 1]) { V.box(.7, 1.95, s < 0 ? -1.05 : .75, s < 0 ? -.75 : 1.05, .8, 1.05, JEEP_G); V.box(-1.8, -.6, s < 0 ? -1.05 : .75, s < 0 ? -.75 : 1.05, .8, 1.12, JEEP_G); V.box(.65, .75, s < 0 ? -1.05 : .8, s < 0 ? -.8 : 1.05, .95, 1.12, JEEP_D); V.box(1.9, 2.1, s * .5 - .1, s * .5 + .1, .8, 1.12, VXC.lamp); }
   V.box(-1.7, .5, -.7, .7, .8, .9, VXC.black); V.box(.5, .7, -.8, .8, 1.0, 1.5, JEEP_D); V.box(.5, .6, -.7, .7, 1.4, 1.6, VXC.glass);   // the well, and the windscreen
   for (const y of [-.4, .4]) { V.box(-.5, .1, y - .25, y + .25, .9, 1.1, JEEP_S); V.dome(-.25, y, .25, .25, .32, .9, 1.6, 2, rgba(92, 112, 70)); V.dome(-.2, y, .24, .24, .24, 1.5, 1.95, 2, rgba(74, 86, 56)); }   // two men in helmets
   V.box(-1.4, -.9, -.2, .2, 1.0, 1.5, JEEP_D); V.cyl('x', 0, 0, 1.7, .17, -2.1, -.3, rgba(122, 128, 86)); V.box(-.4, -.2, -.2, .2, 1.5, 1.88, VXC.black); V.box(-1.1, -.7, .2, .5, 1.5, 1.95, VXC.metal);   // TOW and its sight

@@ -55,9 +55,9 @@ function vxPowder() {
 function vxAmmoNet() { const V = new Vox(-2.8, 2.8, -2.6, 2.6, 2.5); svNet(V, -2.6, 2.6, -2.4, 2.4, 2.1, 21); return V; }
 /* M548: the tracked load carrier that runs the rounds out, 5.75 x 2.69 m. load: 0 empty, 1 full */
 function vxM548(load = 1, ph = 0) {
-  const V = new Vox(-3.1, 3.0, -1.4, 1.4, 2.7), g = hvUS(66); hvTracks(V, -2.7, 2.6, 1.3, .4, .8, ph); V.box(-2.8, 2.6, -1.0, 1.0, .5, 1.05, g); V.box(-2.9, .9, -1.3, 1.3, 1.0, 1.15, VXC.natoK); for (const s of [-1, 1]) V.box(-2.9, .9, s < 0 ? -1.34 : 1.2, s < 0 ? -1.2 : 1.34, 1.1, 1.7, g); V.box(-2.95, -2.8, -1.3, 1.3, 1.1, 1.7, g);
+  const V = new Vox(-3.1, 3.0, -1.4, 1.4, 2.7), g = hvUS(66); hvTracks(V, -2.7, 2.6, 1.3, .4, .8, ph); V.box(-2.8, 2.6, -1.0, 1.0, .5, 1.05, g); V.box(-2.9, .3, -1.3, 1.3, 1.0, 1.15, VXC.natoK); V.box(.3, 1.0, -1.3, 1.3, 1.0, 1.75, g); V.box(.4, .9, -.9, .2, 1.7, 1.85, hvGrille); for (const s of [-1, 1]) V.box(-2.9, .3, s < 0 ? -1.34 : 1.2, s < 0 ? -1.2 : 1.34, 1.1, 1.7, g); V.box(-2.95, -2.8, -1.3, 1.3, 1.1, 1.7, g);
   V.box(.95, 2.3, -1.25, 1.25, 1.0, 1.7, g); V.slope(2.3, 2.85, -1.2, 1.2, .6, 2.3, 1.6, 2.85, 1.0, g); V.box(1.0, 2.1, -1.2, 1.2, 1.7, 2.35, SV_CAN); for (const x of [1.1, 1.55, 2.0]) V.box(x, x + .14, -1.2, 1.2, 2.3, 2.42, rgba(78, 80, 54)); V.box(2.1, 2.2, -1.1, 1.1, 1.7, 2.3, VXC.glass); V.box(2.1, 2.24, -.06, .06, 1.7, 2.35, VXC.natoK); hvHatch(V, 1.35, .7, 2.38, .32, VXC.natoK, VXC.olive, false);
-  if (load) { for (let i = 0; i < 3; i++) for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const x = -2.5 + i * 1.15 + b * .3, y = -.85 + a * .56; V.cyl('z', x, y, 0, .15, 1.15, 1.85, SV_SHELL); V.cyl('z', x, y, 0, .1, 1.8, 2.0, SV_YEL); } } return V;
+  if (load) { for (let i = 0; i < 3; i++) for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const x = -2.55 + i * .95 + b * .3, y = -.85 + a * .56; V.cyl('z', x, y, 0, .15, 1.15, 1.85, SV_SHELL); V.cyl('z', x, y, 0, .1, 1.8, 2.0, SV_YEL); } } return V;
 }
 // ------------------------------ Firefinder ------------------------------
 /* AN/TPQ-37: the antenna trailer on its jacks */
@@ -75,9 +75,9 @@ function vxQ37Ant() {
 }
 /* M923 five-ton lorry, 7.9 x 2.46 m. kind: 'box' the operations shelter, 'load' an open bed */
 function vxM923(kind = 'box', ph = 0) {
-  const V = new Vox(-4.4, 3.9, -1.4, 1.4, 3.6), g = hvUS(kind === 'box' ? 73 : 77); V.box(-4.0, 3.5, -.45, .45, .7, 1.0, VXC.natoK); for (const x of [-3.0, -1.7, 2.4]) svWheel(V, x, 1.22, .55, .4);
+  const V = new Vox(-4.4, 3.9, -1.4, 1.4, 3.6), g = hvUS(kind === 'box' ? 73 : 77); V.box(-4.0, 3.5, -.45, .45, .7, 1.0, VXC.natoK); for (const x of [-2.7, -1.3, 2.55]) svWheel(V, x, 1.22, .55, .4);
   V.box(1.75, 3.5, -.75, .75, 1.0, 1.75, g); V.box(3.4, 3.7, -1.2, 1.2, .7, 1.0, VXC.metal); for (const s of [-1, 1]) { V.box(1.8, 3.2, s < 0 ? -1.2 : .75, s < 0 ? -.75 : 1.2, 1.15, 1.35, g); V.box(3.15, 3.35, s < 0 ? -1.15 : .85, s < 0 ? -.85 : 1.15, 1.15, 1.5, VXC.lamp); } V.box(2.3, 3.2, -.5, .5, 1.72, 1.85, hvGrille);
-  V.box(.3, 1.6, -1.15, 1.15, 1.0, 1.9, g); V.box(.35, 1.4, -1.1, 1.1, 1.9, 2.55, SV_CAN); V.box(1.35, 1.5, -1.0, 1.0, 1.9, 2.5, VXC.glass); V.box(1.35, 1.54, -.05, .05, 1.9, 2.55, VXC.natoK); for (const x of [.4, .85, 1.25]) V.box(x, x + .14, -1.1, 1.1, 2.5, 2.62, rgba(78, 80, 54)); V.cyl('z', .15, 1.05, 0, .12, 1.0, 2.9, VXC.black);
+  V.box(.5, 1.8, -1.15, 1.15, 1.0, 1.9, g); V.box(.55, 1.6, -1.1, 1.1, 1.9, 2.55, SV_CAN); V.box(1.55, 1.7, -1.0, 1.0, 1.9, 2.5, VXC.glass); V.box(1.55, 1.74, -.05, .05, 1.9, 2.55, VXC.natoK); for (const x of [.6, 1.05, 1.45]) V.box(x, x + .14, -1.1, 1.1, 2.5, 2.62, rgba(78, 80, 54)); V.cyl('z', .28, 1.05, 0, .12, 1.0, 2.9, VXC.black);
   if (kind === 'box') { V.box(-4.1, .05, -1.2, 1.2, 1.1, 3.2, g); for (const s of [-1, 1]) V.box(-4.1, .05, s < 0 ? -1.22 : 1.08, s < 0 ? -1.08 : 1.22, 3.15, 3.3, VXC.natoK); V.box(-1.1, -.2, -.6, .6, 3.15, 3.45, VXC.olive); V.box(-1.0, -.3, -.45, .45, 3.4, 3.52, hvGrille); V.box(-3.6, -2.6, -.5, .5, 3.15, 3.3, SV_LT); V.box(-4.3, -4.05, -.5, .4, .8, 1.0, VXC.metal); }
   else { V.box(-4.1, .05, -1.2, 1.2, 1.1, 1.25, SV_BOXD); for (const s of [-1, 1]) V.box(-4.1, .05, s < 0 ? -1.24 : 1.1, s < 0 ? -1.1 : 1.24, 1.2, 1.75, g); V.box(-4.15, -4.0, -1.2, 1.2, 1.2, 1.75, g); for (const [x, y, q] of [[-3.3, -.5, 0], [-3.3, .5, 1], [-2.0, -.5, 2], [-2.0, .5, 3], [-.75, 0, 1]]) svCrate(V, x, y, 1.25, 1.15, .9, .75, q); }
   return V;
@@ -119,9 +119,9 @@ function vxMapTable() { const V = new Vox(-1.2, 1.2, -.9, .9, 1.2); V.box(-1.0, 
 // ------------------------------ Refuelling point ------------------------------
 /* HEMTT, 10.2 x 2.44 m, eight wheels. kind: 'tank' the M978 with 2,500 gallons, 'load' the M977 with rocket crates and its crane */
 function vxHemtt(kind = 'tank', ph = 0) {
-  const V = new Vox(-5.4, 5.3, -1.4, 1.4, 3.0), g = hvUS(kind === 'tank' ? 101 : 104); V.box(-5.0, 4.9, -.5, .5, .75, 1.05, VXC.natoK); for (const x of [3.4, 1.9, -2.3, -3.8]) svWheel(V, x, 1.24, .62, .45);
-  V.box(2.9, 5.0, -1.2, 1.2, .9, 2.35, g); V.box(3.0, 4.6, -1.15, 1.15, 2.3, 2.55, g); V.fill(4.6, 5.05, -1.1, 1.1, 1.5, 2.45, (x, y, z) => x > 5.0 - (z - 1.5) * .25 - .12, VXC.glass); V.box(4.7, 5.1, -.06, .06, 1.5, 2.45, VXC.natoK); V.box(5.0, 5.2, -1.2, 1.2, .7, 1.05, VXC.metal); for (const s of [-1, 1]) V.box(5.02, 5.2, s < 0 ? -1.1 : .8, s < 0 ? -.8 : 1.1, 1.05, 1.35, VXC.lamp); hvHatch(V, 3.6, -.55, 2.58, .32, VXC.natoK, SV_LT, false);
-  V.box(1.2, 2.8, -1.1, .55, 1.05, 2.1, g); V.box(1.4, 2.6, -.8, .3, 2.05, 2.2, hvGrille); V.cyl('y', 2.0, 0, 1.75, .5, .62, 1.15, VXC.rub); V.cyl('z', 1.35, -.95, 0, .12, 2.0, 2.75, VXC.black);
+  const V = new Vox(-5.4, 5.3, -1.4, 1.4, 3.0), g = hvUS(kind === 'tank' ? 101 : 104); V.box(-5.0, 4.9, -.5, .5, .75, 1.05, VXC.natoK); for (const x of [3.2, 1.65, -2.3, -3.85]) svWheel(V, x, 1.24, .62, .45);
+  V.box(3.45, 5.0, -1.2, 1.2, .9, 2.35, g); V.box(3.5, 4.6, -1.15, 1.15, 2.3, 2.55, g); V.fill(4.6, 5.05, -1.1, 1.1, 1.5, 2.45, (x, y, z) => x > 5.0 - (z - 1.5) * .25 - .12, VXC.glass); V.box(4.7, 5.1, -.06, .06, 1.5, 2.45, VXC.natoK); V.box(5.0, 5.2, -1.2, 1.2, .7, 1.05, VXC.metal); for (const s of [-1, 1]) V.box(5.02, 5.2, s < 0 ? -1.1 : .8, s < 0 ? -.8 : 1.1, 1.05, 1.35, VXC.lamp); hvHatch(V, 3.95, -.55, 2.58, .32, VXC.natoK, SV_LT, false);
+  V.box(1.2, 3.35, -1.1, .55, 1.05, 2.1, g); V.box(1.5, 2.9, -.8, .3, 2.05, 2.2, hvGrille); V.cyl('y', 2.6, 0, 1.75, .5, .62, 1.15, VXC.rub); V.cyl('z', 1.35, -.95, 0, .12, 2.0, 2.75, VXC.black);
   if (kind === 'tank') { V.fill(-4.2, 1.0, -1.2, 1.2, 1.1, 2.75, (x, y, z) => (y / 1.2) ** 4 + ((z - 1.9) / .82) ** 4 < 1, g); for (const x of [-3.9, -2.2, -.5, .85]) V.fill(x, x + .14, -1.25, 1.25, 1.1, 2.82, (a, y, z) => (y / 1.25) ** 4 + ((z - 1.9) / .88) ** 4 < 1, VXC.natoK); V.box(-3.7, .7, -.22, .22, 2.7, 2.84, (x) => Math.floor(x * 5 + 40) & 1 ? SV_LT : VXC.olive); for (const x of [-2.9, -.2]) { V.cyl('z', x, 0, 0, .36, 2.7, 2.9, VXC.natoK); V.cyl('z', x, 0, 0, .26, 2.8, 2.97, SV_LT); } V.box(-5.1, -4.25, -1.15, 1.15, 1.0, 2.2, g); V.box(-5.2, -5.05, -.9, .9, 1.1, 2.0, VXC.black); for (const s of [-.5, .5]) V.cyl('x', 0, s, 1.55, .36, -5.3, -5.05, rgba(58, 54, 46)); V.box(-4.0, -3.4, 1.18, 1.3, 1.6, 2.0, SV_RED); V.box(-4.0, -3.4, -1.3, -1.18, 1.6, 2.0, SV_RED); }
   else { V.box(-4.6, 1.0, -1.2, 1.2, 1.05, 1.25, SV_BOXD); for (const s of [-1, 1]) V.box(-4.6, 1.0, s < 0 ? -1.24 : 1.12, s < 0 ? -1.12 : 1.24, 1.2, 1.55, g); for (let i = 0; i < 4; i++) for (const y of [-.55, .55]) svCrate(V, -3.8 + i * 1.25, y, 1.25, 1.1, .95, .8, i); svCrate(V, -2.6, 0, 2.05, 1.1, .95, .5, 5); V.cyl('z', -4.9, .5, 0, .22, 1.0, 2.5, SV_LT); V.box(-4.9, -2.4, .38, .62, 2.4, 2.6, SV_LT); }
   return V;
@@ -144,9 +144,8 @@ const RAP_GRN = rgba(36, 128, 72), RAP_WHT = rgba(232, 232, 220), RAP_BLK = rgba
 function vxRapAmb(ph = 0) {
   const V = new Vox(-3.4, 3.1, -1.6, 1.6, 2.6), c = hvGB(37); hvTracks(V, -2.5, 2.6, 1.4, .42, .85, ph);
   V.box(-2.5, 1.5, -1.3, 1.3, .7, 1.9, c); V.slope(1.5, 2.5, -1.2, 1.2, .4, 1.5, 1.9, 2.5, 1.0, c);
-  hvHatch(V, 1.05, -.7, 1.9, .34, HV_GBK, HV_GBL); V.box(.55, 1.4, .3, 1.1, 1.85, 2.0, hvGrille); V.cyl('z', .2, .1, 0, .4, 1.85, 2.1, HV_GBK); V.cyl('z', .2, .1, 0, .3, 2.0, 2.18, HV_GBL);
-  V.cyl('z', -1.2, 0, 0, .68, 1.85, 1.98, HV_GBK); V.cyl('z', -1.2, 0, 0, .58, 1.9, 2.04, HV_GB); V.box(-1.26, -1.14, -.58, .58, 1.98, 2.08, HV_GBK);
-  for (const s of [-1, 1]) { V.box(1.85, 2.1, s < 0 ? -1.15 : .9, s < 0 ? -.9 : 1.15, 1.25, 1.6, VXC.lamp); for (const y of [.86, 1.06]) V.cyl('x', 0, s * y, 2.0, .06, -2.3, .1, SV_BOX); V.box(-2.1, -.1, s < 0 ? -1.1 : .84, s < 0 ? -.84 : 1.1, 1.92, 2.0, rgba(156, 148, 108)); }   // two folded stretchers on the roof
+  fv432Roof(V, -.1, 1.9);
+  for (const s of [-1, 1]) { V.box(1.85, 2.1, s < 0 ? -1.15 : .9, s < 0 ? -.9 : 1.15, 1.25, 1.6, VXC.lamp); if (s > 0) { for (const y of [.94, 1.14]) V.cyl('x', 0, y, 2.0, .06, -2.3, -.1, SV_BOX); V.box(-2.1, -.3, .92, 1.16, 1.92, 2.0, rgba(156, 148, 108)); } }   // a folded stretcher on the roof
   for (const s of [-1, 1]) { V.box(-2.0, -.7, s < 0 ? -1.42 : 1.28, s < 0 ? -1.28 : 1.42, 1.0, 1.75, SV_CAN); V.box(.1, 1.0, s < 0 ? -1.46 : 1.28, s < 0 ? -1.28 : 1.46, 1.1, 1.55, HV_GBL); }   // the covered panels and the side bins
   V.box(-3.3, -2.5, 1.0, 1.12, .7, 1.85, c); V.box(-2.56, -2.44, -.8, .8, .8, 1.75, VXC.black); V.box(-2.9, -2.5, -.7, .7, .6, .72, VXC.metal); return V;
 }
@@ -180,9 +179,9 @@ function vxRapStore() {
 }
 /* the one-tonne Land Rover ambulance, 4.9 x 2.0 m, that fetches the wounded: a tall box body behind a short bonnet */
 function vxRapRover() {
-  const V = new Vox(-2.8, 2.7, -1.25, 1.25, 2.8), c = hvGB(43); svWheel(V, 1.6, 1.0, .42, .3); svWheel(V, -1.3, 1.0, .42, .3); V.box(-2.4, 2.3, -.85, .85, .5, .8, HV_GBK);
-  V.box(1.05, 2.35, -.85, .85, .8, 1.3, c); V.box(1.2, 2.2, -.4, .4, 1.28, 1.4, HV_GBL); V.cyl('z', 1.75, 0, 0, .34, 1.35, 1.5, VXC.rub); for (const s of [-1, 1]) V.box(2.25, 2.4, s < 0 ? -.8 : .55, s < 0 ? -.55 : .8, .9, 1.2, VXC.lamp); V.box(2.35, 2.5, -.9, .9, .55, .75, VXC.metal);
-  V.box(.35, 1.1, -.9, .9, .8, 1.95, c); V.box(1.0, 1.14, -.8, .8, 1.35, 1.85, VXC.glass); V.box(-2.4, .4, -1.05, 1.05, .8, 2.5, c); for (const s of [-1, 1]) { V.box(-2.4, .4, s < 0 ? -1.08 : .96, s < 0 ? -.96 : 1.08, 2.42, 2.56, HV_GBK); V.box(-1.7, -.5, s < 0 ? -1.14 : 1.02, s < 0 ? -1.02 : 1.14, 1.3, 2.1, SV_CAN); }
+  const V = new Vox(-2.8, 2.7, -1.25, 1.25, 2.8), c = hvGB(43); svWheel(V, 1.6, .85, .42, .22); svWheel(V, -1.3, .85, .42, .22); V.box(-2.4, 2.3, -.85, .85, .5, .8, HV_GBK);
+  V.box(1.05, 2.35, -.95, .95, .8, 1.3, c); for (const s of [-1, 1]) KIT.line(V, 1.1, s * .58, 2.3, s * .4, .3); V.box(1.2, 2.2, -.4, .4, 1.28, 1.4, HV_GBL); V.cyl('z', 1.75, 0, 0, .34, 1.35, 1.5, VXC.rub); for (const s of [-1, 1]) V.box(2.25, 2.4, s < 0 ? -.8 : .55, s < 0 ? -.55 : .8, .9, 1.2, VXC.lamp); V.box(2.35, 2.5, -.9, .9, .55, .75, VXC.metal);
+  V.box(.35, 1.1, -.9, .9, .8, 1.95, c); V.box(1.0, 1.14, -.8, .8, 1.35, 1.85, VXC.glass); V.box(-2.4, .4, -1.05, 1.05, .8, 2.5, c); for (const s of [-1, 1]) { V.box(-2.4, .4, s < 0 ? -1.08 : .96, s < 0 ? -.96 : 1.08, 2.42, 2.56, HV_GBK); V.box(-2.2, -.2, s < 0 ? -.98 : .78, s < 0 ? -.78 : .98, 2.48, 2.64, SV_CAN); }
   V.box(-1.4, -.7, -.35, .35, 2.48, 2.64, HV_GBL); V.box(-.2, .2, -.8, .8, 2.48, 2.58, HV_GBK); V.box(-2.5, -2.38, -.8, .8, .9, 2.3, HV_GBK); return V;
 }
 // ------------------------------ the sets ------------------------------

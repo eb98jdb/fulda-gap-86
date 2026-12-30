@@ -7,7 +7,7 @@
 //   V-80    15.0 m long without its rotors, two 14.5 m rotors on one mast, wings 7.34 m
 // ---------------------------------------------------------------------------
 const XC = { g: rgba(98, 112, 66), g2: rgba(80, 94, 54), lt: rgba(126, 138, 88), dk: rgba(50, 58, 36), seam: rgba(38, 44, 28), scope: rgba(48, 66, 70), lens: rgba(120, 60, 130), lensL: rgba(236, 150, 214), ring: rgba(150, 150, 138), tube: rgba(132, 140, 96), mouth: rgba(20, 20, 18), rocket: rgba(196, 186, 150), navT: rgba(134, 156, 124), nav: rgba(92, 112, 84), nav2: rgba(74, 94, 70), red: rgba(168, 62, 46), box: rgba(108, 118, 82) };
-const STILET_TOX = -1.15, T55_TOX = .05, TOS_TOX = -.55;
+const STILET_TOX = -1.15, T55_TOX = .05, TOS_TOX = .25;
 const xLink = (ph, p = .17) => x => ((x / p + ph) % 1 + 1) % 1 < .5 ? VXC.trk : VXC.trkL;
 // ---- 1K11 Stilet ----
 function vxSTILETHull(ph = 0) {
@@ -96,28 +96,28 @@ function vxTOSHull(ph = 0) {
     for (const [a, b] of [[-2.7, -1.5], [-1.3, -.2], [1.2, 2.3]]) V.box(a, b, s < 0 ? -1.72 : 1.28, s < 0 ? -1.28 : 1.72, .92, 1.25, (x, y) => Math.abs(x - (a + b) / 2) > (b - a) / 2 - .06 ? VXC.sovD : cam(x, y));
   }
   V.box(-3.3, 2.0, -1.2, 1.2, 0, 1.38, cam); V.slope(1.9, 3.48, -1.2, 1.2, 0, 2.0, 1.38, 3.45, .55, cam); V.slope(1.9, 3.48, -.12, .12, 1.0, 2.2, 1.44, 3.3, .78, VXC.sovD); V.box(3.3, 3.5, -1.5, 1.5, .3, .68, VXC.sovD);
-  V.cyl('z', 1.75, 0, 0, .28, 1.3, 1.44, VXC.metal); V.cyl('z', 1.75, 0, 0, .2, 1.4, 1.5, XC.lt); V.box(2.05, 2.15, -.25, .25, 1.3, 1.5, XC.scope);
-  V.cyl('z', TOS_TOX, 0, 0, 1.2, 1.35, 1.55, VXC.metal); V.box(-3.2, -2.3, -1.0, 1.0, 1.3, 1.5, (x) => (Math.floor(x * 10 + 40.01) & 1) ? VXC.black : VXC.sovD);
+  V.cyl('z', 2.1, 0, 0, .28, 1.2, 1.34, VXC.metal); V.cyl('z', 2.1, 0, 0, .2, 1.3, 1.4, XC.lt); V.box(2.4, 2.5, -.25, .25, 1.3, 1.5, XC.scope);
+  V.cyl('z', TOS_TOX, 0, 0, 1.2, 1.35, 1.55, VXC.metal); V.box(-3.2, -1.9, -1.0, 1.0, 1.3, 1.5, (x, y) => Math.abs(y) < .06 ? VXC.sovD : (Math.floor(x * 10 + 40.01) & 1) ? VXC.black : VXC.sovD);
   for (const s of [-1, 1]) { V.box(-3.85, -3.3, s * .95 - .2, s * .95 + .2, .35, 1.2, VXC.steel); V.box(-3.9, -3.6, s * .95 - .3, s * .95 + .3, .2, .4, VXC.metal); V.box(2.75, 2.95, s - .15, s + .15, .8, 1.2, VXC.lamp); V.box(2.95, 3.05, s - .25, s + .25, .8, 1.25, VXC.black); }   // the two jacks that steady it when it fires
   V.box(-2.35, -1.75, -1.8, -1.6, .9, 1.2, VXC.metal); KIT.stain(V, -2.3, -3.4, -1.55, .35, .9); KIT.cable(V, [[-.2, 1.1], [.8, 1.15], [1.9, 1.05], [2.7, .55]]); KIT.links(V, 2.35, .3, .95, .95); KIT.code(V, 3.0, -.7, .5);
   return V;
 }
 function vxTOSTur(ph = 0, empty = false) {
-  const V = new Vox(-3.65, 2.7, -1.75, 1.75, 3.3), cam = vxCamo([XC.g2, XC.g], .35, 322, [.6, .4]), w = .29, y0 = -1.45, n = 10;
-  V.box(-1.2, 1.1, -1.45, 1.45, 1.55, 1.85, cam); for (const s of [-1, 1]) V.box(-1.5, .9, s * 1.5 - .1, s * 1.5 + .1, 1.5, 2.6, XC.dk);   // turntable and the cradle's cheeks
-  V.box(1.0, 1.5, .85, 1.45, 1.6, 2.1, XC.dk); V.box(1.5, 1.6, .95, 1.35, 1.75, 2.05, XC.scope);   // the sight, on the right
-  V.box(-3.5, 2.2, y0, -y0, 1.85, 2.95, cam);   // the box of tubes, three rows of ten
+  const V = new Vox(-2.1, 2.3, -1.6, 1.6, 3.5), cam = vxCamo([XC.g2, XC.g], .35, 322, [.6, .4]), w = .285, y0 = -1.14, n = 8;   // 3.5 by 2.3 m, eight tubes across: the plan drawings
+  V.box(-1.2, 1.1, -1.2, 1.2, 1.55, 1.85, cam); for (const s of [-1, 1]) V.box(-1.3, .7, s * 1.24 - .1, s * 1.24 + .1, 1.5, 2.6, XC.dk);   // turntable and the cradle's cheeks
+  V.box(.7, 1.3, 1.25, 1.55, 1.6, 2.1, XC.dk); V.box(1.3, 1.4, 1.3, 1.5, 1.75, 2.05, XC.scope);   // the sight, on the right
+  V.box(-1.75, 1.65, y0, -y0, 1.85, 2.95, cam);   // the box of tubes, thirty in four rows
   /* the top row: rounded tubes with dark seams between, frames across them, the mouths with the rockets' noses showing */
-  for (let q = 0; q < n; q++) { const c = y0 + (q + .5) * w; V.cyl('x', 0, c, 2.93, .14, -3.5, 2.3, XC.tube); if (q < n - 1) V.box(-3.5, 2.3, c + .1, c + .19, 2.93, 3.0, XC.seam); V.box(2.2, 2.3, c - .1, c + .1, 1.9, 3.05, XC.mouth); if (!empty) { V.cyl('x', 0, c, 2.92, .12, 2.2, 2.4, XC.rocket); V.cyl('x', 0, c, 2.92, .1, 2.4, 2.6, XC.red); } V.cyl('x', 0, c, 2.9, .13, -3.6, -3.45, empty ? XC.mouth : VXC.steel); }
-  for (const x of [-3.2, -1.6, 0, 1.7]) V.box(x, x + .15, y0 - .1, -y0 + .1, 2.0, 3.15, (X, y) => Math.abs(y) > -y0 ? XC.dk : XC.g2);
-  for (const s of [-1, 1]) V.box(-3.4, 2.1, s * 1.52 - .07, s * 1.52 + .07, 2.0, 2.95, XC.box);   // armour plates down the sides
-  if (empty) { KIT.stain(V, 2.3, -1.2, 0, 1.4, .8); } KIT.stain(V, -3.5, -2.2, 0, 1.3, .5);
+  for (let q = 0; q < n; q++) { const c = y0 + (q + .5) * w; V.cyl('x', 0, c, 2.93, .14, -1.75, 1.75, XC.tube); if (q < n - 1) V.box(-1.75, 1.75, c + .09, c + .2, 2.9, 3.0, XC.seam); V.box(1.65, 1.75, c - .1, c + .1, 1.9, 3.05, XC.mouth); if (!empty) { V.cyl('x', 0, c, 2.92, .12, 1.65, 1.85, XC.rocket); V.cyl('x', 0, c, 2.92, .1, 1.85, 2.0, XC.red); } V.cyl('x', 0, c, 2.9, .13, -1.85, -1.7, empty ? XC.mouth : VXC.steel); }
+  for (const x of [-1.55, -.5, .45, 1.35]) V.box(x, x + .15, y0 - .1, -y0 + .1, 2.0, 3.15, (X, y) => Math.abs(y) > -y0 ? XC.dk : XC.g2);
+  for (const s of [-1, 1]) V.box(-1.7, 1.6, s * 1.21 - .07, s * 1.21 + .07, 2.0, 2.95, XC.box);   // armour plates down the sides
+  if (empty) { KIT.stain(V, 1.7, -.9, 0, 1.1, .8); } KIT.stain(V, -1.7, -.9, 0, 1.0, .5);
   return V;
 }
 /* what is left of the launcher: a ragged hole blown through the middle rows, tubes bent up round it */
 function vxTOSBurst() {
-  const V = vxTOSTur(0, true), edge = (x, y) => Math.hypot((x + .3) / 1.45, (y - .25) / 1.25) + (hash2(Math.floor(x * 4 + 40), Math.floor((y + 1.45) / .29), 7) - .5) * .5;
-  V.fill(-2.4, 1.8, -1.6, 1.6, 2.0, 3.3, (x, y) => edge(x, y) < .8, 0); V.fill(-2.4, 1.8, -1.6, 1.6, 1.9, 2.05, (x, y) => edge(x, y) < .8, VXC.black);
+  const V = vxTOSTur(0, true), edge = (x, y) => Math.hypot((x + .1) / 1.1, (y - .15) / 1.0) + (hash2(Math.floor(x * 4 + 40), Math.floor((y + 1.14) / .285), 7) - .5) * .5;
+  V.fill(-1.5, 1.4, -1.3, 1.3, 2.0, 3.3, (x, y) => edge(x, y) < .8, 0); V.fill(-1.5, 1.4, -1.3, 1.3, 1.9, 2.05, (x, y) => edge(x, y) < .8, VXC.black);
   return V;
 }
 // ---- Kamov V-80 ----

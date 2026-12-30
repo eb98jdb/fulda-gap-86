@@ -39,7 +39,7 @@ const XSOV = {
 };
 const STILET = { r: 330, aim: 2.4, hold: 20, cd: [6, 9], sweep: .5, wx: { fog: .5, blizzard: .5, storm: .65, snow: .75, rain: .85 } };
 const DROZD = { n: 8, reach: 44, arc: .7, p: .8, gap: .3, frag: 34, fragDmg: 40 };   // arc: radians either side of the gun, 80 degrees in all
-const V80 = { r: [290, 340], n: 8, pair: 2, gap: [2.6, 3.4], settle: 2.4, stay: 95, limp: .6, dmg: 26 };
+const V80 = { r: [345, 395], n: 8, pair: 2, gap: [2.6, 3.4], settle: 2.4, stay: 95, limp: .6, dmg: 26 };
 const TOS = { r: 185, aim: 5.5, n: 30, gap: .3, spread: [72, 58], hit: 44, dmg: 30, cap: .75, men: 60, sup: 9, look: .4 };
 Object.assign(EDEF, {
   stilet: { name: '1K11 Stilet laser vehicle', hp: 380, spd: 38, arm: 1, bounty: 60, lives: 2, block: 'yes', dps: 0, r: 13 },

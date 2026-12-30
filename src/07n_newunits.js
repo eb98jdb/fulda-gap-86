@@ -168,7 +168,7 @@ function updGradRocket(p, dt) {
 // ------------------------------- SAM launchers -------------------------------
 const HELI_K = { huey: 1, apache: 1, chinook: 1, harrier: 1, ch53: 1 };
 function airPos(a) { return { x: a.x, y: HELI_K[a.k] ? a.y - (a.z || 0) * .3 : a.y }; } // where the aircraft is drawn
-function samCall(a) { return { a10: 'hog', f111: a.spr === 'tornado' ? 'BLACKBIRD 2' : 'pig', apache: a.ah64 ? AH64.call : 'SNAKE 6', harrier: a.call, ch53: a.call, ac130: 'SPECTRE', huey: a.call || 'EAGLE 5', chinook: 'HOOK 2', c130: 'para', uh60: 'SUPER 6-1', mh6: 'NIGHT STALKER 2-1', cf18: 'NIGHTHAWK 1-1', gazelle: 'VAUTOUR 1', lynx: LYNX.call, puma: STK.call, f104: F104.call }[a.k]; }
+function samCall(a) { return { a10: 'hog', f111: a.spr === 'tornado' ? 'BLACKBIRD 2' : 'pig', apache: a.ah64 ? AH64.call : 'SNAKE 6', harrier: a.call, ch53: a.call, ac130: 'SPECTRE', huey: a.call || 'EAGLE 5', chinook: 'HOOK 2', c130: 'para', uh60: 'SUPER 6-1', mh6: 'NIGHT STALKER 2-1', cf18: 'NIGHTHAWK 1-1', gazelle: 'VAUTOUR 1', lynx: LYNX.call, kiowa: KIOWA.call, puma: STK.call, f104: F104.call }[a.k]; }
 function samTargets(e, K) {
   return G.air.filter(a => !a.enemy && a.x !== undefined && LOW_AIR[a.k] !== undefined && (!K.low || LOW_AIR[a.k]) && a.x > -40 && a.x < WW + 40 && dist(a.x, a.y, e.x, e.y) < K.r && !(a.samT > G.t));
 }
@@ -180,7 +180,7 @@ function updSAM(e, dt) {
   s.n--; s.cd = rand(K.cd[0], K.cd[1]); tg.samT = G.t + 3.5;
   G.proj.push({ k: 'sam', x: e.x, y: e.y, z: 4, ang: e.tang, spd: 90, acc: 700, max: K.spd * 1.6, tg, life: 4.5, ir: e.type === 'sa13', from: e.type });
   FX.blob(e.x, e.y, RAMP.smokeW, 3, rand(7, 11), rand(1.6, 2.4), { vz: 12, a: .85, fadeIn: true }); FX.light(e.x, e.y, 60, .15, 'hot', 1); AU.missile(e.x, e.type === 'sa8' ? 'sam8' : 'sam13');
-  const c = samCall(tg); if (c) RADIO.say(c, pick(e.type === 'sa8' ? ['SAM launch! SA-8 at my six, breaking!', 'Missile in the air, radar guided! Chaff, chaff!', 'Gecko launch, defending!'] : ['Heat-seeker! Gopher launch, flares!', 'SA-13 off the rail, breaking hard!', 'Missile launch, IR! Flares, flares!']), { pri: 2, key: 'sam' + tg.k, gap: 4 });
+  const c = samCall(tg); if (c) RADIO.say(c, pick(tg.k === 'kiowa' ? KIOWA_SAY.sam : e.type === 'sa8' ? ['SAM launch! SA-8 at my six, breaking!', 'Missile in the air, radar guided! Chaff, chaff!', 'Gecko launch, defending!'] : ['Heat-seeker! Gopher launch, flares!', 'SA-13 off the rail, breaking hard!', 'Missile launch, IR! Flares, flares!']), { pri: 2, key: 'sam' + tg.k, gap: 4 });
   if (!G.samSaid) { G.samSaid = true; RADIO.say('cmd', 'They have SAMs with that column. Kill the launchers before you call in more air.', { pri: 1 }); }
 }
 function updSamMissile(p, dt) {
@@ -200,8 +200,8 @@ function updSamMissile(p, dt) {
   a.samHit = (a.samHit || 0) + 1; a.smoking = true; if (p.from === 'ramx') ramxHit(a);
   if (a.k === 'a10' || a.k === 'f111' || a.k === 'f104') { a.dmg = Math.round(a.dmg * .5); if (a.r) a.r *= 1.3; }
   if (a.k === 'ac130') a.dur = Math.min(a.dur, 3);
-  if (a.k === 'apache' || a.k === 'harrier' || a.k === 'gazelle' || a.k === 'lynx') a.hp = (a.hp ?? 1) - .6;
-  if (c) RADIO.say(c, pick(a.k === 'apache' ? ['I am hit! Losing hydraulics, breaking off!', 'Missile hit, we are smoking. Pulling back!'] : a.k === 'ac130' ? ['Spectre is hit! Number three engine on fire, we are going home!'] : ['I am hit, I am hit! Pressing on but she is barely flying!', 'Took a SAM, half my systems are out. Dropping what I can!', 'Hit! Hydraulics going, I will do what I can!']), { pri: 2, key: 'samhit' + a.k, gap: 3 });
+  if (a.k === 'apache' || a.k === 'harrier' || a.k === 'gazelle' || a.k === 'lynx' || a.k === 'kiowa') a.hp = (a.hp ?? 1) - .6;
+  if (c) RADIO.say(c, pick(a.k === 'kiowa' ? KIOWA_SAY.samHit : a.k === 'apache' ? ['I am hit! Losing hydraulics, breaking off!', 'Missile hit, we are smoking. Pulling back!'] : a.k === 'ac130' ? ['Spectre is hit! Number three engine on fire, we are going home!'] : ['I am hit, I am hit! Pressing on but she is barely flying!', 'Took a SAM, half my systems are out. Dropping what I can!', 'Hit! Hydraulics going, I will do what I can!']), { pri: 2, key: 'samhit' + a.k, gap: 3 });
   return false;
 }
 function samSmoke(dt) { for (const a of G.air) if (a.smoking && a.x !== undefined && Math.random() < dt * 30) { const q = airPos(a); FX.blob(q.x - Math.cos(a.ang || 0) * 12, q.y - Math.sin(a.ang || 0) * 12, RAMP.smoke, 1, rand(3, 5), rand(1, 1.6), { a: .7 }); } }

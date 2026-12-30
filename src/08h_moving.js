@@ -18,6 +18,7 @@ const ROTORS = {
   chinook: { n: 3, main: [[17, 26.5, -1], [-17, 26.5, 1]], w: 1.6, hub: 1.2 },
   gazelle: { n: 3, main: [[5.65, 15.2, 1]], w: .8 },
   lynx: { n: 4, main: [[4.65, 18.6, -1]], tail: [-17.3, -1.2, 3.4, 4], w: 1.15, dark: 1, hub: 1 },
+  kiowa: { n: 4, main: [[KIO_M * 2.9, 15.47, -1]], tail: [(KIO_M - 6.31) * 2.9, -1, 2.4, 2], w: .75, dark: 1, hub: .7 },   // 02zdb_kiowa.js
   puma: { n: 4, main: [[7.55, 21.8, 1]], tail: [-18.95, 1.4, 4.4, 5], w: 1.35, dark: 1, hub: 1.1 },
   sh2: { n: 4, main: [[7.29, 19.39, -1]], tail: [-16.24, -.99, 3.56, 4], w: 1.1, hub: 1 },   // 02wzc_subs.js
   hind: { n: 5, main: [[0, 25, 1]], tail: [-26.6, -1.2, 5.7, 3], w: 1.4, dark: 1, hub: 1.2 },

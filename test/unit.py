@@ -1241,9 +1241,36 @@ CHECKS['the H on a ship is the right way up'] = r"""() => { const F = []; for (c
   const leg = lum(cx + w - .3, t * -.6), leg2 = lum(cx - w + .3, t * -.6), gap = lum(cx, t * -.75), bar = lum(cx, 0); if (Math.min(leg, leg2, bar) < gap + 25) F.push(k + ': legs ' + leg.toFixed() + ' and ' + leg2.toFixed() + ', bar ' + bar.toFixed() + ', gap ' + gap.toFixed()); } return F; }"""
 
 # ---- the graphics jobs of 23 Dec ("Do all graphics and animation fixes") ----
-CHECKS['rotors are as wide as on the real helicopters, and the tail rotor turns'] = r"""() => { const F = [], M = { huey: 14.6, apache: 13.4, ah64: 14.6, uh60: 16.4, mh6: 8.3, ch53: 24.1, chinook: 18.3, gazelle: 10.5, lynx: 12.8, hind: 17.3, hip: 21.3, mi26: 32 };
+CHECKS['rotors are as wide as on the real helicopters, and the tail rotor turns'] = r"""() => { const F = [], M = { huey: 14.6, apache: 13.4, ah64: 14.6, uh60: 16.4, mh6: 8.3, ch53: 24.1, chinook: 18.3, gazelle: 10.5, lynx: 12.8, kiowa: 10.67, hind: 17.3, hip: 21.3, mi26: 32 };
   for (const k in M) { const r = ROTORS[k].main[0][1] / 2.9 * 2; if (Math.abs(r / M[k] - 1) > .05) F.push(k + ' rotor ' + r.toFixed(1) + ' m, real ' + M[k]); const T = ROTORS[k].tail; if (!T) { if (k !== 'chinook' && k !== 'gazelle') F.push(k + ' has no tail rotor'); continue; }
     const pic = rot => { const cv = mkCanvas(160, 160), c = cv.getContext('2d'); drawRotors(c, k, 80, 80, 0, rot); return c.getImageData(80 + Math.round(T[0] - T[2]), 80 + Math.round(T[1]), Math.round(T[2] * 2) + 1, 1).data.join(); }; if (new Set([0, .4, .8].map(pic)).size < 2) F.push(k + ' tail rotor stands still'); } return F; }"""
+
+# James, 30 Dec: "Yes 1 and 2": how sure we are of each unit's shape stands beside its real size
+CHECKS['every unit says what its shape was checked against'] = r"""() => { const F = [], A = { ...TRUE, ...TRUE_LAND }, at = k => k.split('.').reduce((o, q) => o && o[q], SPR);
+  for (const k in A) { const T = A[k]; if (!TRUE_BY.includes(T.by)) F.push(k + ' has no tag'); if (T.by !== 'drawing' && !T.gap) F.push(k + ' does not say what is missing'); if (!at(k)) F.push(k + ' is not a unit in the game'); }
+  /* every enemy, every aircraft and every vehicle must be there. The rest are men, parts, stores and second pictures of the same unit */
+  const men = k => SPR[k].hull && SPR[k].hull.men; for (const k in EDEF) if (!men(k) && k !== 'eng' && !A[k]) F.push(k + ' is not in the table'); for (const k in ROTORS) if (k !== 'hh53' && !A[k]) F.push(k + ' is not in the table'); for (const k in NAVY) if (!A[k]) F.push(k + ' is not in the table');
+  const same = ['f111', 'mc130', 'hueyMed', 'hueyBare', 'mh6L']; for (const k in AIR_UP) if (!A[k] && !same.includes(k) && !/^f111/.test(k) && !/^(tu22m|tu160)/.test(k)) F.push(k + ' is not in the table');
+  for (const k in SPR.veh) { const v = SPR.veh[k]; if (v && v.hull && v.hull.vox && !A['veh.' + k]) F.push('veh.' + k + ' is not in the table'); } return F; }"""
+
+# James, 30 Dec: at the zoom people play at, can you tell every unit's front and where its launcher points? (src/02ze_seen.js)
+CHECKS['the front of every vehicle shows at ordinary zoom'] = r"""() => { const F = [], L = q => ((q & 255) + (q >> 8 & 255) + (q >> 16 & 255)) / 3, BG = 100;
+  const pic = (s, k) => { rotFrame(s, 0, k); const d = s.fr[0][k].getContext('2d').getImageData(0, 0, s.S, s.S).data; return new Uint32Array(d.buffer); };
+  /* the picture and the one facing the other way, turned round and laid over it: the sun cancels out, and what is left is the unit */
+  const test = (n, s) => { const S = s.S, a = pic(s, 0), b = pic(s, s.n / 2), g = (x, y) => { const p = a[y * S + x], q = b[(S - 1 - y) * S + S - 1 - x]; return p >>> 24 || q >>> 24 ? ((p >>> 24 ? L(p) : BG) + (q >>> 24 ? L(q) : BG)) / 2 : null; };
+    let x0 = S, x1 = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (g(x, y) !== null) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    let sum = 0, m = 0; const end = [0, 0], w = (x1 - x0) * .5; for (let y = 0; y < S; y++) for (let x = x0; x <= x1; x++) { const p = g(x, y), q = g(x0 + x1 - x, y); if (p === null && q === null) continue; sum += Math.abs((p ?? BG) - (q ?? BG)); m++; if (p !== null) { if (x > x1 - w) end[0] = Math.max(end[0], p); if (x < x0 + w) end[1] = Math.max(end[1], p); } }
+    if (sum / m < 28 && Math.abs(end[0] - end[1]) < 35) F.push(n + ': its two ends look alike (' + (sum / m).toFixed(1) + ', brightest ' + end.map(v => v.toFixed()).join(' and ') + ')'); };
+  const V = SPR.veh, H = { ...Object.fromEntries('brdm at5 btr70 bmp bmd pt76 t55ad t64 t72 t80 boss shilka sa8 sa13 grad stilet tos tosE mtu mtuE r145 bossSpot bossCmd jeep'.split(' ').map(k => [k, SPR[k]])), ...Object.fromEntries('abrams bradley itv m109 m110 mlrs m163 gepard ace hawk striker viper lance lanceLoader m992 q37 gama m577 m978 rapamb'.split(' ').map(k => ['veh.' + k, V[k]])), ...Object.fromEntries('m548 m548e rapRover box'.split(' ').map(k => ['veh.sup.' + k, V.sup[k]])) };
+  for (const k in H) test(k, H[k].hull || H[k]);
+  for (const k of ['pt76', 'shilka', 'sa8', 'sa13', 'grad', 'stilet', 'tos', 'veh.itv', 'veh.bradley', 'veh.m163', 'veh.gepard', 'veh.striker', 'veh.mlrs', 'veh.lance', 'veh.hawk']) test(k + ' turret or launcher', H[k].tur);
+  /* two headlamps at every heading, and a mark never changes a shape */
+  for (const n in SEEN) { const s = n.split('.').reduce((o, q) => o && o[q], SPR); if (!s) { F.push(n + ' is not a picture'); continue; } if (s.seen !== SEEN[n]) F.push(n + ' has not been given its marks');
+    for (const D of [1, 2]) for (let k = 0; k < s.n; k += s.n / 16) { const B = vxBaked(s, 0), p = vxFrame(B, k / s.n * TAU, s.S * D, VX_PPM * D, s.shc)[0], was = p.d.slice(); seenPaint(p, B, k / s.n * TAU, s.S * D, VX_PPM * D, s.seen); let lamps = 0, moved = 0, any = 0; for (let o = 0; o < was.length; o++) { if (!was[o] !== !p.d[o] || (was[o] === OUTLINE_C) !== (p.d[o] === OUTLINE_C)) moved++; if (was[o] !== p.d[o]) { any++; if (p.d[o] === SEE.lamp) lamps++; } }
+      if (moved) F.push(n + ' changes shape'); if (!any) F.push(n + ' has no mark at heading ' + k); if (s.seen.lamps && lamps < 2) F.push(n + ' shows ' + lamps + ' lamp at heading ' + k); } }
+  /* a phone starts at zoom 1.3, on the next level: the marks have to be on that picture too */
+  { const s = SPR.t72.hull, g = blockGen(s, 0, 0, 2); let q; do q = g.next(); while (!q.done); const c = q.value.v[0], d = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer); if (d.filter(v => v === SEE.lamp).length < 4) F.push('no headlamps at the zoom a phone starts at'); }
+  return F; }"""
 
 # James, 29 Dec: "the proportions of every unit should be accurate but can be scaled so things like ships or tanks can go on the same map"
 # one scale for each kind (James, 30 Dec): land and air at VX_PPM, everything at sea at SHIP_PX
@@ -1257,8 +1284,9 @@ CHECKS['every aircraft, helicopter and ship has the real proportions'] = r"""() 
     if (R && T.tail) { if (R.tail) near(k + ' tail behind the rotor', (R.main[0][0] - R.tail[0] + R.tail[2]) / VX_PPM, T.tail, .02); if (T.nose) near(k + ' nose ahead of the rotor', m.nose - R.main[0][0] / VX_PPM, T.nose, .09);
       if (R.tail && k !== 'hind' && R.main[0][0] - R.main[0][1] < R.tail[0] + R.tail[2] - 1.5) F.push(k + ' main rotor sweeps over its tail rotor'); } }
   /* vehicles, at one scale: hull length and width */
-  const V = SPR.veh, H = { bmp: [6.74, 3.15], shilka: [6.54, 3.13], brdm: [5.75, 2.35], btr70: [7.54, 2.8], sa8: [9.14, 2.8], sa13: [6.45, 2.85], pt76: [6.91, 3.15], stilet: [7.8, 3.1], t55ad: [6.2, 3.27], tos: [6.95, 3.59], mtu: [11.64, 3.3], mtuE: [7, 3.27], 'veh.abrams': [7.92, 3.66], 'veh.bradley': [6.55, 3.2], 'veh.itv': [4.86, 2.69], 'veh.striker': [4.83, 2.28], 'veh.gama': [5.75, 2.13], jeep: [3.35, 1.6] };
-  for (const k in H) { const m = size((k.startsWith('veh.') ? V[k.slice(4)] : SPR[k]).hull); near(k + ' length', m.L, H[k][0], .09); near(k + ' width', m.W, H[k][1], .09); }
+  const V = SPR.veh, at = k => { const s = k.split('.').reduce((o, q) => o && o[q], SPR); return s && (s.hull || s); };
+  /* hull length and width of everything on the ground, from TRUE_LAND */
+  for (const k in TRUE_LAND) { const T = TRUE_LAND[k]; if (!T.L || T.sea) continue; const m = size(at(k)); near(k + ' length', m.L, T.fit || T.L, .09); if (T.W && k !== 'bossSpot' && k !== 'bossCmd') near(k + ' width', m.W, T.W, .09); }
   { const V = vxMTUBridge(MTU_BR.n - 1), W = vxBaked({ bk: [], fr: [1], make: () => V }, 0), on = []; for (let j = 0; j < W.ny; j++) for (let i = 0; i < W.nx; i++) if (W.Hm[j * W.nx + i] >= 0) on.push(i); near('the bridging tank\'s bridge', (Math.max(...on) - Math.min(...on) + 1) * VX_RES, 20, .02); let top = 0; const U = vxMTUBridge(0), n = U.nx * U.ny; U.c.forEach((c, o) => { if (c) top = Math.max(top, Math.floor(o / n) + 1); }); near('bridging tank height', top * VX_RES, 3.4, .04); }
   near('m992 width', size(V.m992.hull).W, 3.15); near('m198 on tow', size(SPR.m198).W, 2.79); { const a = size(SPR.aist.hull); near('aist length for its width', a.L / a.W, 2.66); near('aist scale of everything at sea', a.L * VX_PPM / 47.3, SHIP_PX, .04); } return F; }"""
 
@@ -1311,7 +1339,7 @@ CHECKS['snow and rain cover the whole map whichever way the wind blows'] = r"""(
   for (let i = 0; i < 1500; i++) { wxUpdate(1 / 30); if (i < 600) continue; if (wx0 === 'snow') { if (i % 50 === 0) for (const f of WXV.flakes) { if (f.x > PW + 8 || f.x < -8) out++; else cells[Math.min(4, Math.max(0, Math.floor(f.x / PW * 5)))]++; } } else for (const s of WXV.splash) if (s.t === 0 || s.t < .034) { if (s.y > PH * .8) { cells[Math.min(4, Math.max(0, Math.floor(s.x / PW * 5)))]++; } } }
   const sum = cells.reduce((a, b) => a + b, 0) / 5; if (sum < 20) F.push(wx0 + ' too little to judge: ' + sum); if (Math.min(...cells) < sum * .6) F.push(wx0 + ' wind ' + dir + ': ' + cells.join(' ')); if (out) F.push(out + ' flakes off the map'); } } finally { windXY = real; WXV.flakes.length = WXV.drops.length = 0; } newGame(); return F; }"""
 
-CHECKS['brackets and heat sit on the helicopter, not under it'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const k of ['huey', 'uh60', 'mh6', 'ch53', 'gazelle', 'lynx', 'harrier']) { const a = { k, x: 500, y: 500, z: 60, ang: 0 }; G.air = [a]; const p = selPos({ kind: 'air', ref: a }); if (Math.abs(p[1] - 482) > 1) F.push(k + ' brackets at ' + p[1]);
+CHECKS['brackets and heat sit on the helicopter, not under it'] = r"""() => { const F = []; loadLevel(23, 11); newGame(); for (const k of ['huey', 'uh60', 'mh6', 'ch53', 'gazelle', 'lynx', 'kiowa', 'harrier']) { const a = { k, x: 500, y: 500, z: 60, ang: 0 }; G.air = [a]; const p = selPos({ kind: 'air', ref: a }); if (Math.abs(p[1] - 482) > 1) F.push(k + ' brackets at ' + p[1]);
   const real = heat; let y = null; heat = (c, X, Y) => { if (X === 500) y = Y; }; try { G.enemies = []; G.towers = []; thermHeat(mkCanvas(10, 10).getContext('2d'), 1); } finally { heat = real; } if (y === null || Math.abs(y - 482) > 1) F.push(k + ' heat at ' + y); } newGame(); return F; }"""
 
 CHECKS['a crush mark stays where the man was'] = r"""() => { const F = [], real = HD.mark; loadLevel(23, 11); newGame(); let fn = null; HD.mark = (x, y, r, f) => { if (r === 3) fn = f; }; const so = { x: 400, y: 300, alive: true, hp: 50, ang: 0 }; try { crushKill({ so }, { x: 400, y: 300, ang: 0, type: 't72', def: EDEF.t72 }); } catch (e) { if (!fn) F.push(String(e).slice(0, 90)); } finally { HD.mark = real; }
@@ -1647,7 +1675,7 @@ CHECKS['a submarine under water is a dark shape with a periscope, and its sail s
   for (const k of ['juliett', 'whiskey', 'u206', 'la']) if (pic(k, 1, 'run').some((v, i) => i % 4 === 3 && v > 40)) F.push(k + ': gives itself away at full depth'); G.t = t0; return F; }"""
 
 # 30 Dec, the look and sound research James asked for
-CHECKS['rotors turn the right way round, and the Sentry\'s dome goes round every ten seconds'] = r"""() => { const F = [], LEFT = ['huey', 'apache', 'ah64', 'uh60', 'mh6', 'ch53', 'lynx', 'sh2', 'chinook'];
+CHECKS['rotors turn the right way round, and the Sentry\'s dome goes round every ten seconds'] = r"""() => { const F = [], LEFT = ['huey', 'apache', 'ah64', 'uh60', 'mh6', 'ch53', 'lynx', 'sh2', 'kiowa', 'chinook'];
   for (const k in ROTORS) { const d = ROTORS[k].main[0][2], w = LEFT.includes(k) ? -1 : 1; if (d !== w) F.push(k + ' turns ' + d); } if (ROTORS.chinook.main[1][2] !== 1) F.push('Chinook rear rotor');
   const a = { k: 'e3', dome: 0, inbound: false, cx: 500, cy: 500, R: 100, a0: 0, t: 1, x: 500, y: 500, ang: 0, life: 70 }; updReconPlane(a, .1); if (Math.abs(a.dome - TAU / 100) > .002) F.push('dome speed ' + (a.dome * 10).toFixed(2));
   const pic = dome => { const cv = mkCanvas(200, 200), c = cv.getContext('2d'); drawDome(c, { x: 200, y: 200, ang: 0, dome }); return c.getImageData(0, 0, 200, 200).data.reduce((s, v, i) => (s * 31 + v + i) % 1e9, 7); }; if (pic(0) === pic(1)) F.push('the dome is drawn the same wherever it points'); return F; }"""

@@ -4,7 +4,7 @@
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let pbuf = mkCanvas(PW, PH), pc = pbuf.getContext('2d');
 const VIEW = { s: 1, ox: 0, oy: 0, dpr: 1, w: 0, h: 0 };
-const PALE_AIR = { mig25: 1, e3: 1, f15: 1, f14: 1, tu95: 1, an12: 1, phantom: 1, mig23: 1, cf18: 1 };
+const PALE_AIR = { mig25: 1, e3: 1, f15: 1, f14: 1, tu95: 1, an12: 1, phantom: 1, mig23: 1, cf18: 1, tu22m: 1, tu160: 1 };
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   /* a pixel budget as well as a density cap (frame-rate review, 1 Dec): the art is drawn at half resolution and scaled up, so a
@@ -206,10 +206,10 @@ function paintWorld() {
   }
   // aircraft
   const acS = a => a.spr ? SPR[a.spr] : a.k === 'su22' ? SPR.su22 : a.k === 'a10' ? SPR.a10 : a.k === 'c130' ? SPR.c130 : a.k === 'an12' ? SPR.an12 : a.k === 'b52' ? SPR.b52 : a.k === 'f19' ? SPR.f19 : a.k === 'f15' ? SPR.f15 : a.k === 'su25' ? SPR.su25 : a.k === 'mig23' ? SPR.mig23 : a.k === 'b1' ? SPR.b1 : a.k === 'ac130' ? SPR.ac130 : f111Set(a);
-  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1, puma: 1, sh2: 1 }, heS = a => a.k === 'sh2' || a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : a.howLift ? SPR.hueyBare : SPR.huey;
+  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1, puma: 1, sh2: 1, kiowa: 1 }, heS = a => a.k === 'sh2' || a.k === 'kiowa' || a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : a.howLift ? SPR.hueyBare : SPR.huey;
   const snowy = !!(MAP && MAP.theme === 'winter');
   drawAsat(c); drawSkyhook(c); drawPilotChutes(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
-  for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; deckScaled(c, a, a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, () => drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang)); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow
+  for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; deckScaled(c, a, a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, () => drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang)); } else if (a.down && a.mode) drawDowned(c, a, true); else { const h = a.hi || 0; drawRotSh(c, acS(a), a.x / 2 + 26 + h, a.y / 2 + 34 + h * 1.3, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26 + h, a.y / 2 + 34 + h * 1.3, a.ang); }   // shadows fall harder on snow
   /* helicopters first, then fixed-wing over them (James, 20 Dec: planes fly above helicopters), the low An-2 with the planes */
   const airL = G.air.filter(a => HELI[a.k]).concat(G.air.filter(a => !HELI[a.k])); let an2 = false;
   for (const a of airL) {
@@ -226,7 +226,7 @@ function paintWorld() {
       }
       const dk = a.k === 'huey' && a.med ? 'hueyMed' : a.k, df = doorFrame(dk, a); drawDoors(c, dk, a, hx, hy, false, df); drawRot(c, heS(a), hx, hy, a.ang, animBank(a, a.x, a.y, a.ang, heS(a))); drawDoors(c, dk, a, hx, hy, true, df);
       if (a.k === 'lynx') drawTowTubes(c, a, hx, hy);
-      drawRotors(c, a.k === 'apache' && a.ah64 ? 'ah64' : a.id === 'jolly' ? 'hh53' : a.k, hx, hy, a.ang, a.rot || 0); });
+      drawRotors(c, a.k === 'apache' && a.ah64 ? 'ah64' : a.id === 'jolly' ? 'hh53' : a.k, hx, hy, a.ang, a.rot || 0); if (a.k === 'kiowa') drawMastSight(c, a, hx, hy); });
       continue;
     }
     if (a.down && a.mode) { drawDowned(c, a, false); continue; }
@@ -235,7 +235,7 @@ function paintWorld() {
     const set = acS(a), pic = a.spr || a.k; drawDoors(c, pic, a, a.x / 2, a.y / 2, false, doorFrame(pic, a)); drawReheat(c, a, set, a.spr || a.k); drawRot(c, set, a.x / 2, a.y / 2, a.ang, animBank(a, a.x, a.y, a.ang, set)); if (a.k === 'e3' && !a.down) drawDome(c, a);
     if (a.k === 'a10') gauFlame(c, a); if (hasProps(a)) drawProps(c, a); else if ((a.spr || a.k) === 'tu95') bearProps(c, a);
   }
-  if (!an2) drawAn2Air(c);
+  if (!an2) drawAn2Air(c); drawKiowaLaser(c);
   AMB.drawAir(c);
   drawNukes(c); drawTsar(c);
   for (const p of G.proj) if (p.k === 'nuke') { if (c === HD.c) { chuteBombFine(c, p.x / 2 + .5, (p.y - p.z) / 2); continue; } const x = Math.round(p.x / 2), y = Math.round((p.y - p.z) / 2); c.fillStyle = '#e8e4d8'; c.fillRect(x - 2, y - 5, 5, 2); c.fillStyle = '#c8281e'; c.fillRect(x, y - 5, 1, 2); pline(c, x - 2, y - 4, x, y, 'rgba(40,40,36,.8)'); pline(c, x + 2, y - 4, x, y, 'rgba(40,40,36,.8)'); c.fillStyle = '#4a4e44'; c.fillRect(x, y, 1, 2); }
@@ -245,7 +245,7 @@ function paintWorld() {
   for (const p of G.proj) if (p.k === 'bomb' && (p.src === 'f111' || p.src === 'b52' || p.src === 'f104') && c !== HD.c) { c.fillStyle = '#3a3a2e'; fleck(c, p.x / 2, (p.y - p.z) / 2, 1, 2); }
   // health bars
   for (const e of G.enemies) if (e.hp < e.max && e.vis !== false) { const w = e.def.boss ? 0 : Math.max(8, Math.round(e.r * .9)); if (w) hpBar(c, e.x / 2, (e.y - (e.air ? e.z : 0)) / 2 - e.r / 2 - 6, w, e.hp / e.max); }
-  for (const a of G.air) if ((a.k === 'an12' || a.k === 'tu95') && !a.down && a.hp < a.max) hpBar(c, a.x / 2, a.y / 2 - (a.k === 'tu95' ? 34 : 24), a.k === 'tu95' ? 34 : 24, a.hp / a.max);
+  for (const a of G.air) if ((a.k === 'an12' || a.k === 'tu95' || a.k === 'tu22m') && !a.down && a.hp < a.max) hpBar(c, a.x / 2, a.y / 2 - (a.k === 'an12' ? 24 : 34), a.k === 'an12' ? 24 : 34, a.hp / a.max);
   shipBars(c); drawTowerDamage(c);
   for (const tw of G.towers.concat(G.squads)) for (const so of tw.soldiers) if (so.alive && so.hp < so.max && !(so.z > 0) && !so.inB) hpBar(c, so.x / 2, so.y / 2 - 7, 6, so.hp / so.max);
   const th = SCREEN === 'play' && G.thermT > 0 ? thermK() : 0;

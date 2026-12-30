@@ -160,6 +160,14 @@ SOURCES = {
     47646: ('47/47646_545448', 'ReadeOnly', 'End radio transmission', 'CC0'),
     'wm-klaxon': ('https://upload.wikimedia.org/wikipedia/commons/8/83/WWII_submarine_dive_klaxon.ogg', 'United States Navy',
                   'WWII submarine dive klaxon', 'Public domain (US government work)', 'https://commons.wikimedia.org/wiki/File:WWII_submarine_dive_klaxon.ogg'),
+    # ----- the two Tupolev bombers (30 Dec) -----
+    'dvids543037': ('https://d34w7g4gy10iej.cloudfront.net/video/1708/DOD_104705911/DOD_104705911-1024x576-1769k.mp4', 'Senior Airman Timothy Kirchner, Secretary of the Air Force Public Affairs',
+                    'B-1B Lancer take off 1', 'Public domain (US government work)', 'https://www.dvidshub.net/video/543037/b-1b-lancer-take-off-1'),
+    'dvids543020': ('https://d34w7g4gy10iej.cloudfront.net/video/1708/DOD_104705873/DOD_104705873-1024x576-1769k.mp4', 'Senior Airman Timothy Kirchner, Secretary of the Air Force Public Affairs',
+                    'B-1B Lancer flight 1', 'Public domain (US government work)', 'https://www.dvidshub.net/video/543020/b-1b-lancer-flight-1'),
+    'dvids139056': ('https://d34w7g4gy10iej.cloudfront.net/video/1203/DOD_100338867/DOD_100338867-720x406-800k.mp4', 'Sgt. 1st Class Eric Pahon, 82nd Combat Aviation Brigade',
+                    'OH-58 Kiowa Warriors (Long)', 'Public domain (US government work)', 'https://www.dvidshub.net/video/139056/oh-58-kiowa-warriors-long'),
+    182050: ('182/182050_71257', 'qubodup', 'Sonic Boom', 'CC0'),
 }
 
 # name: source id, [(start, length), ...] joined in order, loop length (beds) or None, band (hp, lp), level
@@ -282,9 +290,12 @@ CLIPS = {
     'torpL':   dict(shots=[(35531, 0.02, 4.6)], band=(30, 6000), peak=-1, fo=2.4),   # compressed air throwing a torpedo out of its tube
     'ballast': dict(src=398808, cut=[(0.1, 4.6)], band=(60, 7000), peak=-1),   # air and water in the ballast tanks
     'hullG':   dict(shots=[(500008, 6.2, 4.9), (500008, 26.6, 4.6)], band=(35, 6000), peak=-1, fi=.15, fo=1.2),   # a hull giving way: an ocean liner's gangway groaning, played slower
+    'kioR':    dict(src='dvids139056', cut=[(600.5, 8.4)], loop=8.0, band=(30, 8000), rms=-20),   # an OH-58D on the ground, rotor turning
+    'heavyJet': dict(join=[('dvids543037', 7.4, 8.7), ('dvids543020', .1, 9.4)], band=(28, 9000), peak=-1, fo=1.5),   # a B-1B on four afterburners, the nearest Western relative of both bombers: coming overhead, then going away
+    'sonicB':  dict(shots=[(182050, 0.62, 6.2)], band=(24, 9000), peak=-1, fo=2.6),   # a real sonic boom and the jet's roar behind it
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
-PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'propC': 8.4, 'heliFar': 16.0}
+PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'propC': 8.4, 'heliFar': 16.0, 'heavyJet': 8.3}
 
 
 def fetch(i):
@@ -328,6 +339,10 @@ def make(name, C):
         meta = {'hits': hits}
         srcs = sorted(set(s for s, _, _ in C['shots']), key=str)
         return finish(name, C, a, meta, srcs[0] if len(srcs) == 1 else srcs)
+    if C.get('join'):   # one pass out of two films of it: the second brought to the loudness of the first where they meet
+        A, B = [decode(fetch(q), st, ln, C['band']) for q, st, ln in C['join']]; n = int(.6 * SR); r = lambda v: np.sqrt(np.mean(v ** 2))
+        B *= r(A[-n:]) / r(B[:n]); w = np.linspace(0, 1, n); a = fade(np.concatenate([A[:-n], A[-n:] * np.sqrt(1 - w) + B[:n] * np.sqrt(w), B[n:]]), int(1.2 * SR), int(C['fo'] * SR))
+        return finish(name, C, a * 10 ** (C['peak'] / 20) / np.abs(a).max(), {}, [q for q, _, _ in C['join']])
     p = fetch(C['src'])
     parts = [decode(p, s, d, C['band']) for s, d in C['cut']]
     xf = int(.04 * SR)

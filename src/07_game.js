@@ -874,6 +874,7 @@ function updAir(dt) {
     if (a.k === 'uh60') { if (updUH60(a, dt)) keep.push(a); continue; }
     if (a.k === 'mh6') { if (updMH6(a, dt)) keep.push(a); continue; }
     if (a.k === 'gazelle') { if (updGazelle(a, dt)) keep.push(a); continue; }
+    if (a.k === 'kiowa') { if (updKiowa(a, dt)) keep.push(a); continue; }   // 07zzq_kiowa.js
     if (a.k === 'lynx') { if (updLynx(a, dt)) keep.push(a); continue; }   // 07zzc_lynx.js
     if (a.k === 'cf18') { if (updHornet(a, dt)) keep.push(a); continue; }
     if (a.k === 'chinook') { if (updChinook(a, dt)) keep.push(a); continue; }
@@ -1040,7 +1041,7 @@ function update(dt) {
   for (const e of G.enemies) e.aura = !e.air && sh.some(s => dist(s.x, s.y, e.x, e.y) <= 95);
   for (const e of G.enemies) if (e.alive) { const x = e.x, y = e.y; updEnemy(e, dt); e.vx = (e.x - x) / dt; e.vy = (e.y - y) / dt; }   /* his real pace, for predict */
   for (const t of G.towers) if (!t.lifted) updTower(t, dt);
-  updStingerCalls(dt); updSwingfire(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updRamxCalls(dt); updBossExtras(dt); updNight(dt); if (G.tut) LES.keep(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
+  updStingerCalls(dt); updSwingfire(dt); updCutLanes(dt); HINTS.update(dt); updStrikes(); updNukes(dt); updSovArty(dt); updFoxbatCalls(dt); updRamxCalls(dt); updBombers(dt); updBossExtras(dt); updNight(dt); if (G.tut) LES.keep(); updJeeps(dt); updApacheRequests(dt); updSovAir(dt); updJeepSpotting(dt); updF15Calls(dt);
   CHAT.update();
   if (G.countdown !== null && !G.spawning && !G.enemies.length && G.clearedWave !== G.wave && G.wave > 0) { G.clearedWave = G.wave; CHAT.waveClear(); if (G.wave < WAVES.length) AU.sting('clear'); }
   updProj(dt); updMines(dt); updFelling(dt); updObstLife(dt); updEvac(dt); updSnipers(dt); updAir(dt); updNapalm(dt); samSmoke(dt); updSADM(dt); updTsar(dt); updSquads(dt); spaceShove(dt); updSmokes(dt); updResupply(dt); updTempSoldiers(dt); updRepairs(dt); updHowitzer(dt); updC141(dt); updCrush(dt); updNavy(dt); updMedalsLive(dt); updSov2(dt); updWireMines(dt); updOps(dt); updPilots(dt); updReconFlights(dt); updHaloSchedule(dt); updFlareShips(dt); AMB.update(dt); CIV.update(dt); BLD.update(dt); TF.update(dt); FOW.update(dt);

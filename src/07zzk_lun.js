@@ -99,8 +99,9 @@ function updMoskits(dt) {
     const d = dist(m.x, m.y, m.tx, m.ty); m.v = Math.min(MOSKIT.max, m.v + MOSKIT.acc * dt);
     if (m.t > .35) m.ang = turnTo(m.ang, Math.atan2(m.ty - m.y, m.tx - m.x), MOSKIT.turn * (d < 160 ? 3 : 1) * dt);   // straight out of its container, then round onto the target
     const st = m.v * dt; m.x += Math.cos(m.ang) * st; m.y += Math.sin(m.ang) * st; m.z = MOSKIT.z ? m.z + (MOSKIT.z - m.z) * Math.min(1, dt * 1.6) : m.t < .5 ? 26 + m.t * 40 : Math.max(9, m.z - 34 * dt); if (m.z < 14 && MOSKIT.z && d < 150) m.z = Math.max(9, m.z - 20 * dt);
+    if (MOSKIT.dive) kh22Fly(m, d, dt);
     if (MOSKIT.boost && m.t > MOSKIT.boost && !m.dropped) { m.dropped = true; p6Drop(m); }
-    for (m.sm += st; m.sm > 0; m.sm -= m.t < .8 ? 6 : 8) { const bk = 10 + m.sm; FX.blob(m.x - Math.cos(m.ang) * bk + rand(-1, 1), m.y - m.z - Math.sin(m.ang) * bk + rand(-1, 1), RAMP.smokeW, 1, m.t < .8 ? rand(4, 7) : rand(2, 3.4), m.t < .8 ? rand(1.4, 2) : rand(.6, 1), { a: m.t < .8 ? .7 : .4, vz: 3 }); }
+    for (m.sm += MOSKIT.dive && !m.lit ? 0 : st; m.sm > 0; m.sm -= m.t < .8 ? 6 : 8) { const bk = (MOSKIT.dive ? kh22Tail(m) * 2 : 10) + m.sm; FX.blob(m.x - Math.cos(m.ang) * bk + rand(-1, 1), m.y - m.z - Math.sin(m.ang) * bk + rand(-1, 1), RAMP.smokeW, 1, m.t < .8 ? rand(4, 7) : rand(2, 3.4), m.t < .8 ? rand(1.4, 2) : rand(.6, 1), { a: m.t < .8 ? .7 : .4, vz: 3 }); }
     if (d <= st + 8 || m.t > MOSKIT.life) { moskitHit(m); return (m.alive = false); } return true;
   });
 }
@@ -174,7 +175,11 @@ function lunCushion(c, x, y, ca, sa) {
   for (let i = 0, n = fine ? 170 : 40; i < n; i++) { const h = hash2(i, 5, 84), g = hash2(i, 6, 84), f = (T + h * 7) % 1, s = i & 1 ? 1 : -1, u = 7 - f * 17 + (g - .5) * 5, v = s * (1.6 + g * 7 + f * 5), k = Math.sin(Math.PI * f); c.fillStyle = `rgba(234,244,247,${(k * (.25 + .5 * h)).toFixed(3)})`; fleck(c, x + ca * u - sa * v, y + sa * u + ca * v, fine ? .5 + g * 1.4 : 1, fine ? .5 : 1); }
 }
 function drawMoskits(c) {
-  for (const m of G.moskits || []) { const x = m.x / 2, y = (m.y - m.z) / 2, ca = Math.cos(m.ang), sa = Math.sin(m.ang); const S = SPR[m.K ? m.K.spr : 'moskit'], ph = m.K ? (m.dropped ? 0 : 1) : 0; drawRotSh(c, S, x + 2, m.y / 2 + 2, m.ang, ph); if (c === HD.c) motorFine(c, x - ca * 5, y - sa * 5, m.ang, m.t < .8 ? 3.4 : 1.8, true); else { c.fillStyle = '#ffd060'; fleck(c, x - ca * 6, y - sa * 6, 2, 2); } drawRot(c, S, x, y, m.ang, ph); }
+  for (const m of G.moskits || []) {
+    const x = m.x / 2, y = (m.y - m.z) / 2, S = SPR[m.K ? m.K.spr : 'moskit'], ph = m.K ? (m.dropped ? 0 : 1) : 0; if (m.K && m.K.dive) { drawKh22(c, m, x, y, S); continue; }
+    const ca = Math.cos(m.ang), sa = Math.sin(m.ang); drawRotSh(c, S, x + 2, m.y / 2 + 2, m.ang, ph);
+    if (c === HD.c) motorFine(c, x - ca * 5, y - sa * 5, m.ang, m.t < .8 ? 3.4 : 1.8, true); else { c.fillStyle = '#ffd060'; fleck(c, x - ca * 6, y - sa * 6, 2, 2); } drawRot(c, S, x, y, m.ang, ph);
+  }
 }
 /* which position it is after, as soon as it turns in, until the missiles have landed */
 function drawLunAim() {

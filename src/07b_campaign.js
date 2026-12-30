@@ -98,7 +98,7 @@ const HINTS = {
     const u = UNLOCKS[LV] || {};
     if (LV === 0 && !G.tut) { this.add('opa', 1); this.add('wave', 2); }
     const all = ordersFor(LV); G.ordersDue = all.slice(2); for (const k of all.slice(0, 2)) this.add(k, 1, true);   /* two at the start, then one with each wave (James, 30 Dec: mission 8 had five at once) */
-    for (const f of u.feat || []) if (NOT_ORDER.includes(f) && f !== 'ramx') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
+    for (const f of u.feat || []) if (NOT_ORDER.includes(f) && f !== 'ramx' && f !== 'blackjack') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
   },
 };
 // ---------------------------------------------------------------------------
@@ -186,19 +186,21 @@ function approach(a, tx, ty, dt, max, base, k, turn) {
   else { a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; }
   return d;
 }
+/* how far the Cobra's missile and its cannon reach. The missile is the Lynx's, and reaches as far (James, 30 Dec: "are they using their full range?") */
+const COBRA = { tow: 480, gun: 320 };
 function updApache(a, dt) {
   a.rot += dt * 32; a.sway += dt; if (a.farp) return farpRun(a, dt); a.dur0 = a.dur0 || a.dur;
   if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, a.ah64 ? AH64.call : 'SNAKE 6', '#9ad0ff');   /* look for Shilkas and SAMs before settling (build 119) */
   if (a.st === 'in') { const R = heliRoute(a, a.hx, a.hy), d = approach(a, R[0], R[1], dt, 280, 50, 1.6, 2.6); if (d < 8 && !a.via) { a.st = 'hover'; } return true; }
   if (a.st === 'hover') {
     a.dur -= dt; a.x = a.hx + Math.sin(a.sway * 1.3) * 3; a.y = a.hy + Math.cos(a.sway) * 2;
-    const tgtA = a.ah64 ? null : safeArmour(a, 320), tgt = a.ah64 ? null : tgtA || firstOf(inRange(a.x, a.y, 240, e => !e.air));
+    const tgtA = a.ah64 ? null : safeArmour(a, COBRA.tow), near = a.ah64 ? null : safeArmour(a, COBRA.gun) || firstOf(inRange(a.x, a.y, 240, e => !e.air)), tgt = tgtA || near;
     ah64Weapons(a, dt);
     if (tgt) a.ang = turnTo(a.ang, Math.atan2(tgt.y - a.y, tgt.x - a.x), 3 * dt);
     a.mcd -= dt; a.gcd -= dt;
     LASTBY = { strike: a };
     if (tgtA && a.mcd <= 0) { a.mcd = rand(1.8, 2.4); G.proj.push({ k: 'missile', x: a.x, y: a.y - 10, ang: a.ang + rand(-.2, .2), spd: 200, acc: 900, max: 520, turn: 6, tg: tgtA, dmg: 280, type: 'AT', life: 3, owner: { strike: a } }); FX.blob(a.x, a.y - 10, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(a.x, 'hellfire'); }
-    if (tgt && a.gcd <= 0) { a.gcd = .28 + carry(a.gcd, dt); const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 20 mm round shows no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.gunRun(a.id, a.x, 'm197', { low: true, hold: .34, gain: .8 }); }
+    if (near && a.gcd <= 0) { a.gcd = .28 + carry(a.gcd, dt); const ex = near.x + rand(-6, 6), ey = near.y + rand(-6, 6); /* the 20 mm round shows no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(near, 16, 'AP', 'gun'); FX.hit(ex, ey, near.arm || 1, false); AU.gunRun(a.id, a.x, 'm197', { low: true, hold: .34, gain: .8 }); }
     LASTBY = null;
     // Shilka fire drives them off
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 200);
@@ -259,6 +261,8 @@ function squadCard(q) {
 function airCard(a) {
   const k = a.id || (a.k === 'huey' && a.med ? 'dustoff' : a.k), I = AIR_ID[k] || [a.k, ''];
   if (a.k === 'ramx') return { title: I[0], sub: I[1], lines: [a.st === 'out' ? 'Going home' : 'Hunting'], desc: 'Not on any radar. Nothing you have can lock on to it.' };
+  if (a.k === 'tu160') return { title: I[0], sub: I[1], lines: ['Flying over', 'HP unknown'], desc: 'Too high and too fast for anything you have. It does not attack.' };
+  if (a.k === 'tu22m') return { title: I[0], sub: I[1], lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${a.st === 'out' ? 'going home' : a.sea ? 'missile attack on a ship' : 'low-level bombing run'}`], desc: a.st === 'out' ? 'Its attack is over.' : 'Turns back when it has lost half its strength on the way in. Air Defence, HAWK and fighters can all do it.' };
   if (a.isPlane && a.k !== 'an12') return { title: I[0], sub: I[1], lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${a.k === 'su25' ? 'rocket and cannon attack run' : 'fast bombing run'} on ${a.tgt && G.towers.includes(a.tgt) ? towerCall(a.tgt) : 'your positions'}`], desc: 'Air Defence along its path will engage it, and your infantry will call F-15s.' };
   if (a.k === 'an12') return { title: 'An-12BK "Cub"', sub: 'Soviet Military Transport Aviation, carrying a VDV stick', lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${plu(a.n - a.dropped, 'paratrooper')} aboard`], desc: 'Air Defence positions it flies over will engage it. Shoot it down before the drop.' };
   const apDo = a.st === 'hover' ? `Hovering over ${a.q ? unitLabel(a.q) : 'the infantry'}, ${Math.max(0, Math.ceil(a.dur || 0))}s left on station` : a.st === 'in' ? 'Inbound to the infantry' : 'Heading home', nk = n => `${n || 0} kill${n === 1 ? '' : 's'}`;
@@ -266,6 +270,7 @@ function airCard(a) {
     sr71: 'Photographing the whole sector at Mach 3', tr1: 'Mapping enemy vehicles by radar from 70,000 feet', e3: 'On station, watching for Soviet aircraft', flareship: 'Lighting up the battlefield', c141: 'Dropping paratroopers', snipdrop: 'Flying a sniper team to its hide', civevac: 'Flying villagers to safety' }[k];
   if (a.k === 'gazelle') return { title: I[0], sub: I[1], lines: [a.st === 'hover' ? (a.wire ? 'Popped up, guiding a HOT missile' : 'Hovering behind the trees') : a.st === 'in' ? 'Flying in low' : 'Heading home', `HOT ${a.hot} left · ${nk(a.kills)}`], desc: 'Works on its own. Shilkas and SAMs drive it away.' };
   if (a.k === 'lynx') return lynxCard(a);
+  if (a.k === 'kiowa') return kiowaCard(a, I);
   if (a.k === 'cf18') return { title: I[0], sub: I[1], lines: [a.fired ? 'Off target, climbing away' : 'Rocket and gun pass on the column', nk(a.kills)], desc: 'Works on its own. SAMs with the column will engage it.' };
   return { title: I[0], sub: I[1], lines: (doing ? [doing] : []).concat(a.k === 'apache' ? [a.ah64 ? `Hellfire ${a.hf} · Hydra ${a.hyd} · 30mm · ${nk(a.kills)}` : `TOW AT 280 · 20mm cannon · ${nk(a.kills)}`] : doorArmed(a) ? [`M60 in each door · ${nk(a.kills)}`] : []), desc: a.k === 'an12' ? 'Out of reach for most of your guns. Shoot the paratroopers instead.' : '' };
 }
@@ -298,8 +303,8 @@ function planeAA(a, dt) {
   }
 }
 function hurtPlane(a, amt) {
-  if (a.down || a.k === 'ramx') return;   // nothing hurts the stealth fighter (07zz_ramx.js)
-  if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
+  if (a.down || GHOST[a.k]) return;   // nothing hurts the stealth fighter (07zz_ramx.js) or the Blackjack (07zzp_backfire.js)
+  if (a.k === 'tu22m' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BACKFIRE.f15; if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
   statDamage(LASTBY, a.k, Math.min(a.hp, amt)); a.hp -= amt; a.hitT = .06;
   if (a.hp > 0) return;
   planeBreakUp(a); pilotEject(a);
@@ -372,7 +377,7 @@ function updPlaneCrash(a, dt) {   // a.lost: one of ours, steered clear of the p
   if (Math.random() < dt * 30) FX.blob(a.x + rand(-8, 8), a.y + rand(-5, 5), RAMP.fire, rand(1.5, 3), 1, rand(.2, .4));
   if (Math.random() < dt * 25) FX.light(a.x, a.y, 50, .1, 'warm', .7);
   if (a.fall < (a.dur || 2.2)) return true;
-  if (!a.lost) crashImpact(a.x, a.y, a.k === 'tu95' ? 2.4 : a.k === 'e3' ? 2 : a.k === 'an12' ? 1.6 : 1);
+  if (!a.lost) crashImpact(a.x, a.y, a.k === 'tu95' ? 2.4 : a.k === 'tu22m' ? 2 : a.k === 'e3' ? 2 : a.k === 'an12' ? 1.6 : 1);
   FX.explode(a.x, a.y, 2.6, { metal: true }); FX.scorch(a.x, a.y, 30); FX.debris(a.x, a.y, 26, { pow: 1.6, burnP: .7 });
   setTimeoutG(.25, () => FX.explode(a.x + rand(-30, 30), a.y + rand(-20, 20), 1.6));
   TF.ignite(a.x, a.y, 1.6); G.shake = Math.min(24, G.shake + 16);
@@ -396,6 +401,7 @@ function suppressTower(t, s, why, dmg = s * 10.5) {
   const was = t.supT > 0; t.supT = Math.max(t.supT || 0, s);
   if (!was) { floater(t.x, t.y - 30, 'SUPPRESSED', '#ff6a4a', 1.6, 18); if (why) tsay(t, why, { k: 'hsup', gap: 8, pri: 1 }); else CHAT.suppressed(t); }
 }
+const SHTURM_R = 330;   /* the Hind's missile: 5 km, longer than the TOW's 3.75 (30 Dec; it was 280) */
 function updHind(e, dt) {
   const hy = e.y - e.z;
   e.gunCd = (e.gunCd ?? rand(1.5, 2.5)) - dt; e.rkCd = (e.rkCd ?? rand(3, 6)) - dt; e.atCd = (e.atCd ?? rand(4, 8)) - dt;
@@ -420,8 +426,8 @@ function updHind(e, dt) {
   }
   // Shturm ATGM at a vehicle position
   if (e.atCd <= 0) {
-    const jt = (G.jeeps || []).find(j => j.alive && dist(j.x, j.y, e.x, e.y) < 260 && Math.random() < .5);
-    const t = jt || sovPick(G.towers.filter(t => !t.lifted && t.type !== 'trench' && !(t.type === 'aa' && t.branch === 'A') && dist(t.x, t.y, e.x, e.y) < 280), { cls: 'atgm', x: e.x, y: e.y, r: 280, dmg: 24 });
+    const jt = (G.jeeps || []).find(j => j.alive && dist(j.x, j.y, e.x, e.y) < SHTURM_R - 20 && Math.random() < .5);
+    const t = jt || sovPick(G.towers.filter(t => !t.lifted && t.type !== 'trench' && !(t.type === 'aa' && t.branch === 'A') && dist(t.x, t.y, e.x, e.y) < SHTURM_R), { cls: 'atgm', x: e.x, y: e.y, r: SHTURM_R, dmg: 24 });
     if (t) {
       e.atCd = rand(10, 14); const ang = Math.atan2(t.y - hy, t.x - e.x);
       G.proj.push({ k: 'shturm', x: e.x, y: hy, ang, spd: 90, acc: 260, max: 300, turn: 2.5, tw: t, life: 5, air: true }); if (t.type !== 'jeep') sovMark(t, 24, 4);
@@ -454,6 +460,7 @@ function updHRocket(p, dt) {
   p.tt -= dt; if (p.tt <= 0) { p.tt = .02; FX.blob(p.x, p.y, RAMP.smokeL, 1, rand(2, 4), rand(.7, 1.2), { z: p.z, a: .7 }); }
   if (f < 1) return true;
   FX.explode(p.x, p.y, p.bomb ? 1.05 : .65); hurtFriendly(p.x, p.y, p.bomb ? 34 : 26, p.bomb ? 34 : 22);
+  if (p.heavyBomb) { bfBombHit(p); return false; }
   const t = p.salvo.t && p.salvo.t.o && G.towers.includes(p.salvo.t.o) ? p.salvo.t.o : p.salvo.t; if (p.salvo.t && p.salvo.t.o && p.salvo.t.o.type === 'jeep' && dist(p.x, p.y, t.x, t.y) < 30 && t.alive) { t.hp -= 30; t.underFire = G.t; if (t.hp <= 0) killJeep(t); }
   if (!p.salvo.hit && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 44) { p.salvo.hit = true; suppressTower(t, 2.4 * warnAir(), pick(['Rockets! We are pinned down!', 'Rockets on our position, crews are under cover!'])); }
   return false;

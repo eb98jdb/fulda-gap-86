@@ -176,16 +176,16 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 16 */ { branches: ['trenchC'], enemies: ['hip'] },   // the heavy upgrades come one a mission from here (07zza_heavy.js)                 // and the M198 howitzer (HOW.from)
   /* 17 */ { branches: ['aaC'], enemies: ['sa8'] },                 // and the Mi-26 Halo (HALO.from)
   /* 18 */ { branches: ['thC'], enemies: ['at5', 'mtu'] },   // Göttingen: their engineers are at work on the river. The bridging tank is in 07zzl_mtu.js
-  /* 19 */ { branches: ['ceC'] },                                   // the C-141 airlift (C141.from)
+  /* 19 */ { branches: ['ceC'], feat: ['kiowa'] },                                   // the C-141 airlift (C141.from)
   /* 20 */ { towers: ['ammo'], branches: ['artyC'], feat: ['frog', 'asat'] },           // and the Tu-95 Bear
   /* 21 */ { towers: ['rap'], enemies: ['bmd'], feat: ['lynx'] },   // Kassel: Soest, the Lynx's base, is just up the road (07zzc_lynx.js)
   /* 22 */ { towers: ['ffr'], enemies: ['stilet'], feat: ['spectre'] },   // the Soviet experimental units come one a mission from here (07zzj_xsov.js)
   /* 23 */ { enemies: ['v80'], feat: ['f104'] },                // Nuremberg: the FAC can get the last Luftwaffe Starfighters, from Memmingen just down the road
   /* 24 */ { towers: ['awr'], feat: ['ramx'] },                // the unidentified Soviet stealth fighter (07zz_ramx.js)
   /* 25 */ { enemies: ['t55ad', 'whiskey'], feat: ['navy'] },                   // the northern flank (and Scuds replace the FROGs)
-  /* 26 */ { towers: ['cp'], enemies: ['tos'], feat: ['u206' /* first seen on mission 27, the next one with a coast */] },
+  /* 26 */ { towers: ['cp'], enemies: ['tos'], feat: ['u206' /* first seen on mission 27, the next one with a coast */, 'backfire' /* 07zzp_backfire.js */] },
   /* 27 */ { enemies: ['lun', 'juliett'], feat: ['marines', 'hover'] },
-  /* 28 */ { towers: ['farp'] },
+  /* 28 */ { towers: ['farp'], feat: ['blackjack' /* one flypast, in this mission only */] },
   /* 29 */ { enemies: ['osa'], feat: ['iowa', 'la'] },
   /* 30 */ {},
 ];

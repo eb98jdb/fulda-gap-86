@@ -41,8 +41,8 @@ function vxM901Tur(f = 0) {
   for (const s of [-1, 1]) {
     const a = s < 0 ? -.58 : .22, b = s < 0 ? -.22 : .58, c = s * .4;
     box(-.6, .7, a, b, 2.75, 3.15, M901_HEAD);
-    box(-.7, .8, c - .15, c + .15, 2.9, 3.3, M901_TUBE);
-    box(.75, .9, c - .15, c + .15, 2.9, 3.3, VXC.black); box(-.8, -.7, c - .15, c + .15, 2.9, 3.3, VXC.black);   // tube mouths
+    box(-.9, .85, c - .15, c + .15, 2.9, 3.3, M901_TUBE); box(-.45, .25, s < 0 ? -.74 : .56, s < 0 ? -.56 : .74, 2.7, 3.05, M901_HEAD);   // with the fairing over the arm's joint on its side
+    box(.8, .95, c - .15, c + .15, 2.9, 3.3, VXC.black); box(-1.0, -.9, c - .15, c + .15, 2.9, 3.3, VXC.black);   // tube mouths
   }
   // the sight head between them, its windows facing forward
   box(-.5, .45, -.2, .2, 2.75, 3.35, VXC.natoK); box(-.1, .4, -.2, .2, 3.3, 3.5, M901_HEAD); box(.4, .6, -.2, .2, 2.95, 3.3, VXC.black); box(.35, .5, -.12, .12, 3.3, 3.45, VXC.glass);
@@ -52,7 +52,7 @@ function vxM901Tur(f = 0) {
 }
 // ---- M163 Vulcan, 1986: M113 hull with an open one-man turret, six-barrel 20 mm M168 and a ranging radar ----
 const M163_GUN = rgba(52, 54, 50), M163_WALL = rgba(108, 118, 76), M163_DOME = rgba(128, 136, 108);
-const M163_TOX = -.2;   // turret ring a little behind the middle
+const M163_TOX = -.3;   // turret ring a little behind the middle
 // M113 hull, shared by the M901 and the M163: 4.86 x 2.69 m aluminium box, five road wheels, driver front left, engine front right
 function vxM163Hull(ph = 0) { return vxM113Hull(ph); }
 /* f: 1 and 2 are the barrels turning as it fires */
@@ -60,16 +60,16 @@ function vxM163Tur(f = 0) {
   const V = new Vox(-1.2, 3.2, -1.3, 1.3, 2.9), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 123, [.5, .32, .18]);
   const R = (x, y) => Math.hypot(x, y);
   // open round turret: an armoured ring wall round a dark well
-  V.fill(-.95, .95, -.95, .95, 1.8, 2.3, (x, y) => R(x, y) <= .95 && R(x, y) > .7, (x, y) => R(x, y) > .82 ? cam(x, y) : M163_WALL);
-  V.cyl('z', 0, 0, 0, .72, 1.8, 1.9, VXC.black);
+  V.fill(-.8, .8, -.8, .8, 1.8, 2.3, (x, y) => R(x, y) <= .8 && R(x, y) > .58, (x, y) => R(x, y) > .7 ? cam(x, y) : M163_WALL);
+  V.cyl('z', 0, 0, 0, .6, 1.8, 1.9, VXC.black);
   // the gunner, his helmet just showing
   V.cyl('z', -.3, -.05, 0, .25, 1.8, 2.15, VXC.olive); V.cyl('z', -.3, -.05, 0, .16, 2.1, 2.3, VXC.natoG);
   // ammunition drum across the back and the feed chute to the gun
   V.cyl('y', -.7, 0, 2.2, .33, -.65, .55, VXC.olive); V.box(-.6, .2, -.45, -.25, 2.1, 2.35, VXC.metal);
   // the Vulcan: receiver, then the six-barrel cluster with its clamp rings
   V.box(.0, 1.0, -.2, .3, 2.1, 2.5, VXC.natoK);
-  V.box(1.0, 3.0, -.1, .2, 2.2, 2.45, (x, y) => { const j = Math.floor((y + .1) * 10 + .01); return f ? (j + f) % 3 === 0 ? VXC.steel : (j + f) % 3 === 1 ? VXC.black : M163_GUN : j === 1 ? VXC.steel : M163_GUN; });
-  for (const x of [1.8, 2.9]) V.box(x, x + .1, -.2, .3, 2.15, 2.5, VXC.black);
+  V.box(1.0, 2.3, -.1, .2, 2.2, 2.45, (x, y) => { const j = Math.floor((y + .1) * 10 + .01); return f ? (j + f) % 3 === 0 ? VXC.steel : (j + f) % 3 === 1 ? VXC.black : M163_GUN : j === 1 ? VXC.steel : M163_GUN; });
+  for (const x of [1.5, 2.2]) V.box(x, x + .1, -.2, .3, 2.15, 2.5, VXC.black);
   // gunner's sight on the left
   V.box(.3, .6, -.6, -.3, 2.2, 2.55, cam); V.box(.6, .7, -.55, -.35, 2.3, 2.5, VXC.glass);
   // the ranging radar on the right, a round dish that looks where the gun points

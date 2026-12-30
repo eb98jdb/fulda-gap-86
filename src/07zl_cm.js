@@ -14,7 +14,7 @@ const CM = {
   a10: { f: 1, c: 1, eff: .5 }, f111: { f: 1, c: 1, eff: .5 }, ac130: { f: 1, c: 1, eff: .45 }, harrier: { f: 1, c: 1, eff: .5 }, cf18: { f: 1, c: 1, eff: .5 },
   uh60: { f: 1, c: 1, eff: .4 }, apache: { f: 1, c: 0, eff: .4 }, ah64: { f: 1, c: 1, eff: .45 }, ch53: { f: 1, c: 0, eff: .35 },
   huey: null, chinook: null, mh6: null, gazelle: null, c130: null,
-  su25: { f: 1, c: 1, eff: .55 }, su22: { f: 1, c: 1, eff: .45 }, mig23: { f: 1, c: 1, eff: .45 }, mig25: { f: 0, c: 1, eff: .4 }, tu95: { f: 0, c: 1, eff: .3 },
+  su25: { f: 1, c: 1, eff: .55 }, su22: { f: 1, c: 1, eff: .45 }, mig23: { f: 1, c: 1, eff: .45 }, mig25: { f: 0, c: 1, eff: .4 }, tu95: { f: 0, c: 1, eff: .3 }, tu22m: { f: 1, c: 1, eff: .3 },
   hind: { f: 1, c: 0, eff: .45 }, hip: { f: 1, c: 0, eff: .35 }, mi26: { f: 1, c: 0, eff: .35 }, an2: null, an12: null,
 };
 const CM_BREAK = .08;   // no matching countermeasure: a hard break sometimes works anyway

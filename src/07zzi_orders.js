@@ -68,7 +68,7 @@ const ORDER = {
 /* a pair of branches that arrive in the same mission is one order */
 const ORDER_PAIR = { trench: 'specTrench', ce: 'specCe', arty: 'specArty', th: 'specTh', aa: 'specAa' };
 /* what this mission adds that is about the enemy or the war, and is no order */
-const NOT_ORDER = ['flank', 'fow', 'engineers', 'sovArty', 'divert', 'sovAir', 'frog', 'ramx', 'hover'];
+const NOT_ORDER = ['flank', 'fow', 'engineers', 'sovArty', 'divert', 'sovAir', 'frog', 'ramx', 'hover', 'backfire', 'blackjack'];
 /* the orders for mission li, in the order they are given */
 function ordersFor(li) {
   const u = UNLOCKS[li] || {}, out = [];

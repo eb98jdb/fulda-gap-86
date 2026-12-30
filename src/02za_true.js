@@ -15,6 +15,7 @@ const TRUE = {
   f15: { L: 19.43, W: 13.05 }, f19: { L: 20.09, W: 13.2 }, f14: { L: 19.1, W: 14.9 }, cf18: { L: 17.1, W: 12.3 }, tornado: { L: 16.72, W: 12.1 }, harrier: { L: 14.12, W: 9.25 },   // CF-18 over its wingtip missiles; F-14 and Tornado at mid sweep
   b52: { L: 49.05, W: 56.39 }, b1: { L: 44.5, W: 30.4 }, c130: { L: 29.79, W: 40.41 }, ac130: { L: 29.79, W: 40.41 }, an12: { L: 33.1, W: 38 }, c141: { L: 51.3, W: 48.7 }, e3: { L: 46.61, W: 44.42 },
   sr71: { L: 32.74, W: 16.94 }, tr1: { L: 19.2, W: 31.39 }, su25: { L: 15.53, W: 14.36 }, mig23: { L: 17.1, W: 13.97 }, su22: { L: 19.02, W: 13.68 }, tu95: { L: 46.2, W: 50.1 }, mig25: { L: 21.55, W: 13.42 }, an2: { L: 12.4, W: 18.18 },
+  tu22m: { L: 42.46, W: 23.3 }, tu160: { L: 54.1, W: 35.6 }, kh22: { L: 11.3, W: 3 },   // both bombers with the wings swept back to 65 degrees
   lun: { L: 73.8, W: 44, as: 1 }, moskit: { L: 9.4, W: 2.1, as: 1 },   // the span of the Moskit's wings unfolded
   juliett: { L: 85.9, W: 9.7, as: 1 }, whiskey: { L: 76, W: 6.4, as: 1 }, sh2: { L: 12.2, W: 3.7, tail: 9.3 }, p6: { L: 10.8, W: 2.5, as: 1 }, asroc: { L: 4.6, W: 1.44, as: 1 },
   osa: { L: 38.6, W: 7.64, as: 1 }, u206: { L: 48.6, W: 4.6, as: 1 }, la: { L: 110.3, W: 11.6, as: 1 }, p15: { L: 5.8, W: 2.4, as: 1 }, tlam: { L: 5.56, W: 2.67, as: 1 },   // the Los Angeles over her stern planes; submarines at the ships' scale; the span of the P-6's wings unfolded

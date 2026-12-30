@@ -183,9 +183,9 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 23 */ { enemies: ['v80'], feat: ['f104'] },                // Nuremberg: the FAC can get the last Luftwaffe Starfighters, from Memmingen just down the road
   /* 24 */ { towers: ['awr'], feat: ['ramx'] },                // the unidentified Soviet stealth fighter (07zz_ramx.js)
   /* 25 */ { enemies: ['t55ad', 'whiskey'], feat: ['navy'] },                   // the northern flank (and Scuds replace the FROGs)
-  /* 26 */ { towers: ['cp'], enemies: ['tos'], feat: ['u206' /* first seen on mission 27, the next one with a coast */] },
+  /* 26 */ { towers: ['cp'], enemies: ['tos'], feat: ['u206' /* first seen on mission 27, the next one with a coast */, 'backfire' /* 07zzp_backfire.js */] },
   /* 27 */ { enemies: ['lun', 'juliett'], feat: ['marines', 'hover'] },
-  /* 28 */ { towers: ['farp'] },
+  /* 28 */ { towers: ['farp'], feat: ['blackjack' /* one flypast, in this mission only */] },
   /* 29 */ { enemies: ['osa'], feat: ['iowa', 'la'] },
   /* 30 */ {},
 ];

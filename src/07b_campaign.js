@@ -98,7 +98,7 @@ const HINTS = {
     const u = UNLOCKS[LV] || {};
     if (LV === 0 && !G.tut) { this.add('opa', 1); this.add('wave', 2); }
     const all = ordersFor(LV); G.ordersDue = all.slice(2); for (const k of all.slice(0, 2)) this.add(k, 1, true);   /* two at the start, then one with each wave (James, 30 Dec: mission 8 had five at once) */
-    for (const f of u.feat || []) if (NOT_ORDER.includes(f) && f !== 'ramx') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
+    for (const f of u.feat || []) if (NOT_ORDER.includes(f) && f !== 'ramx' && f !== 'blackjack') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
   },
 };
 // ---------------------------------------------------------------------------
@@ -259,6 +259,8 @@ function squadCard(q) {
 function airCard(a) {
   const k = a.id || (a.k === 'huey' && a.med ? 'dustoff' : a.k), I = AIR_ID[k] || [a.k, ''];
   if (a.k === 'ramx') return { title: I[0], sub: I[1], lines: [a.st === 'out' ? 'Going home' : 'Hunting'], desc: 'Not on any radar. Nothing you have can lock on to it.' };
+  if (a.k === 'tu160') return { title: I[0], sub: I[1], lines: ['Flying over', 'HP unknown'], desc: 'Too high and too fast for anything you have. It does not attack.' };
+  if (a.k === 'tu22m') return { title: I[0], sub: I[1], lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${a.st === 'out' ? 'going home' : a.sea ? 'missile attack on a ship' : 'low-level bombing run'}`], desc: a.st === 'out' ? 'Its attack is over.' : 'Turns back when it has lost half its strength on the way in. Air Defence, HAWK and fighters can all do it.' };
   if (a.isPlane && a.k !== 'an12') return { title: I[0], sub: I[1], lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${a.k === 'su25' ? 'rocket and cannon attack run' : 'fast bombing run'} on ${a.tgt && G.towers.includes(a.tgt) ? towerCall(a.tgt) : 'your positions'}`], desc: 'Air Defence along its path will engage it, and your infantry will call F-15s.' };
   if (a.k === 'an12') return { title: 'An-12BK "Cub"', sub: 'Soviet Military Transport Aviation, carrying a VDV stick', lines: [a.down ? 'Shot down, crashing' : `HP ${Math.ceil(Math.max(0, a.hp))} / ${a.max}  ·  ${plu(a.n - a.dropped, 'paratrooper')} aboard`], desc: 'Air Defence positions it flies over will engage it. Shoot it down before the drop.' };
   const apDo = a.st === 'hover' ? `Hovering over ${a.q ? unitLabel(a.q) : 'the infantry'}, ${Math.max(0, Math.ceil(a.dur || 0))}s left on station` : a.st === 'in' ? 'Inbound to the infantry' : 'Heading home', nk = n => `${n || 0} kill${n === 1 ? '' : 's'}`;
@@ -298,8 +300,8 @@ function planeAA(a, dt) {
   }
 }
 function hurtPlane(a, amt) {
-  if (a.down || a.k === 'ramx') return;   // nothing hurts the stealth fighter (07zz_ramx.js)
-  if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
+  if (a.down || GHOST[a.k]) return;   // nothing hurts the stealth fighter (07zz_ramx.js) or the Blackjack (07zzp_backfire.js)
+  if (a.k === 'tu22m' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BACKFIRE.f15; if (a.k === 'tu95' && LASTBY && LASTBY.strike && LASTBY.strike.k === 'f15') amt *= BEAR.f15; // a few air-to-air missiles will not bring down a four-engine strategic bomber
   statDamage(LASTBY, a.k, Math.min(a.hp, amt)); a.hp -= amt; a.hitT = .06;
   if (a.hp > 0) return;
   planeBreakUp(a); pilotEject(a);
@@ -372,7 +374,7 @@ function updPlaneCrash(a, dt) {   // a.lost: one of ours, steered clear of the p
   if (Math.random() < dt * 30) FX.blob(a.x + rand(-8, 8), a.y + rand(-5, 5), RAMP.fire, rand(1.5, 3), 1, rand(.2, .4));
   if (Math.random() < dt * 25) FX.light(a.x, a.y, 50, .1, 'warm', .7);
   if (a.fall < (a.dur || 2.2)) return true;
-  if (!a.lost) crashImpact(a.x, a.y, a.k === 'tu95' ? 2.4 : a.k === 'e3' ? 2 : a.k === 'an12' ? 1.6 : 1);
+  if (!a.lost) crashImpact(a.x, a.y, a.k === 'tu95' ? 2.4 : a.k === 'tu22m' ? 2 : a.k === 'e3' ? 2 : a.k === 'an12' ? 1.6 : 1);
   FX.explode(a.x, a.y, 2.6, { metal: true }); FX.scorch(a.x, a.y, 30); FX.debris(a.x, a.y, 26, { pow: 1.6, burnP: .7 });
   setTimeoutG(.25, () => FX.explode(a.x + rand(-30, 30), a.y + rand(-20, 20), 1.6));
   TF.ignite(a.x, a.y, 1.6); G.shake = Math.min(24, G.shake + 16);
@@ -454,6 +456,7 @@ function updHRocket(p, dt) {
   p.tt -= dt; if (p.tt <= 0) { p.tt = .02; FX.blob(p.x, p.y, RAMP.smokeL, 1, rand(2, 4), rand(.7, 1.2), { z: p.z, a: .7 }); }
   if (f < 1) return true;
   FX.explode(p.x, p.y, p.bomb ? 1.05 : .65); hurtFriendly(p.x, p.y, p.bomb ? 34 : 26, p.bomb ? 34 : 22);
+  if (p.heavyBomb) { bfBombHit(p); return false; }
   const t = p.salvo.t && p.salvo.t.o && G.towers.includes(p.salvo.t.o) ? p.salvo.t.o : p.salvo.t; if (p.salvo.t && p.salvo.t.o && p.salvo.t.o.type === 'jeep' && dist(p.x, p.y, t.x, t.y) < 30 && t.alive) { t.hp -= 30; t.underFire = G.t; if (t.hp <= 0) killJeep(t); }
   if (!p.salvo.hit && G.towers.includes(t) && dist(p.x, p.y, t.x, t.y) < 44) { p.salvo.hit = true; suppressTower(t, 2.4 * warnAir(), pick(['Rockets! We are pinned down!', 'Rockets on our position, crews are under cover!'])); }
   return false;

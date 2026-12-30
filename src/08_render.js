@@ -4,7 +4,7 @@
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 let pbuf = mkCanvas(PW, PH), pc = pbuf.getContext('2d');
 const VIEW = { s: 1, ox: 0, oy: 0, dpr: 1, w: 0, h: 0 };
-const PALE_AIR = { mig25: 1, e3: 1, f15: 1, f14: 1, tu95: 1, an12: 1, phantom: 1, mig23: 1, cf18: 1 };
+const PALE_AIR = { mig25: 1, e3: 1, f15: 1, f14: 1, tu95: 1, an12: 1, phantom: 1, mig23: 1, cf18: 1, tu22m: 1, tu160: 1 };
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   /* a pixel budget as well as a density cap (frame-rate review, 1 Dec): the art is drawn at half resolution and scaled up, so a
@@ -209,7 +209,7 @@ function paintWorld() {
   const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1, puma: 1, sh2: 1 }, heS = a => a.k === 'sh2' || a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : a.howLift ? SPR.hueyBare : SPR.huey;
   const snowy = !!(MAP && MAP.theme === 'winter');
   drawAsat(c); drawSkyhook(c); drawPilotChutes(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
-  for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; deckScaled(c, a, a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, () => drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang)); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow
+  for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; deckScaled(c, a, a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, () => drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang)); } else if (a.down && a.mode) drawDowned(c, a, true); else { const h = a.hi || 0; drawRotSh(c, acS(a), a.x / 2 + 26 + h, a.y / 2 + 34 + h * 1.3, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26 + h, a.y / 2 + 34 + h * 1.3, a.ang); }   // shadows fall harder on snow
   /* helicopters first, then fixed-wing over them (James, 20 Dec: planes fly above helicopters), the low An-2 with the planes */
   const airL = G.air.filter(a => HELI[a.k]).concat(G.air.filter(a => !HELI[a.k])); let an2 = false;
   for (const a of airL) {
@@ -245,7 +245,7 @@ function paintWorld() {
   for (const p of G.proj) if (p.k === 'bomb' && (p.src === 'f111' || p.src === 'b52' || p.src === 'f104') && c !== HD.c) { c.fillStyle = '#3a3a2e'; fleck(c, p.x / 2, (p.y - p.z) / 2, 1, 2); }
   // health bars
   for (const e of G.enemies) if (e.hp < e.max && e.vis !== false) { const w = e.def.boss ? 0 : Math.max(8, Math.round(e.r * .9)); if (w) hpBar(c, e.x / 2, (e.y - (e.air ? e.z : 0)) / 2 - e.r / 2 - 6, w, e.hp / e.max); }
-  for (const a of G.air) if ((a.k === 'an12' || a.k === 'tu95') && !a.down && a.hp < a.max) hpBar(c, a.x / 2, a.y / 2 - (a.k === 'tu95' ? 34 : 24), a.k === 'tu95' ? 34 : 24, a.hp / a.max);
+  for (const a of G.air) if ((a.k === 'an12' || a.k === 'tu95' || a.k === 'tu22m') && !a.down && a.hp < a.max) hpBar(c, a.x / 2, a.y / 2 - (a.k === 'an12' ? 24 : 34), a.k === 'an12' ? 24 : 34, a.hp / a.max);
   shipBars(c); drawTowerDamage(c);
   for (const tw of G.towers.concat(G.squads)) for (const so of tw.soldiers) if (so.alive && so.hp < so.max && !(so.z > 0) && !so.inB) hpBar(c, so.x / 2, so.y / 2 - 7, 6, so.hp / so.max);
   const th = SCREEN === 'play' && G.thermT > 0 ? thermK() : 0;

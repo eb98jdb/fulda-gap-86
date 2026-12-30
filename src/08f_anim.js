@@ -218,9 +218,9 @@ function animBank(a, x, y, ang, set) {
   const w = Math.abs(M.w); return w < .16 ? 0 : (w < .45 ? 1 : 2) + (M.w < 0 ? 2 : 0);
 }
 /* jets on reheat: a short flame from each pipe, with its bright knots; len by type, art pixels */
-const REHEAT = { f111: 8, phantom: 7, f4: 6, f15: 8, f14: 8, cf18: 6, tornado: 6, f104: 8, b1: 7, sr71: 13, mig23: 9, su22: 8, mig25: 12, ramx: 15 };
+const REHEAT = { f111: 8, phantom: 7, f4: 6, f15: 8, f14: 8, cf18: 6, tornado: 6, f104: 8, b1: 7, sr71: 13, mig23: 9, su22: 8, mig25: 12, ramx: 15, tu22m: 30, tu22m0: 30, tu22m1: 30, tu22m2: 30, tu160: 28, tu160a: 28, tu160b: 28 };
 /* J79 jets smoke in dry thrust and light up only once the bombs are gone; the smoke then thins */
-const dryRun = a => a.k === 'f4' ? a.dropped < F4.bombs : a.k === 'f104' ? a.next < a.bombs : false;
+const dryRun = a => a.dry ? true : a.k === 'f4' ? a.dropped < F4.bombs : a.k === 'f104' ? a.next < a.bombs : false;
 function drawReheat(c, a, set, k) {
   const L = REHEAT[k] * (AIR_UP[k] || 1) * (dryRun(a) ? 0 : 1); if (!(L > 0) || !set.pipes || a.down || (k === 'ramx' && a.st === 'in' && a.spd < RAMX.in * .8)) return;   /* the stealth fighter turns in dry thrust */ const e = c === HD.c ? 1 / HD.d : 1, ca = Math.cos(a.ang), sa = Math.sin(a.ang), t = Math.floor(G.t * 30), n = Math.round(L / e * 1.5);
   for (const [px, py, r] of set.pipes) { const l = L * (.8 + hash2(t, py * 9 | 0, 4) * .35);

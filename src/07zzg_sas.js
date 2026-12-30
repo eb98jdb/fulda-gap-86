@@ -29,7 +29,7 @@ const SAS_SAY = {
 function sasTarget(o) {
   const R = airReach(SAS.range), near = a => dist(a.x, a.y, o.x, o.y) <= R, due = a => G.proj.reduce((s, p) => s + (p.tg === a && p.k === 'missile' ? p.dmg * .8 : 0), 0) < a.hp;
   const up = a => !a.down && a.alive !== false && a.x > 0 && a.y > 0 && a.x < WW && a.y < WH && near(a) && due(a);
-  return G.air.find(a => a.k === 'an12' && a.dropped < a.n && up(a)) || firstOf(G.enemies.filter(e => e.alive && e.air && !e.para && near(e) && due(e) && airSeen(o, e, R))) || G.air.find(a => a.enemy && SOVJET[a.k] && !['ramx', 'mig25'].includes(a.k) && up(a)) || null;
+  return G.air.find(a => a.k === 'an12' && a.dropped < a.n && up(a)) || firstOf(G.enemies.filter(e => e.alive && e.air && !e.para && near(e) && due(e) && airSeen(o, e, R))) || G.air.find(a => a.enemy && SOVJET[a.k] && a.k !== 'mig25' && !GHOST[a.k] && up(a)) || null;
 }
 /* more missiles are on their way whether he is walking or not */
 function sasSupply(o, dt) { if (o.samT > 0 && (o.samT -= dt) <= 0) { o.sam = SAS.n; RADIO.say(o.call, pick(SAS_SAY.more), { col: OPS.sas.col, pri: 1 }); } }

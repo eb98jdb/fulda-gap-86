@@ -32,7 +32,7 @@ function updHawk(t, dt, step) {
   const up = f => G.air.find(a => f(a) && !a.down && a.x > 0 && a.y > 0 && a.x < WW && a.y < WH && dist(t.x, t.y, a.x, a.y) <= R && far(a));
   const plane = up(a => a.k === 'an12' || a.k === 'tu95');   // the men in it are worth more than any helicopter
   const inb = (G.moskits || []).find(m => m.air && !m.hk && m.t > .6 && dist(t.x, t.y, m.x, m.y) <= R && far(m));   // the Juliett's cruise missiles are slow enough to catch
-  const e = plane || inb || holdT(t, inRange(t.x, t.y, R, o => o.air && far(o) && airSeen(t, o, R))) || up(a => SOVJET[a.k]); if (!e) return;
+  const e = plane || inb || holdT(t, inRange(t.x, t.y, R, o => o.air && far(o) && airSeen(t, o, R))) || up(a => SOVJET[a.k] && !GHOST[a.k]); if (!e) return;
   const ok = aimTurn(t, e.x, e.y - (e.z || 0), dt, 2.6);
   if (t.cd > 0 || !ok) return;
   t.cd = s.reload + carry(t.cd, step); heavyShot(t);

@@ -3,7 +3,7 @@
 // At that zoom a pixel is 34 cm across, so a headlamp, a gun barrel or the mouth of a launch tube is averaged away into the paint
 // round it. The models are right; the picture loses the part. On the units that failed the check those parts are put back as
 // whole pixels, where they really are on the vehicle: headlamps on the nose (two pale dots are the front), a lit line along a thin
-// barrel, pale launch tubes with a bright end where the missile leaves, the bright face of a radar, a steel edge on a blade. Ordinary picture only: closer
+// barrel, pale launch tubes with a bright end where the missile leaves, the bright face of a radar, a steel edge on a blade. The ordinary picture and the next level only: closer
 // in the model shows them itself. Drawing only, no dice. test/unit.py ('the front of every vehicle shows at ordinary zoom') measures it.
 // ---------------------------------------------------------------------------
 const SEE = {
@@ -36,8 +36,10 @@ function seenNose(B) {
   for (let i = 0; i < nx; i++) { let a = ny, b = -1; for (let j = 0; j < ny; j++) if (Hm[j * nx + i] >= 0) { if (j < a) a = j; b = j; } W[i] = [a, b]; top = Math.max(top, b - a + 1); }
   let i = nx - 1; while (i > 0 && W[i][1] - W[i][0] + 1 < top * .55) i--; const [a, b] = W[i]; return (B.nose = { x: B.x0 + (i + 1) * r, y0: B.y0 + a * r, y1: B.y0 + (b + 1) * r });
 }
+/* n: a mark is as wide on the map at the next level (from zoom 1.25, where a phone starts) as at the ordinary one */
 function seenPaint(fr, B, a, S, ppm, M) {
+  const n = Math.round(ppm / VX_PPM);
   const f = fr.d, ca = Math.cos(a), sa = Math.sin(a), body = o => f[o] && f[o] !== OUTLINE_C;
   if (M.bars) for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) { const o = y * S + x; if (!body(o)) continue; const wx = (x + .5 - S / 2) / ppm, wy = (y + .5 - S / 2) / ppm, u = wx * ca + wy * sa, v = -wx * sa + wy * ca; for (const [x0, x1, y0, y1, c, k] of M.bars) if (u >= x0 && u <= x1 && v >= y0 && v <= y1) f[o] = k ? cmix(f[o], c, k) : c; }
-  if (M.lamps) { const N = seenNose(B); for (const s of [0, 1]) { let u = N.x - .2; const e = Math.min(.5, (N.y1 - N.y0) * .2), v = s ? N.y1 - e : N.y0 + e; for (let q = 0; q < 6; q++, u -= .12) { const o = Math.floor((u * sa + v * ca) * ppm + S / 2) * S + Math.floor((u * ca - v * sa) * ppm + S / 2); if (body(o)) { f[o] = SEE.lamp; break; } } } }
+  if (M.lamps) { const N = seenNose(B); for (const s of [0, 1]) { let u = N.x - .2; const e = Math.min(.5, (N.y1 - N.y0) * .2), v = s ? N.y1 - e : N.y0 + e; for (let q = 0; q < 6; q++, u -= .12) { const o = Math.floor((u * sa + v * ca) * ppm + S / 2) * S + Math.floor((u * ca - v * sa) * ppm + S / 2); if (body(o)) { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (body(o - j * S - i)) f[o - j * S - i] = SEE.lamp; break; } } } }
 }

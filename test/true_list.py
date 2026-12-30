@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME) if CHROME else p.chromium.launch(); pg = b.new_page()
     pg.goto('file://' + os.path.join(ROOT, 'out', 'fulda-gap-86.html')); pg.wait_for_timeout(700)
     A = pg.evaluate('(s) => __TD.ev(s)', '({ ...TRUE, ...TRUE_LAND })'); b.close()
-for tag, title in [('estimate', 'No view from above'), ('photo', 'Photograph from above only'), ('drawing', 'Plan drawing of a relative, or of part')]:
+for tag, title in [('estimate', 'No view from above, or none on record'), ('photo', 'Photograph from above only'), ('drawing', 'Plan drawing of a relative, or of part')]:
     L = [(k, t['gap']) for k, t in A.items() if t['by'] == tag and t.get('gap')]
     print(f'\n{title} ({len(L)})'); [print(f'  {k:18} {g}') for k, g in L]
 print(f"\nPlan drawing seen and measured: {sum(t['by'] == 'drawing' and not t.get('gap') for t in A.values())} of {len(A)}")

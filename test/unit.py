@@ -1266,8 +1266,10 @@ CHECKS['the front of every vehicle shows at ordinary zoom'] = r"""() => { const 
   for (const k of ['pt76', 'shilka', 'sa8', 'sa13', 'grad', 'stilet', 'tos', 'veh.itv', 'veh.bradley', 'veh.m163', 'veh.gepard', 'veh.striker', 'veh.mlrs', 'veh.lance', 'veh.hawk']) test(k + ' turret or launcher', H[k].tur);
   /* two headlamps at every heading, and a mark never changes a shape */
   for (const n in SEEN) { const s = n.split('.').reduce((o, q) => o && o[q], SPR); if (!s) { F.push(n + ' is not a picture'); continue; } if (s.seen !== SEEN[n]) F.push(n + ' has not been given its marks');
-    for (let k = 0; k < s.n; k += s.n / 16) { const B = vxBaked(s, 0), p = vxFrame(B, k / s.n * TAU, s.S, VX_PPM, s.shc)[0], was = p.d.slice(); seenPaint(p, B, k / s.n * TAU, s.S, VX_PPM, s.seen); let lamps = 0, moved = 0, any = 0; for (let o = 0; o < was.length; o++) { if (!was[o] !== !p.d[o] || (was[o] === OUTLINE_C) !== (p.d[o] === OUTLINE_C)) moved++; if (was[o] !== p.d[o]) { any++; if (p.d[o] === SEE.lamp) lamps++; } }
+    for (const D of [1, 2]) for (let k = 0; k < s.n; k += s.n / 16) { const B = vxBaked(s, 0), p = vxFrame(B, k / s.n * TAU, s.S * D, VX_PPM * D, s.shc)[0], was = p.d.slice(); seenPaint(p, B, k / s.n * TAU, s.S * D, VX_PPM * D, s.seen); let lamps = 0, moved = 0, any = 0; for (let o = 0; o < was.length; o++) { if (!was[o] !== !p.d[o] || (was[o] === OUTLINE_C) !== (p.d[o] === OUTLINE_C)) moved++; if (was[o] !== p.d[o]) { any++; if (p.d[o] === SEE.lamp) lamps++; } }
       if (moved) F.push(n + ' changes shape'); if (!any) F.push(n + ' has no mark at heading ' + k); if (s.seen.lamps && lamps < 2) F.push(n + ' shows ' + lamps + ' lamp at heading ' + k); } }
+  /* a phone starts at zoom 1.3, on the next level: the marks have to be on that picture too */
+  { const s = SPR.t72.hull, g = blockGen(s, 0, 0, 2); let q; do q = g.next(); while (!q.done); const c = q.value.v[0], d = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer); if (d.filter(v => v === SEE.lamp).length < 4) F.push('no headlamps at the zoom a phone starts at'); }
   return F; }"""
 
 # James, 29 Dec: "the proportions of every unit should be accurate but can be scaled so things like ships or tanks can go on the same map"

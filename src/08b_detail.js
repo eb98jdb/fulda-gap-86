@@ -223,7 +223,7 @@ function* spriteGen(set, p, k, D) {
   yield; const rl = RIM_LIGHT; RIM_LIGHT = set.rim; rotClean(at, sat, S, 1, shc); RIM_LIGHT = rl;
   return { v: [at.canvas(), sat.canvas()], n: S * S * 8 };
 }
-function* blockGen(set, p, k, D) { const B = D > 4 ? yield* vxFining(set, p) : vxBaked(set, p); if (D > 4) yield; const f = yield* vxFraming(B, k / set.n * TAU, set.S * D, VX_PPM * D, set.shc, set.shadowOnly); return D > 4 ? hdCrop(f, D) : { v: [f[0].canvas(), f[1].canvas()], n: (set.S * D) ** 2 * 8 }; }
+function* blockGen(set, p, k, D) { const B = D > 4 ? yield* vxFining(set, p) : vxBaked(set, p); if (D > 4) yield; const f = yield* vxFraming(B, k / set.n * TAU, set.S * D, VX_PPM * D, set.shc, set.shadowOnly); if (D === 2 && set.seen && !set.shadowOnly) seenPaint(f[0], B, k / set.n * TAU, set.S * D, VX_PPM * D, set.seen); return D > 4 ? hdCrop(f, D) : { v: [f[0].canvas(), f[1].canvas()], n: (set.S * D) ** 2 * 8 }; }
 /* at the closest level a heading is kept without its empty margins (a ship's is two thirds nothing); at, in art pixels, says where it goes */
 function hdCrop(f, D) {
   const W = f[0].w, b = [W, W, 0, 0]; for (const { d } of f) for (let y = 0, o = 0; y < W; y++) for (let x = 0; x < W; x++, o++) if (d[o]) { if (x < b[0]) b[0] = x; if (x > b[2]) b[2] = x; if (y < b[1]) b[1] = y; if (y > b[3]) b[3] = y; }

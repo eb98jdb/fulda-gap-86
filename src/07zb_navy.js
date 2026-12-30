@@ -41,6 +41,7 @@ function updNavy(dt) {
     HINTS.add && HINTS.add('navy'); }
   if (P.amphib && !P.amphib.done && G.wave >= P.amphib.wave && G.spawning) { P.amphib.done = true; launchAmphib(P.amphib.kind); }
   for (const S of G.ships) updShip(S, dt);
+  updShipwar(dt);
   G.ships = G.ships.filter(S => !S.gone);
   seaSeparate(dt);
 }
@@ -131,7 +132,7 @@ function blockedAhead(S, all) {
   const h = seaHull(S); return all.some(o => o.v !== S && o.x > S.x && o.x - S.x < h.L + o.L + SEA_CLEAR * 2 && Math.abs(o.y - S.y) < h.W + o.W + SEA_CLEAR);
 }
 function updShip(S, dt) {
-  const N = NAVY[S.k];
+  const N = NAVY[S.k]; if (S.st === 'sink') return;   // going down: 07zzl_shipwar.js
   if (S.st !== 'approach' && S.st !== 'ramp' && S.st !== 'retract') keepAfloat(S, N);
   S.cd -= dt; S.busy -= dt;
   const steer = (tx, ty, sp, rate = .5) => { S.ang = turnTo(S.ang, Math.atan2(ty - S.y, tx - S.x), rate * dt); S.x += Math.cos(S.ang) * sp * dt; S.y += Math.sin(S.ang) * sp * dt; };
@@ -168,7 +169,7 @@ function updShip(S, dt) {
     S.backT -= dt; S.x -= Math.cos(S.ang) * 18 * dt; S.y -= Math.sin(S.ang) * 18 * dt; S.vNow = 10;
     const [bx, by] = shipAt(S, N.len / 2, 0); if (S.backT <= 0 && coastY(bx) - by > 70) S.st = 'out';
   } else if (S.st === 'out') {
-    S.outT = (S.outT || 0) + dt; const sp = N.spd * clamp(S.outT / 8, .25, 1);   // gather way slowly while turning out to sea
+    S.outT = (S.outT || 0) + dt; const sp = N.spd * clamp(S.outT / 8, .25, 1) * (S.limp ? .55 : 1);   // gather way slowly while turning out to sea
     steer(-N.len * 2, laneY(Math.max(0, S.x - 200)) - 30 + (S.off || 0), sp, .35); S.vNow = sp; if (S.x < -N.len) S.gone = true;
   }
   // the guns train on the target while a mission is on, then go back to their stowed bearings
@@ -307,22 +308,27 @@ function landMarines(x, y, n) {
 }
 // ---- drawing: ships and their wakes, in the ground layer under the aircraft ----
 function drawNavy(c) {
-  if (!G.ships || !G.ships.length) return;
+  if (!G.ships || !G.ships.length && !(G.rafts && G.rafts.length)) return; drawRafts(c);
   for (const S of G.ships) {
     const N = NAVY[S.k];
     if (c === HD.c) wakeFine(c, S); else for (const p of S.trail) { const a = clamp(1 - p.t / 6, 0, 1) * clamp(p.v / 30, .25, 1) * .55, w = 3 + p.t * 7, nx = -Math.sin(p.ang), ny = Math.cos(p.ang); c.fillStyle = `rgba(232,240,242,${a.toFixed(3)})`;
       for (const sd of [-1, 1]) fleck(c, (p.x + nx * w * sd) / 2, (p.y + ny * w * sd) / 2, 2, 1); if (p.t < 1.5) fleck(c, p.x / 2 - 1, p.y / 2, 2, 1); }
     // bow wave
     if (c === HD.c) bowFine(c, S); else if ((S.vNow || 0) > 6) { const [bx, by] = shipAt(S, N.len / 2, 0); c.fillStyle = 'rgba(236,242,244,.55)'; for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len / 2 - 8, sd * 9); fleck(c, px / 2, py / 2, 2, 1); } fleck(c, bx / 2, by / 2, 1, 1); }
-    drawRotSh(c, SPR[N.spr], S.x / 2 + 2, S.y / 2 + 3, S.ang);
+    if (S.st !== 'sink') drawRotSh(c, SPR[N.spr], S.x / 2 + 2, S.y / 2 + 3, S.ang);
     if (c !== HD.c && (S.vNow || 0) > 3) { const k = clamp(S.vNow / 40, .3, 1); c.fillStyle = `rgba(236,242,244,${(.5 * k).toFixed(2)})`; for (let f = -.45; f <= .35; f += .1) for (const sd of [-1, 1]) { const [px, py] = shipAt(S, N.len * f, sd * BEAM[S.k]); if (hash2(Math.floor(G.t * 8), Math.round(f * 10) * sd, 95) < .8) fleck(c, px / 2, py / 2, 1, 1); } }
-    drawRot(c, SPR[N.spr], S.x / 2, S.y / 2, S.ang);
-    for (const t of S.tur.slice().sort((a, b) => (a.k === 'bb5' ? 0 : 1) - (b.k === 'bb5' ? 0 : 1))) drawMount(c, S, t);
-    if (S.k === 'lst') {   // the ramp lies along the deck and runs out between the derrick arms onto the beach
-      const [rx, ry] = shipAt(S, LST_RAMP.x + (S.rampT || 0) * LST_RAMP.run, 0); drawRotSh(c, SPR.lstRamp, rx / 2 + 1, ry / 2 + 1.5, S.ang); drawRot(c, SPR.lstRamp, rx / 2, ry / 2, S.ang); drawRot(c, SPR.lstBow, S.x / 2, S.y / 2, S.ang);
-    }
-    for (const [ax, ay, pic, w] of SHIP_AERIALS[S.k]) { const [u, v] = bent(S.k, ax, ay), [px, py] = shipAt(S, u * 2, v * 2), a = G.t * w + S.id; drawRotSh(c, SPR[pic], px / 2 + 1, py / 2 + 1.5, a); drawRot(c, SPR[pic], px / 2, py / 2, a); }
+    if (S.st === 'sink') drawShipSinking(c, S, () => drawShipBody(c, S, N)); else drawShipBody(c, S, N);
   }
+}
+/* the ship herself, with everything that turns on her */
+function drawShipBody(c, S, N) {
+  drawRot(c, SPR[N.spr], S.x / 2, S.y / 2, S.ang);
+  drawShipHurt(c, S);
+  for (const t of S.tur.slice().sort((a, b) => (a.k === 'bb5' ? 0 : 1) - (b.k === 'bb5' ? 0 : 1))) drawMount(c, S, t);
+  if (S.k === 'lst') {   // the ramp lies along the deck and runs out between the derrick arms onto the beach
+    const [rx, ry] = shipAt(S, LST_RAMP.x + (S.rampT || 0) * LST_RAMP.run, 0); drawRotSh(c, SPR.lstRamp, rx / 2 + 1, ry / 2 + 1.5, S.ang); drawRot(c, SPR.lstRamp, rx / 2, ry / 2, S.ang); drawRot(c, SPR.lstBow, S.x / 2, S.y / 2, S.ang);
+  }
+  for (const [ax, ay, pic, w] of SHIP_AERIALS[S.k]) { const [u, v] = bent(S.k, ax, ay), [px, py] = shipAt(S, u * 2, v * 2), a = G.t * w + S.id; drawRotSh(c, SPR[pic], px / 2 + 1, py / 2 + 1.5, a); drawRot(c, SPR[pic], px / 2, py / 2, a); }
 }
 // one gun mount: a model for each barrel, so that they recoil one by one, and flash, the armoured housing over them
 function drawMount(c, S, t) {
@@ -339,8 +345,8 @@ function drawMount(c, S, t) {
 }
 function drawNavyMinimap(x, y, k) { for (const S of G.ships || []) { const L = NAVY[S.k].len * k; ctx.save(); ctx.translate(x + S.x * k, y + S.y * k); ctx.rotate(S.ang); ctx.fillStyle = '#0c1014'; ctx.fillRect(-L / 2 - 1, -2, L + 2, 4); ctx.fillStyle = '#d0d8e0'; ctx.fillRect(-L / 2, -1, L, 2); ctx.restore(); } }
 function shipCard(S) {
-  const N = NAVY[S.k], doing = S.st === 'in' ? 'Steaming in to her station' : S.st === 'station' ? (S.k === 'lha' ? (S.variant === 'harrier' ? 'On station, flying Harrier sorties' : 'On station, landing Marines by helicopter') : S.busy > 0 ? 'Firing a mission' : 'On the gun line, waiting for an observer') : S.st === 'approach' ? 'Running in to the beach' : S.st === 'ramp' ? 'Beached, ramp down' : 'Leaving';
-  return { title: N.name, sub: N.sub, lines: [doing].concat(S.gun ? [`${plu(S.fired, 'round')} fired${S.cd > 0 && S.st === 'station' ? `  ·  ready in ${Math.ceil(S.cd)}s` : ''}`].concat(N.missions ? [`Fire missions left: ${N.missions - (S.missions || 0)} of ${N.missions}`] : []) : S.k === 'lst' ? [`${plu(S.jeepsLeft, 'jeep')} still aboard`] : []), desc: S.gun ? (N.missions ? `Only a forward observer can call her guns: recruit one from a Special Forces Drop Zone. She can fire ${N.missions} missions before the Fleet calls her away.` : 'Only a forward observer can call her guns: recruit one from a Special Forces Drop Zone.') : 'US Marines from the amphibious group offshore.' };
+  const N = NAVY[S.k], doing = S.st === 'in' ? 'Steaming in to her station' : S.st === 'station' ? (S.k === 'lha' ? (S.variant === 'harrier' ? 'On station, flying Harrier sorties' : 'On station, landing Marines by helicopter') : S.busy > 0 ? 'Firing a mission' : 'On the gun line, waiting for an observer') : S.st === 'approach' ? 'Running in to the beach' : S.st === 'ramp' ? 'Beached, ramp down' : S.st === 'sink' ? 'Going down by the stern' : S.limp ? 'Damaged, pulling off the line' : 'Leaving';
+  return { title: N.name, sub: N.sub, lines: [doing, `${shipState(S)}  ·  Phalanx${SHIPW.sam[S.k] ? `, ${S.sams ?? SHIPW.samN} Sea Sparrows` : ''}`].concat(S.gun ? [`${plu(S.fired, 'round')} fired${S.cd > 0 && S.st === 'station' ? `  ·  ready in ${Math.ceil(S.cd)}s` : ''}`].concat(N.missions ? [`Fire missions left: ${N.missions - (S.missions || 0)} of ${N.missions}`] : []) : S.k === 'lst' ? [`${plu(S.jeepsLeft, 'jeep')} still aboard`] : []), desc: S.gun ? (N.missions ? `Only a forward observer can call her guns: recruit one from a Special Forces Drop Zone. She can fire ${N.missions} missions before the Fleet calls her away.` : 'Only a forward observer can call her guns: recruit one from a Special Forces Drop Zone.') : 'US Marines from the amphibious group offshore.' };
 }
 
 // ---- the moving sea: surf rolling up the beach and a slow swell, drawn each frame over the painted water ----

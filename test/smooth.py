@@ -33,6 +33,10 @@ SCEN['a busy frame shares out the making of pictures'] = r"""() => { const F = [
     wipe(); HD.live = false; HD.frame++; for (let k = 0; k < 12; k++) drawRot(c, set, 100, 100, k * TAU / set.n); if (made() !== 12) F.push('outside the game loop only ' + made() + ' of 12 are made'); } finally { rotFrame = r0; HD.live = false; }
   return F; }"""
 
+SCEN['a picture asked for between two frames is the right heading, even when the last frame ran out of time'] = r"""() => { const F = []; S.setup(3); const set = SPR.veh.bradley.tur, c = mkCanvas(200, 200).getContext('2d'), r0 = rotFrame; let n = 0;
+  renderWorld(true); PICS.full(); PICS.ms = 99; for (const L of set.fr) L.length = 0; try { rotFrame = function () { n++; return r0.apply(this, arguments); }; for (let k = 0; k < 6; k++) drawRot(c, set, 100, 100, k * TAU / set.n); } finally { rotFrame = r0; }
+  if (n !== 6) F.push('only ' + n + ' of 6 headings were made'); return F; }"""
+
 SCEN['a falling aircraft is made ready over several frames'] = r"""() => { const F = []; S.setup(23); HD.live = true; try { for (const k of ['f15', 'an12', 'tu95']) { const a = { k, spr: k, x: 400, y: 400, ang: 0, spd: 60 }; planeBreakUp(a); const art = a.art || mkCanvas(SPR[k].S, SPR[k].S); let n = 0, M = null; while (!M && n < 400) { HD.frame++; ANIM.frame++; n++; M = fallModel(a, art); }
     if (!M) { F.push(k + ' never gets its falling model'); continue; } if (n < 4) F.push(`${k} was made in ${n} frames`); if (!M.body || M.bits.length !== (a.pieces || []).length) F.push(k + ' has parts missing');
     HD.frame++; const p1 = fallPic(M.body, 0, 0, false, 1); PICS.full(); PICS.ms = 99; if (fallPic(M.body, 2, 0, false, 1) !== p1) F.push(k + ': a full frame made one more picture'); HD.frame++; if (fallPic(M.body, 2, 0, false, 1) === p1) F.push(k + ' stops turning'); } } finally { HD.live = false; } return F; }"""

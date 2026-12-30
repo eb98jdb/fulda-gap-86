@@ -66,16 +66,18 @@ function dryLine(x0, y0, x1, y1) { const n = Math.max(1, Math.ceil(dist(x0, y0, 
    coarse grid, bridges and open pontoons included. The nearest crossing in a straight line is not always one a man can
    walk to, or on his way: with only that, about one walk in seven across a river ended at the water's edge (21 Dec) */
 const RGRID = 12;
+/* a river that runs out into the sea has no dry way round its mouth (30 Dec: a jeep's crew waded round the end of the Elbe) */
+const seaWet = (x, y) => !!COAST && y < coastY(clamp(x, 0, WW));
 function riverGrid() {
   const X = riverCrossings(), H = G.rivX; if (H.grid) return H.grid;
   const w = Math.ceil(WW / RGRID), h = Math.ceil(WH / RGRID), dry = new Uint8Array(w * h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) * RGRID, y = (j + .5) * RGRID; dry[j * w + i] = riverWet(x, y) || riverWet(x - 5, y) || riverWet(x + 5, y) || riverWet(x, y - 5) || riverWet(x, y + 5) ? 0 : 1; }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) * RGRID, y = (j + .5) * RGRID; dry[j * w + i] = seaWet(x, y - 6) || riverWet(x, y) || riverWet(x - 5, y) || riverWet(x + 5, y) || riverWet(x, y - 5) || riverWet(x, y + 5) ? 0 : 1; }
   return (H.grid = { w, h, dry });
 }
 /* a line with a little room on both sides, so a man walking it never clips the water */
 function clearLine(x0, y0, x1, y1) {
   const l = dist(x0, y0, x1, y1) || 1, nx = -(y1 - y0) / l * 4, ny = (x1 - x0) / l * 4, n = Math.max(1, Math.ceil(l / 3));
-  for (let k = 1; k <= n; k++) { const x = lerp(x0, x1, k / n), y = lerp(y0, y1, k / n); if (rivNear(x, y) < RIVX.wet + 8 && (riverWet(x, y) || riverWet(x + nx, y + ny) || riverWet(x - nx, y - ny))) return false; }
+  for (let k = 1; k <= n; k++) { const x = lerp(x0, x1, k / n), y = lerp(y0, y1, k / n); if (seaWet(x, y)) return false; if (rivNear(x, y) < RIVX.wet + 8 && (riverWet(x, y) || riverWet(x + nx, y + ny) || riverWet(x - nx, y - ny))) return false; }
   return true;
 }
 function riverRoute(x0, y0, x1, y1) {

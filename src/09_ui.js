@@ -59,6 +59,12 @@ function panel(x, y, w, h, a = .9) {
 }
 function icon(img, x, y, sc = 2) { ctx.drawImage(img, Math.round(x - img.width * sc / 2), Math.round(y - img.height * sc / 2), img.width * sc, img.height * sc); }
 function hitR(x, y, w, h, fn, info, extra = {}) { UI.hits.push(Object.assign({ x, y, w, h, fn, info }, extra)); }
+/* f() drawn k times as large round (ax, ay), with its buttons and the space it takes. On a phone the cards and messages are too small to read otherwise */
+function bigger(k, ax, ay, f) {
+  if (k === 1) return f(); const h0 = UI.hits.length, b0 = LAB.next.length, X = x => ax + (x - ax) * k, Y = y => ay + (y - ay) * k; ctx.save(); ctx.translate(ax, ay); ctx.scale(k, k); ctx.translate(-ax, -ay);
+  try { f(); } finally { ctx.restore(); for (const h of UI.hits.slice(h0)) { h.x = X(h.x); h.y = Y(h.y); h.w *= k; h.h *= k; } LAB.next.slice(b0).forEach(q => { q[0] = X(q[0]); q[1] = Y(q[1]); q[2] = X(q[2]); q[3] = Y(q[3]); }); }
+}
+const cardW = () => 330 * PHONE.k, COL = { get x() { return LW - 12; }, y: 118 };   /* the right-hand column of cards hangs from its top right corner */
 function hitC(cx, cy, r, fn, info, extra = {}) { UI.hits.push(Object.assign({ cx, cy, r, fn, info }, extra)); }
 function inHit(h, x, y, p = UI.touch ? (PHONE.small ? PHONE.pad : 7) : 0) { return h.r ? dist(x, y, h.cx, h.cy) <= h.r + p : (x >= h.x - p && x <= h.x + h.w + p && y >= h.y - (h.padTop ?? p) && y <= h.y + h.h + p); }
 function hitAt(x, y) {
@@ -203,7 +209,7 @@ function drawHUD() {
   }
 }
 /* every enemy that can be killed, in the order the reports list them. A Soviet sniper (svd) counts as a rifleman */
-const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 'stilet', 'tos', 't55ad', 'mtu', 't72', 't64', 't80', 'hind', 'v80', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
+const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 'stilet', 'tos', 't55ad', 'mtu', 'lun', 't72', 't64', 't80', 'hind', 'v80', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
 const killName = k => PLANE_NAME[k] || EDEF[k].name;
 function killLines() { return KILL_ORDER.filter(k => G.killsBy[k]).map(k => `${G.killsBy[k]} × ${killName(k)}`); }
 function drawKillRow(y) {
@@ -225,7 +231,7 @@ function drawWaveTip(h) {
   const bonus = G.countdown !== null ? wrap(`Bonus +${Math.round(G.countdown * 2)} supply · ${Math.ceil(G.countdown)}s left`, inner, 20) : [];
   const head = G.wave === 0 ? 'WAVE 1 — CLICK TO START' : `WAVE ${G.wave + 1} — CALL EARLY`, hs = fitFont(head, inner, 22, FH);
   const hh = 40 + lines.length * 21 + (bonus.length ? 6 + bonus.length * 21 : 0) + 8;
-  const right = rightCol() ? LW - 12 - 330 - 10 : LW - 10;
+  const right = rightCol() ? LW - 12 - cardW() - 10 : LW - 10;
   const x = clamp(Math.min(W.x - 34, right) - w, 10, LW - w - 10), hr = HINTS.rect();
   let y = clamp(W.y - hh / 2, 70, 620 - hh); if (hr && x < hr[2] && x + w > hr[0] && y < hr[3] + 8) y = Math.min(hr[3] + 10, Math.max(70, 620 - hh));
   panel(x, y, w, hh, 1);
@@ -332,7 +338,7 @@ function menuPos(M) {
       if (cx - RE < right && cy + DN > top) { const up = cy + DN - top, across = right + RE - cx, upOk = top - DN >= RE + 100; if (upOk && up <= across) cy = top - DN; else cx = right + RE; }
     }
     if (cx + RE > 1048) cy = Math.min(cy, MM.y - 8 - DN); // minimap, bottom-right
-    if (rightCol() && cx > 860) cx = Math.min(cx, LW - 12 - 330 - RE - 4); // threat cards
+    if (rightCol() && cx > 860) cx = Math.min(cx, LW - 12 - cardW() - RE - 4); // threat cards
     const hr = HINTS.rect && HINTS.rect(); if (hr && cx + RE > hr[0] && cx - RE < hr[2] && cy - RE < hr[3] + 6) cy = Math.max(cy, hr[3] + RE + 8); // field manual tip at the top
     return [cx, cy];
   }
@@ -348,7 +354,7 @@ function menuPos(M) {
   /* the status panel and the call-in buttons grow with the mission, so measure them (23 Dec) */
   if (cx < 446 && UI.crtR) cy = Math.max(cy, UI.crtR[3] + 120 + U);
   { const top = 606 - (UI.hudLift || 0), right = Math.max(UI.abR2 || UI.abR || 0, 170) + 8; if (cx - 100 < right && cy + 124 > top) { if (cy + 124 - top <= right + 100 - cx && top - 124 >= (UI.crtR ? UI.crtR[3] : 160) + 120) cy = top - 124; else cx = right + 100; } }
-  if (rightCol() && cx > 846) cx = Math.min(cx, LW - 12 - 330 - 104); // threat cards
+  if (rightCol() && cx > 846) cx = Math.min(cx, LW - 12 - cardW() - 104); // threat cards
   return [cx, cy];
 }
 function drawMenu() {
@@ -413,14 +419,16 @@ function towerInfo(t) { if (isSup(t)) return supInfo(t); const I = towerInfo0(t)
 function towerInfo0(t) { const sol = t.type === 'trench' ? t.soldiers.filter(s => !s.away) : []; return { title: towerName(t), sub: `Level ${t.level}  ·  ${t.unit || TDEF[t.type].name}`, lines: [`${towerCall(t)}  ·  ${t.cmdr || ''}  ·  ${plu(t.kills || 0, 'kill')}`, `Condition ${Math.ceil(t.thp ?? 0)} / ${t.tmax || 0}` + (t.type === 'ce' ? `  ·  ${plu((G.engs || []).filter(en => en.home === t).length, 'engineer')} on repair duty` : (G.engs || []).some(en => en.tgt === t && en.st === 'work') ? `  ·  ${plu((G.engs || []).filter(en => en.tgt === t && en.st === 'work').length, 'engineer')} repairing` : ''), `Rank: ${RANKS[t.rank || 0].name} (${totalKills(t)} career kills)` + ((t.rank || 0) && t.type !== 'dz' ? `  ·  +${Math.round((RANKS[t.rank].dmg - 1) * 100)}% damage, ${Math.round((RANKS[t.rank].rate - 1) * 100)}% faster` : (t.rank || 0) < 3 ? `  ·  next rank at ${RANKS[(t.rank || 0) + 1].k}` : '')].concat(t.clay && t.clay.length ? [`Claymores: ${t.clay.filter(c => c.armed).length} of ${t.clay.length} armed`] : []).concat(sol.length ? [`Riflemen: ${sol.map(s => s.alive ? Math.ceil(s.hp) : 'down').join(' / ')} HP`] : []).concat(statLines(t.type, t.level, t.branch)).concat(t.type !== 'trench' && wxRangeMul(t.type, t.branch) < 1 ? [`${wx().name}: range ×${wxRangeMul(t.type, t.branch).toFixed(2)}`] : []).concat(t.supT > 0 ? ['SUPPRESSED by 125mm fire'] : []).concat(t.boost ? [`Resupplied: ${RESUP_W[t.boost.w][0]} (${Math.ceil(t.boost.t)}s)`] : []), desc: t.level >= 4 ? TDEF[t.type].br[t.branch].desc : TDEF[t.type].desc }; }
 /* the right-hand column: field manual on top, NEW THREAT cards under it */
 const rightCol = () => (!G.les && G.cards.length > 0) || !!HINTS.box();
-function drawCards() {
+function drawCards() { bigger(PHONE.k, COL.x, COL.y, drawCards0); }
+function drawCards0() {
+  const K = PHONE.k, X = x => COL.x + (x - COL.x) * K, Y = y => COL.y + (y - COL.y) * K;
   const hb = HINTS.box(); let y = hb ? hb.y + hb.hh + 8 : 118;
   G.cards.forEach((c, i) => {
     c.hov = isHover('card' + i) || isHover('cardx' + i); if (c.hov) c.t = Math.max(c.t, NOTE.fade);
     const fold = !c.hov && (c.age || 0) > 4.5, w = 330, x = LW - 12 - w, txt = wrap(THREAT[c.type], w - 104, 18), h = fold ? 34 : 52 + Math.max(2, txt.length) * 18, a = Math.min(1, c.t / NOTE.fade);   // after the first read it folds to a title bar; hover opens it
-    if (y + h > MM.y - 14) return; // no room above the minimap: shows once earlier cards clear
-    { const R = [x, y, x + w, y + h]; if (boxHit(R, UI.infoB) || boxHit(R, UI.menuB)) { y += h + 8; return; } }   // an open menu or info panel is over it: wait
-    ctx.globalAlpha = a; panel(x, y, w, h, .95);
+    if (Y(y + h) > MM.y - 14) return; // no room above the minimap: shows once earlier cards clear
+    { const R = [X(x), Y(y), X(x + w), Y(y + h)]; if (boxHit(R, UI.infoB) || boxHit(R, UI.menuB)) { y += h + 8; return; } }   // an open menu or info panel is over it: wait
+    c.shown = true; ctx.globalAlpha = a; panel(x, y, w, h, .95);
     ctx.fillStyle = '#c8281e'; ctx.fillRect(x + 2, y + 2, 4, h - 4);
     T('NEW THREAT', x + 16, y + 16, 15, '#ff7a5a', 'left', FH, 1);
     // the same two buttons as a radio message: view (crosshair, when one is on the map) and close (X)
@@ -626,24 +634,25 @@ function drawBrief() {
   ctx.fillStyle = THEME_COL[L.theme][0]; ctx.fillRect(42, 52, 1196, 6);
   T(`MISSION ${LV + 1} OF ${LEVELS.length}`, 70, 88, 22, '#a8a088', 'left', FH, 1); T(L.date, 1210, 88, 22, '#ffd84a', 'right', FH, 1); T(`MISSION CODE  ${missionCode()}`, 1210, 112, 17, '#a8a088', 'right', FH, 1);
   T(L.name.toUpperCase(), 70, 136, fitFont(L.name.toUpperCase(), 600, 52, FH), '#f0e6c8', 'left', FH, 3);
-  let y = 174; wrap(L.brief, 840, 24).forEach(l => { T(l, 70, y, 24, '#e8e0c8'); y += 25; });
+  const bs = PHONE.small ? 28 : 24; let y = 174; wrap(L.brief, 840, bs).forEach(l => { T(l, 70, y, bs, '#e8e0c8'); y += bs + 1; });
   y += 6; { const st = `${WAVES.length} waves  ·  ${PATHS.length} ${PATHS.length > 1 ? 'roads' : 'road'}  ·  ${THEME_COL[L.theme][1]}  ·  ${DIFF.supply} starting supply  ·  ${DIFFS[PROGRESS.diff || 'regular'].name}  ·  ${exitList(L)}`; T(st, 70, y, fitFont(st, 840, 21, FU), '#a8b090'); } y += 36;
   let lean = false;   /* a long briefing leaves out the list of branches: the menus show them */
-  const body = (y0, fs, draw) => { let y = y0; const lh = fs + 2, Tq = draw ? T : () => {};
+  const body = (y0, fs, draw) => { const ks = PHONE.small ? Math.max(16, fs - 5) : 16; let y = y0; const lh = fs + 2, Tq = draw ? T : () => {};
     /* what headquarters has released to you, then what to expect (James, 29 Dec) */
     const all = newItems(LV), foe = ([k]) => ['Enemy', 'Weather', 'Battlefield'].includes(k), parts = [['AUTHORISED BY HEADQUARTERS', '#f0b850', all.filter(q => !foe(q))], ['EXPECT', '#ff8a6a', all.filter(foe)]];
     if (!all.length) { Tq('NEW IN THIS MISSION', 70, y, 22, '#90b8ff', 'left', FH, 1); y += 30; Tq('Nothing new. Everything is unlocked: use all of it.', 70, y, fs + 2, '#e8e0c8'); y += lh + 4; }
     const Y0 = y, one = parts.some(p => !p[2].length); let Y1 = y;   /* side by side: one list each */
     parts.filter(p => p[2].length).forEach(([head, col, ni], c) => { const cx = 70 + c * 430; y = Y0; Tq(head, cx, y, 22, col, 'left', FH, 1); y += 28;
-      ctx.font = `16px ${FH}`; const lw = Math.max(0, ...ni.map(([k]) => ctx.measureText(k.toUpperCase()).width)) + 16, vw = (one ? 850 : 420) - lw - 16;   // a lone list gets the full width
-      for (const [k, v] of ni) { const ls = wrap(v, vw, fs); Tq(k.toUpperCase(), cx, y, 16, k === 'Enemy' ? '#ff8a6a' : '#ffd84a', 'left', FH, 1); ls.forEach((l, i) => Tq(l, cx + lw, y + i * lh, fs, '#e8e0c8')); y += ls.length * lh + Math.round(fs / 4); }
+      ctx.font = `${ks}px ${FH}`; const lw = Math.max(0, ...ni.map(([k]) => ctx.measureText(k.toUpperCase()).width)) + 16, vw = (one ? 850 : 420) - lw - 16;   // a lone list gets the full width
+      for (const [k, v] of ni) { const ls = wrap(v, vw, fs); Tq(k.toUpperCase(), cx, y, ks, k === 'Enemy' ? '#ff8a6a' : '#ffd84a', 'left', FH, 1); ls.forEach((l, i) => Tq(l, cx + lw, y + i * lh, fs, '#e8e0c8')); y += ls.length * lh + Math.round(fs / 4); }
       Y1 = Math.max(Y1, y); }); y = Y1;
     y += 8;
     const tw = ['trench', 'arty', 'th', 'aa', 'ce', 'dz', ...SUP_TYPES].filter(t => has('towers', t)).map(t => TDEF[t].name), br = [...UNL.branches].map(b => TDEF[b.slice(0, -1)].br[b.slice(-1)].name), ab = ABIL_ORDER.filter(a => has('abil', a)).map(a => ABIL[a].name.replace(/ (Team|Lift|Pass)$/, ''));
-    y += 6; Tq('YOUR FORCES', 70, y, 22, '#a8d070', 'left', FH, 1); y += 28;
+    if (big && fs > 18) return y; y += 6; Tq('YOUR FORCES', 70, y, 22, '#a8d070', 'left', FH, 1); y += 28;
     for (const [k, v] of [['Positions', tw.join(', ') + `  ·  up\u00a0to\u00a0level\u00a0${UNL.maxLv}`]   /* kept together when the line wraps */, ...(lean ? [] : [['Branches', br.length ? br.join(', ') : 'none yet']]), ['Call-ins', ab.length ? ab.join(', ') : 'none yet']].concat(LV === 0 ? [['Support', 'OP Alpha: its battery, a forward observer and an air controller calling A-10 strikes']] : [])) { const ls = wrap(v, 700, fs); Tq(k.toUpperCase(), 70, y, 16, '#a8d070', 'left', FH, 1); ls.forEach((l, i) => Tq(l, 190, y + i * lh, fs, '#d8d0b8')); y += ls.length * lh + 4; }
     return y; };
-  let fs = 20; while (fs > 18 && body(y, fs, false) > 572) fs--;   /* no smaller than this with the list of branches in */
+  const big = PHONE.small; if (big) lean = true;   /* a phone: what is new in larger letters, and the menus show the rest */
+  let fs = big ? 27 : 20; while (fs > 18 && body(y, fs, false) > 572) fs--;   /* no smaller than this with the list of branches in */
   if (body(y, fs, false) > 572) { lean = true; fs = 20; while (fs > 14 && body(y, fs, false) > 572) fs--; }
   y = body(y, fs, true); UI.briefEnd = y; UI.briefFs = fs;
   const skip = 'You skipped ahead: everything from earlier missions is also available. Hover any button for details.';
@@ -731,7 +740,7 @@ function drawEnd(win) {
   ctx.fillStyle = win ? 'rgba(6,10,4,.55)' : 'rgba(20,4,2,.6)'; ctx.fillRect(0, 0, LW, LH);
   panel(340, 140, 600, 440, .96);
   T(win ? 'VICTORY' : 'DEFEAT', LW / 2, UI.aar ? 168 : 188, UI.aar ? 34 : 64, win ? '#ffd84a' : '#ff5a3a', 'center', FH, UI.aar ? 2 : 4);   /* above the report when it is open, not behind it */
-  const sub = win ? (G.endless ? 'Every wave they had. The Fulda Gap holds.' : LV === LAST ? 'The Federal Republic holds. Campaign complete.' : `${LEVELS[LV].name} holds.`) : G.nukeDeath ? "It's been a miserable freakin' war. Delta Six out." : 'The line is broken.';
+  const sub = win ? (G.endless ? 'Every wave they had. The Fulda Gap holds.' : LV === LAST ? 'The Federal Republic holds. Campaign complete.' : `${LEVELS[LV].name} ${nameIs(LEVELS[LV].name) === 'are' ? 'hold' : 'holds'}.`) : G.nukeDeath ? "It's been a miserable freakin' war. Delta Six out." : 'The line is broken.';
   T(sub, LW / 2, 238, fitFont(sub, 540, 32, FU), '#e8e0c8', 'center');
   if (win && !G.endless) { for (let i = 0; i < 3; i++) icon(i < G.stars ? ICONS.star : ICONS.starO, LW / 2 - 70 + i * 70, 296, 6); T(`${G.lives} of 20 lives remaining  ·  ${plu(G.kills, 'kill')}`, LW / 2, 350, 24, '#a8b090', 'center'); }
   else if (G.endless) { T(`Held for ${plu(Math.max(0, G.wave - (win ? 0 : 1)), 'wave')}  ·  ${plu(G.kills, 'kill')}  ·  score ${endlessScore()}`, LW / 2, 300, 26, '#ffd84a', 'center'); T(G.endRank >= 0 && G.endRank < 5 ? `New high score: #${G.endRank + 1} on the table` : 'Not on the high-score table this time', LW / 2, 336, 20, '#a8b090', 'center'); }
@@ -929,7 +938,7 @@ function draw() {
     if (G.aim) { drawAim(); if (UI.touch && G.aimAt) { const a = G.aimAt; ctx.strokeStyle = 'rgba(255,240,200,.95)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, TAU); ctx.moveTo(a.x - 18, a.y); ctx.lineTo(a.x - 6, a.y); ctx.moveTo(a.x + 6, a.y); ctx.lineTo(a.x + 18, a.y); ctx.moveTo(a.x, a.y - 18); ctx.lineTo(a.x, a.y - 6); ctx.moveTo(a.x, a.y + 6); ctx.lineTo(a.x, a.y + 18); ctx.stroke(); } } else if (G.aimAt) aimClear();
     if (SCREEN === 'play') supOverlay();
     if (G.sel && SCREEN === 'play') drawSelBrackets();
-    safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawXsov(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
+    safeDraw('rings', () => { drawCmdRings(); drawSamRings(); drawXsov(); drawLunAim(); drawSadmRing(); drawTsarRing(); drawJeepOverlay(); });
     if (G.rally) drawRally();
     if (G.ceSel && SCREEN === 'play') drawCeSel();
     drawOpaOverlay();
@@ -945,7 +954,7 @@ function draw() {
   /* what to do next while aiming, setting a rally point or siting obstacles, with its CANCEL button. One line, on a plate, narrow enough to
      clear the specialists' lights, and above the info panel when that is open (23 Dec: on a touch screen two lines were printed over each other) */
   if (SCREEN === 'play' && (G.aim || G.rally || G.ceSel) && !G.paused) {
-    const up = UI.infoB && UI.infoB[0] < 964 && UI.infoB[2] > 316 ? Math.min(0, UI.infoB[1] - 652) : 0, maxW = 2 * Math.min(LW / 2 - Math.max(UI.abR2 || UI.abR || 0, 344) - 14, MM.x - 24 - LW / 2);   /* 344: the right edge of the radio messages */
+    const up = UI.infoB && UI.infoB[0] < 964 && UI.infoB[2] > 316 ? Math.min(0, UI.infoB[1] - 652) : 0, maxW = 2 * Math.min(LW / 2 - Math.max(UI.abR2 || UI.abR || 0, 14 + cardW()) - 14, MM.x - 24 - LW / 2);   /* 344: the right edge of the radio messages */
     if (G.ceSel) drawCeBar(up);
     else {
       const inf = G.aim === 'chinook' || G.aim === 'apache', nm = G.aim === 'chinook' ? 'CHINOOK WEAPONS DROP' : G.aim === 'apache' ? 'COBRA SUPPORT' : G.aim ? abName(G.aim).toUpperCase() : 'SET RALLY POINT';
@@ -959,7 +968,7 @@ function draw() {
   if (SCREEN === 'title') drawTitle(); else if (SCREEN === 'select') drawSelect(); else if (SCREEN === 'brief') drawBrief(); else if (SCREEN === 'finale') drawFinale(); else if (SCREEN === 'credits') drawCredits(); else if (SCREEN === 'about') drawAbout(); else if (SCREEN === 'training') drawTraining(); else if (SCREEN === 'report') drawCampaignReport();
   else {
     const mi0 = SCREEN === 'play' && G.menu && menuItems(), mp0 = mi0 && menuPos(mi0);
-    UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300) || boxHit(UI.infoB, [12, 330, 344, 632 - (UI.hudLift || 0)]) || !!(G.paused && UI.gfxOpen);
+    UI.radioHidden = !!(mp0 && mp0[0] - 110 < 370 && mp0[1] + 122 > 300) || boxHit(UI.infoB, [12, 330, 14 + cardW(), 632 - (UI.hudLift || 0)]) || !!(G.paused && UI.gfxOpen);
     const full = SCREEN !== 'play' && (UI.aar || (G.paper && !G.paper.closed));   /* the newspaper and the report take the whole screen: nothing half hidden behind them */
     if (!full) { safeDraw('underfire', drawUnderFire); if (!G.les) safeDraw('boss', drawBoss); if (!UI.radioHidden) safeDraw('radio', () => RADIO.draw()); safeDraw('hud', drawHUD); safeDraw('ops', drawOpStrip); safeDraw('minimap', drawMinimap); if (!G.paused && !G.les) safeDraw('cards', drawCards); safeDraw('intel', drawIntelPanel); }
     if (SCREEN === 'play' && G.paused) { UI.late = null; drawPause(); }   /* the pause menu lies over the cards, the open menu and the messages: they come back with the battle */

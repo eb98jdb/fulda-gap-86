@@ -133,7 +133,7 @@ function svdMaybe(e) {
   if (e.type !== 'inf' || !UNL || !UNL.enemies.has('svd') || G.wave < 2) return;
   G.svdC = (G.svdC || 0) + 1; if (G.svdC % SNIP.svdEvery) return;
   e.svd = true; e.def = Object.assign({}, EDEF.inf, { name: EDEF.svd.name, bounty: EDEF.svd.bounty }); e.svdCd = SNIP.svdRest * .5;
-  if (!G.seen.svd) { G.seen.svd = true; G.cards.push({ type: 'svd', t: NOTE.hold + NOTE.fade + 6 }); RADIO.say('scout', 'Sniper with that rifle company. Long rifle, scope. Keep your heads down.'); HINTS.add('svd', 2); }
+  if (!G.seen.svd) { G.seen.svd = true; threatCard('svd', 6); RADIO.say('scout', 'Sniper with that rifle company. Long rifle, scope. Keep your heads down.'); HINTS.add('svd', 2); }
 }
 // targets for a Soviet sniper, most wanted first
 function svdTargets() {

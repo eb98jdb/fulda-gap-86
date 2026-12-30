@@ -49,6 +49,16 @@ SOURCES = {
     349871: ('349/349871_5458968', 'editoredr401', 'ED-R 401 MVPA NE 6-7-16 Tornado Tieffluguebungen', 'CC0'),
     384361: ('384/384361_984733', 'Ali_6868', 'Digging a Hole and Shovelling Soil/Dirt', 'CC0'),
     854511: ('854/854511_71257', 'qubodup', 'Mine Clearing Line Charge Launch', 'CC0'),
+    # 30 Dec: the Soviet experimental units and the M203
+    854476: ('854/854476_71257', 'qubodup', 'M142 HIMARS Rocket Launch 8', 'CC0'),
+    675760: ('675/675760_2524442', 'craigsmith', 'S16-18 Tesla coil sparking and humming.wav', 'CC0'),
+    # 30 Dec: the Lun ekranoplan (07zzk_lun.js)
+    561303: ('561/561303_11174295', 'Drummered64', '(1989) Slovakia Government_Tupolev Tu-154M_OM-BYO_PRG06_26-05-2014.wav', 'CC0'),
+    162380: ('162/162380_71257', 'qubodup', 'Tomahawk Missile Rocket Launch 1', 'CC0'),
+    500008: ('500/500008_401348', 'phonoflora', 'liner gangplank groaning.WAV', 'CC0'),
+    162402: ('162/162402_71257', 'qubodup', 'M203 Grenade Launcher 1', 'CC0'),
+    163458: ('163/163458_2263027', 'LeMudCrab', 'Grenade Launcher', 'CC0'),
+    546806: ('546/546806_9250976', 'Nox_Sound', 'Vehicle_Helicopter_Flyby_Close_Stereo.wav', 'CC0'),
     156906: ('156/156906_981371', 'Rmutt', 'UH-1 helicopter.wav', 'CC0'),
     157722: ('157/157722_2051721', 'OroborosNZ', 'UH-1 "Huey" Iroquois Helicopter', 'CC BY 4.0'),
     847112: ('847/847112_14079354', 'TSP-Talk', 'Aircraft Flyover (Likely Helicopter) with Rural Ambience - Altenthann', 'CC0'),
@@ -252,6 +262,14 @@ CLIPS = {
     'heliG':   dict(src=693866, cut=[(120.0, 8.4)], loop=8.0, band=(45, 8000), rms=-20),    # a helicopter on the ground, engine running
     'fuelup':  dict(shots=[(244926, 0, 3.8)], band=(30, 9000), peak=-1, fo=.8),             # fuel going up
     'miclic':  dict(shots=[(854511, 0.0, 5.8)], band=(25, 9000), peak=-1, fo=1.5),   # line charge rocket launch (Giant Viper)
+    'tosL':    dict(shots=[(854476, 0.0, 2.6)], band=(25, 8000), peak=-1, fo=1.2),   # a rocket leaving the TOS-1
+    'laserR':  dict(src=675760, cut=[(3.0, 6.4)], loop=6.0, band=(70, 4500), rms=-20),   # the Stilet's beam: a Tesla coil, its hiss taken down
+    'm203':    dict(shots=[(162402, 0.0, .5)], band=(40, 9000), peak=-1, fo=.1),   # the M203's thump
+    'drozdR':  dict(shots=[(163458, 0.0, .42)], band=(40, 9000), peak=-1, fo=.08),   # one of Drozd's launchers
+    'v80R':    dict(src=546806, cut=[(20.0, 10.4)], loop=10.0, band=(40, 7000), rms=-20),   # the Kamov V-80 close by
+    'lunJet':  dict(src=561303, cut=[(13.0, 6.4)], loop=6.0, band=(35, 7000), rms=-18),   # the Lun's eight turbofans: a Soviet Tu-154 airliner low overhead, whose engines come from the same bureau's line of low-bypass turbofans
+    'moskitL': dict(shots=[(162380, 0.45, 3.6)], band=(28, 9000), peak=-1, fo=2.2),   # a Moskit leaving its container: a Tomahawk's solid booster
+    'hullG':   dict(shots=[(500008, 6.2, 4.9), (500008, 26.6, 4.6)], band=(35, 6000), peak=-1, fi=.15, fo=1.2),   # a hull giving way: an ocean liner's gangway groaning, played slower
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
 PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}

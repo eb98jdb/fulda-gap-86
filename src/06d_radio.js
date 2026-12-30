@@ -88,9 +88,13 @@ const RADIO = {
     const aiming = G && (G.aim || G.rally || G.ceSel || G.menu);
     UI.radioFade = lerp(UI.radioFade ?? 1, aiming && (under || hov) ? .12 : under && !hov ? .22 : 1, .12);
     UI.radioRect = null; if (!vis.length || UI.radioMin) return;
-    const lift = UI.hudLift || 0; let y = 606 - lift; const x = 12, w = 330;   /* same width as the status terminal above it */
-    for (let i = vis.length - 1; i >= 0 && y > 330; i--) {
-      const m = vis[i], shown = Math.floor(m.t * 48), txt = m.text.slice(0, shown), lines = wrap(m.text, w - 24, 19), h = 30 + lines.length * 18; if (i < vis.length - 1 && UI.intelB && y - h - 4 < UI.intelB + 6) break;   // no room under the satellite panel: the newest message only
+    bigger(PHONE.k, 12, 608 - (UI.hudLift || 0), () => this.msgs(vis, aiming));
+    { const k = PHONE.k, q = UI.radioRect, ay = 608 - (UI.hudLift || 0); if (q && k > 1) UI.radioRect = [12, ay + (q[1] - ay) * k, 12 + (q[2] - 12) * k, q[3]]; }
+  },
+  msgs(vis, aiming) {
+    const lift = UI.hudLift || 0, ay = 608 - lift, top = ay - (ay - 330) / PHONE.k, intel = UI.intelB && ay - (ay - UI.intelB) / PHONE.k; let y = 606 - lift; const x = 12, w = 330;   /* same width as the status terminal above it */
+    for (let i = vis.length - 1; i >= 0 && y > top; i--) {
+      const m = vis[i], shown = Math.floor(m.t * 48), txt = m.text.slice(0, shown), lines = wrap(m.text, w - 24, 19), h = 30 + lines.length * 18; if (i < vis.length - 1 && intel && y - h - 4 < intel + 6) break;   // no room under the satellite panel: the newest message only
       y -= h + 4;
       const a = m.t > m.life - NOTE.fade ? clamp((m.life - m.t) / NOTE.fade, 0, 1) : Math.min(1, m.t * 6);
       const F = Math.max(UI.radioFade, (m.pri ?? 1) >= 3 ? .5 : 0);   // urgent calls never fade below half

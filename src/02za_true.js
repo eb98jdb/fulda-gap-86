@@ -15,6 +15,7 @@ const TRUE = {
   f15: { L: 19.43, W: 13.05, as: 1 }, f19: { L: 20.09, W: 13.2, as: 1 }, f14: { L: 19.1, W: 14.9, as: 1 }, cf18: { L: 17.1, W: 12.3, as: 1 }, tornado: { L: 16.72, W: 12.1, as: 1 }, harrier: { L: 14.12, W: 9.25 },   // CF-18 over its wingtip missiles; F-14 and Tornado at mid sweep
   b52: { L: 49.05, W: 56.39, as: 1 }, b1: { L: 44.5, W: 30.4, as: 1 }, c130: { L: 29.79, W: 40.41, as: 1 }, ac130: { L: 29.79, W: 40.41, as: 1 }, an12: { L: 33.1, W: 38, as: 1 }, c141: { L: 51.3, W: 48.7, as: 1 }, e3: { L: 46.61, W: 44.42, as: 1 },
   sr71: { L: 32.74, W: 16.94, as: 1 }, tr1: { L: 19.2, W: 31.39, as: 1 }, su25: { L: 15.53, W: 14.36, as: 1 }, mig23: { L: 17.1, W: 13.97, as: 1 }, su22: { L: 19.02, W: 13.68, as: 1 }, tu95: { L: 49.5, W: 50.1, as: 1 }, mig25: { L: 21.55, W: 13.42, as: 1 }, an2: { L: 12.4, W: 18.18, as: 1 },
+  lun: { L: 73.8, W: 44, as: 1 }, moskit: { L: 9.4, W: 2.1, as: 1 },   // the span of the Moskit's wings unfolded
   dd: { L: 171.6, W: 16.8, as: 1 }, bb: { L: 270.4, W: 33, as: 1 }, lha: { L: 254, W: 40.2, as: 1 }, lst: { L: 159.2, W: 21.2, over: 171.3, as: 1 },   // over: with her derrick arms, which are a model of their own
 };
 /* a map from drawn metres to true ones through the points [drawn, true], straight between them and beyond the ends; sym: the same on both sides */

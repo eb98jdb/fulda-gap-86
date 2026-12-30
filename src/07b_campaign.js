@@ -40,16 +40,24 @@ const HINT_TXT = {
 };
 // field manual reports can be switched off with H (remembered between sessions)
 let HINTS_OFF = (() => { try { return localStorage.getItem('fuldagap86_hints') === 'off'; } catch (e) { return false; } })();
-function toggleHints() { HINTS_OFF = !HINTS_OFF; try { localStorage.setItem('fuldagap86_hints', HINTS_OFF ? 'off' : 'on'); } catch (e) { } if (G) floater(wX(LW / 2), wY(140), HINTS_OFF ? 'FIELD MANUAL REPORTS OFF  (H to turn back on)' : 'FIELD MANUAL REPORTS ON', '#90b8ff', 2.2, 22); AU.click(); }
+function toggleHints() { HINTS_OFF = !HINTS_OFF; if (!HINTS_OFF) READ.clear(); try { localStorage.setItem('fuldagap86_hints', HINTS_OFF ? 'off' : 'on'); } catch (e) { } if (G) floater(wX(LW / 2), wY(140), HINTS_OFF ? 'FIELD MANUAL REPORTS OFF  (H to turn back on)' : 'FIELD MANUAL REPORTS ON, FROM THE BEGINNING', '#90b8ff', 2.2, 22); AU.click(); }
 /* on a touchscreen the cards say tap, and leave out the keys (James's iPad, 28 Dec) */
 const touchWords = s => UI.touch ? s.replace(/ \((?:key \d|the \+ button)\)/g, m => /key/.test(m) ? '' : m).replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap') : s;
+/* the help cards he has read, in his save: each is shown until it has been read once, not once a battle (James, 30 Dec: 789 cards came up
+   over thirty missions and 73 of them were new). NEW THREAT cards are in it as 'new:bmp'. Turning the field manual off and on starts it afresh. */
+const READ = {
+  has(k) { return !!(PROGRESS.read && PROGRESS.read[k]); },
+  add(k) { if (this.has(k) || !G || G.tut) return; (PROGRESS.read = PROGRESS.read || {})[k] = true; saveProgress(PROGRESS); },
+  clear() { PROGRESS.read = {}; PROGRESS.unread = (PROGRESS.unread || 0) + 1; saveProgress(PROGRESS); },
+};
+const threatCard = (type, more = 0) => { if (!READ.has('new:' + type)) G.cards.push({ type, t: NOTE.hold + NOTE.fade + more }); };
 const HINTS = {
   /* order: say it as headquarters does when the mission adds it (ORDER, 07zzi_orders.js) */
   add(key, delay = 0, order = false) {
-    const O = order && ORDER[key]; if (!G || G.tut || !(O || HINT_TXT[key]) || (G.hintSeen && G.hintSeen[key]) || LES.covers(key)) return;   /* a subject with a lesson coming (07f_lessons.js) is left to it */
+    const O = order && ORDER[key]; if (!G || G.tut || !(O || HINT_TXT[key]) || (G.hintSeen && G.hintSeen[key]) || LES.covers(key) || !O && READ.has(key)) return;   /* a subject with a lesson coming (07f_lessons.js) is left to it */
     G.hintSeen = G.hintSeen || {}; G.hintSeen[key] = true;
     const [title, text] = (O ? O.slice(1) : typeof HINT_TXT[key] === 'function' ? HINT_TXT[key]() : HINT_TXT[key]).map(touchWords);   /* some notes are written for what you have on call */
-    const q = { title, text, from: O ? O[0] : null, t: -delay, life: hintLife(text), at: G.t || 0 };   // time to read it, then it clears itself like the radio
+    const q = { key: O ? null : key, title, text, from: O ? O[0] : null, t: -delay, life: hintLife(text), at: G.t || 0 };   // time to read it, then it clears itself like the radio
     const i = O ? -1 : G.hintQ.findIndex(h => h.from && !h.held); if (i < 0) G.hintQ.push(q); else G.hintQ.splice(i, 0, q);   /* something happening now goes in front of orders still waiting */
   },
   update(dt) {
@@ -57,15 +65,20 @@ const HINTS = {
     if (HINTS_OFF) { G.hintQ.length = 0; return; }
     // a hint is about something happening now: one left waiting more than 30 s behind others is stale, so drop it
     if (G.hintQ.length > 1) G.hintQ = [G.hintQ[0]].concat(G.hintQ.slice(1).filter(q => q.from || (G.t || 0) - q.at < 30));
+    /* two cards about the moment, or one when an order has waited a minute, and the order has its turn (James, 30 Dec: the Lynx's waited six minutes) */
+    { const f = G.hintQ[0], i = f && !f.from && !f.held ? G.hintQ.findIndex(q => q.from) : -1; if (i > 0 && (G.hintRun || 0) >= ((G.t || 0) - G.hintQ[i].at > 60 ? 1 : 2)) G.hintQ.unshift(G.hintQ.splice(i, 1)[0]); }
     const h = G.hintQ[0]; if (!h) return;
     if (G.hintQ.length > 2 && !h.from) h.life = Math.min(h.life, Math.max(h.t + NOTE.fade, NOTE.hold + NOTE.fade));   // backlog: minimum time each, and never longer than it had (it used to be put back every frame, so the card stayed up for good)
     if (h.t >= 0 && h.t < dt * 1.5 && !h.held) { const busy = G.cards.some(c => c.t > NOTE.fade) || G.radio.filter(m => m.t >= 0 && !m.closed && m.t < m.life).length >= 2; if (busy && (G.t || 0) - h.at < 20) { h.t = 0; return; } h.held = true; }   // the manual waits for a quieter moment
-    if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) G.hintQ.shift();
+    if (UI.hover && (UI.hover.id === 'hint' || UI.hover.id === 'hintx')) h.t = Math.min(h.t, h.life - NOTE.fade); else h.t += dt; if (h.t > h.life) this.next();
   },
+  /* the card in front is finished with, or closed: he has read it, and it does not come back in later missions */
+  next() { const h = G.hintQ.shift(); if (!h) return; G.hintRun = h.from ? 0 : (G.hintRun || 0) + 1; if (h.key) READ.add(h.key); },
   /* the manual sits at the top of the right-hand column, above the NEW THREAT cards, in the same card style with its blue stripe (James, 3 Dec) */
   box() { const h = !HINTS_OFF && G && !G.les && G.hintQ && G.hintQ[0]; if (!h || h.t < 0 || !h.held) return null; const w = 330, x = LW - 12 - w, y = 118, lines = wrap(h.text, w - 32, 18), tl = wrap(h.title.toUpperCase(), w - 32, 20, FH) /* measured in the wide font it is drawn in, or a long title runs out of the box */; return { h, x, y, w, lines, tl, hh: 40 + tl.length * 22 + lines.length * 18 + 10 }; },
-  rect() { const b = this.box(); return b ? [b.x, b.y, b.x + b.w, b.y + b.hh] : null; },
-  draw() {
+  rect() { const b = this.box(), K = PHONE.k; return b ? [COL.x - (COL.x - b.x) * K, b.y, COL.x - (COL.x - b.x - b.w) * K, b.y + b.hh * K] : null; },
+  draw() { bigger(PHONE.k, COL.x, COL.y, () => this.draw0()); },
+  draw0() {
     const b = this.box(); if (!b) return; const { h, x, y, w, lines, tl, hh } = b;
     const a = Math.min(1, h.t * 4, (h.life - h.t) / NOTE.fade); ctx.globalAlpha = clamp(a, 0, 1);
     panel(x, y, w, hh, .95); ctx.fillStyle = h.from ? '#c8881c' : '#3a6ab0'; ctx.fillRect(x + 2, y + 2, 4, hh - 4);
@@ -76,13 +89,15 @@ const HINTS = {
     lines.forEach((l, j) => T(l, x + 16, y + 40 + tl.length * 22 + 4 + j * 18, 18, '#d8d0b8'));
     { const f = 1 - h.t / h.life; ctx.fillStyle = 'rgba(144,184,255,.5)'; ctx.fillRect(x + 6, y + hh - 4, Math.max(0, (w - 12) * f), 2); }   // time left before it clears
     ctx.globalAlpha = 1;
-    hitR(x, y, w, hh, () => { G.hintQ.shift(); }, null, { id: 'hint' });
-    hitR(x + w - 26, y + 3, 24, 24, () => { G.hintQ.shift(); }, null, { id: 'hintx' });
+    hitR(x, y, w, hh, () => HINTS.next(), null, { id: 'hint' });
+    hitR(x + w - 26, y + 3, 24, 24, () => HINTS.next(), null, { id: 'hintx' });
   },
+  /* the next order that was held over from the start */
+  waveStart() { const k = G.ordersDue && G.ordersDue.shift(); if (k) this.add(k, 4, true); },
   missionStart() {
     const u = UNLOCKS[LV] || {};
     if (LV === 0 && !G.tut) { this.add('opa', 1); this.add('wave', 2); }
-    for (const k of ordersFor(LV)) this.add(k, 1, true);
+    const all = ordersFor(LV); G.ordersDue = all.slice(2); for (const k of all.slice(0, 2)) this.add(k, 1, true);   /* two at the start, then one with each wave (James, 30 Dec: mission 8 had five at once) */
     for (const f of u.feat || []) if (NOT_ORDER.includes(f) && f !== 'ramx') this.add(HINT_TXT[f + 'Intro'] ? f + 'Intro' : f, 1);   // a card written for the moment it happens has a second one that introduces it (24 Dec).  the stealth fighter's note waits until it has been seen (James, 23 Dec; updRamx)
   },
 };
@@ -113,6 +128,7 @@ function sovUnit(type) {
   if (type === 'v80') return { unit: 'State trials, Kamov design bureau, Lyubertsy', cmd: 'Test pilot, name unknown', id: 'Bort 010' };
   if (type === 'stilet' || type === 'tos') return { unit: `State trials detachment, attached to ${div}`, cmd: pick(SOV_NAMES), id: type === 'stilet' ? 'No markings' : 'Bort 0' + randi(1, 9) };
   if (type === 'mtu') return { unit: `${rg ? `Engineer company, ${ord(rg)} Guards Tank Regiment, ` : 'Engineer battalion, '}${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(700, 799) };
+  if (type === 'lun') return { unit: 'Project 903, on trials with the Soviet Navy', cmd: 'Trials crew, names unknown', id: 'MD-160' };
   if (type === 't55ad') return { unit: '336th Guards Naval Infantry Brigade, Baltic Fleet', cmd: pick(SOV_NAMES), id: 'Bort ' + randi(100, 199) };
   if (type === 'spz') return { unit: `${ord(randi(1, 3))} Detachment, 3rd Guards Spetsnaz Brigade (GRU)`, cmd: pick(SOV_NAMES), id: 'Operator' };
   if (type === 'grad') return { unit: `Rocket Artillery Battalion, ${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(500, 599) };

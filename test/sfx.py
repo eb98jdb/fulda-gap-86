@@ -76,7 +76,9 @@ JS = r"""async () => {
   const played = new Set(), play0 = SFX.play; SFX.play = function (k, ...a) { const s = play0.call(this, k, ...a); if (s) played.add(k); return s; };
   AU.bedSet = function (B, v, ...a) { if (B) asked.set(B.g, Math.max(asked.get(B.g) || 0, v)); return bs.call(this, B, v, ...a); };
   const looped = new Set(), loop0 = SFX.loop; SFX.loop = function (k, ...a) { const s = loop0.call(this, k, ...a); if (s) looped.add(k); return s; };
-  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); more(); picks3(); picks4(); picks5(); AU.MAXV = mv; SFX.play = play0; SFX.loop = loop0; AU.bedSet = bs;
+  const picks6 = () => { for (const f of [() => AU.tosLaunch(600), () => AU.drozd(600), () => AU.m203(600), () => AU.moskit(600), () => AU.shipGroan(600)]) { AU.last = {}; f(); } const v = { type: 'v80', alive: true, air: true, x: 600, y: 300 }, l = { type: 'stilet', alive: true, x: 600, y: 300, las: { on: 9 } }, w = { type: 'lun', alive: true, air: true, x: 600, y: 300, lun: { st: 'run' } }; G.enemies.push(v, l, w); try { AU.extraTick(1 / 30, true, AU.ctx.currentTime); } finally { G.enemies.splice(-3, 3); } };
+  G.enemies = []; AU.active = 0; const mv = AU.MAXV; AU.MAXV = 999; fire(); more(); picks3(); picks4(); picks5(); picks6(); AU.MAXV = mv; SFX.play = play0; SFX.loop = loop0; AU.bedSet = bs;
+  for (const k of ['tosL', 'drozdR', 'm203', 'moskitL', 'hullG']) if (!played.has(k)) F.push('recording ' + k + ' never played'); for (const k of ['laserR', 'v80R', 'lunJet']) if (!looped.has(k)) F.push('bed ' + k + ' never played');
   for (const k of ['thunder', 'foghorn', 'bells', 'press', 'heart']) if (!played.has(k)) F.push('recording ' + k + ' never played');
   for (const k of ['vulcan', 'rain', 'aist']) if (!looped.has(k)) F.push('recording ' + k + ' never looped');
   for (const k of ['fire', 'cookoff', 'b16', 'collapse', 'bricks', 'breech', 'gust', 'klaxon', 'squelch', 'ak']) if (!played.has(k)) F.push('recording ' + k + ' never played');

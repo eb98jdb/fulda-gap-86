@@ -144,6 +144,9 @@ function genEndless() {
   }
   return out;
 }
+/* from wave 16 on each wave is tougher than the last by a growing amount, so a run ends (James, 30 Dec: an hour in, test players had
+   20 lives and 70,000 supply). The first fifteen waves are as they always were, so older scores up to there still compare */
+const ENDLESS_UP = 1.05, endlessUp = w => Math.pow(ENDLESS_UP, Math.max(0, w - 15));
 function startEndless(seed) {   /* a seed when the run is started again: the same map, as RETRY keeps it in a mission */
   loadLevel(9, seed); ENDLESS = true; UNL = unlockedAt(LAST); WAVES = genEndless(); DIFF.hpPerWave = .045; DIFF.hpLevel = 1.25 * DIFFS[PROGRESS.diff || 'regular'].hp; /* its own strength: mission 10 went up on 29 Dec, and old scores must still compare */ DIFF.supply = Math.round(340 * DIFFS[PROGRESS.diff || 'regular'].supply / 5) * 5;
   newGame(); G.endless = true; HINTS.add('endless', 1);
@@ -154,7 +157,7 @@ function endlessRecord() {
   PROGRESS.endless = (PROGRESS.endless || []).concat([s]).sort((a, b) => b.score - a.score).slice(0, 5); saveProgress(PROGRESS);
   return PROGRESS.endless.indexOf(s);
 }
-HINT_TXT.endless = ['Endless defence', 'Hold the Fulda Gap for as long as you can. Everything is unlocked, the waves never stop, and every tenth wave brings a command group. Your best runs go on the high-score table.'];
+HINT_TXT.endless = ['Endless defence', 'Hold the Fulda Gap for as long as you can. Everything is unlocked, the waves never stop, they get tougher after the fifteenth, and every tenth brings a command group. Your best runs go on the high-score table.'];
 function drawEndlessScores(x, y) {
   const L = PROGRESS.endless || []; panel(x, y, 420, 64 + Math.max(1, L.length) * 28, .97);
   T('ENDLESS: BEST RUNS', x + 16, y + 24, 22, '#ffd84a', 'left', FH, 1);

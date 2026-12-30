@@ -78,6 +78,7 @@ function newsEvents(r) {
   else if ((G.repairedHp || 0) > 300) P(4, 'Combat engineers worked under fire through the battle, patching damaged positions and keeping the guns in action.');
   if (by('boss') + by('bossCmd')) P(7, 'A Soviet command group was destroyed in the fighting. Intelligence officers believe a senior commander was among the dead.');
   else if (by('bossSpot')) P(7, 'The armoured vehicle directing the Soviet guns was found and destroyed. Officers said the shelling became wild soon afterwards.');
+  if (G.shipsLost && G.shipsLost.length) P(8, `The US Navy has confirmed the loss of ${G.shipsLost.map(k => NAVY[k].name.replace(/ \(.*/, '')).join(' and ')} off the coast, struck by Soviet missiles. Rafts and boats came ashore through the night; the number of dead is not yet known.`);
   if (G.haloKilled) P(5, 'A giant Soviet Mi-26 transport helicopter, the largest in the world, was shot down while ferrying reinforcements to the front.');
   if (G.boggedN) P(3, `A cavalry scout jeep bogged down in the ${MAP && MAP.theme === 'winter' ? 'snow' : 'mud'} was blown up by its own crew, who carried on the fight on foot.`);
   if (G.pgs) for (const k in G.pgs) if (k !== 'wolv') P(4, PGROUP[k].news + ' A Special Forces sergeant is said to have organised them.');   /* each partisan group gets its own story (build 121) */

@@ -26,7 +26,7 @@ const PICS = { MS: 3, at: -1, ms: 0,
   },
   /* the big models mission li can bring: every aircraft, the enemy's only once he has them, ships on the coast, and the wrecks he leaves behind */
   list(li) {
-    const U = unlockedAt(li).enemies, L = [], ships = ['dd', 'bb', 'lha', 'lst', 'lstBow']; for (const k in SPR) { const S = SPR[k], H = S && (S.vox ? S : S.hull), big = H && H.vox && H.S >= 48; if (!big || EDEF[k] && !U.has(k) || ships.includes(k) && !COAST) continue;
+    const U = unlockedAt(li).enemies, L = [], ships = ['dd', 'bb', 'lha', 'lst', 'lstBow']; for (const k in SPR) { const S = SPR[k], H = S && (S.vox ? S : S.hull), big = H && H.vox && H.S >= 48; if (!big || EDEF[k] && !U.has(k) || (ships.includes(k) || k === 'lun') && !COAST) continue;
       L.push(() => vxBaked(H, 0)); const down = EDEF[k] || ['su25', 'su22', 'mig23'].includes(k), n = down ? RUIN_N : 0;   // his aircraft are shot down in every battle: all the looks of their wrecks. Ours seldom are, and wait until it happens
       if (!ships.includes(k)) for (let p = 0; p < n; p++) L.push(() => { const R = S.wreck || planeRuin({ spr: k }); if (R.vox) vxBaked(R, p); }); }
     return L.reverse();

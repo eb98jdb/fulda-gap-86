@@ -124,7 +124,7 @@ function paintWorld() {
     if (hot) { c.fillStyle = Math.floor(t * 4) % 2 ? '#f0d060' : '#c8a040'; for (let a = 0; a < TAU; a += TAU / 36) fleck(c, s[0] / 2 + Math.cos(a) * 16, s[1] / 2 + Math.sin(a) * 14, 1, 1); }
   });
   AMB.drawGround(c); CIV.draw(c);
-  drawBridgeSite(c); drawClaymores(c);
+  drawBridgeSite(c); drawMtuGround(c); drawClaymores(c);
   drawSea(c); drawNavy(c); drawObstacles(c); drawWireMines(c); drawCeWork(c); drawOpPosts(c); drawHowitzer(c); drawSADM(c); drawFrog(c); drawFPF(c);
   for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; c.drawImage(SPR.mine, Math.round(m.x / 2 - 3.5), Math.round(m.y / 2 - 3.5)); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; fleck(c, m.x / 2, m.y / 2 - 1, 1, 1); } c.globalAlpha = 1; }
   // wrecks
@@ -160,7 +160,7 @@ function paintWorld() {
     if (it.f) it.f();
     else if (it.sol) { const so = it.sol; drawMan(c, so.kind === 'sas' ? SPR.solSAS : so.gb ? SPR.solGB : heavyMen(so.tower || so.home), so, ...heavyAt(so), so.ang, { low: manLow(so), work: so.st === 'work' }); }
     else { const e = it.e, S = enemySet(e); drawEnemy(c, e, S); drawEnemyExtra(c, e);
-      if (e.def.r > 6 && !e.tosS) { const tx = e.x / 2 + Math.cos(e.ang) * (S.tox || 0), ty = e.y / 2 + Math.sin(e.ang) * (S.tox || 0); antenna(c, tx - Math.cos(e.tang) * 3 - Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 3 + Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 10 : 6, e.id, !e.stopped); if (e.type === 'boss' || e.type === 't80') antenna(c, tx - Math.cos(e.tang) * 4 + Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 4 - Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 12 : 5, e.id + 3, !e.stopped); } if (e.aura && e.type === 'shilka') { c.fillStyle = 'rgba(255,120,80,.5)'; const r = 95 / 2; for (let a = (t * .3) % (TAU / 40); a < TAU; a += TAU / 40) fleck(c, e.x / 2 + Math.cos(a) * r, e.y / 2 + Math.sin(a) * r * .9, 1, 1); } }
+      if (e.def.r > 6 && !e.tosS && !e.mtu) { const tx = e.x / 2 + Math.cos(e.ang) * (S.tox || 0), ty = e.y / 2 + Math.sin(e.ang) * (S.tox || 0); antenna(c, tx - Math.cos(e.tang) * 3 - Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 3 + Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 10 : 6, e.id, !e.stopped); if (e.type === 'boss' || e.type === 't80') antenna(c, tx - Math.cos(e.tang) * 4 + Math.sin(e.tang) * 2, ty - Math.sin(e.tang) * 4 - Math.cos(e.tang) * 2, e.tang, e.type === 'boss' ? 12 : 5, e.id + 3, !e.stopped); } if (e.aura && e.type === 'shilka') { c.fillStyle = 'rgba(255,120,80,.5)'; const r = 95 / 2; for (let a = (t * .3) % (TAU / 40); a < TAU; a += TAU / 40) fleck(c, e.x / 2 + Math.cos(a) * r, e.y / 2 + Math.sin(a) * r * .9, 1, 1); } }
   }
   // projectiles
   for (const p of G.proj) {

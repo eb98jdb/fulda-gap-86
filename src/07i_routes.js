@@ -87,7 +87,7 @@ function genCrossTracks(big) {
 /* Every battle starts with the routes as the map drew them. RETRY fights on the same map, so without this the lanes the
    Soviet engineers had cut were already open, and routes ditched last time stayed closed (found 21 Dec). */
 function resetFlanks() {
-  for (const f of FLANKS) { f.locked = f.openWave !== undefined; f.used = 0; for (const k of ['ditched', 'dx', 'dy', 'cutting', 'cutT', 'order', 'felled']) delete f[k]; }
+  for (const f of FLANKS) { f.locked = f.openWave !== undefined; f.used = 0; for (const k of ['ditched', 'spanned', 'dx', 'dy', 'cutting', 'cutT', 'order', 'felled']) delete f[k]; }
 }
 function mkCross(pi, pj, a, b, c) {
   const A = PATHS[pi], B = PATHS[pj], pts = [];

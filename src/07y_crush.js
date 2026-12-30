@@ -5,7 +5,7 @@
 // A tank that has been stopped by a blocker crushes nobody.
 // ============================================================================
 // soldiers still diving (dodgeT > 0) skip their normal walk in 07_game.js
-const CRUSH = { tanks: { t64: 1, t72: 1, t80: 1, boss: 1, t55ad: 1, tos: 1 }, look: 26, dodge: .72, rank: .06, busy: .25, sp: 100, t: .36 };
+const CRUSH = { tanks: { t64: 1, t72: 1, t80: 1, boss: 1, t55ad: 1, tos: 1, mtu: 1 }, look: 26, dodge: .72, rank: .06, busy: .25, sp: 100, t: .36 };
 function crushers() { return G.enemies.filter(e => e.alive && !e.air && !(e.z > 0) && !e.halo && CRUSH.tanks[e.type] && !e.stopped && (e.cs ?? e.spd) > 6); }
 function crushVictims() { const v = friendlySoldiers().map(so => ({ so, op: null })); for (const o of G.ops || []) { if (!o.alive || (typeof opGone === 'function' && opGone(o))) continue; for (const p of [o].concat(o.partisans || [])) if (p.alive !== false && !p.hidden && !(p.z > 0)) v.push({ so: p, op: o }); }
   for (const en of G.engs || []) if (en.alive && !en.gone && !(en.z > 0)) v.push({ so: en, op: null, eng: true });   // repair teams out on the road are just as exposed

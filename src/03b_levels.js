@@ -175,7 +175,7 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 15 */ { enemies: ['bossCmd'], feat: ['fpf', 'sas'] },
   /* 16 */ { branches: ['trenchC'], enemies: ['hip'] },   // the heavy upgrades come one a mission from here (07zza_heavy.js)                 // and the M198 howitzer (HOW.from)
   /* 17 */ { branches: ['aaC'], enemies: ['sa8'] },                 // and the Mi-26 Halo (HALO.from)
-  /* 18 */ { branches: ['thC'], enemies: ['at5'] },
+  /* 18 */ { branches: ['thC'], enemies: ['at5', 'mtu'] },   // Göttingen: their engineers are at work on the river. The bridging tank is in 07zzl_mtu.js
   /* 19 */ { branches: ['ceC'] },                                   // the C-141 airlift (C141.from)
   /* 20 */ { towers: ['ammo'], branches: ['artyC'], feat: ['frog', 'asat'] },           // and the Tu-95 Bear
   /* 21 */ { towers: ['rap'], enemies: ['bmd'], feat: ['lynx'] },   // Kassel: Soest, the Lynx's base, is just up the road (07zzc_lynx.js)

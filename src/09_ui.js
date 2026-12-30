@@ -203,7 +203,7 @@ function drawHUD() {
   }
 }
 /* every enemy that can be killed, in the order the reports list them. A Soviet sniper (svd) counts as a rifleman */
-const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 'stilet', 'tos', 't55ad', 't72', 't64', 't80', 'hind', 'v80', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
+const KILL_ORDER = ['inf', 'vdv', 'spz', 'eng', 'brdm', 'btr70', 'bmp', 'bmd', 'pt76', 'at5', 'r145', 'grad', 'sa13', 'sa8', 'shilka', 'stilet', 'tos', 't55ad', 'mtu', 't72', 't64', 't80', 'hind', 'v80', 'hip', 'an2', 'mi26', 'an12', 'tu95', 'su25', 'su22', 'mig23', 'mig25', 'aist', 'bossSpot', 'bossCmd', 'boss'];
 const killName = k => PLANE_NAME[k] || EDEF[k].name;
 function killLines() { return KILL_ORDER.filter(k => G.killsBy[k]).map(k => `${G.killsBy[k]} × ${killName(k)}`); }
 function drawKillRow(y) {

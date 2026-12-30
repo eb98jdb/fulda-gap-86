@@ -16,7 +16,7 @@ function newGame() {
   try { if (window.speechSynthesis) speechSynthesis.cancel(); if (typeof VOX !== 'undefined') { VOX.stop(); VOX.forMission(LV); } } catch (e) { } // last mission's radio voice must not carry over
   FX.clear(); AMB.init(); CIV.reset(); BLD.reset(); TF.reset(); resetFlanks(); FOW.reset(); FOW.on = feat('fow'); TIMERS.length = 0; UID = 1;
   { const P = PATHS[0], q = pathAt(P, P.len * .5); camCentre(q.x, q.y); phoneZoom(); }   // a phone starts zoomed in a little (09f_phone.js)
-  setupEngineers(); sartInit(); G.endless = ENDLESS; G.flares = []; G.jeeps = []; G.jeepSel = null; G.apReq = null; if (typeof UI !== 'undefined') { UI.aar = false; UI.armed = null; }
+  setupEngineers(); mtuPlan(); sartInit(); G.endless = ENDLESS; G.flares = []; G.jeeps = []; G.jeepSel = null; G.apReq = null; if (typeof UI !== 'undefined') { UI.aar = false; UI.armed = null; }
   SCREEN = 'play'; G.fromCode = !!(typeof UI !== 'undefined' && UI.fromCode);
   if (LV === 0 && !ENDLESS) opaInit();   // mission 1 is fought from OP Alpha
   igbInit();
@@ -369,7 +369,7 @@ function spawnEnemy(type, path, d = 0, lane, P0) {
   const e = { id: UID++, type, def, P, path, d, hp, max: hp, arm: def.arm, r: def.r, air: !!def.air, spd: def.spd, cs: def.spd, alive: true, blocker: null, stopped: false, slowT: 0, slowF: 0, aura: false, hitT: 0, fireT: rand(.3, 1), dustT: 0, bob: rand(0, TAU), z: def.air ? 34 : 0, sup: 4, ph: 0 };
   e.lane = lane ?? (def.air ? rand(-25, 25) : rand(-9, 9));
   const p = pathAt(P, d); e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane; e.ang = p.ang; e.tang = p.ang;
-  e.unit = sovUnit(type); newUnitSpawn(e); svdMaybe(e);   // one rifleman in nine is a sniper (07zw_snipers.js)
+  e.unit = sovUnit(type); newUnitSpawn(e); mtuSpawn(e); mtuRoute(e); svdMaybe(e);   // one rifleman in nine is a sniper (07zw_snipers.js)
   if (type === 'hind' && LV >= 5 && Math.random() < .4) e.drop = { at: P.len * rand(.35, .65), n: randi(4, 6), k: 0, dt: 0, t: -1 };
   G.enemies.push(e);
   if (type === 'hind') { packJoin(e); if (e.pack) HINTS.add('hindPack'); }
@@ -426,15 +426,15 @@ function killEnemy(e) {
   if (e.def.boss && T !== 'boss') { floater(e.x, e.y - 40, EDEF[T].name.toUpperCase() + ' DESTROYED', '#ff8a4a', 2.5, 26); RADIO.say('cmd', T === 'bossSpot' ? 'Spotter is dead! Their artillery is firing blind now.' : 'Command group destroyed! Their attack is losing its head.', { pri: 2 }); G.shake = 16; for (let i = 0; i < 4; i++) setTimeoutG(.15 + i * .2, () => FX.explode(e.x + rand(-24, 24), e.y + rand(-20, 20), rand(1, 1.6))); }
   if (T === 'r145') confuse(e);
   if (T === 'grad' && !e.empty) { RADIO.say('scout', 'Grad is cooking off! Rockets going everywhere!', { pri: 1 }); for (let i = 0; i < 8; i++) setTimeoutG(.2 + i * .15, () => { FX.explode(e.x + rand(-20, 20), e.y + rand(-16, 16), .6, { noCrater: true }); FX.add({ k: 'c', x: e.x, y: e.y, z: 6, vx: rand(-160, 160), vy: rand(-160, 160), vz: rand(60, 140), g: 200, life: .9, ramp: ['#fff0b0', '#ff9a30'], s: 1, trail: .02, trailRamp: RAMP.smokeL }); }); }
-  if (T === 'tos' && !e.empty) tosCook(e);
+  if (T === 'tos' && !e.empty) tosCook(e); if (T === 'mtu') mtuDead(e);
   if (SAM_KINDS[T] && e.sam.n > 0) for (let i = 0; i < Math.min(3, e.sam.n); i++) setTimeoutG(.3 + i * .25, () => FX.add({ k: 'c', x: e.x, y: e.y, z: 6, vx: rand(-120, 120), vy: rand(-120, 120), vz: rand(120, 200), g: 160, life: 1.2, ramp: ['#ffffff', '#ffd080'], s: 1, trail: .02, trailRamp: RAMP.smokeW }));
-  const p = T === 'boss' ? 3.2 : e.def.boss ? 2.4 : T === 't80' ? 1.7 : T === 't72' || T === 't64' ? 1.6 : T === 'pt76' ? 1.3 : T === 'btr70' ? 1.15 : T === 'grad' && !e.empty ? 1.5 : T === 'tos' ? e.empty ? 1.6 : 2.2 : T === 't55ad' ? 1.5 : T === 'shilka' ? 1.4 : T === 'bmp' ? 1.3 : 1;
+  const p = T === 'boss' ? 3.2 : e.def.boss ? 2.4 : T === 't80' ? 1.7 : T === 't72' || T === 't64' ? 1.6 : T === 'pt76' ? 1.3 : T === 'btr70' ? 1.15 : T === 'grad' && !e.empty ? 1.5 : T === 'tos' ? e.empty ? 1.6 : 2.2 : T === 't55ad' ? 1.5 : T === 'mtu' ? 1.3 : T === 'shilka' ? 1.4 : T === 'bmp' ? 1.3 : 1;
   FX.explode(e.x, e.y, p, { metal: true });
   if (T === 'boss') { for (let i = 0; i < 6; i++) setTimeoutG(.15 + i * .22, () => FX.explode(e.x + rand(-30, 30), e.y + rand(-24, 24), rand(1.2, 2))); G.shake = 22; floater(e.x, e.y - 40, 'COMMAND TANK DESTROYED', '#ff8a4a', 2.5, 28); RADIO.say('cmd', 'Command tank is burning! Outstanding work, Blackhorse!'); }
   FX.scorch(e.x, e.y, e.r * .9);
   FX.debris(e.x, e.y, Math.round(8 + 6 * p), { pow: 1.1 + p * .15, burnP: .5 });
   FX.debris(e.x, e.y, Math.round(3 + 2 * p), { pow: .8, burnP: 0, cols: ['#1c1b18', '#2b2a24', '#3a382e'] }); // track links
-  const S = SPR[T], toss = S.wreckTur && (mineJack || Math.random() < (T === 'boss' ? 1 : .55));
+  const S = T === 'mtu' ? enemySet(e) : SPR[T], toss = S.wreckTur && (mineJack || Math.random() < (T === 'boss' ? 1 : .55));
   G.wrecks.push({ x: e.x, y: e.y, ang: e.ang, set: S.wreck, tur: S.wreckTur ? { set: S.wreckTur, ang: e.tang + rand(-.6, .6), ox: toss ? 0 : rand(-4, 4), oy: toss ? 0 : rand(-4, 4), z: 0, vz: toss ? (mineJack ? rand(300, 380) : rand(170, 260)) : 0, vx: toss ? rand(-40, 40) : 0, vy: toss ? rand(-30, 30) : 0, spin: toss ? rand(-9, 9) * (mineJack ? 1.6 : 1) : 0 } : null, t: 0, big: p });
   if (toss && mineJack) { G.shake = Math.min(24, G.shake + 10); for (let i = 0; i < 10; i++) FX.blob(e.x + rand(-4, 4), e.y + rand(-4, 4), RAMP.fire, rand(2, 4), rand(5, 9), rand(.5, 1), { vz: rand(80, 160), a: 1 }); for (let i = 0; i < 6; i++) FX.blob(e.x, e.y, RAMP.smoke, 3, rand(10, 16), rand(3, 5), { vz: rand(40, 70), vx: rand(-10, 10), a: .9, fadeIn: true }); FX.light(e.x, e.y, 160, 1, 'hot', 1); setTimeoutG(.12, () => FX.explode(e.x, e.y, 1.2, { metal: true, noCrater: true })); AU.explosion(e.x, 2); RADIO.pick('sapper', ['Mine strike! The whole turret just went up like a jack-in-the-box!', 'Turret is in orbit! That mine cooked off their ammunition!', 'Boom! Jack-in-the-box! Turret landed in the next field!'], { key: 'mjack', gap: 12, pri: 1 }); }
   if (toss && !mineJack) RADIO.pick('scout', ['Catastrophic kill! Turret just went fifty feet in the air!', 'Jack-in-the-box! That T-72 popped its lid!', 'Ammo cook-off, turret is gone!'], { key: 'toss', gap: 25, pri: 0 });
@@ -651,6 +651,7 @@ function updEnemy(e, dt) {
   if (e.type === 'hind' && !e.para && updHind(e, dt)) stopped = true;
   if (e.pack && !stopped && updPackHind(e, dt)) { e.stopped = false; return; }
   if (e.sapper && !stopped && updSapper(e, dt)) stopped = true;
+  if (e.mtu && !stopped && updMtu(e, dt)) stopped = true;   // the bridging tank at its river (07zzl_mtu.js)
   if (e.type === 'eng' && !stopped && updEngineer(e, dt)) stopped = true;
   if (e.svd && !stopped && updSVD(e, dt)) stopped = true;   // a Soviet sniper settles to shoot (07zw_snipers.js)
   if (e.free) { e.stopped = stopped; updSpetsnaz(e, dt, stopped); return; }
@@ -666,7 +667,7 @@ function updEnemy(e, dt) {
   spaceLane(e, dt);
   const p = pathAt(e.P, e.d);
   if (e.air && !e.pack && AIRAVOID[e.type]) airAvoid(e, dt);   /* Hinds and Hips steer away from air defence ahead (build 119) */
-  { const ln = e.air || riverSwims(e) ? e.lane : riverLane(p, e.lane); e.x = p.x + p.nx * ln; e.y = p.y + p.ny * ln; }   /* on a bridge the lane narrows onto the deck (07zx_rivers.js) */
+  { const ln = e.air || riverSwims(e) ? e.lane : mtuLane(e, p, riverLane(p, e.lane)); e.x = p.x + p.nx * ln; e.y = p.y + p.ny * ln; }   /* on a bridge the lane narrows onto the deck (07zx_rivers.js) */
   e.ang = turnTo(e.ang, p.ang, (e.air ? 1.5 : 2.6) * dt);
   if (!e.air) turretStep(e, dt, stopped); else if (!stopped) e.tang = turnTo(e.tang, e.ang, 1.5 * dt);   /* one aim per turret (build 118) */
   if (e.air) { e.bob += dt * 2; e.z = (e.zt ?? 34) + Math.sin(e.bob) * (e.zt < 20 ? 1 : 3); }

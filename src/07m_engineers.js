@@ -35,7 +35,7 @@ function updEngineers(t, dt) {
   if (!p) layWireMines(t, dt);
   if (!p && !t.job && t.crew && t.crew.st !== 'home') ceCrew(t, null, null, dt);   // nothing to do: walk back in
   // ditch any cross-country route in reach
-  if (s.ditch) for (const f of FLANKS) if (!f.ditched) { for (let k = 2; k <= 8; k++) { const [x, y] = qb(f.a, f.b, f.c, k / 10); if (dist(x, y, t.x, t.y) <= s.range) { f.ditched = t; f.dx = x; f.dy = y; FX.puffDust(x, y, 10, 1.2); tsay(t, `Cross-country route ${placeName(x, y)} is ditched. They will have to stay on the road.`, { gap: 0, pri: 2 }); break; } } }
+  if (s.ditch) for (const f of FLANKS) if (!f.ditched && !f.spanned) { for (let k = 2; k <= 8; k++) { const [x, y] = qb(f.a, f.b, f.c, k / 10); if (dist(x, y, t.x, t.y) <= s.range) { f.ditched = t; f.dx = x; f.dy = y; FX.puffDust(x, y, 10, 1.2); tsay(t, `Cross-country route ${placeName(x, y)} is ditched. They will have to stay on the road.`, { gap: 0, pri: 2 }); break; } } }
   const tg = G.enemies.filter(e => e.alive && !e.air && dist(e.x, e.y, t.x, t.y) <= s.range);
   // cratering charges: blow the road under a bunched column
   if (s.crater && t.cd <= 0 && tg.length) {
@@ -57,6 +57,7 @@ function obstSlow(e) {
   return m;
 }
 // dragon's teeth across the road, ditch spoil either side; craters drawn as raw earth
+function drawDitch(c, f) { const x = Math.round(f.dx / 2), y = Math.round(f.dy / 2); if (crossFine(c, x, y)) return; c.fillStyle = '#4a3a26'; for (let k = -6; k <= 6; k++) { c.fillRect(x + k, y + k, 2, 1); c.fillRect(x + k, y - k, 2, 1); } }
 function drawObstacles(c) {
   for (const o of G.obst || []) {
     const x = o.x / 2, y = o.y / 2, nx = -Math.sin(o.ang), ny = Math.cos(o.ang), ux = Math.cos(o.ang), uy = Math.sin(o.ang);
@@ -70,7 +71,7 @@ function drawObstacles(c) {
     });
   }
   // ditched cross-country routes: a red cross where the ditch cuts the route
-  for (const f of FLANKS) if (f.ditched && f.dx !== undefined) { const x = Math.round(f.dx / 2), y = Math.round(f.dy / 2); if (crossFine(c, x, y)) continue; c.fillStyle = '#4a3a26'; for (let k = -6; k <= 6; k++) { c.fillRect(x + k, y + k, 2, 1); c.fillRect(x + k, y - k, 2, 1); } }
+  for (const f of FLANKS) if (f.ditched && f.dx !== undefined) drawDitch(c, f);
 }
 
 // ---------------------------------------------------------------------------

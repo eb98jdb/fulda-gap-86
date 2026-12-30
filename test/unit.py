@@ -749,6 +749,14 @@ CHECKS['village life: lights, villagers, sappers, garrison'] = r"""() => { const
   return F; }"""
 
 
+CHECKS['nobody walks round the mouth of a river through the sea'] = r"""() => { const F = []; let n = 0;
+  /* 30 Dec: on the Elbe a jeep's crew went round the end of the river by way of the sea */
+  for (const sd of [1, 2, 3]) { loadLevel(28, sd); newGame(); if (!RIVERP || !COAST) return ['mission 29 has no river or no coast'];
+    const m = RIVERP.pts ? pathAt(RIVERP, pathAt(RIVERP, 0).y < pathAt(RIVERP, RIVERP.len).y ? 0 : RIVERP.len) : null, x = m.x;
+    for (const w of [90, 150, 220]) for (const dy of [30, 80, 150]) { const a = [x - w, coastY(clamp(x - w, 0, WW)) + dy], b = [x + w, coastY(clamp(x + w, 0, WW)) + dy]; if (a[0] < 20 || b[0] > WW - 20 || riverWet(...a) || riverWet(...b)) continue;
+      const R = riverRoute(...a, ...b); if (!R) continue; n++; let at = a; for (const q of R) { for (let k = 0; k <= 20; k++) { const X = lerp(at[0], q[0], k / 20), Y = lerp(at[1], q[1], k / 20); if (Y < coastY(clamp(X, 0, WW)) - 8) { F.push(`seed ${sd}: through the sea at ${X | 0}, ${Y | 0}`); break; } } at = q; } } }
+  if (n < 5) F.push('only ' + n + ' routes tried'); return F.slice(0, 4); }"""
+
 CHECKS['rivers: ground units cross only at bridges'] = r"""() => { const F = [];
   /* James, 21 Dec: tanks crossed frozen rivers on cross-country runs, and engineers, paratroopers, partisans and
      civilians walked straight through the water. */

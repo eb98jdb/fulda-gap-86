@@ -51,21 +51,24 @@ function roadCrossings() {
 }
 const nearHouse = (x, y, r) => (TERRAIN.houses || []).some(h => { const g = Math.max(0, (h[2] || 0) - 8); return Math.abs(h[0] - x) < r + g && Math.abs(h[1] - y) < r + g; });   /* true-scale houses (20 Dec) */
 // a straight track a-b over dry land: clear of houses, positions and other roads, through little woodland
-function trackOk(a, b, roadEnds) {
+function trackOk(a, b, roadEnds, woods = BR.wood, house = 20) {
   const n = Math.max(2, Math.ceil(dist(a[0], a[1], b[0], b[1]) / 6)); let wood = 0;
   for (let k = 1; k < n; k++) {
     const x = lerp(a[0], b[0], k / n), y = lerp(a[1], b[1], k / n);
     if (riverD(x, y) < 9 && k < n - 1) return false;   // a track does not ford the river itself
-    if (inPosition(x, y, 12) || nearHouse(x, y, 20)) return false;
+    if (inPosition(x, y, 12) || nearHouse(x, y, house)) return false;
     if (k > n * .3 && nearestRoad(x, y).d < 24 && roadEnds.every(r => dist(x, y, r[0], r[1]) > 40)) return false;   // nor run along another road
-    if (blockedAt(x, y, 4, true) && ++wood > n * BR.wood) return false;
+    if (blockedAt(x, y, 4, true) && ++wood > n * woods) return false;
   }
   return true;
 }
-function findBridgeSite(pa = null, from = 200) {
+/* span: for a bridging tank (07zzl_mtu.js), which needs room to line up: how far from the middle of the river its straight run begins and ends,
+   and a check of the ground its bridge will lie on */
+function findBridgeSite(pa = null, from = 200, span = null) {
   if (!RIVERP) return null;
   const T = (G.towers || []).filter(t => !t.lifted).map(t => ({ x: t.x, y: t.y, r: towerRange(t.type, t.level, t.branch), /* support units: no reach, so no threat */ w: t.type === 'trench' ? .6 : 1 }));
-  const X = roadCrossings(), hw = 8 * RIVER_K + 4;
+  const X = roadCrossings(), hw = 8 * RIVER_K + 4, hn = span ? span.near : hw, hf = span ? span.far : hw, trk = span ? span.track : BR.track, det = span ? span.detour : BR.detour;
+  for (const S of span ? span.sites : mtuSites()) X.push(S);
   // per road, once: where it next crosses the river, the fire it has run through so far
   const R = PATHS.map(P => {
     const N = P.pts.length, nextWet = new Array(N).fill(-1), F = new Array(N).fill(0);
@@ -76,31 +79,36 @@ function findBridgeSite(pa = null, from = 200) {
   const cand = [];
   for (let s = BR.step; s < RIVERP.len - BR.step; s += BR.step) {
     const r = pathAt(RIVERP, s); if (r.x < 60 || r.y < 60 || r.x > WW - 60 || r.y > WH - 60) continue;
-    if (X.some(x => dist(x[0], x[1], r.x, r.y) < BR.fromBridges)) continue;   // well away from the road bridges
-    const nx = -Math.sin(r.ang), ny = Math.cos(r.ang), banks = [[r.x - nx * hw, r.y - ny * hw], [r.x + nx * hw, r.y + ny * hw]];
-    if (banks.some(p => nearHouse(p[0], p[1], 20) || inPosition(p[0], p[1], 12))) continue;
-    for (const [near, far] of [[banks[0], banks[1]], [banks[1], banks[0]]]) {
-      PATHS.forEach((A, ia) => { if (pa !== null && ia !== pa) return; const RA = R[ia];
-        for (let i = 0; i < A.pts.length; i++) {
-          const a = A.pts[i], remA = A.len - A.cum[i], l1 = dist(a[0], a[1], near[0], near[1]);
-          if (A.cum[i] < from || remA < 300 || RA.nextWet[i] < 0 || l1 > BR.track || l1 < 20) continue;   // the near road, with the river still ahead
-          if (dist(a[0], a[1], far[0], far[1]) < l1) continue;   // and on the near side
-          PATHS.forEach((B, ib) => { const RB = R[ib];
-            for (let j = 0; j < B.pts.length; j++) {
-              const b = B.pts[j], l2 = dist(b[0], b[1], far[0], far[1]);
-              if (RB.nextWet[j] >= 0 || l2 > BR.track || l2 < 20 || dist(b[0], b[1], near[0], near[1]) < l2) continue;   // across already, on the far side
-              const remB = B.len - B.cum[j]; if (remB < 220) continue;
-              const way = l1 + 2 * hw + l2 + remB, gain = remA - way; if (-gain > BR.detour) continue;
-              const dodge = T.length ? (RA.F[A.pts.length - 1] - RA.F[i]) - chordFire(a, near, T) - chordFire(far, b, T) - (RB.F[B.pts.length - 1] - RB.F[j]) : 0;
-              cand.push({ score: dodge + gain * .25, ia, i, ib, j, near, far, gain, dodge });
-            }
-          });
-        }
-      });
+    if (X.some(x => dist(x[0], x[1], r.x, r.y) < (span ? span.clear : BR.fromBridges))) continue;   // well away from the road bridges
+    for (const turn of span ? span.skew : [0]) {
+      const nx = -Math.sin(r.ang + turn), ny = Math.cos(r.ang + turn);   // a bridging tank may cross a little on the slant
+      if (!span && [-1, 1].some(q => nearHouse(r.x + q * nx * hw, r.y + q * ny * hw, 20) || inPosition(r.x + q * nx * hw, r.y + q * ny * hw, 12))) continue;
+      for (const q of [-1, 1]) {
+        const near = [r.x + q * nx * hn, r.y + q * ny * hn], far = [r.x - q * nx * hf, r.y - q * ny * hf]; if (span && !span.ok(r, -q * nx, -q * ny)) continue;
+        PATHS.forEach((A, ia) => { if (pa !== null && ia !== pa) return; const RA = R[ia];
+          for (let i = 0; i < A.pts.length; i++) {
+            const a = A.pts[i], remA = A.len - A.cum[i], l1 = dist(a[0], a[1], near[0], near[1]);
+            if (A.cum[i] < from || remA < 300 || RA.nextWet[i] < 0 || l1 > trk || l1 < 20) continue;   // the near road, with the river still ahead
+            if (dist(a[0], a[1], far[0], far[1]) < l1) continue;   // and on the near side
+            if (span && !span.turn(a, near, far)) continue;
+            PATHS.forEach((B, ib) => { const RB = R[ib];
+              for (let j = 0; j < B.pts.length; j++) {
+                const b = B.pts[j], l2 = dist(b[0], b[1], far[0], far[1]);
+                if (RB.nextWet[j] >= 0 || l2 > trk || l2 < 20 || dist(b[0], b[1], near[0], near[1]) < l2) continue;   // across already, on the far side
+                if (span && !span.turn(near, far, b)) continue;
+                const remB = B.len - B.cum[j]; if (remB < 220) continue;
+                const way = l1 + hn + hf + l2 + remB, gain = remA - way; if (-gain > det) continue;
+                const dodge = T.length ? (RA.F[A.pts.length - 1] - RA.F[i]) - chordFire(a, near, T) - chordFire(far, b, T) - (RB.F[B.pts.length - 1] - RB.F[j]) : 0;
+                cand.push({ score: dodge + gain * .25, ia, i, ib, j, near, far, gain, dodge });
+              }
+            });
+          }
+        });
+      }
     }
   }
   cand.sort((p, q) => q.score - p.score);
-  const memo = new Map(), ok = (pi, k, q) => { const key = pi + ':' + k + ':' + Math.round(q[0]) + ',' + Math.round(q[1]); if (!memo.has(key)) { const p = PATHS[pi].pts[k]; memo.set(key, trackOk(p, q, [p])); } return memo.get(key); };
+  const memo = new Map(), ok = (pi, k, q) => { const key = pi + ':' + k + ':' + Math.round(q[0]) + ',' + Math.round(q[1]); if (!memo.has(key)) { const p = PATHS[pi].pts[k]; memo.set(key, trackOk(p, q, [p], ...(span ? [span.woods, 14] : []))); } return memo.get(key); };
   for (let c = 0; c < cand.length && memo.size < 3000; c++) {   // each track is walked once, however many crossings share it
     const C = cand[c], a = PATHS[C.ia].pts[C.i], b = PATHS[C.ib].pts[C.j];
     if (!ok(C.ia, C.i, C.near) || !ok(C.ib, C.j, C.far)) continue;
@@ -260,7 +268,7 @@ function bossIntro(e) {
   if (e.type === 'bossCmd') { RADIO.say('scout', SIGHT.bossCmd, { col: '#ff8a6a', pri: 2 }); HINTS.add('bossCmd'); AU.horn(); for (let i = 0; i < 4; i++) spawnEnemy(i < 2 ? 'bmp' : 't80', e.path, Math.max(0, e.d - 30 - i * 26), undefined, e.P); }
 }
 function drawEnemyExtra(c, e) {
-  const x = e.x / 2, y = e.y / 2; drawNewUnitExtra(c, e, x, y);
+  const x = e.x / 2, y = e.y / 2; drawNewUnitExtra(c, e, x, y); drawMtuLaying(c, e);
   if (e.type === 'bossCmd') { for (const [ox, oy, h] of [[-4, -2, 11], [-1, 3, 9], [3, -3, 13]]) { pline(c, x + ox, y + oy, x + ox + 1, y + oy - h, 'rgba(20,20,16,.9)'); c.fillStyle = '#c8281e'; fleck(c, x + ox + 1, y + oy - h, 3, 2); } }
   if (e.type === 'bossSpot') drawAerial(c, SPR.prpRadar, e, SPR.bossSpot.tox, PRP3_AERIAL, e.tang + Math.sin(G.t * 1.3) * 1.3);
   if (e.type === 'eng') { const a = e.ang; pline(c, x + Math.cos(a) * 2, y + Math.sin(a) * 2, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 'rgba(30,30,24,.9)'); c.fillStyle = '#8a8a70'; fleck(c, x + Math.cos(a) * 6, y + Math.sin(a) * 6, 1, 1); }

@@ -3,7 +3,7 @@
 // simply seeing the enemy. Satellite = knowing what is coming; thermals = knowing
 // what to kill first.
 // ---------------------------------------------------------------------------
-function dangerous(e) { return !!(e.def.boss || e.arm >= 3 || e.type === 'shilka' || e.type === 'hind' || e.type === 'eng' || e.type === 'hip' || e.type === 'mi26' || e.type === 'spz' || e.type === 'r145' || e.type === 'stilet' || e.type === 'v80' || SAM_KINDS[e.type] || (e.type === 'grad' && !e.empty)); }
+function dangerous(e) { return !!(e.def.boss || e.arm >= 3 || e.type === 'shilka' || e.type === 'hind' || e.type === 'eng' || e.type === 'hip' || e.type === 'mi26' || e.type === 'spz' || e.type === 'r145' || e.type === 'stilet' || e.type === 'mtu' || e.type === 'v80' || SAM_KINDS[e.type] || (e.type === 'grad' && !e.empty)); }
 const INTEL_SHORT = { inf: 'RIFLES', vdv: 'VDV', eng: 'ENGINEERS', brdm: 'BRDM', bmp: 'BMP', t72: 'T-72', t80: 'T-80', shilka: 'SHILKA', hind: 'HIND', boss: 'COMMAND T-80', bossSpot: 'ARTY SPOTTER', bossCmd: 'COMMAND GROUP', t64: 'T-64', pt76: 'PT-76', grad: 'GRAD', sa8: 'SA-8', sa13: 'SA-13', r145: 'COMMAND POST', btr70: 'BTR-70', hip: 'HIP', spz: 'SPETSNAZ' };
 const ROADN0 = ['North road', 'South road', 'Third road'];
 // on multi-exit maps a road is named after where it leads (Kassel road), unless two roads share an exit

@@ -47,6 +47,9 @@ SCEN['the Blackjack flies over the middle of the battle, sweeping its wings, and
 SCEN['draws at every zoom without dice'] = '() => { ' + START + r"""
   const see = (x, y) => { QUAL.lv = 0; for (const z of [.6, 1, 2, 8]) { setZoom(z); camCentre(x, y); const r = Math.random, a = drawBombers, b = drawMoskits; let n = 0, m = 0; const w = f => c => { m++; Math.random = () => { n++; return r(); }; try { f(c); } finally { Math.random = r; } }; drawBombers = w(a); drawMoskits = w(b); try { renderWorld(); HD.flush(); drawBombers(); } finally { drawBombers = a; drawMoskits = b; } ok(!n, n + ' dice at zoom ' + z); ok(m >= 2, 'not drawn at zoom ' + z); } };
   start(26); station('dd', 800); launchBackfire(); let a = bf(); run(20, () => (G.moskits || []).length === 2); see(G.moskits[0].x, G.moskits[0].y); see(a.x, a.y); start(25); fill(['th']); launchBackfire(); a = bf(); run(20, () => a.x < WW - 100); see(a.x, a.y); start(27); launchBlackjack(); a = jack(); run(20, () => a.x < WW * .5); see(a.x, a.y); return F; }"""
+SCEN['the size written down for each model is its real size, so none is built while the game starts'] = r"""() => { const F = []; S.setup(3);
+  for (const k of ['tu22m', 'tu22m2', 'tu22m1', 'tu22m0', 'tu160', 'tu160a', 'tu160b']) { const s = SPR[k], V = s.make(0), e = Math.hypot(Math.max(-V.x0, V.x0 + V.nx * VX_RES), Math.max(-V.y0, V.y0 + V.ny * VX_RES)), need = Math.ceil(e * 2 * VX_PPM) + 4; if (s.S < need || s.S > need + 1) F.push(`${k}: ${s.S}, needs ${need}`); }
+  return F; }"""
 
 LINES = r"""(() => { const L = [], S = BOMBER_SAY; for (const k of ['land', 'away', 'quit', 'jack', 'jack2']) S[k].forEach(t => L.push(['SABRE 3', t])); for (const k of ['sea', 'jackCmd']) L.push(['BLACKHORSE 6', S[k][0]]); for (const k of ['awacs', 'jackAwacs']) L.push(['MAGIC', S[k][0]]);
   for (const k in CALLNAME) L.push([CALLNAME[k] + ' 1', S.bombs[0]]);

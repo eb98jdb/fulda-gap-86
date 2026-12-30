@@ -33,12 +33,19 @@ SCEN['comes in mission 27 and only where there is sea'] = '() => { ' + START + r
 
 SCEN['three runs, six missiles, fast, over the sea all the way, then home without costing a life'] = '() => { ' + SEA + r"""
   for (const li of [26, 28]) { const e = lun(li, 5), L = G.lives; let shots = 0, runs = 0, fast = 0, turn = 0, a0 = e.ang, far = -1e9, near = 1e9, was = ''; const f0 = lunFire; lunFire = (q, t) => { shots++; near = Math.min(near, coastY(q.x) - q.y); f0(q, t); };
-    let left = -1; try { left = run(150, () => { heal(); if (e.lun.st === 'run') { if (was === 'run') { turn = Math.max(turn, Math.abs(angDiff(a0, e.ang)) * 30); fast = Math.max(fast, e.cs); } if (e.x > 0 && e.x < WW) far = Math.max(far, e.y - coastY(e.x)); } a0 = e.ang; if (was !== 'run' && e.lun.st === 'run') runs++; was = e.lun.st; return !e.alive; }); } finally { lunFire = f0; }
+    let left = -1; try { left = run(150, () => { heal(); G.enemies = G.enemies.filter(q => q === e);   /* only the Lun: a Hind that slips through is not its doing */ if (e.lun.st === 'run') { if (was === 'run') { turn = Math.max(turn, Math.abs(angDiff(a0, e.ang)) * 30); fast = Math.max(fast, e.cs); } if (e.x > 0 && e.x < WW) far = Math.max(far, e.y - coastY(e.x)); } a0 = e.ang; if (was !== 'run' && e.lun.st === 'run') runs++; was = e.lun.st; return !e.alive; }); } finally { lunFire = f0; }
     ok(left > 0, 'it never left'); ok(runs === 3, runs + ' runs'); ok(shots === 6, shots + ' missiles'); ok(fast > 190, 'top speed ' + Math.round(fast)); ok(turn <= LUN.turn + .02, 'it turned at ' + turn.toFixed(2)); ok(far < -40, 'it came within ' + Math.round(-far) + ' of the beach'); ok(G.lives === L || G.civDead, 'it cost ' + (L - G.lives) + ' lives'); ok(!G.enemies.includes(e) || !e.alive, 'still there'); }
   return F; }"""
 
 SCEN['a pair hurts one position badly and never takes a sound one'] = '() => { ' + SEA + r"""
   for (const s of [3, 4, 5]) { const e = lun(26, s); heal(); const n = G.towers.length; let hit = null; run(40, () => { for (const t of G.towers) if (t.thp < t.tmax * .6) hit = t; return e.lun.shot >= 2 && !(G.moskits || []).length; }); run(1); ok(G.towers.length === n, 'a sound position was lost to one pair'); ok(hit, 'nothing was badly hurt'); if (hit) ok(hit.thp > hit.tmax * .1, 'left with ' + Math.round(hit.thp / hit.tmax * 100) + '%'); }
+  return F; }"""
+
+# 30 Dec: it came off a firing run close in and began to go round USS Nassau too late, and flew through her bow
+SCEN['goes round a ship lying where it fires'] = '() => { ' + SEA + r"""
+  for (const dir of [1, -1]) for (const dx of [-420, -300, -180, -60, 60, 180, 300, 420]) { const e = lun(28, 3), S = spawnShip('lha'), L = e.lun; S.x = S.stX = 1230; S.y = laneY(S.x); S.st = 'station'; S.stT = 0; lunBegin(e); L.dir = dir; L.pass = {}; L.tg = G.towers[0]; L.fx = S.x + dx; e.x = dir > 0 ? -190 : WW + 190; e.y = lunLane(e, e.x); e.ang = dir > 0 ? 0 : Math.PI; L.w = 0;
+    let worst = -1e9; run(16, () => { heal(); if (L.st !== 'run') return true; const c = Math.cos(e.ang), q = Math.sin(e.ang); for (const [px, py] of hullPts(seaHull(S))) for (const [u, v] of [[37, 0], [0, 0], [-37, 0], [0, 22], [0, -22], [21, 13], [21, -13], [-36, 15], [-36, -15]]) worst = Math.max(worst, seaHull(S).W - dist(e.x + c * u - q * v, e.y + q * u + c * v, px, py)); });
+    ok(worst < -15, 'flying ' + (dir > 0 ? 'east' : 'west') + ', firing ' + dx + ' from her: ' + worst.toFixed(1)); }
   return F; }"""
 
 SCEN['keeps clear of ships and hovercraft'] = '() => { ' + SEA + r"""

@@ -38,11 +38,11 @@ function lunLane(e, x) {
   const L = e.lun, c = coastY(clamp(x, 0, WW)), u = L.tg ? (x - L.fx) * L.dir : 1e9, k = Math.exp(-((u / LUN.swing) ** 2)); let y = c - lerp(LUN.sea, LUN.close, k);
   for (const h of seaVessels()) {
     if (h.v === e) continue; const s = Math.abs(Math.sin(h.ang)), o = Math.abs(Math.cos(h.ang)), turn = h.v.st === 'out' && h.v.k ? 1 : 0;   /* a ship leaving comes about: allow her the room */
-    const hx = h.L * Math.max(o, turn) + h.W * s, hy = h.L * Math.max(s, turn) + h.W * o, far = Math.abs(x - h.x) - hx - LUN.len; if (far > 380) continue;
-    const up = h.y - hy - LUN.half - 24, dn = h.y + hy + LUN.half + 24, id = h.v.id, f = 1 - clamp((far - 130) / 250, 0, 1);
+    const hx = h.L * Math.max(o, turn) + h.W * s, hy = h.L * Math.max(s, turn) + h.W * o, far = Math.abs(x - h.x) - hx - LUN.len; if (far > 620) continue;
+    const up = h.y - hy - LUN.half - 24, dn = h.y + hy + LUN.half + 24, id = h.v.id, f = 1 - clamp((far - 260) / 360, 0, 1);   /* begun early: fresh from a firing run close in, it needs a third of the map to get out round her */
     if (!(id in L.pass)) L.pass[id] = up < 20 && dn < c - LUN.half - 6;   /* seaward or landward of her, settled once: it can't change sides close in */
     const to = L.pass[id] ? dn : up;
-    if (y > up - 1 && y < dn + 1) y = lerp(y, to, f * f * (3 - 2 * f));
+    if (L.pass[id] ? y < to : y > to) y = lerp(y, to, f * f * (3 - 2 * f));
   }
   return y;
 }

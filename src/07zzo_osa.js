@@ -34,7 +34,7 @@ ORDER.la = ['The Navy', 'Tomahawks from the sea', 'An American submarine has bee
 Object.assign(STRIKE_N, { u206: 'Type 206 submarine (West Germany)', la: 'Tomahawk missiles (US Navy)' });
 
 // ------------------------------------ Osa ------------------------------------
-const osaMates = e => G.enemies.filter(q => q.type === 'osa' && q.alive && q !== e);
+const OSA_GAP = 34, osaMates = e => G.enemies.filter(q => q.type === 'osa' && q.alive && q !== e);
 function osaSpawn(e) {
   const m = osaMates(e)[0], s = e.sub; s.slot = m ? 1 - m.sub.slot : 0; if (m) s.dir = m.sub.dir; s.st = 'in'; s.d = 0; osaIn(e);
   if (!m) { RADIO.say('scout', OSASAY.see, { pri: 2, col: '#ff8a6a', delay: 2, key: 'osaS', gap: 30 }); HINTS.add('osa', 3); }
@@ -53,6 +53,7 @@ function updOsa(e, dt) {
     if (!s.tg || s.n <= 0 || s.t > 14) osaOut(e); else if (Math.abs(angDiff(e.ang, want)) < .16 && (s.cd -= dt) <= 0) { if (s.shot >= K.pair) osaOut(e); else { osaFire(e, s.tg); s.cd = K.gap; } }
   } else { want = Math.atan2(lane - 8 - e.y, -s.dir * 130); if (s.dir > 0 ? e.x < -80 : e.x > WW + 80) { if (s.n <= 0 || s.fled || s.visit >= K.visits) { e.alive = false; e.left = true; if (!osaMates(e).length) RADIO.say('scout', OSASAY.home, { pri: 1, key: 'osaH', gap: 30 }); } else { s.st = 'away'; s.wait = rand(...K.away); } return; } }
   e.ang = turnTo(e.ang, want, K.turn * dt); s.v += (v - s.v) * Math.min(1, dt * (v < s.v ? .9 : .7)); e.x += Math.cos(e.ang) * s.v * dt; e.y = clamp(e.y + Math.sin(e.ang) * s.v * dt, 22, Math.max(40, laneY(clamp(e.x, 0, WW)) - 30)); e.stopped = false; e.tang = e.ang; e.cs = s.v;
+  for (const m of osaMates(e)) if (m.sub.st !== 'away') { const dx = e.x - m.x, dy = e.y - m.y, d = Math.hypot(dx, dy) || 1, k = (OSA_GAP - d) * Math.min(1, dt * 5); if (k > 0) { e.x += (dx / d || s.slot * 2 - 1) * k; e.y = clamp(e.y + dy / d * k, 22, Math.max(40, laneY(clamp(e.x, 0, WW)) - 30)); } }   // they keep a boat's length apart, also when the lane is narrow
   if (!s.fled && e.hp < e.max * K.flee) { s.fled = true; osaOut(e); }
   /* the wake: two furrows from the bow, a boiling white patch behind the three screws */
   if ((s.trT = (s.trT || 0) - dt) <= 0) { s.trT = .05; const [x, y] = subAt(e, -18); s.trail.push({ x, y, ang: e.ang, t: 0, v: s.v }); } for (const p of s.trail) p.t += dt; while (s.trail.length && s.trail[0].t > 3) s.trail.shift();

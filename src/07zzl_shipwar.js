@@ -12,7 +12,7 @@ const SHIPW = { hp: { dd: 600, lst: 550, lha: 1300, bb: 3200 }, burn: .7, limp: 
   reply: { dd: { k: 'dd5', r: 330, dmg: 70, cd: 2.4 }, bb: { k: 'bb5', r: 300, dmg: 55, cd: 1.2 } },
   aist: { r: 190, gap: .12, burst: [.9, 1.5], rest: [1.4, 2.4], dmg: 1.7 }, sink: 26, raft: 70 };
 /* where the Phalanx mounts stand on each model (02zb_ships.js), in art pixels */
-const CIWS_AT = { dd: [[-15, -3], [11.6, 3.2]], bb: [[-8.6, -3.7], [-8.6, 3.7], [7.9, -3.1], [7.9, 3.1]], lha: [[-17.3, 5.4]], lst: [[-23, -4.6], [-23, 4.6]] };
+const CIWS_AT = { dd: [[-15, -3], [11.6, 3.2]], bb: [[-8.6, -3.7], [-8.6, 3.7], [7.9, -3.1], [7.9, 3.1]], lha: [[-17.3, 5.4]], lst: [[.2, -4.9], [.2, 4.9]] };
 const SHIPSAY = {
   inb: 'Vampire, vampire! Missile inbound!', got: 'Got it! Splash one missile!', hit: 'We are hit! Damage control parties to the fire!', bbHit: 'We took a hit. The armour held.',
   limp: 'We are badly hurt. We have to pull off the line.', out: 'The fires are out. We are still here.', sam: 'Sea Sparrow away!', deck: 'We have lost our deck. We are diverting.',

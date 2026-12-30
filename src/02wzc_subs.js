@@ -17,7 +17,7 @@ const subLimber = (A, x0, x1, w, step = 2.2, l = 1.1) => { for (const s of [-1, 
 // ------------------------------------ Juliett, Project 651 ------------------------------------
 /* 85.9 by 9.7 m. Four missile containers in two pairs, one ahead of the sail and one behind, that tilt up at their forward end; behind
    each pair the notches in the hull that carry the blast of the motors away; two shafts in nozzles at the stern */
-const JUL_BOX = [[14.2, 26.8], [-23.6, -11]], JUL_Y = 1.75, JUL_LIFT = 4;   // back end and front end of each pair; how far to the side; pictures between flat and raised
+const JUL_BOX = [[14.2, 26.8], [-18.6, -6.4]], JUL_Y = 1.75, JUL_LIFT = 4;   // back end and front end of each pair; how far to the side; pictures between flat and raised
 function subJulietHull(up = 0) {
   const A = subAir(85.9, 9.7, 13), skin = subSkin(SUBC.rub, 311), low = subSkin(SUBC.wet, 312);
   /* the outer hull with its flat casing on top: full amidships, a rounded bow, a long fine stern */
@@ -42,13 +42,13 @@ function subJulietHull(up = 0) {
   for (const x of [31, -30.4]) A.dome(x, 0, 1.15, 1.15, 3.2, 3.95, SUBC.rubL).paint(x - 1.2, x + 1.2, -1.2, 1.2, (X, Y) => { const d = Math.hypot(X - x, Y); return d < 1.15 && d > .8 ? SUBC.steel : 0; });
   A.dome(-33.6, 0, .75, .75, 3, 3.8, SUBC.red).dome(39, 0, .6, .6, 3, 3.9, SUBC.steel);
   for (const s of [-1, 1]) for (const x of [34.4, 28.6, -28.8, -35]) A.box(x - .5, x + .5, s * 1.9 - .32, s * 1.9 + .32, 3, 3.9, SUBC.steel);
-  subLimber(A, -26, -11, 3.4); subLimber(A, -9, 12, 3.4); subLimber(A, 28, 36, 2.9);
+  subLimber(A, -27, -23.4, 3.4); subLimber(A, -18, -6.6, 3.4); subLimber(A, -5, 9.4, 3.4); subLimber(A, 28, 36, 2.9);
   /* stern planes and the nozzles just under water, the upper rudder standing out of it */
   A.wing([[-36.6, 1], [-38.4, 4.4], [-40.8, 4.4], [-41.4, .8]], .1, .5, SUBC.wet); for (const s of [-1, 1]) A.fill(-41.8, -39.4, s * 2.3 - 1.05, s * 2.3 + 1.05, -.4, .5, null, SUBC.rubD);
   A.fin(-37.4, -41.8, -39, -41.6, 0, .4, 3.6, SUBC.rubL, 0, .7);
   subWear(A, -40, 42, 4.6, 314);
   if (vxClose()) {   // from close above: the railing's stanchions, tie-downs on the containers, seams of the escape hatches
-    for (let x = -36; x < 40; x += 2.6) if (!JUL_BOX.some(([a, b]) => x > a - 4.4 && x < b + 1) && !(x > -9 && x < 12)) for (const s of [-1, 1]) A.box(x - .15, x + .15, s * 2.5 - .15, s * 2.5 + .15, 3.2, 4.3, SUBC.steel);
+    for (let x = -36; x < 40; x += 2.6) if (!JUL_BOX.some(([a, b]) => x > a - 4.4 && x < b + 1) && !(x > -6 && x < 16)) for (const s of [-1, 1]) A.box(x - .15, x + .15, s * 2.5 - .15, s * 2.5 + .15, 3.2, 4.3, SUBC.steel);
     for (const [x, y] of [[31, 0], [-30.4, 0]]) A.box(x - .7, x + .7, y - .14, y + .14, 3.8, 4.2, SUBC.steel).box(x - .14, x + .14, y - .7, y + .7, 3.8, 4.2, SUBC.steel);
   }
   return A.V;
@@ -56,7 +56,7 @@ function subJulietHull(up = 0) {
 /* the sail: long and low, the bridge a third of the way back, its forward end the housing of the guidance radar, which swings right round
    so that the dish faces ahead. turn: 0 shut, 1 the dish out */
 function subJulietSail(turn = 0) {
-  const A = subAir(24, 6, 13), skin = subSkin(SUBC.rub, 316, 1.6), X = 1.5;   // X: the middle of the sail, forward of the hull's
+  const A = subAir(24, 6, 13), skin = subSkin(SUBC.rub, 316, 1.6), X = 5;   // X: the middle of the sail, forward of the hull's
   A.fill(-10, 10, -1.9, 1.9, 0, 7.6, (x, y, z) => { const w = x > 6 ? 1.75 * Math.sqrt(Math.max(0, 1 - ((x - 6) / 3.6) ** 2 * .75)) : x < -4 ? 1.75 * clamp((x + 10.4) / 6.4, .1, 1) ** .7 : 1.75; return Math.abs(y) <= w && z <= 7.4 - Math.max(0, -x - 4) * .16; }, (x, y) => skin(x + 30, y));
   /* the open bridge: a dark well with a windscreen and two men in it */
   A.fill(.6, 3.8, -1, 1, 6, 7.8, null, SUBC.well).box(3.8, 4.2, -1.1, 1.1, 7, 8, SUBC.glass);

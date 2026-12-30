@@ -18,7 +18,7 @@ Object.assign(THREAT, { whiskey: 'Old torpedo submarine that hunts your ships. I
 Object.assign(NAME1, { whiskey: 'a submarine' }); Object.assign(SHORT, { whiskey: 'submarine' }); Object.assign(PLURAL, { whiskey: 'Whiskey-class submarines' }); Object.assign(INTEL_SHORT, { whiskey: 'WHISKEY' });
 Object.assign(ENEMY_INFO, { whiskey: { title: 'Project 613 "Whiskey" torpedo submarine', weap: '4 bow and 2 stern tubes, 12 torpedoes', weak: 'Slow and thirty years old. The sea here is too shallow to hide it while it aims. It cannot harm anything ashore.' } });
 HINT_TXT.whiskey = ['Torpedo submarine', 'The Whiskey comes for your ships. Before it fires, its tower breaks the surface for a few seconds: artillery and naval guns can hit it then. Torpedoes leave a track of bubbles, and a ship tries to get out of the way. The destroyer finds it with sonar (the blue circle) and sends torpedoes and her helicopter after it.'];
-AIM_MORE.whiskey = 34; MAV_PRI.whiskey = 5; SUB_SAIL.whiskey = .6;
+AIM_MORE.whiskey = 34; MAV_PRI.whiskey = 5; SUB_SAIL.whiskey = 3.9;
 Object.assign(AIR_ID, { sh2: ['SH-2F Seasprite', 'HSL-34 "Gray Checkers", US Navy, aboard USS Caron, with sonobuoys and Mk 46 torpedoes'] }); Object.assign(AIR_HELI, { sh2: 1 });
 
 // ------------------------------------ one ship at a time ------------------------------------

@@ -68,30 +68,41 @@ function vxHawkRadar() {
 // ------------------------------ Striker ------------------------------
 function vxStrikerHull(ph = 0) {   // FV102: the Scorpion's hull, 4.8 x 2.2 m, with a taller back
   const V = new Vox(-2.7, 2.7, -1.35, 1.35, 2.2).slim(.94, .86), c = hvGB(23); hvTracks(V, -2.4, 2.4, 1.15, .45, .75, ph);
-  V.box(-2.35, 1.1, -1.05, 1.05, .6, 1.5, c); V.slope(1.1, 2.5, -1.05, 1.05, .35, 1.1, 1.5, 2.5, .7, c);
+  V.box(-2.35, 1.1, -1.05, 1.05, .6, 1.5, c); V.box(-2.35, 1.1, -1.28, 1.28, .85, 1.5, c); V.slope(1.1, 2.5, -1.25, 1.25, .8, 1.1, 1.5, 2.5, .85, c); V.slope(1.1, 2.5, -1.05, 1.05, .35, 1.1, 1.5, 2.5, .7, c);
   V.fill(1.55, 2.3, -.95, .95, .7, 1.5, (x, y, z) => { const t = 1.5 - (x - 1.1) * .571; return z <= t + .1 && z > t - .12; }, (x, y) => x < 1.65 || x > 2.2 || Math.abs(y) > .85 ? HV_GBK : HV_GBL);   // the trim board folded on the nose
-  hvHatch(V, 1.0, -.6, 1.5, .34, HV_GBK, HV_GBL); V.box(.45, 1.35, .1, .9, 1.4, 1.56, hvGrille); V.box(-.2, .8, 1.0, 1.2, 1.2, 1.5, VXC.black); V.box(-.1, .7, 1.02, 1.18, 1.45, 1.56, VXC.steel);   // the driver, the engine's louvres and its silencer
-  hvHatch(V, .15, -.5, 1.62, .32, HV_GBK, HV_GB); V.box(-.05, .3, .15, .5, 1.5, 1.95, HV_GB); V.box(.3, .4, .2, .45, 1.65, 1.9, VXC.glass);   // the commander, and the guidance sight
-  for (const s of [-1, 1]) { V.box(1.95, 2.15, s < 0 ? -.95 : .72, s < 0 ? -.72 : .95, .95, 1.28, VXC.lamp); for (let i = 0; i < 3; i++) V.cyl('x', 0, s * (.62 + i * .16), 1.2, .08, 2.2 - i * .08, 2.45 - i * .08, VXC.black); V.box(-2.2, -.5, s < 0 ? -1.3 : 1.05, s < 0 ? -1.05 : 1.3, .85, 1.3, (x, y) => Math.abs(x + 1.35) < .06 ? HV_GBK : c(x, y)); }   // lamps, smoke dischargers, bins along the back
+  hvHatch(V, 1.0, -.6, 1.5, .34, HV_GBK, HV_GBL); V.box(.45, 1.35, .1, .9, 1.4, 1.56, hvGrille); V.box(.3, 1.2, 1.0, 1.2, 1.4, 1.56, VXC.black); V.box(.4, 1.1, 1.02, 1.18, 1.5, 1.62, VXC.steel);   // the driver, the engine's louvres and its silencer
+  hvHatch(V, -.15, -.4, 1.62, .5, HV_GBK, HV_GB); V.cyl('z', -.15, -.4, 0, .26, 1.7, 1.85, HV_GBL); V.cyl('z', -.2, .55, 0, .34, 1.5, 1.75, HV_GBK); V.box(-.4, .02, .35, .75, 1.7, 2.0, HV_GB); V.box(.02, .12, .4, .7, 1.75, 1.95, VXC.glass);   // the commander, and the guidance sight
+  for (const s of [-1, 1]) { V.box(1.95, 2.15, s < 0 ? -.95 : .72, s < 0 ? -.72 : .95, .95, 1.28, VXC.lamp); for (let i = 0; i < 3; i++) V.cyl('x', 0, s * (.62 + i * .16), 1.2, .08, 2.2 - i * .08, 2.45 - i * .08, VXC.black); KIT.line(V, -2.3, s * 1.2, 1.0, s * 1.2, .25); }   // lamps, smoke dischargers, bins along the back
   V.cyl('y', -2.45, 0, 1.25, .17, -.85, .85, rgba(116, 112, 76)); for (const y of [-.5, .5]) V.box(-2.62, -2.3, y - .05, y + .05, 1.1, 1.45, HV_GBK); return V;   // a rolled camouflage net
 }
 const SWING_LID = [rgba(118, 132, 78), rgba(104, 118, 68)];
 /* the bin of five Swingfires across the back; gone: how many tubes are empty, their lids hinged up and the dark showing */
 function vxStrikerTur(gone = 0) {
-  const V = new Vox(-1.4, 1.5, -1.25, 1.25, 2.7).slim(.94, .86), c = hvGB(24); V.box(-1.05, 1.05, -1.1, 1.1, 1.5, 2.0, c); V.box(-1.2, -1.0, -1.1, 1.1, 1.5, 2.2, HV_GBK);
-  for (let i = 0; i < 5; i++) { const y = -.86 + i * .43, open = [2, 1, 3, 0, 4].indexOf(i) < gone;
-    if (open) { V.box(-1.0, 1.05, y - .15, y + .15, 1.7, 2.0, VXC.black); V.box(-.95, .9, y - .1, y + .1, 1.6, 1.72, VXC.metal); }
-    else { V.box(-1.0, 1.05, y - .15, y + .15, 1.95, 2.2, SWING_LID[i & 1]); V.box(.95, 1.15, y - .15, y + .15, 1.65, 2.2, rgba(150, 142, 96)); V.box(1.1, 1.2, y - .07, y + .07, 1.85, 2.0, HAWK_R); }
-    for (const x of [-.55, .45]) V.box(x, x + .1, y - .2, y + .2, 1.95, open ? 2.05 : 2.26, HV_GBK); }
-  for (const s of [-1, 1]) V.box(-1.05, 1.1, s < 0 ? -1.2 : 1.08, s < 0 ? -1.08 : 1.2, 1.55, 2.25, c); return V;
+  const V = new Vox(-1.4, 1.5, -1.25, 1.25, 2.7).slim(.94, .86), c = hvGB(24); V.box(-.9, .5, -.8, .8, 1.5, 2.0, c); V.box(-1.0, -.85, -.85, .85, 1.5, 2.2, HV_GBK);   // 1.35 by 1.5 m at the very back: a Swingfire is only 1.07 m long
+  for (let i = 0; i < 5; i++) { const y = -.66 + i * .33, open = [2, 1, 3, 0, 4].indexOf(i) < gone;
+    if (open) { V.box(-.85, .5, y - .13, y + .13, 1.7, 2.0, VXC.black); V.box(-.8, .4, y - .1, y + .1, 1.6, 1.72, VXC.metal); }
+    else { V.box(-.85, .5, y - .13, y + .13, 1.95, 2.2, SWING_LID[i & 1]); V.box(.42, .6, y - .13, y + .13, 1.65, 2.2, rgba(150, 142, 96)); V.box(.55, .65, y - .07, y + .07, 1.85, 2.0, HAWK_R); }
+    if (i) V.box(-.85, .6, y - .22, y - .11, 1.7, 2.24, VXC.black);   // the gap between one tube and the next
+   
+    for (const x of [-.5, .15]) V.box(x, x + .1, y - .16, y + .16, 1.95, open ? 2.05 : 2.26, HV_GBK); }
+  for (const s of [-1, 1]) V.box(-.95, .55, s < 0 ? -.96 : .84, s < 0 ? -.84 : .96, 1.55, 2.25, c); return V;
+}
+/* the FV432's roof, from the plan: the engine's louvres on the left with the silencer running back from them, the driver on the right, the
+   commander behind him, and the great round hatch aft. X: the middle of the hull; k squeezes the rear for the short-bodied Viper tug */
+function fv432Roof(V, X, z, back = 2.4) {
+  V.box(X + .15, X + 1.05, -1.1, -.15, z, z + .12, hvGrille); V.box(X + 1.15, X + 1.75, -1.1, 0, z - .15, z + .08, hvGrille);
+  V.cyl('x', 0, -1.12, z + .14, .1, X - 1.5, X - .1, VXC.steel); V.cyl('x', 0, -1.12, z + .14, .13, X - 1.2, X - .4, VXC.black);   // the silencer
+  hvHatch(V, X + 1.35, .65, z, .32, HV_GBK, HV_GBL, false); V.box(X + 1.65, X + 1.75, .45, .85, z, z + .15, VXC.glass);
+  V.cyl('z', X + .55, .55, 0, .48, z - .05, z + .25, HV_GBK); V.cyl('z', X + .55, .55, 0, .36, z + .2, z + .38, HV_GBL); V.box(X + .95, X + 1.05, .4, .7, z + .1, z + .3, VXC.glass);
+  const r = back > 2 ? .85 : .62, h = X - (back > 2 ? 1.05 : .95); V.cyl('z', h, 0, 0, r, z - .05, z + .1, HV_GBK); V.cyl('z', h, 0, 0, r - .1, z + .05, z + .16, HV_GB); V.box(h - r + .1, h + r - .1, -.06, .06, z + .1, z + .2, HV_GBK);
 }
 // ------------------------------ Giant Viper ------------------------------
 /* FV432 pulling the trailer; fill: 0 fired and empty, up to 3 full of folded hose with the rockets on the rail */
 function vxViper(ph = 0, fill = 3) {
   const V = new Vox(-5.4, 3.2, -1.5, 1.5, 2.6), c = hvGB(31), X = .9; hvTracks(V, -2.2 + X - .1, 2.9, 1.4, .42, .85, ph);
-  V.box(-1.5, 1.8, -1.3, 1.3, .7, 1.85, c); V.slope(1.8, 2.7, -1.2, 1.2, .4, 1.8, 1.85, 2.7, 1.0, c); hvHatch(V, 1.35, -.7, 1.85, .34, HV_GBK, HV_GBL); V.cyl('z', .45, .1, 0, .42, 1.8, 2.15, HV_GBK); V.cyl('z', .45, .1, 0, .3, 2.0, 2.25, HV_GBL); V.box(.85, 1.65, .3, 1.1, 1.8, 1.95, hvGrille);
-  V.cyl('z', -.7, 0, 0, .65, 1.8, 1.95, HV_GBK); V.cyl('z', -.7, 0, 0, .55, 1.85, 2.0, HV_GB); V.box(-.75, -.6, -.55, .55, 1.9, 2.1, HV_GBK);   // the two halves of the big round hatch
-  for (const s of [-1, 1]) { V.box(2.15, 2.35, s < 0 ? -1.15 : .9, s < 0 ? -.9 : 1.15, 1.2, 1.55, VXC.lamp); V.box(-1.4, -.3, s < 0 ? -1.48 : 1.28, s < 0 ? -1.28 : 1.48, 1.0, 1.55, HV_GBL); } V.box(.3, 1.2, 1.28, 1.46, 1.3, 1.6, VXC.black);
+  V.box(-1.5, 1.8, -1.3, 1.3, .7, 1.85, c); V.slope(1.8, 2.7, -1.2, 1.2, .4, 1.8, 1.85, 2.7, 1.0, c); fv432Roof(V, .25, 1.85, 1.65);
+  
+  for (const s of [-1, 1]) { V.box(2.15, 2.35, s < 0 ? -1.15 : .9, s < 0 ? -.9 : 1.15, 1.2, 1.55, VXC.lamp); V.box(-1.4, -.3, s < 0 ? -1.48 : 1.28, s < 0 ? -1.28 : 1.48, 1.0, 1.55, HV_GBL); } 
   V.box(-2.4, -1.5, -.08, .08, .5, .65, VXC.metal); for (const s of [-1, 1]) { V.cyl('y', -3.6, 0, .45, .45, s < 0 ? -1.35 : 1.0, s < 0 ? -1.0 : 1.35, VXC.rub); V.box(-4.1, -3.1, s < 0 ? -1.38 : .95, s < 0 ? -.95 : 1.38, .9, 1.02, HV_GBK); } V.box(-4.9, -2.4, -.95, .95, .5, .8, HV_GBK);
   for (const s of [-1, 1]) V.box(-4.95, -2.35, s < 0 ? -1.0 : .85, s < 0 ? -.85 : 1.0, .8, 1.35, c); V.box(-5.0, -4.8, -1.0, 1.0, .8, 1.35, c); V.box(-2.5, -2.3, -1.0, 1.0, .8, 1.35, c); V.box(-4.8, -2.5, -.85, .85, .8, .88, VXC.black);
   if (fill) V.fill(-4.8, -2.5, -.85, .85, .8, .85 + fill * .15, (x, y) => fill > 2 || x < -4.8 + fill * .85, (x, y) => ((Math.floor(y * 5 + 40) + (Math.floor((x + 5) * 1.2) & 1)) & 1) ? HOSE[1] : HOSE[0]);   // the hose, folded to and fro
@@ -125,7 +136,7 @@ function vxLanceTur(gone = 0) {   // the launching rail, with or without its mis
 /* the M688 that brings the next missile, with its crane; empty once that has been lifted off */
 function vxLanceLoader(empty = 0) { const V = new Vox(-3.6, 3.4, -1.5, 1.5, 2.6); hvLanceHull(V, hvUS(91), 0); V.box(1.05, 1.5, -.35, .35, 1.0, 2.0, HV_LT); V.cyl('z', 1.25, 0, 0, .3, 1.9, 2.2, VXC.natoK); for (const x of [-2.2, .2]) V.box(x, x + .25, -.7, .7, 1.0, 1.35, VXC.wood); if (!empty) { const M = new Vox(-3.6, 3.4, -1.5, 1.5, 2.6); hvLance(M, 1.65); for (let i = 0; i < M.c.length; i++) { const x = i % M.nx; if (M.c[i] && x >= 6 && !V.c[i - 6]) V.c[i - 6] = M.c[i]; } } return V; }
 // ------------------------------ the sets ------------------------------
-const STRIKER_TOX = -1.27, LANCE_TOX = -.2, HV_TIPS = 4;
+const STRIKER_TOX = -1.3, LANCE_TOX = -.2, HV_TIPS = 4;
 /* a launcher at every stage: g of its missiles gone, and HV_TIPS steps from lo to hi radians nose-up. Frame g * HV_TIPS + step */
 function fillSet(make, n, lo, hi) {
   const Ks = {}, s = vxSet(p => { const u = vxK(), K = Ks[u] || (Ks[u] = []); const f = Math.round(p * n * HV_TIPS), g = Math.floor(f / HV_TIPS), a = lo + (hi - lo) * (f % HV_TIPS) / (HV_TIPS - 1); if (a < .02) return make(g); if (!K[g]) { K[g] = vxSkin(make(g)); K[g].cz = 14 * u; } return vxTip(K[g], a); }, n * HV_TIPS); return s;

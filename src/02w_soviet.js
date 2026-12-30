@@ -379,6 +379,7 @@ function vxBMDTur() {
 }
 // ---- 9K35 Strela-10 (SA-13), 1986: MT-LB hull 6.45 x 2.85 m, flat-sided box, launch turret with four missile boxes behind the middle ----
 const SA13_G = rgba(98, 107, 66), SA13_G2 = rgba(85, 94, 57), SA13_LT = rgba(120, 128, 82), SA13_DK = rgba(56, 62, 40), SA13_BOX = rgba(150, 156, 110), SA13_DISH = rgba(150, 154, 124), SA13_SCOPE = rgba(48, 66, 70);
+const SA13_Y = [-.96, -.62, .3, .64];   // the four boxes, two close pairs: 1.9 m over all
 const SA13_TOX = -.8;   // launcher pivot, behind the middle
 function vxSA13Hull(ph = 0) {
   const V = new Vox(-3.4, 3.4, -1.55, 1.55, 2.5), cam = vxCamo([SA13_G, SA13_G2], .35, 141, [.68, .32]);
@@ -394,17 +395,17 @@ function vxSA13Hull(ph = 0) {
   // two windscreens in the front slope, driver left and commander right with a hatch each behind
   for (const s of [-1, 1]) {
     V.box(2.4, 2.65, s < 0 ? -1.05 : .25, s < 0 ? -.25 : 1.05, 1.3, 1.62, SA13_SCOPE); V.box(2.3, 2.4, s < 0 ? -1.1 : .2, s < 0 ? -.2 : 1.1, 1.6, 1.72, SA13_LT);
-    V.cyl('z', 1.85, s * .65, 0, .33, 1.6, 1.72, SA13_DK); V.cyl('z', 1.85, s * .65, 0, .23, 1.7, 1.78, SA13_LT);
+    V.cyl('z', 1.3, s * .7, 0, .36, 1.6, 1.72, SA13_DK); V.cyl('z', 1.3, s * .7, 0, .26, 1.7, 1.78, SA13_LT);
     V.box(2.75, 2.95, s < 0 ? -1.25 : 1.05, s < 0 ? -1.05 : 1.25, 1.0, 1.4, VXC.lamp);   // headlamps
   }
   // engine behind the cab: grille on the left of the roof, exhaust on the right
-  V.box(.55, 1.35, -1.1, .2, 1.6, 1.74, (x) => (Math.floor(x * 5 + 40.01) & 1) ? VXC.black : SA13_DK);
-  V.box(.6, 1.3, .7, 1.1, 1.6, 1.76, VXC.metal); V.box(.7, 1.2, 1.1, 1.3, 1.6, 1.74, VXC.black);
+  V.box(-.3, .95, -1.28, -.82, 1.6, 1.74, (x) => (Math.floor(x * 5 + 40.01) & 1) ? VXC.black : SA13_DK);
+  V.box(-.3, .9, -.72, .5, 1.6, 1.72, SA13_LT); V.box(.3, .75, -.2, .2, 1.7, 1.78, SA13_DK); V.box(.2, .9, .85, 1.1, 1.6, 1.76, VXC.metal); V.box(.3, .8, 1.1, 1.3, 1.6, 1.74, VXC.black);   // its big cover plate beside the grille
   V.cyl('z', SA13_TOX, 0, 0, 1.0, 1.6, 1.72, SA13_DK);   // turret ring
   // two roof hatches and the doors at the stern
   for (const s of [-1, 1]) { V.box(-2.95, -2.2, s < 0 ? -1.0 : .15, s < 0 ? -.15 : 1.0, 1.6, 1.72, SA13_DK); V.box(-2.85, -2.3, s < 0 ? -.9 : .25, s < 0 ? -.25 : .9, 1.7, 1.78, SA13_LT); V.box(-3.3, -3.2, s < 0 ? -.95 : .1, s < 0 ? -.1 : .95, .7, 1.45, SA13_DK); }
-  KIT.cable(V, [[2.3, -1.2], [1.0, -1.25], [0, -1.2]]); KIT.roll(V, 'y', -1.1, 1.1, -3.05, 1.8, .15); KIT.stain(V, 1.0, -.2, 1.15, .2, .8); KIT.cans(V, .55, .3, 1.6, 1, 'x'); for (const s of [-1, 1]) KIT.rail(V, -2.1, -1.4, s * 1.22, 1.6, SA13_LT); KIT.line(V, 1.45, -1.2, 1.45, 1.2, .3); KIT.whip(V, 1.35, 1.1, -1.5, .15); KIT.code(V, 2.75, -.4, .8);
-  KIT.man(V, 1.85, .65, 1.75, { r: .24, h: rgba(40, 40, 42), b: rgba(74, 76, 80), pad: true });
+  KIT.cable(V, [[2.3, -1.2], [1.0, -1.25], [0, -1.2]]); KIT.roll(V, 'y', -1.1, 1.1, -3.05, 1.8, .15); KIT.stain(V, 1.0, -.2, 1.15, .2, .8);  for (const s of [-1, 1]) KIT.rail(V, -2.1, -1.4, s * 1.22, 1.6, SA13_LT); KIT.line(V, 2.05, -1.2, 2.05, 1.2, .3); KIT.whip(V, 1.0, 1.2, -1.5, .15); KIT.code(V, 2.75, -.4, .8);
+  KIT.man(V, 1.3, .7, 1.75, { r: .24, h: rgba(40, 40, 42), b: rgba(74, 76, 80), pad: true });
   return V;
 }
 function vxSA13Tur() {
@@ -413,23 +414,25 @@ function vxSA13Tur() {
   V.fill(.4, 1.0, -.45, .45, 1.8, 2.35, (x, y, z) => z <= 2.35 - (x - .4) * .8, cam);
   V.fill(.55, 1.05, -.35, .35, 1.9, 2.35, (x, y, z) => z <= 2.35 - (x - .4) * .8 && z > 2.2 - (x - .4) * .8, SA13_SCOPE);   // his big sloped window
   V.box(-.25, .15, -.2, .2, 2.2, 2.55, SA13_DK);   // post
-  V.box(-.35, .05, -1.3, 1.3, 2.4, 2.55, SA13_DK);   // cross-beam
+  V.box(-.35, .05, -1.0, 1.0, 2.4, 2.55, SA13_DK);   // cross-beam
   // four boxed missiles in two pairs, noses raised a little, with dark covers front and back
-  for (const y of [-1.35, -.9, .55, 1.0]) {
+  for (const y of SA13_Y) {
     const top = (x) => 2.85 + x * .12;
-    V.fill(-1.0, 1.4, y, y + .35, 2.4, 3.2, (x, py, z) => z <= top(x) && z >= top(x) - .35, SA13_BOX);
-    for (const [a, b] of [[1.3, 1.4], [-1.0, -.9]]) V.fill(a, b, y, y + .35, 2.4, 3.2, (x, py, z) => z <= top(x) + .05 && z >= top(x) - .35, VXC.black);
-    V.fill(.3, .4, y, y + .35, 2.4, 3.2, (x, py, z) => z <= top(x) + .05 && z >= top(x) - .15, SA13_DK);   // strap
+    V.fill(-.95, 1.2, y, y + .32, 2.4, 3.2, (x, py, z) => z <= top(x) && z >= top(x) - .35, SA13_BOX);
+    for (const [a, b] of [[1.1, 1.2], [-1.0, -.9]]) V.fill(a, b, y, y + .32, 2.4, 3.2, (x, py, z) => z <= top(x) + .05 && z >= top(x) - .35, VXC.black);
+    V.fill(.3, .4, y, y + .32, 2.4, 3.2, (x, py, z) => z <= top(x) + .05 && z >= top(x) - .15, SA13_DK);   // strap
   }
+  for (const y of [-.67, .59]) V.fill(-1.0, 1.2, y, y + .1, 2.4, 3.2, (x, py, z) => z <= 2.88 + x * .12 && z >= 2.5 + x * .12, VXC.black);   // the seam between the two boxes of a pair
+  V.box(-1.0, -.4, -.3, .3, 2.0, 2.3, SA13_DK); V.box(-.9, -.6, -.2, .2, 2.25, 2.4, SA13_LT);
   // range radar dish between the pairs, leaning back so that its face shows, and the tracker above it
-  V.fill(-.15, .55, -.45, .45, 2.4, 3.1, (x, y, z) => Math.hypot((x - .2) * 1.35, y) <= .44 && Math.abs(z - (2.8 - (x - .2) * .6)) <= .13, (x, y) => Math.hypot((x - .2) * 1.35, y) > .3 ? SA13_DK : SA13_DISH);
+  V.cyl('z', .2, 0, 0, .27, 2.6, 2.8, SA13_DK); V.cyl('z', .2, 0, 0, .18, 2.75, 2.92, SA13_DISH);
   V.box(-.6, -.3, -.2, .2, 2.4, 2.9, SA13_DK);
-  for (const y of [-1.35, -.9, .55, 1.0]) { KIT.line(V, -.55, y, -.55, y + .3, 0, SA13_DK); KIT.line(V, .85, y, .85, y + .3, 0, SA13_DK); KIT.line(V, -.4, y + .15, .2, y + .15, .16); KIT.code(V, -.75, y, .3, rgba(150, 60, 44)); }
+  for (const y of SA13_Y) { KIT.line(V, -.55, y, -.55, y + .3, 0, SA13_DK); KIT.line(V, .75, y, .75, y + .3, 0, SA13_DK); KIT.line(V, -.4, y + .15, .2, y + .15, .16); KIT.code(V, -.75, y, .3, rgba(150, 60, 44)); }
   return V;
 }
 // ---- 9K33M3 Osa-AKM (SA-8), 1986: 9A33 six-wheeled amphibious vehicle 9.14 x 2.78 m, turret with radars and six boxed missiles ----
 const SA8_G = rgba(96, 111, 75), SA8_G2 = rgba(83, 98, 66), SA8_LT = rgba(118, 132, 92), SA8_DK = rgba(52, 63, 44), SA8_BOX = rgba(122, 133, 90), SA8_DISH = rgba(150, 156, 132), SA8_LID = rgba(146, 156, 112), SA8_SCOPE = rgba(48, 66, 70);
-const SA8_TOX = -.9;   // turret a little behind the middle
+const SA8_TOX = -.2;   // turret a little behind the middle
 function vxSA8Hull(ph = 0) {
   const V = new Vox(-4.7, 4.7, -1.5, 1.5, 2.8), cam = vxCamo([SA8_G, SA8_G2], .3, 151, [.68, .32]);
   // three axles evenly spaced, the big tyres showing just outside the hull
@@ -460,30 +463,30 @@ function vxSA8Hull(ph = 0) {
   return V;
 }
 function vxSA8Tur() {
-  const V = new Vox(-2.0, 1.9, -1.6, 1.6, 4.3), cam = vxCamo([SA8_G, SA8_G2], .3, 152, [.68, .32]);
-  V.box(-1.2, .9, -.45, .45, 1.85, 2.9, cam);   // central housing
+  const V = new Vox(-2.6, 2.5, -1.6, 1.6, 4.3), cam = vxCamo([SA8_G, SA8_G2], .3, 152, [.68, .32]);
+  V.box(-1.3, 1.3, -.45, .45, 1.85, 2.9, cam); V.box(.9, 1.4, -.9, .9, 1.85, 2.6, cam);   // central housing, and the radars' cabinet across the front
   // six boxed missiles, three a side, with dark gaps between and covers at both ends
   for (const s of [-1, 1]) {
-    V.box(-.8, .2, s < 0 ? -.5 : .4, s < 0 ? -.4 : .5, 2.2, 2.45, SA8_DK);
+    V.box(-1.5, -.5, s < 0 ? -.5 : .4, s < 0 ? -.4 : .5, 2.2, 2.45, SA8_DK);
     for (let q = 0; q < 3; q++) {
       const a = .5 + q * .4, y0 = s < 0 ? -a - .3 : a, y1 = y0 + .3;
-      V.box(-1.5, 1.6, y0, y1, 2.35, 2.75, SA8_BOX); V.box(-1.4, 1.5, y0 + .1, y1 - .1, 2.7, 2.85, SA8_LID);   // a raised lid along each box
-      if (q) V.box(-1.5, 1.6, s < 0 ? y1 : y0 - .1, s < 0 ? y1 + .1 : y0, 2.3, 2.5, VXC.black);   // shadow gap between boxes
-      V.box(1.5, 1.7, y0, y1, 2.35, 2.86, VXC.black); V.box(-1.6, -1.5, y0, y1, 2.35, 2.75, VXC.black);
+      V.box(-2.2, .8, y0, y1, 2.35, 2.75, SA8_BOX); V.box(-2.1, .7, y0 + .1, y1 - .1, 2.7, 2.85, SA8_LID);   // a raised lid along each box
+      if (q) V.box(-2.2, .8, s < 0 ? y1 : y0 - .1, s < 0 ? y1 + .1 : y0, 2.3, 2.5, VXC.black);   // shadow gap between boxes
+      V.box(.7, .9, y0, y1, 2.35, 2.86, VXC.black); V.box(-2.3, -2.2, y0, y1, 2.35, 2.75, VXC.black);
     }
-    for (const x of [-.9, .7]) V.box(x, x + .2, s < 0 ? -1.55 : .4, s < 0 ? -.4 : 1.55, 2.2, 2.4, SA8_DK);   // frames under the boxes
+    for (const x of [-1.6, -.1]) V.box(x, x + .2, s < 0 ? -1.55 : .4, s < 0 ? -.4 : 1.55, 2.2, 2.4, SA8_DK);   // frames under the boxes
   }
   // tracking radar: the big round dish in the middle at the front, leaning back so that its face shows
-  const D = (x, y) => Math.hypot((x - .65) * 1.25, y);
-  V.fill(0, 1.3, -.6, .6, 2.6, 3.8, (x, y, z) => D(x, y) <= .58 && Math.abs(z - (3.3 - (x - .65) * .7)) <= .15, (x, y) => D(x, y) > .42 ? SA8_DK : SA8_DISH);
-  V.box(.6, .8, -.1, .1, 3.2, 3.55, SA8_DK);   // feed
-  for (const s of [-1, 1]) { V.cyl('z', .65, s * .45, 0, .16, 2.8, 3.1, SA8_DISH); V.box(.9, 1.1, s < 0 ? -.5 : .3, s < 0 ? -.3 : .5, 2.7, 3.0, SA8_SCOPE); }   // command dishes and optics at its sides
-  V.box(-1.1, -.7, -.2, .2, 2.9, 3.6, SA8_DK); V.cyl('z', -.9, 0, 0, .28, 3.0, 3.3, SA8_BOX);   // the search radar's mast: the aerial on it turns by itself
-  for (const s of [-1, 1]) for (let q = 0; q < 3; q++) { const y = s * (.65 + q * .4); for (const x of [-.8, .1, 1.1]) KIT.line(V, x, y - .15, x, y + .1, 0, SA8_DK); KIT.code(V, 1.3, y - .15, .3); }   // clamps round the missile boxes, stencils by the caps
+  const D = (x, y) => Math.hypot((x - 1.55) * 1.25, y);
+  V.fill(.9, 2.2, -.7, .7, 2.6, 3.8, (x, y, z) => D(x, y) <= .66 && Math.abs(z - (3.3 - (x - 1.55) * .35)) <= .15, (x, y) => D(x, y) > .52 ? SA8_DK : D(x, y) < .16 ? SA8_LID : SA8_DISH);
+  V.box(1.5, 1.7, -.1, .1, 3.2, 3.55, SA8_DK);   // feed
+  for (const s of [-1, 1]) { V.cyl('z', 1.35, s * .95, 0, .3, 2.7, 3.0, SA8_DK); V.cyl('z', 1.35, s * .95, 0, .2, 2.8, 3.1, SA8_DISH); V.box(1.0, 1.3, s < 0 ? -.45 : .2, s < 0 ? -.2 : .45, 3.3, 3.75, SA8_SCOPE); }   // command dishes and optics at its sides
+  V.box(-1.0, -.6, -.2, .2, 2.9, 3.6, SA8_DK); V.cyl('z', -.8, 0, 0, .28, 3.0, 3.3, SA8_BOX);   // the search radar's mast: the aerial on it turns by itself
+  for (const s of [-1, 1]) for (let q = 0; q < 3; q++) { const y = s * (.65 + q * .4); for (const x of [-1.5, -.6, .4]) KIT.line(V, x, y - .15, x, y + .1, 0, SA8_DK); KIT.code(V, .5, y - .15, .3); }   // clamps round the missile boxes, stencils by the caps
   return V;
 }
 /* the Gecko's search aerial: a wide curved reflector with its feed in front, going round on the mast behind the missiles */
-const SA8_AERIAL = .9;   // metres behind the turret's middle
+const SA8_AERIAL = .8;   // metres behind the turret's middle
 function vxSA8Aerial() {
   const V = new Vox(-1.3, 1.3, -1.3, 1.3, 4.5), q = y => -.35 + y * y * .4;
   V.cyl('z', 0, 0, 0, .16, 3.4, 3.8, SA8_DK); V.box(-.3, .7, -.06, .06, 3.7, 3.85, SA8_DK); V.box(.55, .75, -.14, .14, 3.7, 3.95, SA8_LT);

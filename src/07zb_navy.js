@@ -71,7 +71,7 @@ function keepAfloat(S, N) {
 // another keep to the seaward side of it, a ship on station stops drifting when it would close on the next one, a
 // hovercraft steers round anything in its way, and if two hulls still touch they are pushed apart. A beached LST (ramp down) or a
 // hovercraft unloading on the beach stands firm and the other gives way.
-const LST_RAMP = { x: 18, run: 76 };   // where the middle of her ramp lies when stowed, and how far it runs out
+const LST_RAMP = { x: 58, run: 36 };   // where the middle of her ramp lies when stowed, and how far it runs out
 const BEAM = { dd: 10, bb: 18, lha: 22, lst: 12 }, AIST_HULL = { L: 26, W: 11 }, SEA_CLEAR = 16;
 function seaHull(v) {
   if (v.aist) return { v, x: v.x, y: v.y, ang: v.ang, L: AIST_HULL.L, W: AIST_HULL.W, fixed: v.aist.st === 'unload', ship: false };

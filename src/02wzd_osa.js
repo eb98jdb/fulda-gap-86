@@ -42,12 +42,12 @@ function airP15(boost) {
 /* 48.6 by 4.6 m, of steel no magnet will hold: a blunt round bow with the big sonar dome on it, a long tall narrow tower a little ahead of the middle, a flat casing */
 function sub206Hull() {
   const G2 = { a: rgba(66, 74, 76), b: rgba(50, 57, 60) }, A = subAir(48.6, 4.6, 9), skin = subPlate(G2.a, 361, 4), low = subPlate(G2.b, 362, 4);
-  A.body([[-24.2, .25, -.4, .4], [-20, .9, -1.4, .9], [-13, 1.9, -2, 1.5], [-4, 2.3, -2.2, 1.7], [13, 2.3, -2.2, 1.7], [20, 1.95, -2, 1.6], [23.2, 1.1, -1.4, 1.2], [24.3, .35, -.6, .6]], low, 0, 2.2);
-  A.fill(-19, 22.6, -1.3, 1.3, 0, 2.4, (x, y) => Math.abs(y) <= (x > 17 ? 1.3 * Math.sqrt(Math.max(0, 1 - ((x - 17) / 5.7) ** 2)) : x < -9 ? 1.3 * clamp((x + 20) / 11, .2, 1) : 1.3), (x, y) => skin(x, y));
-  A.dome(20.2, 0, 1.25, 1.05, 1.9, 3.3, SUBC.rubL);   // the sonar's dome
-  A.paint(-17, 18, -.4, .4, (x, y, c) => cmix(c, SUBC.salt, ((x + 60) % 1.1) < .55 ? .3 : .16)); for (const x of [14.6, -8.4]) A.dome(x, 0, .72, .72, 2, 2.8, SUBC.rubL).paint(x - .8, x + .8, -.8, .8, (X, Y) => { const d = Math.hypot(X - x, Y); return d < .78 && d > .46 ? SUBC.steel : 0; });
-  A.dome(-11.6, 0, .6, .6, 1.9, 2.8, rgba(214, 112, 40)); for (const s of [-1, 1]) for (const x of [17.4, 9.6, -12.8]) A.box(x - .42, x + .42, s * .8 - .3, s * .8 + .3, 2, 2.8, SUBC.steel);
-  subLimber(A, -9, 12, 1.3, 1.6, .75);
+  A.body([[-24.2, .25, -.4, .4], [-20, .75, -1.2, .8], [-15, 1.35, -1.7, 1.2], [-9, 1.9, -2, 1.5], [-3, 2.25, -2.2, 1.7], [2, 2.3, -2.2, 1.7], [19.5, 2.3, -2.2, 1.7], [22, 2, -2, 1.6], [23.6, 1.35, -1.6, 1.3], [24.3, .6, -.8, .8]], low, 0, 2.2);   // blunt and full at the bow, drawn out to a point from amidships back: the plans
+  A.fill(-19, 24, -2.1, 2.1, 0, 2.4, (x, y) => Math.abs(y) <= (x > 21 ? 1.95 * Math.sqrt(Math.max(0, 1 - ((x - 21) / 2.9) ** 2)) : x > 13 ? .7 + 1.25 * clamp((x - 13) / 6, 0, 1) ** 1.6 : x < -9 ? .7 * clamp((x + 20) / 11, .3, 1) : .7), (x, y) => skin(x, y));   // a narrow casing that opens out round the sonar
+  A.dome(21.2, 0, 1.65, 1.65, 1.9, 3.3, SUBC.rubL);   // the sonar's dome
+  A.paint(-17, 18, -.4, .4, (x, y, c) => cmix(c, SUBC.salt, ((x + 60) % 1.1) < .55 ? .3 : .16)); for (const x of [12.2, -8.4]) A.dome(x, 0, .72, .72, 2, 2.8, SUBC.rubL).paint(x - .8, x + .8, -.8, .8, (X, Y) => { const d = Math.hypot(X - x, Y); return d < .78 && d > .46 ? SUBC.steel : 0; });
+  A.dome(-11.6, 0, .6, .6, 1.9, 2.8, rgba(214, 112, 40)); for (const s of [-1, 1]) for (const x of [16.4, 9.6, -12.8]) A.box(x - .42, x + .42, s * .55 - .3, s * .55 + .3, 2, 2.8, SUBC.steel);
+  subLimber(A, -9, 12, .7, 1.6, .75);
   A.wing([[-19.4, .5], [-20.4, 2.2], [-21.8, 2.2], [-22, .5]], .1, .5, G2.b).fin(-20, -23.4, -21.4, -23.4, 0, .4, 2.6, G2.a, 0, .6); subWear(A, -22, 23, 2.2, 363); return A.V;
 }
 function sub206Sail() {

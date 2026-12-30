@@ -19,7 +19,7 @@ const shipAerial = w => () => { const A = new Air(w * 2 + 3, w * 2 + 3, 20), q =
   A.box(-.45, .45, -.45, .45, 13, 14.6, SHC.dk).box(-.6, 1.5, -.16, .16, 14, 14.4, SHC.dk).box(1.2, 1.7, -.3, .3, 14, 14.8, SHC.box);
   A.fill(-1.2, w, -w, w, 14.2, 16, (x, y) => Math.abs(x - q(y)) < .48, (x, y) => Math.abs(y) > w - .4 || x - q(y) > .24 ? SHC.white : Math.abs((y + 50) % 1.1) < .36 ? SHC.dk : SHC.sup); return A.V; };
 /* where each ship carries its aerials: [x, y, picture, radians a second] */
-const SHIP_AERIALS = { dd: [[-3, 0, 'aerM', 1.3], [8.4, 0, 'aerS', 2.4]], bb: [[5, 0, 'aerL', .9]], lha: [[13.6, 5.4, 'aerM', 1.1], [18, 5.4, 'aerS', 2.2]], lst: [[-13, .6, 'aerS', 1.8]] };
+const SHIP_AERIALS = { dd: [[-3, 0, 'aerM', 1.3], [8.4, 0, 'aerS', 2.4]], bb: [[5, 0, 'aerL', .9]], lha: [[13.6, 5.4, 'aerM', 1.1], [18, 5.4, 'aerS', 2.2]], lst: [[3, 0, 'aerS', 1.8]] };
 /* one naval gun barrel, pointing right from the middle of its mount: a thick jacket (in a canvas boot on the sixteen-inch), a taper and a swollen muzzle */
 const shipBarrel = (front, L, r, boot) => () => { const e = front + L, A = new Air(e * 2 + 2, 5, 6), R = x => x < front + 1.4 && boot ? r * 1.7 : x > e - .7 ? r * 1.12 : r * (1.25 - .4 * Math.max(0, x - front) / L);
   A.fill(front - 3, e, -2, 2, 0, 5, (x, y, z) => { const k = R(x); return y * y + (z - 2) ** 2 <= k * k; }, (x, y) => x > e - .35 ? SHC.black : x < front + 1.4 && boot ? (Math.floor(x * 3) & 1 ? rgba(58, 54, 48) : rgba(76, 70, 60)) : Math.abs(x - front - L * .42) < .2 ? rgba(84, 91, 97) : y < 0 ? rgba(118, 126, 133) : rgba(100, 108, 115)); return A.V; };
@@ -130,21 +130,37 @@ function shipNassau() {
   A.box(-11, -8, 2.6, 4, 12, 13, SHC.box).box(9, 11, 6, 8, 14, 15, SHC.box).box(8, 8.4, 3, 7.6, 14, 15.6, SHC.dk).paint(-16, 14, 1.2, 9.6, (x, y, k) => Math.abs((x + 40) % 3.7) < .16 ? cdark(k, .09) : 0); for (const x of [-15, -10, -2, 4]) A.box(x, x + 1.8, 8.9, 9.4, 9, 10, SHC.raft);
   return A.V;   // stern gate; safety nets
 }
+/* Newport class, from a US Navy photograph looking down on her sister Racine (National Archives, 1980s): narrower at the stern than amidships and
+   drawn in to a blunt, square bow; two spots side by side on the helicopter deck; two funnels, port one bigger and further forward; the
+   house well forward with the bridge across its front edge and an open deck behind it, the ramp lying on the foredeck between the arms.
+   Lengths along her were read off the photograph and corrected for its slant by the ramp's known 34 m, so they are good to a few metres. */
+const lstHalf = x => 7.4 * (x < -14 ? 1 - .26 * ((-14 - x) / 26) ** 1.6 : x < 8 ? 1 : 1 - .6 * ((x - 8) / 27) ** .9);
 function shipBarnstable() {
-  const A = new Air(82, 18, 15).bend('lst'), D = shipDeck(rgba(96, 104, 110), 31); shipHull(A, -40, 35, 7.4, 12, 3, SHC.hull, D);
-  A.paint(-38, -25.4, -5.4, 5.4, (x, y) => Math.abs(Math.abs(y) - 4.8) < .28 || (Math.abs(Math.abs(x + 32) - 2) < .3 && Math.abs(y) < 2.2) || (Math.abs(y) < .3 && Math.abs(x + 32) < 2) ? SHC.white : SHC.deckD);
-  shipHouse(A, -25, -7, -6, 6, 3, 7); shipHouse(A, -21, -7.6, -4.6, 4.6, 7, 9.6); shipFunnel(A, -19.6, -2.6, 1.6, 1.4, 9, 12); shipFunnel(A, -19.6, 2.6, 1.6, 1.4, 9, 12); shipFunnel(A, -14.6, -2.8, 1.6, 1.4, 9, 12);
-  A.box(-11, -7, -4.4, 4.4, 9.6, 11.4, clight(SHC.sup, .08)).box(-7.3, -6.8, -4, 4, 10, 11, SHC.win); shipMast(A, -13, .6, 13.6, 5.6); ship3in(A, -23, -4.6, 7); ship3in(A, -23, 4.6, 7); for (const s of [-1, 1]) A.box(-17, -11, s * 6.4 - .7, s * 6.4 + .7, 4, 5.6, SHC.white).box(-16.4, -11.6, s * 6.4 - .3, s * 6.4 + .3, 5.6, 5.9, SHC.box);
-  const truck = (x, y) => A.box(x, x + 4.8, y - 1.2, y + 1.2, 3.4, 5, SHC.od).box(x + .3, x + 3, y - 1, y + 1, 5, 6, rgba(98, 104, 74)).box(x + 3.4, x + 4, y - 1, y + 1, 5, 5.6, SHC.win); truck(-3, -4); truck(5, 3.6); truck(13, -4); truck(1, 3.6);
-  for (const s of [-1, 1]) A.box(-6, 34, s * 2.1 - .15, s * 2.1 + .15, 3, 3.7, SHC.dk);
-  shipRust(A, -38, 22, 7.4, 96); shipScuff(A, -6, 26, -6, 6, 97); for (const s of [-1, 1]) { shipBitts(A, -39, s * 6, 3); shipBitts(A, 20, s * 5.2, 3); } shipReel(A, 25, 2.2, 3.2); shipReel(A, 25, -2.2, 3.2); shipHatch(A, 9, -1, 3); shipHatch(A, 0, -1, 3);
-  for (const [x, y] of [[4, -3.6], [4.8, -2.8], [20, 2.6], [-27, 3], [11, .6]]) shipHand(A, x, y, 3); A.box(-10, -8, -2, 2, 11.4, 12.2, SHC.box).box(-24, -22, -2, 2, 7, 7.8, SHC.supD); for (const x of [-3, 5, 13, 1]) { const y = x === -3 || x === 13 ? -4 : 3.6; A.paint(x + .3, x + 3, y - 1, y + 1, (a, b, k) => Math.abs((a - x) % .9) < .2 ? cdark(k, .2) : 0); }   // bows under the lorries' canvas
-  return A.V;   // the rails the ramp runs out along
+  const A = new Air(82, 18, 15).bend('lst'), D = shipDeck(rgba(84, 92, 98), 31); shipHull(A, -40, 35, 7.4, 12, 3, SHC.hull, D, lstHalf);
+  const ring = (x, y, s) => Math.abs(Math.hypot((x + 23) / 2, (y - s * 3) / 2.8) - 1) < .13;
+  A.paint(-28.4, -17.6, -6.5, 6.5, (x, y, k) => Math.abs(y) > lstHalf(x) - .6 ? 0 : (Math.abs(x + 28) < .2 || Math.abs(x + 18) < .2 || Math.abs(Math.abs(y) - 6.1) < .24 || ring(x, y, -1) || ring(x, y, 1)) ? SHC.white : cdark(k, .06));   // the helicopter deck: two spots
+  A.box(-40, -39, -3.4, 3.4, 3, 4.4, SHC.supD).box(-39.9, -39.5, -3, 3, 4.4, 4.7, SHC.dk);   // the stern gate's head
+  /* low deckhouses round the funnels, then the main block; its after half is an open deck, the bridge stands along the front edge */
+  shipHouse(A, -10.6, -2, -6.4, -2.2, 3, 5.6); shipHouse(A, -13.2, -4, 2, 6.2, 3, 5.6); shipHouse(A, -2, 12.4, -6.2, 6.2, 3, 7.2);
+  A.paint(-1, 8.4, -5, 5, (x, y, k) => Math.abs((x + 40) % 2.3) < .16 || Math.abs(y) > 4.8 ? cdark(k, .2) : rgba(92, 100, 102));
+  shipFunnel(A, -5.6, -4.3, 2, 1.7, 5.6, 12); shipFunnel(A, -9.2, 4.1, 1.7, 1.4, 5.6, 11);
+  A.box(8.6, 12.4, -6.2, 6.2, 7.2, 10.4, clight(SHC.sup, .08)).box(12.1, 12.6, -5.6, 5.6, 9, 10, SHC.win).box(9.2, 11.4, -3, 3, 10.4, 11.4, SHC.sup).box(9.8, 10.8, -.8, .8, 11.4, 12.2, SHC.box);
+  for (const s of [-1, 1]) A.box(9.4, 11.4, s * 6.5 - .5, s * 6.5 + .5, 8, 9.8, SHC.supD);   // the bridge's wings
+  A.paint(12.4, 13.2, -3.6, -.8, () => SHC.black); A.box(12.4, 12.9, .6, 4.6, 3, 5.4, SHC.supD);   // the way down to the tank deck, a locker beside it
+  shipMast(A, 3, 0, 13.6, 4.6); ship3in(A, .2, -4.9, 7.2); ship3in(A, .2, 4.9, 7.2);
+  for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) A.dome(4.6 + i * 1, s * 5.6, .42, .5, 7.2, 8.2, SHC.white); A.box(-15.8, -11.4, s * 6 - .6, s * 6 + .6, 4, 5.4, SHC.white).box(-15.2, -12, s * 6 - .25, s * 6 + .25, 5.4, 5.8, SHC.box); }   // life rafts in their canisters, the landing craft in davits
+  A.box(-3.6, 1.4, -.25, .25, 8.4, 9, SHC.white).box(-14, -9, .2, .5, 7, 7.5, SHC.white);   // booms
+  const truck = (x, y) => { A.box(x, x + 4, y - 1.2, y + 1.2, 3.4, 5, SHC.od).box(x + .3, x + 2.5, y - 1, y + 1, 5, 6, rgba(98, 104, 74)).box(x + 2.8, x + 3.4, y - 1, y + 1, 5, 5.6, SHC.win); A.paint(x + .3, x + 2.5, y - 1, y + 1, (a, b, k) => Math.abs((a - x) % .9) < .2 ? cdark(k, .2) : 0); }; truck(-17, -1.6); truck(13.6, 3.2); truck(-1.4 - 14.8, 2);
+  for (const s of [-1, 1]) A.box(14, 34, s * 1.95 - .12, s * 1.95 + .12, 3, 3.7, SHC.dk);   // the rails the ramp runs out along
+  A.box(33.6, 34.8, -2.8, 2.8, 3, 4.2, SHC.supD); for (const s of [-1, 1]) A.box(28, 30.4, s * 3 - .4, s * 3 + .4, 3, 4.6, SHC.box);   // the bow gates, the winches
+  shipRust(A, -38, 22, 7.4, 96); shipScuff(A, 14, 30, -4, 4, 97); for (const s of [-1, 1]) { shipBitts(A, -37.4, s * 4.6, 3); shipBitts(A, 21, s * 4, 3); } shipReel(A, 18, -3.6, 3.2); shipHatch(A, -30.4, -2.4, 3); shipHatch(A, 15, -3.4, 3);
+  for (const [x, y] of [[14.6, 1], [20, 3.4], [25, -3], [-20.6, 0], [-31, 3], [6, 2]]) shipHand(A, x, y, x > -2 && x < 12 ? 7.2 : 3);
+  return A.V;
 }
 /* the two derrick arms over the bow, which carry the ramp: drawn over it (drawNavy) */
 function shipBowArms() {
-  const A = new Air(82, 18, 15).bend('lst'); for (const s of [-1, 1]) { A.fill(18, 40.4, s > 0 ? 0 : -6.8, s > 0 ? 6.8 : 0, 4, 7, (x, y, z) => Math.abs(Math.abs(y) - (6 - (x - 18) * .185)) < .55 && Math.abs(z - 4.6 - (x - 18) * .08) < .7, (x) => Math.abs((x + 30) % 2) < .5 ? SHC.dk : rgba(106, 112, 118)); A.box(28, 30, s * 4 - .4, s * 4 + .4, 4, 5.2, SHC.dk); }
-  A.box(39.4, 40.4, -2.2, 2.2, 6, 7.2, SHC.dk); return A.V;
+  const A = new Air(82, 18, 15).bend('lst'); for (const s of [-1, 1]) { A.fill(25, 40.4, s > 0 ? 0 : -6.8, s > 0 ? 6.8 : 0, 4, 7, (x, y, z) => Math.abs(Math.abs(y) - (3.8 - (x - 25) * .075)) < .5 && Math.abs(z - 4.6 - (x - 25) * .12) < .7, (x) => Math.abs((x + 30) % 2) < .5 ? SHC.dk : rgba(106, 112, 118)); A.box(25, 26.6, s * 3.8 - .5, s * 3.8 + .5, 4, 5.4, SHC.dk); }
+  A.box(39.4, 40.4, -3, 3, 6, 7.2, SHC.dk); for (const x of [36.6]) A.box(x, x + .6, -3, 3, 5.8, 6.4, rgba(106, 112, 118)); return A.V;
 }
 /* the bow ramp, 26 long: two treadways of ribbed aluminium between girders, with a lip that digs into the beach */
 function shipRamp() {

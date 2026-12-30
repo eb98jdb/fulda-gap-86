@@ -186,7 +186,7 @@ function drawSubBoat(c, o) {
   if (full > 0) for (const i of o.box || []) { const [, b] = JUL_BOX[i < 2 ? 0 : 1], [X, Y] = P((b - .3) * K, (i & 1 ? JUL_Y : -JUL_Y) * K); c.globalAlpha = full; if (fine) { hdRod(c, X, Y, q + Math.PI / 2, 1.25, .9, '#191a1b'); hdRod(c, X + ca * .3, Y + sa * .3, q + Math.PI / 2, .9, .5, '#050506'); } else { c.fillStyle = '#0a0b0c'; fleck(c, X, Y, 1, 1); } c.globalAlpha = 1; }   // an empty container: its lid gone, the mouth black
   if (top > 0 && S.sail) { c.save(); c.globalAlpha = top; if (full > .4) drawRotSh(c, S.sail, sx + 1.4, sy + 2, o.ang, sp); drawRot(c, S.sail, sx, sy, o.ang, sp); c.restore(); }
 }
-const SUB_SAIL = { juliett: 1.5 };   // where the middle of the sail stands, metres forward of the hull's
+const SUB_SAIL = { juliett: 5 };   // where the middle of the sail stands, metres forward of the hull's
 function drawSubs(c) {
   drawBuoys(c);
   for (const o of G.slicks || []) { const a = Math.min(1, o.t * .8) * clamp((o.life - o.t) / 6, 0, 1); for (let i = 0; i < 3; i++) oilPuff(c, o.x / 2 + (hash2(i, o.id & 1023, 323) - .5) * o.r * 1.4, o.y / 2 + (hash2(i, o.id & 1023, 324) - .5) * o.r * .7, o.r * (.5 + .5 * Math.min(1, o.t / 8)), .15 * a); }

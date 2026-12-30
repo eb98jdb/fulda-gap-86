@@ -43,7 +43,7 @@ class Air {
   pair(y, S, col, p) { y = this.Y(y); return this.body(S, col, y, p).body(S, col, -y, p); }
   /* a flat surface given for the right side, y positive, and mirrored; dihedral: height gained toward the tip */
   wing(P, z, th, col, up = 0) {
-    for (const s of [-1, 1]) { const Q = P.map(([x, y]) => [x, this.Y(y) * s]), xs = Q.map(q => q[0]), ys = Q.map(q => q[1]), inside = this.B ? (x, y) => inPoly(x, y, Q) : this.V.outline(Q, this.K); this.fill(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), z, z + th + Math.abs(up) * 99, (x, y, k) => { const q = Math.abs(y) * up; return k >= z + q && k <= z + q + th && inside(x, y); }, col); } return this;
+    for (const s of [-1, 1]) { const Q = P.map(([x, y]) => [x, this.Y(y) * s]), xs = Q.map(q => q[0]), ys = Q.map(q => q[1]), inside = this.B ? rowPoly(Q) : this.V.outline(Q, this.K); this.fill(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), z, z + th + Math.abs(up) * 99, (x, y, k) => { const q = Math.abs(y) * up; return k >= z + q && k <= z + q + th && inside(x, y); }, col); } return this;
   }
   /* an upright fin: leading and trailing edge at the root, then at the tip; cant leans it outward */
   fin(a, b, c, d, y, z0, z1, col, cant = 0, th = .75) { y = this.Y(y); return this.fill(Math.min(b, d), Math.max(a, c), y - th - Math.abs(cant), y + th + Math.abs(cant), z0, z1, (x, Y, z) => { const t = (z - z0) / (z1 - z0); return x <= lerp(a, c, t) && x >= lerp(b, d, t) && Math.abs(Y - y - cant * t) <= th / 2 + .1; }, col); }

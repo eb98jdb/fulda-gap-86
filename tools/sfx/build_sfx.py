@@ -55,6 +55,12 @@ SOURCES = {
     # 30 Dec: the Lun ekranoplan (07zzk_lun.js)
     561303: ('561/561303_11174295', 'Drummered64', '(1989) Slovakia Government_Tupolev Tu-154M_OM-BYO_PRG06_26-05-2014.wav', 'CC0'),
     162380: ('162/162380_71257', 'qubodup', 'Tomahawk Missile Rocket Launch 1', 'CC0'),
+    239918: ('239/239918_985466', 'Sclolex', 'C130TurboPropFlyBy.wav', 'CC0'),   # 30 Dec: propeller aircraft (05u_truefx.js)
+    # 30 Dec: submarines (07zzm_subs.js, 07zzn_whiskey.js)
+    883529: ('883/883529_19512113', 'Qvantor', 'Sonar Ping and Echo', 'CC0'),
+    438713: ('438/438713_2524442', 'craigsmith', 'Submarine Depth Charge', 'CC0'),
+    35531: ('35/35531_35187', 'jobro', 'Torpedo launch', 'CC BY 3.0'),
+    398808: ('398/398808_5121236', 'InspectorJ', 'Bubbling, Large, A.wav', 'CC BY 4.0'),
     500008: ('500/500008_401348', 'phonoflora', 'liner gangplank groaning.WAV', 'CC0'),
     162402: ('162/162402_71257', 'qubodup', 'M203 Grenade Launcher 1', 'CC0'),
     163458: ('163/163458_2263027', 'LeMudCrab', 'Grenade Launcher', 'CC0'),
@@ -269,10 +275,16 @@ CLIPS = {
     'v80R':    dict(src=546806, cut=[(20.0, 10.4)], loop=10.0, band=(40, 7000), rms=-20),   # the Kamov V-80 close by
     'lunJet':  dict(src=561303, cut=[(13.0, 6.4)], loop=6.0, band=(35, 7000), rms=-18),   # the Lun's eight turbofans: a Soviet Tu-154 airliner low overhead, whose engines come from the same bureau's line of low-bypass turbofans
     'moskitL': dict(shots=[(162380, 0.45, 3.6)], band=(28, 9000), peak=-1, fo=2.2),   # a Moskit leaving its container: a Tomahawk's solid booster
+    'propC':   dict(src=239918, cut=[(8.0, 22.0)], band=(35, 9000), peak=-1),   # a C-130 going over: loudest 8 s in
+    'propL':   dict(src=239918, cut=[(17.0, 4.4)], loop=4.0, band=(35, 6000), rms=-18),   # the same close by, for the Spectre circling
+    'ping':    dict(shots=[(883529, 0.02, 3.4)], band=(500, 9000), peak=-1, fo=1.2),   # the destroyer's sonar and its echoes
+    'depthC':  dict(shots=[(438713, 28.98, 4.2)], band=(24, 6000), peak=-1, fo=1.8),   # a charge going off under water
+    'torpL':   dict(shots=[(35531, 0.02, 4.6)], band=(30, 6000), peak=-1, fo=2.4),   # compressed air throwing a torpedo out of its tube
+    'ballast': dict(src=398808, cut=[(0.1, 4.6)], band=(60, 7000), peak=-1),   # air and water in the ballast tanks
     'hullG':   dict(shots=[(500008, 6.2, 4.9), (500008, 26.6, 4.6)], band=(35, 6000), peak=-1, fi=.15, fo=1.2),   # a hull giving way: an ocean liner's gangway groaning, played slower
 }
 # where each pass is loudest, in seconds from the start of its clip (the game lines that up with the plane overhead)
-PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'heliFar': 16.0}
+PEAKS = {'jetF': 7.0, 'jetT': 12.0, 'propC': 8.4, 'heliFar': 16.0}
 
 
 def fetch(i):

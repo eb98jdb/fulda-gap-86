@@ -7,12 +7,12 @@
 // The ships themselves: 07zb_navy.js. Lines recorded in voice/common23.js (tools/voice/extra_ships.py). Test: test/shipwar.py.
 // ---------------------------------------------------------------------------
 const SHIPW = { hp: { dd: 600, lst: 550, lha: 1300, bb: 3200 }, burn: .7, limp: .25, moskit: 260, near: .35, odds: .55,   // odds: that a run after the first goes for a ship
-  ciws: { dd: .35, bb: .4, lha: .3, lst: .3 }, pass: .12, see: 230, stop: 66,       // Phalanx: chance to stop a missile meant for her, and one only passing by
+  ciws: { dd: .35, bb: .4, lha: .3, lst: .3 }, pass: .12, see: 230, stop: 66,       // Phalanx (lst: her 3-inch guns): chance to stop a missile meant for her, and one only passing by
   sam: { dd: [-35.5, 0], lha: [-44, 6] }, samN: 8, samR: 470, samDmg: 130, samCd: 6,
   reply: { dd: { k: 'dd5', r: 330, dmg: 70, cd: 2.4 }, bb: { k: 'bb5', r: 300, dmg: 55, cd: 1.2 } },
   aist: { r: 190, gap: .12, burst: [.9, 1.5], rest: [1.4, 2.4], dmg: 1.7 }, sink: 26, raft: 70 };
 /* where the Phalanx mounts stand on each model (02zb_ships.js), in art pixels */
-const CIWS_AT = { dd: [[-15, -3], [11.6, 3.2]], bb: [[-33, -7.2], [-33, 7.2], [19, -7.2], [19, 7.2]], lha: [[-41, 9], [38.5, -11], [-19.5, -11]], lst: [[-23, -5], [-23, 5]] };
+const CIWS_AT = { dd: [[-15, -3], [11.6, 3.2]], bb: [[-8.6, -3.7], [-8.6, 3.7], [7.9, -3.1], [7.9, 3.1]], lha: [[-17.3, 5.4]], lst: [[.2, -4.9], [.2, 4.9]] };
 const SHIPSAY = {
   inb: 'Vampire, vampire! Missile inbound!', got: 'Got it! Splash one missile!', hit: 'We are hit! Damage control parties to the fire!', bbHit: 'We took a hit. The armour held.',
   limp: 'We are badly hurt. We have to pull off the line.', out: 'The fires are out. We are still here.', sam: 'Sea Sparrow away!', deck: 'We have lost our deck. We are diverting.',
@@ -81,21 +81,21 @@ const sinkLine = S => { const H = HULLS[S.k], k = clamp(S.sinkT / SHIPW.sink, 0,
 // ------------------------------------ her own weapons ------------------------------------
 function shipGuns(S, dt) {
   /* the Phalanx follows the missile it has taken on, whether it stops it or not */
-  const C = S.ciws; if (C) { C.t -= dt; const alive = (G.moskits || []).includes(C.m); if (C.t <= 0 || !alive) S.ciws = null; else { AU.buzzOn('ciws' + S.id, S.x); C.g = (C.g || 0) + dt; while (C.g > .035) { C.g -= .035; const [gx, gy] = shipSpot(S, ...CIWS_AT[S.k][C.i]); C.a = Math.atan2(C.m.y - C.m.z - gy, C.m.x - gx); FX.tracer(gx, gy, C.m.x + rand(-9, 9), C.m.y - C.m.z + rand(-9, 9), trN()); } } }
+  const C = S.ciws; if (C) { C.t -= dt; const alive = (G.moskits || []).includes(C.m); if (C.t <= 0 || !alive) S.ciws = null; else { const slow = S.k === 'lst'; if (!slow) AU.buzzOn('ciws' + S.id, S.x); C.g = (C.g || 0) + dt; const gap = slow ? .32 : .035; while (C.g > gap) { C.g -= gap; if (slow) AU.autocannon(S.x, true);   /* Barnstable County has 3-inch guns: slow thumps */ const [gx, gy] = shipSpot(S, ...CIWS_AT[S.k][C.i]); C.a = Math.atan2(C.m.y - C.m.z - gy, C.m.x - gx); FX.tracer(gx, gy, C.m.x + rand(-9, 9), C.m.y - C.m.z + rand(-9, 9), trN()); } } }
   const L = SHIPW.sam[S.k] && S.sams !== 0 ? G.enemies.find(e => e.lun && e.alive && e.lun.st === 'run' && e.x > 20 && e.x < WW - 20 && dist(e.x, e.y, S.x, S.y) < SHIPW.samR && (e.lun.n < 6 || isShip(e.lun.tg))) : null; S.samT = (S.samT ?? 1) - dt;
   if (L && S.samT <= 0) { S.samT = SHIPW.samCd; S.sams = (S.sams ?? SHIPW.samN) - 1; const [x, y] = shipSpot(S, ...SHIPW.sam[S.k]);
     G.proj.push({ k: 'missile', x, y: y - 6, ang: Math.atan2(L.y - y, L.x - x), spd: 90, acc: 900, max: 620, turn: 5, tg: L, dmg: SHIPW.samDmg, type: 'AP', life: 4, light: true, owner: { strike: { k: 'navy', noBonus: true, ship: S } } }); for (let i = 0; i < 5; i++) FX.blob(x + rand(-5, 5), y + rand(-4, 4), RAMP.smokeW, 1, rand(4, 8), rand(.7, 1.4), { a: .7 }); FX.light(x, y, 50, .15, 'hot', .8); AU.missile(x); shipSay(S, SHIPSAY.sam, { key: 'sam' + S.id, gap: 20 }); }
   const R = SHIPW.reply[S.k]; if (!R || S.busy > 0 || S.st !== 'station' && S.st !== 'in') return;
-  const e = G.enemies.find(q => q.aist && q.alive && q.aist.st === 'in' && dist(q.x, q.y, S.x, S.y) < R.r); if (!e) return; S.aim = [e.x, e.y]; S.aimT = G.t + .4; if ((S.rcd = (S.rcd ?? 1) - dt) > 0) return;
+  const e = G.enemies.find(q => q.alive && (q.aist && q.aist.st === 'in' && dist(q.x, q.y, S.x, S.y) < R.r || q.sub && !subDeep(q) && dist(q.x, q.y, S.x, S.y) < R.r * (q.type === 'osa' ? 2 : 1.5))); if (!e) return; S.aim = [e.x, e.y]; S.aimT = G.t + .4; if ((S.rcd = (S.rcd ?? 1) - dt) > 0) return;
   const t = S.tur.filter(q => q.k === R.k && q.err < .12)[0]; if (!t) { S.rcd = .15; return; } S.rcd = R.cd;
   const a = S.ang + t.rel, [px, py] = shipAt(S, t.lx, t.ly), K = GUNK[t.k], mx = px + Math.cos(a) * (K.front + K.L) * 2, my = py + Math.sin(a) * (K.front + K.L) * 2; t.recoil = t.flash = 1; AU.howitzer(mx, false); FX.light(mx, my, 30, .07, 'hot', .7); FX.tracer(mx, my, e.x + rand(-6, 6), e.y + rand(-6, 6), trN());
-  LASTBY = { strike: { k: 'navy', noBonus: true, ship: S } }; hurt(e, R.dmg, 'AP', 'gun'); LASTBY = null; FX.explode(e.x + rand(-10, 10), e.y + rand(-8, 8), .55, { metal: true, noCrater: true });
+  LASTBY = { strike: { k: 'navy', noBonus: true, ship: S } }; hurt(e, e.sub ? SUB.guns : R.dmg, 'AP', 'gun'); LASTBY = null; FX.explode(e.x + rand(-10, 10), e.y + rand(-8, 8), .55, { metal: true, noCrater: true });
 }
 /* called for each Moskit in the air: true when a Phalanx has torn it apart */
 function shipsStop(m) {
   for (const S of G.ships || []) {
     if (!shipUp(S)) continue; const d = dist(m.x, m.y, S.x, S.y), mine = m.tg === S; if (d > SHIPW.see) continue; m.cw = m.cw || {};
-    if (m.cw[S.id] === undefined && m.t > .5) { m.cw[S.id] = Math.random() < (mine ? SHIPW.ciws[S.k] : SHIPW.pass); if (!S.ciws) { const M = CIWS_AT[S.k]; let i = 0, b = 1e9; M.forEach((q, j) => { const [x, y] = shipSpot(S, ...q), r = dist(x, y, m.x, m.y); if (r < b) { b = r; i = j; } }); S.ciws = { m, i, t: 1.4 }; } }
+    if (m.cw[S.id] === undefined && m.t > .5) { m.cw[S.id] = Math.random() < (mine ? SHIPW.ciws[S.k] : SHIPW.pass) + (m.K ? m.K.ciws : 0); if (!S.ciws) { const M = CIWS_AT[S.k]; let i = 0, b = 1e9; M.forEach((q, j) => { const [x, y] = shipSpot(S, ...q), r = dist(x, y, m.x, m.y); if (r < b) { b = r; i = j; } }); S.ciws = { m, i, t: 1.4 }; } }
     if (m.cw[S.id] && (mine ? d < SHIPW.stop + NAVY[S.k].len * .3 : d < SHIPW.see * .75)) { FX.explode(m.x, m.y - m.z, 1.3, { air: true, metal: true, noCrater: true }); AU.explode && AU.explode(m.x, .8); shipSay(S, SHIPSAY.got, { key: 'got' + S.id, gap: 5, pri: 2 }); return true; }
   }
   return false;
@@ -103,15 +103,15 @@ function shipsStop(m) {
 /* a Moskit has reached her */
 function shipStruck(m) {
   const S = m.tg, c = Math.cos(-S.ang), s = Math.sin(-S.ang), dx = m.x - S.x, dy = m.y - S.y, u = (dx * c - dy * s) / 2, v = (dx * s + dy * c) / 2, H = HULLS[S.k];
-  hurtShip(S, SHIPW.moskit, clamp(m.hu ?? u, H[0] + 8, H[1] - 16), clamp(v, -H[2] * .55, H[2] * .55));
+  hurtShip(S, m.K ? m.K.ship : SHIPW.moskit, clamp(m.hu ?? u, H[0] + 8, H[1] - 16), clamp(v, -H[2] * .55, H[2] * .55));
 }
 /* an Aist's two twin 30 mm mounts, at any ship it passes close to */
 function aistGuns(e, dt) {
   const A = e.aist, R = SHIPW.aist; if (A.st === 'unload') return; A.gc = (A.gc ?? 1) - dt;
   if (!(A.gb > 0)) { if (A.gc > 0) return; const S = (G.ships || []).filter(q => shipUp(q) && dist(q.x, q.y, e.x, e.y) < R.r + NAVY[q.k].len * .3)[0]; if (!S) { A.gc = .4; return; } A.gt = S; A.gb = rand(...R.burst); A.gs = 0; }
   A.gb -= dt; if (A.gb <= 0 || !shipUp(A.gt)) { A.gb = 0; A.gc = rand(...R.rest); return; } if ((A.gs -= dt) > 0) return; A.gs += R.gap;
-  const S = A.gt, H = HULLS[S.k], u = clamp(((e.x - S.x) * Math.cos(S.ang) + (e.y - S.y) * Math.sin(S.ang)) / 2, H[0] + 6, H[1] - 14), [tx, ty] = shipSpot(S, u + rand(-7, 7), rand(-4, 4)), gx = e.x + Math.cos(e.ang) * 26, gy = e.y + Math.sin(e.ang) * 26;
-  FX.tracer(gx, gy, tx, ty, trSB()); FX.hit(tx, ty, 3, false); hurtShip(S, R.dmg); AU.autocannon(gx, false);
+  const S = A.gt, H = HULLS[S.k], u = clamp(((e.x - S.x) * Math.cos(S.ang) + (e.y - S.y) * Math.sin(S.ang)) / 2, H[0] + 6, H[1] - 14), [tx, ty] = shipSpot(S, u + rand(-7, 7), rand(-4, 4)), gx = e.x + Math.cos(e.ang) * 13, gy = e.y + Math.sin(e.ang) * 13;
+  FX.tracer(gx, gy, tx, ty, trSB()); FX.hit(tx, ty, 3, false); hurtShip(S, R.dmg); AU.gunRun(e.id, gx, 'ak230', { hold: .22, gain: .8 });
 }
 
 // ------------------------------------ on the map ------------------------------------

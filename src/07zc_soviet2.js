@@ -190,7 +190,7 @@ function hoverSpot() {
   for (let k = 0; k < 40; k++) {
     const P = PATHS[randi(0, PATHS.length - 1)], d = P.len * rand(.42, .72), q = pathAt(P, d), by = coastY(q.x) + 6, gap = q.y - by;
     if (gap < 40 || q.x < 120 || q.x > WW - 120) continue;
-    if (G.enemies.some(e => e.alive && e.aist && Math.abs(e.aist.bx - q.x) < AIST_HULL.L * 2 + 30)) continue;   // each hovercraft gets its own stretch of beach
+    if (G.enemies.some(e => e.alive && e.aist && Math.abs(e.aist.bx - q.x) < AIST_HULL.L * 2 + 60)) continue;   // each hovercraft gets its own stretch of beach
     if (gap < bs) { bs = gap; best = { x: q.x, y: by }; }
   }
   return best;
@@ -207,18 +207,18 @@ function updHoverPlan() {
 function updAist(e, dt) {
   aistGuns(e, dt);
   e.d += dt * 40;   // drives the propeller frames
-  const A = e.aist, wake = (n) => { if (Math.random() < dt * n) FX.blob(e.x - Math.cos(e.ang) * 26 + rand(-8, 8), e.y - Math.sin(e.ang) * 26 + rand(-8, 8), RAMP.smokeW, 1, rand(4, 8), rand(.6, 1.2), { vx: -Math.cos(e.ang) * 40, vy: -Math.sin(e.ang) * 40, drag: 2, a: .6 }); };
+  const A = e.aist, wake = (n) => { if (Math.random() < dt * n) FX.blob(e.x - Math.cos(e.ang) * 13 + rand(-4, 4), e.y - Math.sin(e.ang) * 13 + rand(-4, 4), RAMP.smokeW, 1, rand(2.5, 5), rand(.6, 1.2), { vx: -Math.cos(e.ang) * 40, vy: -Math.sin(e.ang) * 40, drag: 2, a: .6 }); };
   if (A.st === 'in') {
     const d = dist(e.x, e.y, A.bx, A.by), sp = Math.min(e.spd, 20 + d * .6) * aistGiveWay(e); e.ang = turnTo(e.ang, aistHeading(e, A.bx, A.by), 1.2 * dt); e.tang = e.ang;
     e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt; wake(30); skirtSpray(e, dt);
     if (d < 6) { A.st = 'unload'; A.ut = 1.2; FX.puffDust(e.x, e.y + 14, 14, 1.4); }
   } else if (A.st === 'unload') {
-    if (Math.random() < dt * 8) FX.blob(e.x + rand(-26, 26), e.y + rand(4, 16), RAMP.dust, 1, rand(4, 8), rand(.6, 1), { vy: rand(10, 30), a: .5 });
+    if (Math.random() < dt * 8) FX.blob(e.x + rand(-13, 13), e.y + rand(4, 12), RAMP.dust, 1, rand(4, 8), rand(.6, 1), { vy: rand(10, 30), a: .5 });
     A.ut -= dt;
     if (A.ut <= 0 && A.q.length) {
       const type = A.q.shift(); A.ut = type === 'pt76' ? 2.2 : .35;
       const nr = nearestRoad(A.bx, A.by + 30), u = spawnEnemy(type, nr.path, Math.max(0, nr.s));
-      u.x = e.x + Math.cos(e.ang) * 22 + rand(-6, 6); u.y = e.y + Math.sin(e.ang) * 22 + rand(-4, 4); u.join = true; u.naval = true;
+      u.x = e.x + Math.cos(e.ang) * 20 + rand(-6, 6); u.y = e.y + Math.sin(e.ang) * 20 + rand(-4, 4); u.join = true; u.naval = true;
       if (!A.said) { A.said = true; RADIO.say('scout', `They are ashore ${placeName(A.bx, A.by)}! PT-76s and naval infantry heading inland!`, { col: '#ff8a6a', pri: 1 }); }
     }
     if (!A.q.length && A.ut <= -1.5) { A.st = 'out'; A.ox = e.x + rand(-200, 200); }
@@ -266,7 +266,7 @@ function aistGiveWay(e) {
   return k;
 }
 // spray thrown out all round the skirt while it rides over water
-function skirtSpray(e, dt) { if (e.y > coastY(e.x) - 4 || Math.random() > dt * 26) return; const a = rand(0, TAU); FX.blob(e.x + Math.cos(a) * 26, e.y + Math.sin(a) * 12, RAMP.smokeW, 1, rand(3, 6), rand(.4, .8), { vx: Math.cos(a) * 50, vy: Math.sin(a) * 30, vz: 10, drag: 2.2, a: .55 }); }
+function skirtSpray(e, dt) { if (e.y > coastY(e.x) - 4 || Math.random() > dt * 26) return; const a = rand(0, TAU); FX.blob(e.x + Math.cos(a) * 14, e.y + Math.sin(a) * 8, RAMP.smokeW, 1, rand(3, 6), rand(.4, .8), { vx: Math.cos(a) * 50, vy: Math.sin(a) * 30, vz: 10, drag: 2.2, a: .55 }); }
 // units walking up from the beach (or anywhere off their road) close on the road before they follow it
 function updJoin(e, dt) {
   const q = pathAt(e.P, e.d), lx = q.x + q.nx * e.lane, ly = q.y + q.ny * e.lane, d = dist(e.x, e.y, lx, ly);
@@ -282,4 +282,4 @@ function updJoin(e, dt) {
   if (e.def.r > 6 && Math.random() < dt * 8) FX.blob(e.x - Math.cos(e.ang) * e.r, e.y - Math.sin(e.ang) * e.r, RAMP.dust, 1, rand(3, 5), .8, { a: .45 });
   return true;
 }
-function updSov2(dt) { if (!G || G.tut) return; updFrog(dt); updHoverPlan(); updXsov(dt); updLunSea(dt); updAsat(dt); updAllies(dt); updLynxTeam(dt); updFPF(dt); updPacks(dt); updOpa(dt); updIgb(dt); }
+function updSov2(dt) { if (!G || G.tut) return; updFrog(dt); updHoverPlan(); updXsov(dt); updLunSea(dt); updSubSea(dt); updAsat(dt); updAllies(dt); updLynxTeam(dt); updFPF(dt); updPacks(dt); updOpa(dt); updIgb(dt); }

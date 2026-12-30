@@ -27,7 +27,7 @@ function vxBOSSTur() {
 // ---- BMP-1KSh: the BMP with its turret plated over, a long telescopic mast stowed on the roof and a rail aerial round the back ----
 function vxBMPKSh(ph = 0) {
   const V = vxBMP2Hull(ph), cam = vxCamo([VXC.sovG, VXC.sovG2], .35, 97, [.7, .3]);
-  V.cyl('z', BMP_TOX, 0, 0, 1.05, 1.4, 1.85, cam); V.cyl('z', BMP_TOX, -.35, 0, .34, 1.8, 1.95, VXC.sovD); V.cyl('z', BMP_TOX, -.35, 0, .24, 1.8, 2.05, VXC.metal);
+  V.cyl('z', BMP1_TOX, 0, 0, .85, 1.4, 1.85, cam); V.cyl('z', BMP1_TOX, -.35, 0, .34, 1.8, 1.95, VXC.sovD); V.cyl('z', BMP1_TOX, -.35, 0, .24, 1.8, 2.05, VXC.metal);
   V.cyl('x', 0, .72, 1.85, .22, -3.1, 1.2, BMP_LT); V.cyl('x', 0, .72, 1.85, .26, -.4, -.2, VXC.sovD); V.cyl('x', 0, .72, 1.85, .26, -2.9, -2.7, VXC.sovD);   // the mast in its tube
   for (const s of [-1, 1]) V.box(-3.1, -.9, s < 0 ? -1.25 : 1.1, s < 0 ? -1.1 : 1.25, 1.8, 1.95, VXC.steel); V.box(-3.1, -2.95, -1.25, 1.25, 1.8, 1.95, VXC.steel);
   for (const [x, y] of [[-3.05, -1.15], [-3.05, 1.15], [-1, -1.15], [-1, 1.15]]) V.box(x - .1, x + .1, y - .1, y + .1, 1.3, 1.9, VXC.black);
@@ -38,8 +38,8 @@ function vxBMPKSh(ph = 0) {
 // ---- PRP-3: the same hull under a broad two-man turret: no cannon, a machine gun, a big rangefinder and the radar's hinged dish ----
 function vxPRP3Tur() {
   const V = new Vox(-1.7, 2.3, -1.7, 1.7, 2.7), cam = vxCamo([VXC.sovG, VXC.sovG2], .35, 98, [.7, .3]);
-  V.fill(-1.5, 1.5, -1.5, 1.5, 1.4, 2.1, (x, y, z) => Math.hypot(x, y) <= 1.45 - (z - 1.45) * .45, cam);
-  V.box(1.0, 2.1, -.1, .1, 1.7, 1.9, VXC.black); V.box(.9, 1.3, -.2, .2, 1.6, 1.95, VXC.sovD);
+  V.fill(-1.5, 1.5, -1.5, 1.5, 1.4, 2.1, (x, y, z) => Math.hypot(x, y) <= 1.3 - (z - 1.45) * .45, cam);
+  V.box(1.0, 1.65, -.1, .1, 1.7, 1.9, VXC.black); V.box(.8, 1.2, -.2, .2, 1.6, 1.95, VXC.sovD);
   V.box(.3, .8, -1.1, -.6, 2.0, 2.4, cam); V.box(.8, .9, -1.0, -.7, 2.05, 2.35, VXC.glass); V.box(.3, .8, .5, 1.1, 2.0, 2.5, cam); V.box(.8, .9, .6, 1.0, 2.1, 2.45, VXC.glassL);
   V.cyl('z', -.2, -.6, 0, .36, 2.0, 2.16, VXC.sovD); V.cyl('z', -.2, -.6, 0, .26, 2.1, 2.22, VXC.metal); V.cyl('z', -.2, .6, 0, .36, 2.0, 2.16, VXC.sovD); V.cyl('z', -.2, .6, 0, .26, 2.1, 2.22, VXC.metal);
   V.box(-1.3, -.8, -.6, .6, 2.0, 2.4, VXC.sovD); V.box(-1.2, -.9, -.5, .5, 2.4, 2.5, BMP_LT);   // the Small Fred radar's housing
@@ -47,67 +47,76 @@ function vxPRP3Tur() {
   return V;
 }
 /* the Small Fred's aerial, raised out of its housing at the back of the turret: a round dish that sweeps from side to side */
-const PRP3_AERIAL = 1.05;
+const PRP3_AERIAL = .95;
 function vxPRP3Aerial() {
   const V = new Vox(-1.1, 1.1, -1.1, 1.1, 3.6), q = y => -.25 + y * y * .45;
   V.cyl('z', 0, 0, 0, .2, 2.4, 3.0, VXC.metal); V.box(-.2, .6, -.06, .06, 2.9, 3.05, VXC.metal); V.box(.5, .7, -.12, .12, 2.9, 3.15, VXC.sovD);
   V.fill(-.5, .4, -.85, .85, 2.7, 3.4, (x, y) => Math.abs(x - q(y)) <= .16, (x, y) => x - q(y) > .04 || Math.abs(y) > .74 ? VXC.sovD : rgba(168, 174, 150)); return V;
 }
-// ---- Aist: 47.3 x 17.8 m in life, drawn at three eighths of that. Long hull on a black skirt, two shrouded propellers on pylons, twin fins, bow ramp ----
+// ---- Aist: 47.3 x 17.8 m in life, drawn at three eighths of that. Long hull on a black skirt, four open propellers in two pairs, one pulling and one pushing,, twin fins, bow ramp ----
 const AIST_D = rgba(116, 124, 128), AIST_L = rgba(142, 150, 154), AIST_K = rgba(82, 90, 94), AIST_S = rgba(184, 190, 194), AIST_SK = rgba(34, 36, 38), AIST_SL = rgba(54, 58, 60);
 function vxAist(ph = 0) {
-  const V = new Vox(-9.4, 9.3, -4.2, 4.2, 6.2).slim(1, .863), hyp = Math.hypot;
+  const V = new Vox(-9.4, 9.3, -4.2, 4.2, 6.2).slim(.479, .413), hyp = Math.hypot;
   const hullIn = (x, y, g) => { const nose = Math.max(0, x - (5.4 - g)), tail = Math.max(0, -7.6 - g - x), w = 3.9 - g; return Math.abs(y) <= w * Math.sqrt(Math.max(0, 1 - (nose / 3.6) ** 2)) - tail * .5 && x >= -8.9 + g; };
   V.fill(-9.3, 9.2, -4.1, 4.1, 0, 1.2, (x, y, z) => hullIn(x, y, .7 - Math.min(.7, (1.2 - z) * 1.6)), (x, y) => ((Math.floor((x + 20) * 2.5) & 1) && Math.abs(y) > 2) ? AIST_SL : AIST_SK);   // the skirt bellies out at the foot, in fingers
   V.fill(-9.3, 9.2, -4.1, 4.1, 1.2, 2.2, (x, y) => hullIn(x, y, .8), (x, y) => hullIn(x, y, 1.0) ? (hash2(Math.floor(x * 1.2), Math.floor(y * 1.2), 71) > .8 ? AIST_K : AIST_D) : AIST_L);
-  V.box(6.4, 8.0, -1.1, 1.1, 2.1, 2.35, AIST_K); for (let q = 0; q < 5; q++) V.box(6.5 + q * .3, 6.6 + q * .3, -1.0, 1.0, 2.3, 2.45, VXC.black);   // ribbed bow ramp
-  V.box(-2.4, 3.2, -1.7, 1.7, 2.1, 2.9, AIST_D); for (let q = 0; q < 9; q++) V.box(-2.2 + q * .6, -2.1 + q * .6, -1.6, 1.6, 2.8, 3.0, AIST_K); V.box(-2.4, 3.2, -.1, .1, 2.8, 3.0, AIST_L);   // the vehicle deck's roof
-  V.box(3.2, 5.4, -2.0, 2.0, 2.1, 3.9, AIST_S); V.box(5.3, 5.5, -1.8, 1.8, 3.1, 3.6, VXC.glass); V.box(3.4, 4.8, -1.5, 1.5, 3.8, 4.2, AIST_L); V.box(4.8, 5.0, -1.4, 1.4, 3.8, 4.1, VXC.black);   // bridge
-  V.box(3.9, 4.2, -.2, .2, 4.1, 5.8, AIST_K); V.box(3.9, 4.2, -1.3, 1.3, 5.2, 5.4, AIST_K); V.box(3.6, 4.5, -.7, .7, 5.7, 5.9, AIST_S);   // mast and radar
+  V.box(7.5, 8.7, -1.1, 1.1, 2.1, 2.35, AIST_K); for (let q = 0; q < 4; q++) V.box(7.6 + q * .3, 7.7 + q * .3, -1.0, 1.0, 2.3, 2.45, VXC.black);   // ribbed bow ramp
+  V.box(-2.4, 2.2, -1.7, 1.7, 2.1, 2.9, AIST_D); for (let q = 0; q < 7; q++) V.box(-2.2 + q * .6, -2.1 + q * .6, -1.6, 1.6, 2.8, 3.0, AIST_K); V.box(-2.4, 1.4, -.1, .1, 2.8, 3.0, AIST_L);   // the vehicle deck's roof
+  V.box(2.2, 6.6, -2.0, 2.0, 2.1, 3.5, AIST_S); V.box(6.5, 6.75, -1.8, 1.8, 2.9, 3.4, VXC.glass); V.box(2.6, 4.6, -1.4, 1.4, 3.4, 3.9, AIST_L); V.box(4.7, 6.2, -1.7, 1.7, 3.4, 3.7, AIST_L); V.box(2.9, 3.3, .5, 1.0, 3.8, 4.4, AIST_K); V.dome(3.1, .75, .4, .4, .4, 4.2, 4.8, 2, AIST_S);   // the long cabin with the bridge at its front, and the guns' fire-control radar
+  V.box(1.5, 1.8, -.2, .2, 2.1, 5.8, AIST_K); V.box(1.5, 1.8, -1.3, 1.3, 5.2, 5.4, AIST_K); V.box(1.2, 2.1, -.7, .7, 5.7, 5.9, AIST_S);   // mast and radar
   for (const s of [-1, 1]) {
-    const y = s * 2.1; V.box(-7.6, -4.6, y - .8, y + .8, 2.1, 2.9, AIST_K); V.box(-5.4, -3.2, y - .5, y + .5, 2.8, 3.5, AIST_D); V.cyl('x', 0, y, 3.4, .5, -6.6, -5.0, AIST_L);   // engine houses
-    V.fill(-7.4, -6.3, y - 1.6, y + 1.6, 2.2, 5.6, (x, py, z) => { const d = hyp(py - y, z - 3.7); return d <= 1.6 && d > 1.3; }, AIST_S);   // shroud, seen from above as a pale band
-    V.fill(-7.0, -6.7, y - 1.3, y + 1.3, 2.4, 5.1, (x, py, z) => { const a = Math.atan2(z - 3.7, py - y) + ph * Math.PI; return Math.abs(Math.sin(a * 2)) * hyp(py - y, z - 3.7) < .3; }, VXC.white);
+    const y = s * 2.1; V.box(-7.6, -4.6, y - .8, y + .8, 2.1, 2.9, AIST_K); V.box(-5.4, -3.2, y - .5, y + .5, 2.8, 3.5, AIST_D);    // engine houses
+    for (const [a, b] of [[-6.7, -5.05], [-4.35, -2.7]]) { V.cyl('x', 0, y, 3.7, .42, a, b, AIST_L); V.box((a + b) / 2 - .3, (a + b) / 2 + .3, y - .2, y + .2, 2.6, 3.6, AIST_K); }   // a pod for each on its pylon, the two propellers face to face between them
+    for (const [px, q] of [[-4.95, 0], [-4.42, .25]]) { V.fill(px - .12, px + .12, y - 1.6, y + 1.6, 2.1, 5.4, (x, py, z) => { const a = Math.atan2(z - 3.7, py - y) + (ph + q) * Math.PI, d = hyp(py - y, z - 3.7); return d < 1.6 && Math.abs(Math.sin(a * 2)) * d < .3; }, VXC.white); V.cyl('x', 0, y, 3.7, .24, px - .3, px + .3, AIST_S); }   // one pulls, one pushes
     V.box(-8.8, -7.7, y - .15, y + .15, 2.1, 5.2, AIST_L); V.box(-8.8, -8.5, y - .15, y + .15, 5.1, 5.3, BOSS_RED);   // rudder fins behind
   }
-  for (const [x, y] of [[6.0, -2.2], [-3.9, 0]]) { V.cyl('z', x, y, 0, .55, 2.1, 3.0, AIST_S); V.box(x + .3, x + 1.5, y - .1, y + .1, 2.8, 3.0, VXC.black); }   // AK-630 mounts
+  for (const [x, y] of [[7.0, -1.9], [7.0, 1.9]]) { V.cyl('z', x, y, 0, .5, 2.1, 3.0, AIST_S); V.box(x + .3, x + 1.5, y - .1, y + .1, 2.8, 3.0, VXC.black); }   // AK-230 mounts
   V.box(0, 1.6, 2.2, 2.8, 2.1, 2.3, VXC.white); V.box(.2, .5, 2.3, 2.7, 2.2, 2.4, BOSS_RED); V.box(.9, 1.2, 2.3, 2.7, 2.2, 2.4, BOSS_RED);   // pennant number
   for (const s of [-1, 1]) for (let q = 0; q < 4; q++) V.cyl('x', 0, s * 2.7, 2.3, .22, -2.4 + q * 1.3, -1.5 + q * 1.3, VXC.white);   // life rafts
-  for (const s of [-1, 1]) { KIT.stain(V, -6.4, -8.6, s * 2.1, .7, .7); for (let x = -4; x < 3; x += 1.75) KIT.line(V, x, s * 1.9, x, s * 3.0, .2); KIT.rail(V, -3, 5, s * 3.05, 2.2, AIST_S); V.box(5.6, 6.2, s * 2.7 - .15, s * 2.7 + .15, 2.2, 2.9, AIST_K); for (const x of [-4.2, 4.2]) V.box(x, x + .3, s * 2.9 - .25, s * 2.9 + .25, 2.2, 2.6, VXC.black); }
-  KIT.paint(V, -9.3, 9.2, -4.1, 4.1, (x, y, c, z) => z > 1.9 && z < 2.5 && vnoise(x * .9, y * 1.6, 72) > .68 ? cmix(c, rgba(120, 82, 58), .3) : 0); V.box(-3.4, -2.8, -.5, .5, 2.2, 2.7, AIST_L); V.box(3.7, 4.0, 1.0, 1.3, 4.1, 5.0, VXC.steel); KIT.poly(V, [[4.05, 0], [1.2, 0], [-2.2, 0]], 0, VXC.black, 1);
-  for (const [x, y] of [[6.1, .9], [6.0, -.4], [-3.3, 2.1]]) { V.box(x - .1, x + .1, y - .2, y + .2, 2.2, 2.8, rgba(48, 58, 88)); V.dome(x, y, .16, .16, .16, 2.7, 3.1, 2, rgba(30, 34, 48)); }   // rust, wireless aerial, and three sailors at the ramp and the guns
+  for (const s of [-1, 1]) { KIT.stain(V, -6.4, -8.6, s * 2.1, .7, .7); for (let x = -4; x < 3; x += 1.75) KIT.line(V, x, s * 1.9, x, s * 3.0, .2); KIT.rail(V, -3, 5, s * 3.05, 2.2, AIST_S); V.box(5.6, 6.2, s * 2.6 - .15, s * 2.6 + .15, 2.2, 2.9, AIST_K); for (const x of [-4.2, 4.2]) V.box(x, x + .3, s * 2.9 - .25, s * 2.9 + .25, 2.2, 2.6, VXC.black); }
+  KIT.paint(V, -9.3, 9.2, -4.1, 4.1, (x, y, c, z) => z > 1.9 && z < 2.5 && vnoise(x * .9, y * 1.6, 72) > .68 ? cmix(c, rgba(120, 82, 58), .3) : 0); V.box(-3.4, -2.8, -.5, .5, 2.2, 2.7, AIST_L); V.box(5.2, 5.5, 1.0, 1.3, 3.7, 4.6, VXC.steel);
+  for (const [x, y] of [[7.9, .5], [7.2, -.4], [-1.3, 2.3]]) { V.box(x - .1, x + .1, y - .2, y + .2, 2.2, 2.8, rgba(48, 58, 88)); V.dome(x, y, .16, .16, .16, 2.7, 3.1, 2, rgba(30, 34, 48)); }   // rust, wireless aerial, and three sailors at the ramp and the guns
   return V;
 }
 // ---- M198, 1986: the carriage dug in on its firing base, the top carriage that traverses on it, and the whole gun as it travels ----
 const HOWG = rgba(98, 108, 66), HOWL = rgba(124, 134, 86), HOWK = rgba(62, 68, 42), HOWT = rgba(38, 38, 34);
+/* measured from a plan of the M198 laid out to fire: 11 m from muzzle brake to spades, wheels just ahead of the breech, 2.8 m over the tyres */
 function vxM198Car() {
-  const V = new Vox(-6.0, 1.8, -4.3, 4.3, 1.8), leg = (s, w, z0, z1, col) => V.fill(-5.4, -.6, s < 0 ? -4.0 : .3, s < 0 ? -.3 : 4.0, z0, z1, (x, y) => Math.abs(y - s * (.75 + (-.7 - x) * .6)) <= w, col);
-  V.cyl('z', 0, 0, 0, 2.1, 0, .2, rgba(64, 56, 42)); V.cyl('z', 0, 0, 0, 1.8, 0, .3, (x, y) => (Math.floor(Math.atan2(y, x) / .35 + 20) & 1) || Math.hypot(x, y) > 1.5 ? HOWK : rgba(76, 78, 54));   // the firing base, pressed into the earth
+  const V = new Vox(-6.4, 2.2, -4.4, 4.4, 1.8), at = x => .55 + (-.5 - x) * .56;
+  V.cyl('z', .3, 0, 0, 1.15, 0, .2, rgba(64, 56, 42)); V.cyl('z', .3, 0, 0, .95, 0, .3, (x, y) => (Math.floor(Math.atan2(y, x - .3) / .35 + 20) & 1) || Math.hypot(x - .3, y) > .8 ? HOWK : rgba(76, 78, 54));   // the firing platform, pressed into the earth under the axle
   for (const s of [-1, 1]) {
-    leg(s, .32, .3, .8, HOWG); leg(s, .12, .8, .9, HOWL); V.box(-5.8, -5.0, s * 3.5 - .8, s * 3.5 + .8, 0, .5, rgba(110, 88, 58)); V.box(-5.4, -5.1, s * 3.5 - .6, s * 3.5 + .6, .3, 1.0, HOWT);   // trails, spades, thrown earth
-    V.box(-3.0, -2.6, s * 2.0 - .5, s * 2.0 + .5, .8, 1.0, HOWT);
-    V.cyl('y', -.1, 0, .7, .62, s < 0 ? -1.4 : 1.0, s < 0 ? -1.0 : 1.4, HOWT); V.cyl('y', -.1, 0, .7, .3, s < 0 ? -1.5 : 1.3, s < 0 ? -1.3 : 1.5, rgba(120, 122, 100));   // wheels raised clear
+    const leg = (x0, x1, w, z0, z1, col) => V.fill(x0, x1, s < 0 ? -4 : .1, s < 0 ? -.1 : 4, z0, z1, (x, y) => Math.abs(y - s * at(x)) <= w - Math.max(0, -3.4 - x) * .04, col);
+    leg(-5.7, -.4, .27, .3, .8, HOWG); leg(-5.3, -.7, .1, .8, .9, HOWL); leg(-2.9, -2.2, .36, .5, .95, (x) => Math.abs(x + 2.55) < .06 ? HOWT : HOWK);   // box trails, their clamps and tool boxes
+    for (const x of [-1.5, -2.0, -3.3, -4.4]) KIT.line(V, x, s * at(x) - .26, x, s * at(x) + .26, .3);
+    const y = s * at(-5.8); V.box(-6.1, -5.5, y - .7, y + .7, 0, .4, (px, py) => vnoise(px * 2.4, py * 2.4, 79) > .62 ? rgba(128, 104, 68) : rgba(110, 88, 58)); V.box(-5.9, -5.7, y - .5, y + .5, .3, .95, HOWT); V.box(-5.7, -5.4, y - .12, y + .12, .7, 1.0, HOWL);   // spade dug in, earth thrown up behind it
+    V.cyl('y', .3, 0, .72, .52, s < 0 ? -1.4 : 1.08, s < 0 ? -1.08 : 1.4, (x) => ((x + 9) % .2) < .1 ? VXC.rub : VXC.trkL); V.cyl('y', .3, 0, .72, .26, s < 0 ? -1.47 : 1.33, s < 0 ? -1.33 : 1.47, rgba(120, 122, 100));   // road wheels raised clear of the ground
+    V.box(.15, .45, s < 0 ? -1.1 : .7, s < 0 ? -.7 : 1.1, .6, .9, HOWT);
+    KIT.code(V, -1.2, s * at(-1.2) - .15, .25);
   }
-  V.box(-.3, .2, -1.2, 1.2, .4, .8, HOWK);
-  for (const s of [-1, 1]) { for (const t of [-1.6, -2.4, -3.8, -4.6]) KIT.line(V, t, s * (.75 + (-.7 - t) * .6) - .3, t, s * (.75 + (-.7 - t) * .6) + .3, .3); KIT.code(V, -.05, s * 1.05 - .15, .3); }
-  KIT.paint(V, -2.1, 2.1, -2.1, 2.1, (x, y, c) => vnoise(x * 2.2, y * 2.2, 77) > .62 ? cmix(c, rgba(110, 88, 58), .5) : 0);
+  V.box(-.6, .8, -.75, .75, .4, .9, (x, y) => Math.abs(x - .1) < .05 ? HOWT : HOWK);
+  KIT.paint(V, -1, 1.6, -1.3, 1.3, (x, y, c) => vnoise(x * 2.2, y * 2.2, 77) > .62 ? cmix(c, rgba(110, 88, 58), .4) : 0);
   return V;
 }
 function vxM198Top() {
-  const V = new Vox(-3.1, 3.1, -1.8, 1.6, 2.6);
-  V.box(-1.6, 1.4, -.9, .9, .9, 1.5, HOWG); V.box(-1.5, 1.3, -.9, -.7, 1.5, 1.9, HOWL); V.box(-1.5, 1.3, .7, .9, 1.5, 1.9, HOWL);   // side frames of the top carriage
-  V.box(-1.4, 2.9, -.3, .3, 1.5, 1.8, HOWK); for (const s of [-1, 1]) V.cyl('x', 0, s * .42, 2.05, .16, -.6, 2.9, HOWG);   // cradle, recuperator cylinders
-  V.box(-2.6, -1.5, -.6, .6, 1.4, 2.2, HOWK); V.box(-2.9, -2.6, -.4, .4, 1.5, 2.1, VXC.steel); V.cyl('z', -2.75, 0, 0, .2, 2.0, 2.2, HOWT);   // breech
-  for (const s of [-1, 1]) V.fill(-1.4, 1.2, s < 0 ? -1.4 : .9, s < 0 ? -.9 : 1.4, 1.2, 1.7, (x, y) => Math.abs(Math.abs(y) - (1.25 - (x + 1.4) * .12)) < .16, HOWL);   // equilibrators
-  V.box(-.9, -.4, -1.7, -1.3, 1.5, 2.3, HOWK); V.box(-.4, -.3, -1.6, -1.4, 1.9, 2.2, VXC.glass);   // the sight, left
-  for (const x of [.2, 1.2, 2.2]) KIT.line(V, x, -.55, x, .55, .25); for (const s of [-1, 1]) { KIT.line(V, -1.2, s * .8, 1.2, s * .8, .2); V.cyl('y', -.2, 0, 1.75, .2, s < 0 ? -1.05 : .85, s < 0 ? -.85 : 1.05, VXC.steel); } V.box(-1.0, -.7, .95, 1.3, 1.5, 1.95, HOWK); V.cyl('z', -.85, 1.15, 0, .15, 1.95, 2.05, VXC.steel); KIT.stain(V, -2.6, -1.6, 0, .5, .5);
+  const V = new Vox(-1.7, 1.9, -1.4, 1.3, 2.6);
+  V.box(-1.0, 1.5, -.3, .3, 1.3, 1.6, HOWK);   // cradle under the tube
+  V.box(1.3, 1.6, -.55, .55, 1.4, 2.0, HOWG); V.box(1.3, 1.4, -.55, .55, 2.0, 2.06, HOWL);   // the yoke at the front of it
+  V.fill(-.95, .95, -.32, .32, 1.9, 2.3, (x, y, z) => Math.hypot(y, (z - 1.9) * .85) <= .32, (x, y) => ((x + 9) % .3) < .1 ? HOWT : HOWK);   // the ribbed cover over the recoil gear
+  V.box(-1.35, -.95, -.38, .38, 1.4, 2.15, HOWG); V.box(-1.5, -1.35, -.25, .25, 1.5, 2.1, VXC.steel); V.cyl('z', -1.2, 0, 0, .15, 2.1, 2.25, HOWT);   // breech
+  for (const s of [-1, 1]) {
+    V.cyl('x', 0, s * .5, 1.95, .13, -1.4, .7, (x) => x < -1.15 || Math.abs(x + .3) < .06 ? VXC.steel : HOWL);   // equilibrators either side
+    V.box(-.8, .9, s * .72 - .08, s * .72 + .08, 1.0, 1.8, HOWG); V.box(-.8, .9, s * .72 - .08, s * .72 + .08, 1.8, 1.86, HOWL);
+  }
+  V.box(-.75, -.4, -1.2, -.85, 1.4, 2.2, HOWK); V.box(-.4, -.3, -1.1, -.9, 1.8, 2.1, VXC.glass); V.box(-.9, -.75, -1.1, -.9, 1.5, 1.8, VXC.steel);   // the gunner's sight and handwheel, left
+  V.box(-.7, -.45, .85, 1.1, 1.4, 1.9, HOWK); V.cyl('z', -.57, .97, 0, .13, 1.9, 2.0, VXC.steel);   // the assistant's quadrant, right
+  KIT.stain(V, -1.5, -.9, 0, .3, .4);
   return V;
 }
 /* the tube on its own, muzzle to breech along x with the breech at 0, q of its length showing (it looks shorter as it climbs) */
 function vxM198Tube(q) {
-  const L = 22 / VX_PPM * q, V = new Vox(-L - 1.2, L + 1.2, -.7, .8, 2.4);
-  V.cyl('x', 0, 0, 1.9, .3, .4, 2.6 * q, HOWG); V.cyl('x', 0, 0, 1.9, .2, 2.6 * q, L, HOWL); V.box(2.4 * q, 2.6 * q, -.3, .4, 1.6, 2.3, HOWK);
-  V.box(L - .5, L + .9, -.5, .6, 1.6, 2.2, HOWT); for (const a of [-.3, .2]) V.box(L + a, L + a + .2, -.6, .7, 1.6, 2.25, HOWL); V.box(L + .8, L + 1, -.1, .2, 1.7, 2.3, VXC.black);   // double-baffle muzzle brake
+  const L = 12.2 / VX_PPM * q, V = new Vox(-L - 1.2, L + 1.2, -.7, .8, 2.4);
+  V.cyl('x', 0, 0, 1.9, .16, .4, 2 * q, HOWG); V.cyl('x', 0, 0, 1.9, .12, 2 * q, L, HOWL); V.box(2 * q - .1, 2 * q, -.2, .2, 1.7, 2.1, HOWK);
+  V.box(L - .25, L + .4, -.2, .2, 1.7, 2.1, HOWT); for (const a of [-.25, .1]) V.box(L + a, L + a + .1, -.2, .2, 1.7, 2.12, HOWL); V.box(L + .3, L + .4, -.1, .1, 1.7, 2.15, VXC.black);   // double-baffle muzzle brake
   return V;
 }
 /* one of the gun crew, no rifle: 0 working, 1 with a 155 mm round in his arms, 2 crouched, hands to his helmet */
@@ -118,12 +127,12 @@ function vxGunner(k) {
   return V;
 }
 function vxM198Tow() {   // trails closed, tube forward: under a Chinook, or lying wrecked; 2.8 m wide over its wheels
-  const V = new Vox(-6.0, 7.2, -2.6, 2.6, 2.4);
+  const V = new Vox(-6.0, 5.5, -2.6, 2.6, 2.4);
   for (const s of [-1, 1]) { V.fill(-5.2, -.5, s < 0 ? -1.9 : .3, s < 0 ? -.3 : 1.9, .5, 1.0, (x, y) => Math.abs(y - s * (.6 + (-.5 - x) * .1)) <= .26, HOWG); V.box(-5.6, -5.0, s * .95 - .35, s * .95 + .35, .3, 1.1, HOWT); V.cyl('y', 0, 0, .7, .65, s < 0 ? -1.3 : .9, s < 0 ? -.9 : 1.3, HOWT); V.cyl('y', 0, 0, .7, .3, s < 0 ? -1.4 : 1.2, s < 0 ? -1.2 : 1.4, HOWL); }
-  V.box(-1.4, 1.4, -.9, .9, .7, 1.5, HOWG); V.box(-1.4, 1.4, -.9, -.7, 1.5, 1.7, HOWL); V.box(-1.3, -.7, -.7, .7, 1.4, 1.9, HOWK); V.box(1.2, 3.2, -.3, .3, 1.3, 1.8, HOWK);
-  V.box(3.0, 6.4, -.1, .2, 1.4, 1.7, HOWG); V.box(6.3, 7.1, -.4, .5, 1.3, 1.8, HOWT); V.box(6.6, 6.8, -.4, .5, 1.3, 1.82, HOWL);
-  for (const s of [-1, 1]) { KIT.line(V, -4.4, s * .99, -1.0, s * .65, .22); KIT.code(V, -.6, s * .9 - .1, .2); V.cyl('x', 0, s * .42, 1.65, .15, -.4, 2.6, HOWG); } KIT.line(V, .1, -.9, .1, .9, .25); for (const x of [4.2, 5.4]) KIT.line(V, x, -.1, x, .2, 0, HOWL); KIT.roll(V, 'y', -.6, .6, -1.0, 2.0, .15); KIT.cable(V, [[-1.5, -.3], [-2.6, 0], [-1.5, .3]]);
-  V.box(-.3, .3, -.4, .4, 1.5, 1.8, HOWK); KIT.stain(V, 7.0, 6.0, 0, .4, .5);
+  V.box(-1.4, 1.4, -.9, .9, .7, 1.5, HOWG); V.box(-1.4, 1.4, -.9, -.7, 1.5, 1.7, HOWL); V.box(-1.3, -.7, -.7, .7, 1.4, 1.9, HOWK); V.box(1.2, 1.6, -.5, .5, 1.3, 1.8, HOWK);
+  V.box(1.6, 3, -.2, .2, 1.4, 1.7, HOWG); V.box(3, 5, -.1, .2, 1.4, 1.7, HOWG); V.box(4.8, 5.4, -.2, .3, 1.3, 1.8, HOWT); V.box(5, 5.1, -.2, .3, 1.3, 1.82, HOWL);
+  for (const s of [-1, 1]) { KIT.line(V, -4.4, s * .99, -1.0, s * .65, .22); KIT.code(V, -.6, s * .9 - .1, .2); V.cyl('x', 0, s * .42, 1.65, .15, -.9, 1.2, HOWG); } KIT.line(V, .1, -.9, .1, .9, .25); for (const x of [2.4, 3.9]) KIT.line(V, x, -.1, x, .2, 0, HOWL); KIT.roll(V, 'y', -.6, .6, -1.0, 2.0, .15); KIT.cable(V, [[-1.5, -.3], [-2.6, 0], [-1.5, .3]]);
+  V.box(-.3, .3, -.4, .4, 1.5, 1.8, HOWK); KIT.stain(V, 5.4, 4.6, 0, .3, .5);
   return V;
 }
 // ---- M151A2 'MUTT': open top, driver and commander, a TOW launcher on the back ----
@@ -131,8 +140,9 @@ const JEEP_G = rgba(104, 114, 70), JEEP_D = rgba(56, 62, 40), JEEP_S = rgba(120,
 function vxJeep(ph = 0) {
   const V = new Vox(-2.2, 2.3, -1.15, 1.15, 2.1).slim(.79, .71);   // 3.35 x 1.6 m
   for (const s of [-1, 1]) for (const x of [-1.15, 1.2]) { V.cyl('y', x, 0, .4, .42, s < 0 ? -1.1 : .75, s < 0 ? -.75 : 1.1, (px) => (Math.floor((px + 9 + ph * .15) / .15) & 1) ? VXC.trk : VXC.rub); }
-  V.box(-1.9, 2.0, -.8, .8, .4, .9, JEEP_G); V.box(.7, 2.0, -.75, .75, .9, 1.1, JEEP_G); V.box(.9, 1.8, -.1, .1, 1.1, 1.2, JEEP_D); V.box(1.9, 2.1, -.7, .7, .5, 1.0, JEEP_D);   // bonnet and grille
-  for (const s of [-1, 1]) { V.box(.7, 1.8, s < 0 ? -1.0 : .75, s < 0 ? -.75 : 1.0, .8, 1.0, JEEP_G); V.box(-1.8, -.6, s < 0 ? -1.0 : .75, s < 0 ? -.75 : 1.0, .8, 1.1, JEEP_G); V.box(1.9, 2.1, s * .5 - .1, s * .5 + .1, .8, 1.12, VXC.lamp); }
+  V.box(-2.0, 2.0, -.8, .8, .4, .9, JEEP_G); V.box(.7, 2.0, -.75, .75, .9, 1.1, JEEP_G); for (const s of [-1, 1]) V.box(-2.05, .8, s < 0 ? -1.05 : .8, s < 0 ? -.8 : 1.05, .8, 1.05, JEEP_G);   // slab sides the whole length, as the plan has them
+  V.box(.9, 1.8, -.1, .1, 1.1, 1.2, JEEP_D); V.box(1.9, 2.1, -.7, .7, .5, 1.0, JEEP_D);   // bonnet and grille
+  for (const s of [-1, 1]) { V.box(.7, 1.95, s < 0 ? -1.05 : .75, s < 0 ? -.75 : 1.05, .8, 1.05, JEEP_G); V.box(-1.8, -.6, s < 0 ? -1.05 : .75, s < 0 ? -.75 : 1.05, .8, 1.12, JEEP_G); V.box(.65, .75, s < 0 ? -1.05 : .8, s < 0 ? -.8 : 1.05, .95, 1.12, JEEP_D); V.box(1.9, 2.1, s * .5 - .1, s * .5 + .1, .8, 1.12, VXC.lamp); }
   V.box(-1.7, .5, -.7, .7, .8, .9, VXC.black); V.box(.5, .7, -.8, .8, 1.0, 1.5, JEEP_D); V.box(.5, .6, -.7, .7, 1.4, 1.6, VXC.glass);   // the well, and the windscreen
   for (const y of [-.4, .4]) { V.box(-.5, .1, y - .25, y + .25, .9, 1.1, JEEP_S); V.dome(-.25, y, .25, .25, .32, .9, 1.6, 2, rgba(92, 112, 70)); V.dome(-.2, y, .24, .24, .24, 1.5, 1.95, 2, rgba(74, 86, 56)); }   // two men in helmets
   V.box(-1.4, -.9, -.2, .2, 1.0, 1.5, JEEP_D); V.cyl('x', 0, 0, 1.7, .17, -2.1, -.3, rgba(122, 128, 86)); V.box(-.4, -.2, -.2, .2, 1.5, 1.88, VXC.black); V.box(-1.1, -.7, .2, .5, 1.5, 1.95, VXC.metal);   // TOW and its sight
@@ -237,7 +247,8 @@ const HOLE = rgba(13, 11, 10);
 function vxRuin(A, v, o) {
   const pad = o.kind === 'heli' ? 2.6 : o.kind === 'tur' ? .4 : 1.2, r = VX_RES, V = new Vox(A.x0 - pad, A.x0 + A.nx * r + pad, A.y0 - pad, A.y0 + A.ny * r + pad, A.nz * r + 1), g = Math.round((A.x0 - V.x0) / r), h = Math.round((A.y0 - V.y0) / r), { nx, ny, nz, c } = V;
   const x0 = A.x0, x1 = A.x0 + A.nx * r, y1 = A.y0 + A.ny * r, s = v === 1 ? -1 : 1, H = (a, b = 0) => hash2(a + v * 13, b, 211), GL = [VXC.glass, VXC.glassL, AIRC.glass, AIRC.glint];
-  for (let k = 0; k < A.nz; k++) for (let j = 0; j < A.ny; j++) for (let i = 0; i < A.nx; i++) { const q = A.c[(k * A.ny + j) * A.nx + i]; if (q) c[(k * ny + j + h) * nx + i + g] = GL.includes(q) ? HOLE : q; }   // every pane is gone
+  const from = A.c;   // asked for once: c looks for parts still waiting each time, which took longer than the copying
+  for (let k = 0; k < A.nz; k++) for (let j = 0; j < A.ny; j++) for (let i = 0; i < A.nx; i++) { const q = from[(k * A.ny + j) * A.nx + i]; if (q) c[(k * ny + j + h) * nx + i + g] = GL.includes(q) ? HOLE : q; }   // every pane is gone
   const top = (x, y) => { const i = clamp(Math.floor((x - V.x0) / r), 0, nx - 1), j = clamp(Math.floor((y - V.y0) / r), 0, ny - 1); for (let k = nz - 1; k >= 0; k--) if (c[(k * ny + j) * nx + i]) return (k + 1) * r; return 0; };
   /* a pit: cut down by d from the top inside the test, black at the bottom */
   const pit = (cx, cy, w, l, d, test) => { const t = top(cx, cy); if (t < .5) return 0; V.fill(cx - l, cx + l, cy - w, cy + w, Math.max(.2, t - d), t + .7, test, 0); V.fill(cx - l, cx + l, cy - w, cy + w, 0, Math.max(.2, t - d), test, HOLE); return t; };

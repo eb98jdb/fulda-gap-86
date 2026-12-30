@@ -147,7 +147,7 @@ function castSpectre(x, y) {
   if (!wx().para) { RADIO.say('SPECTRE', 'Negative, Spectre cannot work in this weather.', { col: '#c0c8d0', key: 'gnd_sp', gap: 6 }); return false; }
   const A = abil('para'), th = Math.atan2(y - WH / 2, x - (-200));
   G.air.push({ k: 'ac130', cx: x, cy: y, R: A.orbit, th: th + Math.PI, x: -200, y: WH / 2, st: 'in', dur: A.dur, r: A.r, c105: 1.5, c40: .5, c20: 0, ang: 0, kills: 0 });
-  G.abil.para = A.cd; AU.jet(-200, x, 5);
+  G.abil.para = A.cd; AU.prop(-200, x, 5);
   RADIO.say('SPECTRE', pick(['Spectre is inbound, on station in thirty seconds. Mark your target.', 'Spectre two-one checking in. We see your hot spots. Rolling in to the orbit.']), { col: '#c0c8d0', pri: 2 });
   return true;
 }
@@ -175,7 +175,7 @@ function updSpectre(a, dt) {
       if (a.c105 <= 0) { a.c105 = 2.4; const e = pick(heavy.length ? heavy : soft.length ? soft : tg); if (!e.air) { shoot(e, 230, 38, .55, 1, trNB(), true); AU.tankgun(a.x); } }
       // 40mm Bofors in clips: four quick thumps, then a pause to reload
       if (a.c40 <= 0) { a.clip = (a.clip ?? 4) - 1; if (a.clip > 0) a.c40 = .2; else { a.clip = 4; a.c40 = 1.1; } const e = pick(soft.length ? soft : heavy.length ? heavy : tg); if (!e.air) { shoot(e, 55, 18, .35, .4, trN()); AU.autocannon(a.x, true); } }
-      if (a.c20 <= 0) { a.c20 = .06; const e = pick(air.length ? air : soft.length ? soft : tg); const ex = e.x + rand(-5, 5), ey = e.y - (e.air ? e.z : 0) + rand(-5, 5); FX.tracer(gx, gy, ex, ey, trN()); hurt(e, 9, 'AP', 'gun'); if (!e.air) FX.puffDust(ex, ey, 1, .4); if (Math.random() < .3) AU.autocannon(a.x, false); }
+      if (a.c20 <= 0) { a.c20 = .06; const e = pick(air.length ? air : soft.length ? soft : tg); const ex = e.x + rand(-5, 5), ey = e.y - (e.air ? e.z : 0) + rand(-5, 5); FX.tracer(gx, gy, ex, ey, trN()); hurt(e, 9, 'AP', 'gun'); if (!e.air) FX.puffDust(ex, ey, 1, .4); Math.random(); /* keeps the battle's dice where they were */ AU.buzzOn('ac20', a.x); }
     }
     LASTBY = null;
     if (a.dur <= 0) { a.st = 'out'; RADIO.say('SPECTRE', `Spectre is Winchester, ${a.kills || 0} confirmed. Heading home.`, { col: '#c0c8d0', pri: 1 }); }

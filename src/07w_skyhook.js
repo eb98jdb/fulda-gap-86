@@ -80,7 +80,7 @@ function updSkyhookPlane(a, dt) {
     a.ang = turnTo(a.ang, Math.atan2(B.y - a.y, B.x - a.x), .5 * dt);   // fly the nose at the balloon, not the man
     if (dist(nx, ny, B.x, B.y) < 22 || (dist(a.x, a.y, B.x, B.y) < SKY_NOSE && Math.cos(Math.atan2(B.y - a.y, B.x - a.x) - a.ang) < 0)) {
       X.liftT = G.t;
-      o.st = 'xlift'; X.balloon = 0; FX.puffDust(o.x, o.y, 4, .8); AU.jet && AU.jet(a.x - 200, a.x + 200, 1.8);
+      o.st = 'xlift'; X.balloon = 0; FX.puffDust(o.x, o.y, 4, .8); AU.prop(a.x - 200, a.x + 200, 4);
       RADIO.say(SKY.call, 'Contact! Line is in the yoke, we have him. Reeling in.', { col: SKY.col, pri: 2 });
       for (const e of G.enemies) if (e.alive && e.free && e.free.hunt === o) e.free.hunt = null;   // the hunters have lost him
       setTimeoutG(3.5, () => { if (o.st === 'xlift') { o.st = 'xaway'; X.t = rand(SKY.back[0], SKY.back[1]); } });

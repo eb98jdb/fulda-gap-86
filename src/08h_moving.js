@@ -6,19 +6,22 @@
 /* Art pixels at 2.9 to the metre, from the middle of the picture, nose to the right. main: [how far ahead, radius, turn];
    tail: [x, y, radius, blades], y negative on the left side; a tail rotor stands upright, so from above it is a line that
    grows and shrinks. The shafts stand where BEND (02za_true.js) puts them on the model. w: how wide a blade is. The Gazelle's tail fan is hidden inside its fin. */
+/* n blades; main: place, radius, and which way it turns seen from above (1 clockwise). American and Westland rotors go anticlockwise, French and Mil ones clockwise;
+   the Chinook's front rotor goes anticlockwise and its rear one the other way (30 Dec, sources in the air research report) */
 const ROTORS = {
-  huey: { n: 2, main: [[8.4, 21.2, 1]], tail: [-17.7, -1.1, 3.8, 2], w: 1.4, dark: 1 },
-  apache: { n: 2, main: [[5.5, 19.4, 1]], tail: [-18.1, .9, 3.8, 2], w: 1.6, dark: 1 },
-  ah64: { n: 4, main: [[5.8, 21.2, 1]], tail: [-20.4, -1.1, 4, 4], w: 1.2 },
-  uh60: { n: 4, main: [[7.5, 23.7, 1]], tail: [-21.2, 1.1, 4.9, 4], w: 1.2 },
-  mh6: { n: 5, main: [[4.5, 12, 1]], tail: [-10.3, -.9, 2.1, 2], w: .5 },
-  ch53: { n: 7, main: [[12.8, 34.9, 1]], tail: [-31, -1.9, 8.85, 4], w: 1.6, hub: 1.6 },
-  chinook: { n: 3, main: [[17, 26.5, 1], [-17, 26.5, -1]], w: 1.6, hub: 1.2 },
+  huey: { n: 2, main: [[8.4, 21.2, -1]], tail: [-17.7, -1.1, 3.8, 2], w: 1.4, dark: 1 },
+  apache: { n: 2, main: [[5.5, 19.4, -1]], tail: [-18.1, .9, 3.8, 2], w: 1.6, dark: 1 },
+  ah64: { n: 4, main: [[5.8, 21.2, -1]], tail: [-20.4, -1.1, 4, 4], w: 1.2 },
+  uh60: { n: 4, main: [[7.5, 23.7, -1]], tail: [-21.2, 1.1, 4.9, 4], w: 1.2 },
+  mh6: { n: 5, main: [[4.5, 12, -1]], tail: [-10.3, -.9, 2.1, 2], w: .5 },
+  ch53: { n: 7, main: [[12.8, 34.9, -1]], tail: [-31, -1.9, 8.85, 4], w: 1.6, hub: 1.6 },
+  chinook: { n: 3, main: [[17, 26.5, -1], [-17, 26.5, 1]], w: 1.6, hub: 1.2 },
   gazelle: { n: 3, main: [[5.65, 15.2, 1]], w: .8 },
-  lynx: { n: 4, main: [[4.65, 18.6, 1]], tail: [-17.3, -1.2, 3.4, 4], w: 1.15, dark: 1, hub: 1 },
+  lynx: { n: 4, main: [[4.65, 18.6, -1]], tail: [-17.3, -1.2, 3.4, 4], w: 1.15, dark: 1, hub: 1 },
   puma: { n: 4, main: [[7.55, 21.8, 1]], tail: [-18.95, 1.4, 4.4, 5], w: 1.35, dark: 1, hub: 1.1 },
+  sh2: { n: 4, main: [[7.29, 19.39, -1]], tail: [-16.24, -.99, 3.56, 4], w: 1.1, hub: 1 },   // 02wzc_subs.js
   hind: { n: 5, main: [[0, 25, 1]], tail: [-26.6, -1.2, 5.7, 3], w: 1.4, dark: 1, hub: 1.2 },
-  v80: { n: 3, main: [[.55, 21, 1], [.55, 21, -1]], w: 1.5, dark: 1, hub: 1.1 },   // two rotors on one mast, turning opposite ways: no tail rotor
+  v80: { n: 3, main: [[3.25, 21, 1], [3.25, 21, -1]], w: 1.5, dark: 1, hub: 1.1 },   // two rotors on one mast, turning opposite ways: no tail rotor
   hip: { n: 5, main: [[11.9, 30.9, 1]], tail: [-24.8, 1.3, 5.7, 3], w: 1.4, dark: 1, hub: 1.3 },
   mi26: { n: 8, main: [[13.9, 46.4, 1]], tail: [-44.7, 1.6, 11, 5], w: 2, dark: 1, hub: 2 },
 };
@@ -29,8 +32,18 @@ function rotorBlade(c, x, y, a, r0, r1, w, col) {
   const ca = Math.cos(a), sa = Math.sin(a), T = HD.d > 4 ? 5 : HD.d > 2 ? 3 : 2, n = c === HD.c ? Math.max(1, Math.ceil(w * HD.d / T - .2)) : 1, W = w - T / HD.d;   // a close-up line is T fine pixels thick: side by side, not on top of each other
   for (let i = 0; i < n; i++) { const o = n > 1 ? (i / (n - 1) - .5) * Math.max(.25, W) : 0; pline(c, x + ca * r0 - sa * o, y + sa * r0 + ca * o, x + ca * r1 - sa * o, y + sa * r1 + ca * o, col); }
 }
+/* the Sentry's radar dome goes round every ten seconds: the black dish with its white band is drawn over the still one. DOME: how far behind the middle, and its radius, in art pixels */
+const DOME = [-8.95, 7];
+function drawDome(c, a) {
+  const u = AIR_UP.e3 || 1, r = DOME[1] * u, x = a.x / 2 + Math.cos(a.ang) * DOME[0] * u, y = a.y / 2 + Math.sin(a.ang) * DOME[0] * u; if (!inShot(c, x, y, r + 2)) return;
+  c.save(); c.translate(x, y); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip(); c.fillStyle = '#2b2d31'; c.fillRect(-r, -r, r * 2, r * 2);
+  c.rotate(a.ang + a.dome); c.fillStyle = '#e4e6e4'; c.fillRect(-r, -r * .17, r * 2, r * .34); c.fillStyle = 'rgba(40,42,46,.5)'; c.fillRect(-r, -r * .17, r * 2, r * .03); c.fillRect(-r, r * .14, r * 2, r * .03); c.fillStyle = '#969a9e'; c.fillRect(-r * .12, -r * .12, r * .24, r * .24); c.rotate(-a.ang - a.dome);
+  c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = r * .1; c.beginPath(); c.arc(0, 0, r * .93, 3.3, 4.6); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(0, 0, r * .95, .1, 1.6); c.stroke(); c.restore();   /* light from the upper left */
+}
+/* the rescue Jolly is the older H-53: six blades on the same hub */
+const ROTOR_JOLLY = Object.assign({}, ROTORS.ch53, { n: 6, main: [[12.8, 31.9, -1]] });
 function drawRotors(c, k, x, y, ang, rot) {
-  const R = ROTORS[k]; if (!R || !inShot(c, x, y, R.main[0][1] + 42)) return; const ca = Math.cos(ang), sa = Math.sin(ang), fine = c === HD.c, blade = R.dark ? `rgba(24,22,18,${fine ? .88 : .62})` : `rgba(150,150,138,${fine ? .76 : .46})`, blur = R.dark ? 'rgba(24,22,18,.2)' : 'rgba(150,150,138,.17)';
+  const R = k === 'hh53' ? ROTOR_JOLLY : ROTORS[k]; if (!R || !inShot(c, x, y, R.main[0][1] + 42)) return; const ca = Math.cos(ang), sa = Math.sin(ang), fine = c === HD.c, blade = R.dark ? `rgba(24,22,18,${fine ? .88 : .62})` : `rgba(150,150,138,${fine ? .76 : .46})`, blur = R.dark ? 'rgba(24,22,18,.2)' : 'rgba(150,150,138,.17)';
   if (R.tail) {   /* upright and side-on: each blade shows only as far as it reaches fore and aft */
     const [tx, ty, r, n] = R.tail, X = x + ca * tx - sa * ty, Y = y + sa * tx + ca * ty; pline(c, X - ca * r, Y - sa * r, X + ca * r, Y + sa * r, 'rgba(30,30,24,.3)');
     for (let i = 0; i < n; i++) { const p = Math.cos(rot * 1.7 + i * TAU / n) * r; rotorBlade(c, X, Y, ang, 0, p, .5, 'rgba(24,24,20,.9)'); if (fine && Math.abs(p) > r * .5) pline(c, X + ca * p * .86, Y + sa * p * .86, X + ca * p, Y + sa * p, 'rgba(214,176,60,.9)'); }
@@ -52,10 +65,10 @@ function edgeProp(c, x, y, ang, r, ph, pairs = 2) {
   for (let k = 0; k < pairs; k++) { const L = r * Math.cos(ph + k * Math.PI / pairs); pline(c, x + s * L, y - co * L, x - s * L, y + co * L, 'rgba(24,24,20,.85)'); if (c === HD.c && Math.abs(L) > r * .6) for (const q of [-1, 1]) pline(c, x + s * L * q, y - co * L * q, x + s * L * q * .88, y - co * L * q * .88, 'rgba(214,176,60,.85)'); }
 }
 /* the Bear: four engines, each with two four-bladed propellers turning opposite ways */
-const BEAR_ENG = [[10.4, 12.6], [2, 23]];
+const BEAR_ENG = [[11.9, 6.7], [8.2, 13.1]].map(q => q.map(v => v * BEAR_M));
 function bearProps(c, a) {
   const X = a.x / 2, Y = a.y / 2, ca = Math.cos(a.ang), sa = Math.sin(a.ang);
-  for (const [ex, ey] of BEAR_ENG) for (const s of [-1, 1]) for (const d of [0, 1]) { const [bx, y] = bent('tu95', ex, ey * s), x = bx + d * 1.1, ph = (G.t * 19 + ex + s) * (d ? -1 : 1) + d * .7; edgeProp(c, X + ca * x - sa * y, Y + sa * x + ca * y, a.ang, 5.6, ph, 2); }
+  for (const [ex, ey] of BEAR_ENG) for (const s of [-1, 1]) for (const d of [0, 1]) { const [bx, y] = bent('tu95', ex, ey * s), x = bx + d * 1.25 * AIR_UP.tu95, ph = (G.t * 19 + ex + s) * (d ? -1 : 1) + d * .7; edgeProp(c, X + ca * x - sa * y, Y + sa * x + ca * y, a.ang, 2.8 * BEAR_M * AIR_UP.tu95, ph, 2); }
 }
 // ------------------------------ swing wings ------------------------------
 /* the F-111 comes in with its wings swept back, brings them forward to aim and drop, and sweeps them again to run for home */
@@ -116,16 +129,29 @@ const airLift = a => AIR_HELI[a.k] ? (a.z || 0) * .3 : 0;
    The model is cut the way planeBreakUp cut the picture (rectangles in art pixels, measured from the picture's middle). It is
    made over several frames, and until then drawDowned shows the old level picture. */
 const FALLS = new WeakMap(), FALL_N = 20;
-/* what is left of it on the ground: its own model, burnt out, with the wings snapped off short */
-function planeRuin(a) { const S = SPR[a.spr] || SPR[a.k]; if (!S || !S.vox || !S.make) return SPR.bmp.wreck; return S.burnt || (S.burnt = ruinSet(() => { const V = S.make(0), w = V.ny * VX_RES / 2; voxCut(V, -99, 99, w * .56, 99); voxCut(V, -99, 99, -99, -w * .36); return V; }, { kind: 'plane' }, { soft: 1 })); }
+/* the same blocks cut in half each way */
+function voxHalve(V) {
+  const { nx, ny, nz, c } = V, b = new Uint32Array(nx * ny * nz * 8); for (let k = 0; k < nz * 2; k++) for (let j = 0; j < ny * 2; j++) { const o = (k * ny * 2 + j) * nx * 2, q = ((k >> 1) * ny + (j >> 1)) * nx; for (let i = 0; i < nx; i++) b[o + i * 2] = b[o + i * 2 + 1] = c[q + i]; }
+  return Object.assign(Object.create(Object.getPrototypeOf(V)), V, { nx: nx * 2, ny: ny * 2, nz: nz * 2, b, q: null });
+}
+/* what is left of it on the ground: its own model, burnt out, with the wings snapped off short. The big ones (a Bear is eleven million blocks) are burnt in blocks
+   twice the size, which takes an eighth of the time and can't be told from the rest */
+function planeRuin(a) {
+  const S = SPR[a.spr] || SPR[a.k]; if (!S || !S.vox || !S.make) return SPR.bmp.wreck; if (S.burnt) return S.burnt;
+  /* how far it reaches, from the whole aircraft's box and the room vxRuin leaves round it: a wreck made only to be measured cost as much as the wreck */
+  const M = vxSized(S.make), far = (o, n) => Math.max(1.2 - o, o - 1.2 + Math.ceil(n + 2.4 / VX_RES - 1e-6) * VX_RES), ext = Math.hypot(far(M.x0, M.nx), far(M.y0, M.ny));
+  const R = S.burnt = ruinSet(() => { const V = S.make(0), w = V.ny * VX_RES / 2; voxCut(V, -99, 99, w * .56, 99); voxCut(V, -99, 99, -99, -w * .36); return V; }, { kind: 'plane' }, { soft: 1, ext });
+  if (airUp(a) > 1.5) { const make = R.make; R.make = p => { const was = VX_RES, late = VX_LATE; let V; VX_RES = was * 2; VX_LATE = false; try { V = make(p); V.c; } finally { VX_RES = was; VX_LATE = late; } return voxHalve(V); }; }
+  return R;
+}
 function voxPart(V, x0, x1, y0, y1, z0 = 0, z1 = 1e9) {   // the blocks inside, as a model about the middle of the box
   const r = VX_RES, i0 = Math.max(0, Math.round((x0 - V.x0) / r)), i1 = Math.min(V.nx, Math.round((x1 - V.x0) / r)), j0 = Math.max(0, Math.round((y0 - V.y0) / r)), j1 = Math.min(V.ny, Math.round((y1 - V.y0) / r)), nx = i1 - i0, ny = j1 - j0; if (nx < 1 || ny < 1) return null;
-  const P = { x0: V.x0 + i0 * r - (x0 + x1) / 2, y0: V.y0 + j0 * r - (y0 + y1) / 2, nx, ny, nz: V.nz, c: new Uint32Array(nx * ny * V.nz) }; let n = 0;
-  for (let k = 0; k < V.nz; k++) if ((k + .5) * r >= z0 && (k + .5) * r < z1) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = V.c[(k * V.ny + j + j0) * V.nx + i + i0]; if (c) { P.c[(k * ny + j) * nx + i] = c; n++; } } return n ? P : null;
+  const C = V.c, P = { x0: V.x0 + i0 * r - (x0 + x1) / 2, y0: V.y0 + j0 * r - (y0 + y1) / 2, nx, ny, nz: V.nz, c: new Uint32Array(nx * ny * V.nz) }; let n = 0;
+  for (let k = 0; k < V.nz; k++) if ((k + .5) * r >= z0 && (k + .5) * r < z1) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = C[(k * V.ny + j + j0) * V.nx + i + i0]; if (c) { P.c[(k * ny + j) * nx + i] = c; n++; } } return n ? P : null;
 }
 function voxCut(V, x0, x1, y0, y1, z0 = 0) {   // the same blocks taken out of it
-  const r = VX_RES; let i0 = 0, i1 = V.nx; while (i0 < i1 && V.x0 + (i0 + .5) * r < x0) i0++; while (i1 > i0 && V.x0 + (i1 - .5) * r > x1) i1--;
-  for (let k = Math.round(z0 / r); k < V.nz; k++) for (let j = 0; j < V.ny; j++) { const y = V.y0 + (j + .5) * r; if (y < y0 || y > y1) continue; const o = (k * V.ny + j) * V.nx; for (let i = i0; i < i1; i++) V.c[o + i] = 0; }
+  const r = VX_RES, C = V.c; let i0 = 0, i1 = V.nx; while (i0 < i1 && V.x0 + (i0 + .5) * r < x0) i0++; while (i1 > i0 && V.x0 + (i1 - .5) * r > x1) i1--;
+  for (let k = Math.round(z0 / r); k < V.nz; k++) for (let j = 0; j < V.ny; j++) { const y = V.y0 + (j + .5) * r; if (y < y0 || y > y1) continue; const o = (k * V.ny + j) * V.nx; for (let i = i0; i < i1; i++) C[o + i] = 0; }
 }
 /* scraps the cut left hanging in the air go: only the biggest connected part, seen from above, is kept */
 function voxTidy(V) {
@@ -143,7 +169,7 @@ function fallModel(a, art) {
 }
 function* fallMaking(F, a, art, S) {
   const m = v => v / VX_PPM, W = art.width, size = (...n) => Math.ceil(Math.hypot(...n) * VX_RES * VX_PPM) + 6, V = S.make(0); yield; F.S = size(V.nx, V.ny);
-  for (const p of a.pieces || []) { const q = p.rc, dome = a.domeOff ? m(11) : 0, X0 = m(q.x0 - W / 2), X1 = m(q.x1 - W / 2), P = voxPart(V, X0, X1, m(q.y0), m(q.y1), dome); yield; if (P) { voxTidy(P); yield; F.bits.push({ K: yield* skinned(P), pic: [], S: size(P.nx, P.ny, P.nz) }); voxCut(V, X0, X1, m(q.y0), m(q.y1), dome); } else F.bits.push(null); yield; }
+  for (const p of a.pieces || []) { const q = p.rc, dome = a.domeOff ? m(11) * AIR_UP.e3 : 0, X0 = m(q.x0 - W / 2), X1 = m(q.x1 - W / 2), P = voxPart(V, X0, X1, m(q.y0), m(q.y1), dome); yield; if (P) { voxTidy(P); yield; F.bits.push({ K: yield* skinned(P), pic: [], S: size(P.nx, P.ny, P.nz) }); voxCut(V, X0, X1, m(q.y0), m(q.y1), dome); } else F.bits.push(null); yield; }
   voxTidy(V); yield; F.body = { K: yield* skinned(V), pic: [], S: F.S };
 }
 /* one part turned over by `turn` (end over end when `over`) at a heading: its picture and its shadow */

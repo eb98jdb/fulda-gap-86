@@ -47,7 +47,7 @@ function gunMuzzle(t, i = 0) {
 const AIR_HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1 };
 const AIR_PLANE = { su22: 1, a10: 1, c130: 1, an12: 1, b52: 1, f19: 1, f15: 1, su25: 1, mig23: 1, b1: 1, ac130: 1 };   /* as acS in renderWorld */
 function airSet(a) {
-  if (AIR_HELI[a.k]) return a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : a.howLift ? SPR.hueyBare : SPR.huey;
+  if (AIR_HELI[a.k]) return a.k === 'sh2' || a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : a.howLift ? SPR.hueyBare : SPR.huey;
   return a.spr ? SPR[a.spr] : AIR_PLANE[a.k] ? SPR[a.k] : SPR.f111;
 }
 function airDrawY(a) { return AIR_HELI[a.k] ? a.y - (a.z || 0) * .3 : a.y; }

@@ -169,11 +169,20 @@ Also used:
       "M142 HIMARS Rocket Launch 8" by qubodup (from US government video) - https://freesound.org/s/854476/
       "S16-18 Tesla coil sparking and humming.wav" by craigsmith - https://freesound.org/s/675760/
       "(1989) Slovakia Government_Tupolev Tu-154M_OM-BYO_PRG06_26-05-2014.wav" by Drummered64 - https://freesound.org/s/561303/
+      "C130TurboPropFlyBy.wav" by Sclolex - https://freesound.org/s/239918/
       "Tomahawk Missile Rocket Launch 1" by qubodup (from US government video) - https://freesound.org/s/162380/
       "liner gangplank groaning.WAV" by phonoflora - https://freesound.org/s/500008/
       "M203 Grenade Launcher 1" by qubodup (from US government video) - https://freesound.org/s/162402/
       "Grenade Launcher" by LeMudCrab - https://freesound.org/s/163458/
       "Vehicle_Helicopter_Flyby_Close_Stereo.wav" by Nox_Sound - https://freesound.org/s/546806/
+  Submarines and torpedoes (30 Dec 2026), from Freesound, cut to length, filtered and levelled:
+    CC0 (public domain):
+      "Sonar Ping and Echo" by Qvantor - https://freesound.org/s/883529/
+      "Submarine Depth Charge" by craigsmith - https://freesound.org/s/438713/
+    Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/):
+      "Torpedo launch" by jobro - https://freesound.org/s/35531/
+    Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/):
+      "Bubbling, Large, A.wav" by InspectorJ (www.jshaw.co.uk) - https://freesound.org/s/398808/
   The five support units (28 Dec 2026), from Freesound:
     Creative Commons Attribution 4.0:
       "Opening metal box" by JakLocke - https://freesound.org/s/697573/

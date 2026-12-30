@@ -49,7 +49,7 @@ function launchE3() {
 function updReconPlane(a, dt) {
   if (a.down) return updE3Down(a, dt);   /* the Sentry shot down by a Foxbat */
   if (a.k === 'tr1') { a.x += a.spd * dt; return a.x < WW + 260; }
-  a.dome += dt * 1.2;
+  a.dome += dt * TAU / 10;
   if (a.inbound) { // run in to the orbit's entry point, then pick the orbit up there
     const ex = clamp(a.cx + Math.cos(a.a0) * a.R * .5, WW * .3, WW * .55), ey = clamp(a.cy + Math.sin(a.a0) * a.R * .4, WH * .35, WH * .65), d = dist(a.x, a.y, ex, ey);
     a.ang = turnTo(a.ang, Math.atan2(ey - a.y, ex - a.x), 1.2 * dt); a.x += Math.cos(a.ang) * 170 * dt; a.y += Math.sin(a.ang) * 170 * dt;

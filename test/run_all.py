@@ -24,10 +24,10 @@ SKIP = {
 # The fast gate (13 Dec): unit checks, golden replays, the smoke test with real rendering, plus quick existing
 # scripts that cover mission 1, the quality settings, touch input and the offline package. Keep it under ~5 minutes
 # so it is never worth skipping; everything else runs in the full suite before an itch.io release.
-FAST = ['unit', 'soundload', 'heavy', 'lynx', 'support', 'dzcredit', 'dagger', 'xsov', 'mtu', 'lun', 'shipwar', 'orders', 'crtcache', 'wash', 'lessons', 'silent', 'wavesub', 'replay', 'smoke', 'opalpha', 'quality', 'smooth', 'touch', 'touchflow', 'touchaim', 'rallytouch', 'radiolog', 'hudreach', 'textover', 'pwa', 'pwaerror', 'phone', 'site', 'reviewpack', 'sfx', 'loudness', 'soundback', 'gfx', 'detail', 'drawcost', 'anim', 'swsite', 'xmas', 'xmasvoice', 'visits']
+FAST = ['unit', 'soundload', 'heavy', 'lynx', 'support', 'dzcredit', 'dagger', 'xsov', 'mtu', 'lun', 'shipwar', 'subs', 'orders', 'crtcache', 'wash', 'lessons', 'silent', 'wavesub', 'replay', 'smoke', 'opalpha', 'quality', 'smooth', 'touch', 'touchflow', 'touchaim', 'rallytouch', 'radiolog', 'hudreach', 'textover', 'pwa', 'pwaerror', 'phone', 'site', 'reviewpack', 'sfx', 'loudness', 'soundback', 'gfx', 'detail', 'drawcost', 'anim', 'swsite', 'xmas', 'xmasvoice', 'visits']
 ARGS = {'regress': ['1,10,25'], 'specfreq': ['10'], 'waves': ['1,10,25']}
 TIMEOUT = 420
-LONG = {'bridges': 900, 'rivers': 1200, 'unit': 900, 'touchflow': 900, 'combined_world': 3000, 'evac_edges': 1500, 'tree_obstacles': 1200, 'sniper_edges': 900, 'mlrs_moving': 900}   # pass 3 scenario tests (21 Dec)   # unit and touchflow take 150 s each locally but over 400 s on a slow CI runner (20 Dec)
+LONG = {'subs': 900, 'bridges': 900, 'rivers': 1200, 'unit': 900, 'touchflow': 900, 'combined_world': 3000, 'evac_edges': 1500, 'tree_obstacles': 1200, 'sniper_edges': 900, 'mlrs_moving': 900}   # pass 3 scenario tests (21 Dec)   # unit and touchflow take 150 s each locally but over 400 s on a slow CI runner (20 Dec)
 # the browser or machine could not run the test at all: reported as BLOCKED, not as a game failure (ChatGPT review, 19 Dec)
 INFRA = r"Executable doesn't exist[^\n]*|ERR_BLOCKED_BY_ADMINISTRATOR|Host system is missing dependencies|BrowserType\.launch: [^\n]*|playwright install[^\n]*"
 # scripts too long for one job, cut into this many run side by side: unit.py alone took 480 to 900 s on GitHub and was stopped at 900 s (28 Dec)

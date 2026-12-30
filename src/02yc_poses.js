@@ -105,4 +105,4 @@ function vxCampWreck() {
   V.box(-1.6, -.7, -1.2, -.5, 0, .5, W).box(-1.5, -.8, -1.1, -.6, .4, .6, 0).box(.5, 1.4, .8, 1.4, 0, .4, A).box(-.4, .3, 1.2, 1.7, 0, .3, W).box(1.2, 1.7, -1.3, -.9, 0, .4, A);
   V.fill(-1.2, 1.5, -.6, .8, 0, .5, (x, y, z) => Math.abs(y - .1 - x * .4) < .16 && z < .35, VXC.metal); V.fill(-.8, .9, -1.1, .9, 0, .4, (x, y, z) => Math.abs(y + x * .9) < .1 && z < .3, VXC.steel); return V;
 }
-const towerWreck = t => { const v = SPR.veh[vehKey(t)]; return t.type !== 'trench' && v && v.wreck || SPR.campW; };
+const towerWreck = t => { const k = vehKey(t), v = SPR.veh[k === 'abrams' && t.level >= 5 ? 'abramsA1' : k]; return t.type !== 'trench' && v && v.wreck || SPR.campW; };

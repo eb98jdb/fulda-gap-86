@@ -74,7 +74,7 @@ function pilotHelo(p) {
   if (p.side === 'nato') {
     if (zsuCover(p.x, p.y) > 0) return false;   // not under a Shilka or a SAM: wait for it to move on
     const y = clamp(p.y + erand(-160, 160), 40, WH - 40);
-    p.helo = { k: 'ch53', id: 'jolly', csar: p, call: PILOT.call, x: -90, y, hx: p.x, hy: p.y - 16, ang: Math.atan2(p.y - 16 - y, p.x + 90), st: 'in', z: 40, rot: 0, hov: 0 };
+    p.helo = { k: 'ch53', spr: 'hh53', id: 'jolly', csar: p, call: PILOT.call, x: -90, y, hx: p.x, hy: p.y - 16, ang: Math.atan2(p.y - 16 - y, p.x + 90), st: 'in', z: 40, rot: 0, hov: 0 };
     G.air.push(p.helo); pilotSay(PILOT.call, 'jolly', PILOT.col, 'heli');
   } else {
     if (!pilotHips()) return false;

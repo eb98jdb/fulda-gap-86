@@ -14,6 +14,7 @@ const ROTORS = {
   ah64: { n: 4, main: [[5.8, 21.2, -1]], tail: [-20.4, -1.1, 4, 4], w: 1.2 },
   uh60: { n: 4, main: [[7.5, 23.7, -1]], tail: [-21.2, 1.1, 4.9, 4], w: 1.2 },
   mh6: { n: 5, main: [[4.5, 12, -1]], tail: [-10.3, -.9, 2.1, 2], w: .5 },
+  hh53: { n: 6, main: [[HH_M * 2.9, 31.9, -1]], tail: [(HH_M - 13.1) * 2.9, -1.05 * 2.9, 7.08, 4], w: 1.7, hub: 1.7 },   // the rescue Jolly, 02zdc_hh53.js
   ch53: { n: 7, main: [[12.8, 34.9, -1]], tail: [-31, -1.9, 8.85, 4], w: 1.6, hub: 1.6 },
   chinook: { n: 3, main: [[17, 26.5, -1], [-17, 26.5, 1]], w: 1.6, hub: 1.2 },
   gazelle: { n: 3, main: [[5.65, 15.2, 1]], w: .8 },
@@ -41,10 +42,8 @@ function drawDome(c, a) {
   c.rotate(a.ang + a.dome); c.fillStyle = '#e4e6e4'; c.fillRect(-r, -r * .17, r * 2, r * .34); c.fillStyle = 'rgba(40,42,46,.5)'; c.fillRect(-r, -r * .17, r * 2, r * .03); c.fillRect(-r, r * .14, r * 2, r * .03); c.fillStyle = '#969a9e'; c.fillRect(-r * .12, -r * .12, r * .24, r * .24); c.rotate(-a.ang - a.dome);
   c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = r * .1; c.beginPath(); c.arc(0, 0, r * .93, 3.3, 4.6); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(0, 0, r * .95, .1, 1.6); c.stroke(); c.restore();   /* light from the upper left */
 }
-/* the rescue Jolly is the older H-53: six blades on the same hub */
-const ROTOR_JOLLY = Object.assign({}, ROTORS.ch53, { n: 6, main: [[12.8, 31.9, -1]] });
 function drawRotors(c, k, x, y, ang, rot) {
-  const R = k === 'hh53' ? ROTOR_JOLLY : ROTORS[k]; if (!R || !inShot(c, x, y, R.main[0][1] + 42)) return; const ca = Math.cos(ang), sa = Math.sin(ang), fine = c === HD.c, blade = R.dark ? `rgba(24,22,18,${fine ? .88 : .62})` : `rgba(150,150,138,${fine ? .76 : .46})`, blur = R.dark ? 'rgba(24,22,18,.2)' : 'rgba(150,150,138,.17)';
+  const R = ROTORS[k]; if (!R || !inShot(c, x, y, R.main[0][1] + 42)) return; const ca = Math.cos(ang), sa = Math.sin(ang), fine = c === HD.c, blade = R.dark ? `rgba(24,22,18,${fine ? .88 : .62})` : `rgba(150,150,138,${fine ? .76 : .46})`, blur = R.dark ? 'rgba(24,22,18,.2)' : 'rgba(150,150,138,.17)';
   if (R.tail) {   /* upright and side-on: each blade shows only as far as it reaches fore and aft */
     const [tx, ty, r, n] = R.tail, X = x + ca * tx - sa * ty, Y = y + sa * tx + ca * ty; pline(c, X - ca * r, Y - sa * r, X + ca * r, Y + sa * r, 'rgba(30,30,24,.3)');
     for (let i = 0; i < n; i++) { const p = Math.cos(rot * 1.7 + i * TAU / n) * r; rotorBlade(c, X, Y, ang, 0, p, .5, 'rgba(24,24,20,.9)'); if (fine && Math.abs(p) > r * .5) pline(c, X + ca * p * .86, Y + sa * p * .86, X + ca * p, Y + sa * p, 'rgba(214,176,60,.9)'); }
@@ -101,6 +100,7 @@ const DOORS = {
   lynx: { under: slideModel('lynx', 44, 26, 1, 5.8, 4.2, 2.85, rgba(70, 84, 52)), over: slotModel('lynx', 44, 26, 1, 5.8, 10, 3, true) },
   puma: { under: slideModel('puma', 56, 32, 1, 1.4, 6.6, 3.5, rgba(70, 82, 64)), over: slotModel('puma', 56, 32, 1, 1.6, 7.6, 3.6, true) },
   chinook: { under: rampModel('chinook', 70, 18, 1, -22, 9, 2.4, rgba(78, 84, 66)) },
+  hh53: { under: rampModel('hh53', 24, 5, VX_PPM, HH_M - 8, 3, 1, rgba(76, 86, 66)) },   // drawn in metres
   ch53: { under: rampModel('ch53', 56, 16, 1.67, -5, 7.4, 2.2, rgba(96, 104, 94)) },
   hip: { under: shellModel('hip', 42, 22, 1.36, -5, 4.4, 2.1, rgba(120, 124, 80), 3) },
   mi26: { under: shellModel('mi26', 88, 40, 1, -14, 9, 4.6, rgba(108, 118, 74), 15) },

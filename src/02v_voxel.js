@@ -255,7 +255,8 @@ function vxM1Hull(ph = 0) {
   KIT.line(V, -1.2, -1.2, -1.2, 1.2, .35); KIT.line(V, 2.35, -1.2, 2.35, 1.2, .25); KIT.cable(V, [[2.6, -.2], [3.0, .1], [2.7, .5]]); KIT.stain(V, -3.75, -2.6, 0, 1.0, .5);
   return V;
 }
-function vxM1Tur() {
+/* a1: the M1A1, with the 120 mm M256 in place of the 105 mm M68: a thicker barrel in its thermal sleeve and a fatter bore evacuator, hardly any longer */
+function vxM1Tur(p, a1) {
   const V = new Vox(-3.0, 6.0, -1.8, 1.8, 3.3), cam = vxCamo([VXC.natoG, VXC.natoB, VXC.natoK], .28, 72, [.5, .32, .18]);
   // plan: a long wedge, sloped faces at the front, straight sides, the bustle at the back
   const P = [[2.68, -.3], [2.68, .3], [2.6, .75], [1.95, 1.6], [1.4, 1.67], [-1.62, 1.45], [-1.76, 1.3], [-1.76, -1.3], [-1.62, -1.45], [1.4, -1.67], [1.95, -1.6], [2.6, -.75]];
@@ -269,7 +270,8 @@ function vxM1Tur() {
   V.cyl('z', .22, -.5, 0, .4, 2.2, 2.33, VXC.metal); V.box(.3, 1.2, -.5, -.42, 2.3, 2.4, VXC.black);   // loader's hatch and M240, left
   V.box(1.0, 1.55, .6, 1.1, 2.2, 2.45, cam); V.box(1.52, 1.6, .68, 1.02, 2.25, 2.42, VXC.glass);   // gunner's primary sight 'doghouse'
   V.box(2.25, 2.78, -.33, .33, 1.6, 2.28, VXC.natoK);   // mantlet
-  V.cyl('x', 0, 0, 1.82, .09, 2.2, 6.0, VXC.metal); V.cyl('x', 0, 0, 1.82, .14, 3.8, 4.6, VXC.natoK);   // 105 mm M68 gun and bore evacuator
+  if (a1) { V.cyl('x', 0, 0, 1.82, .135, 2.2, 6.0, (x) => Math.abs((x - 2.2) % 1.27) < .07 ? VXC.metal : VXC.natoG); V.cyl('x', 0, 0, 1.82, .21, 3.6, 4.6, VXC.natoK); V.cyl('x', 0, 0, 1.82, .16, 5.84, 6.0, VXC.metal); V.box(5.86, 5.98, -.05, .05, 1.96, 2.06, VXC.metal); }   // 120 mm M256: sleeve in sections, evacuator, collar and muzzle sight
+  else { V.cyl('x', 0, 0, 1.82, .09, 2.2, 6.0, VXC.metal); V.cyl('x', 0, 0, 1.82, .14, 3.8, 4.6, VXC.natoK); }   // 105 mm M68 gun and bore evacuator
   for (const s of [-1, 1]) for (let q = 0; q < 6; q++) V.cyl('z', 1.35 - q * .13, s * (1.66 - q * .02), 0, .06, 1.9, 2.18, VXC.natoK);   // M250 smoke launchers
   for (const s of [-1, 1]) { KIT.line(V, .45, s * 1.6, -1.95, s * 1.6, .3); KIT.line(V, .4, s * .25, 1.7, s * .25, .22); V.box(-1.7, -.2, s < 0 ? -1.8 : 1.68, s < 0 ? -1.68 : 1.8, 1.7, 2.1, VXC.olive); KIT.cans(V, -2.05, s * 1.2 - .1, 1.6, 1); KIT.whip(V, -1.75, s * .15, -1.0, s * .9); }   // stowage along the sides, water cans, two aerials
   KIT.line(V, .35, -1.6, .35, 1.6, .28); KIT.net(V, -2.1, -1.8, .45, 1.2, 1.7, .5); V.box(5.9, 6.0, -.1, .1, 1.75, 1.95, VXC.black); V.box(-1.7, -1.5, -.1, .1, 2.2, 2.5, VXC.metal);   // roof seams, net, muzzle, wind sensor
@@ -393,6 +395,7 @@ function vxInstall() {
   SPR.sol = men(MEN.sol); SPR.solGB = men(MEN.gb); SPR.solSAS = men(MEN.sas); SPR.crewS = men(MEN.crewS); SPR.crewN = men(MEN.crewN); SPR.sapN = men({ ...MEN.sol, len: 0, pack: null, tool: true }); SPR.sapWork = workSet({ ...MEN.sol, pack: null }); SPR.pilotN = men(MEN.pilotN); SPR.pilotS = men(MEN.pilotS);
   SPR.balloon = vxSet(p => vxBalloon(p * 4 / 3), 4, { n: 64, shadowA: 60, soft: 2 }); SPR.capsule = vxSet(vxCapsule, 1, { n: 64 }); SPR.netLoad = vxSet(vxNetLoad);
   const V = SPR.veh; Object.assign(V.abrams, { hull: vxSet(vxM1Hull, 3), tur: gunSet(vxM1Tur), tox: -1, wreck: ruinSet(() => vxJoin(vxM1Hull(), vxM1Tur(), -1 / VX_PPM), { kind: 'track', dx: -1 / VX_PPM }) });
+  { const tur = p => vxM1Tur(p, true); V.abramsA1 = { ...V.abrams, tur: gunSet(tur), wreck: ruinSet(() => vxJoin(vxM1Hull(), tur(), -1 / VX_PPM), { kind: 'track', dx: -1 / VX_PPM }) }; }
   /* shells and missiles are still launched from where the old picture had the turret (from, art pixels, and barrel, world units: muzzle() in
      07_game.js), so battles run exactly as they did; flashes and tracers leave the barrel that is drawn (07zs_guntip.js) */
   const N = (k, hull, tur, dx) => Object.assign(V[k], { hull: vxSet(hull, 3), tur: k === 'mlrs' ? tipSet(tur, .8) : k === 'gepard' ? rapidSet(tur, 1.3, 1) : k === 'm163' || k === 'itv' ? stepSet(tur, 3) : gunSet(tur), from: V[k].tox, tox: dx * VX_PPM, wreck: ruinSet(() => vxJoin(hull(), tur(), dx), { kind: 'track', dx }) });
@@ -402,5 +405,5 @@ function vxInstall() {
   SPR.gepRadar = vxSet(vxGepardAerial); SPR.sa8Radar = vxSet(vxSA8Aerial); SPR.prpRadar = vxSet(vxPRP3Aerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
   SPR.campW = vxSet(vxCampWreck, 1, { char: true });
   V.m60.tur = stepSet(vxM60Tur, 3); V.milan.tur = stepSet(vxDragonTur, 4); V.stinger.tur = stepSet(vxStingerTur, 4); V.stingerGB = { tur: stepSet(f => vxStingerTur(f, MEN.sas), 4), barrel: 12 }; V.m163.tur.rapid = true; SPR.shilka.tur = rapidSet(vxSHILKATur, 1.5);
-  heavyInstall(); supportInstall(); placesInstall(); airInstall(); shipInstall(); effectsInstall(); xsovInstall(); lunInstall(); subInstall(); osaInstall(); mtuInstall(); bomberInstall(); kiowaInstall(); seenInstall();
+  heavyInstall(); supportInstall(); placesInstall(); airInstall(); shipInstall(); effectsInstall(); xsovInstall(); lunInstall(); subInstall(); osaInstall(); mtuInstall(); bomberInstall(); kiowaInstall(); hh53Install(); seenInstall();
 }

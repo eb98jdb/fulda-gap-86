@@ -1241,7 +1241,7 @@ CHECKS['the H on a ship is the right way up'] = r"""() => { const F = []; for (c
   const leg = lum(cx + w - .3, t * -.6), leg2 = lum(cx - w + .3, t * -.6), gap = lum(cx, t * -.75), bar = lum(cx, 0); if (Math.min(leg, leg2, bar) < gap + 25) F.push(k + ': legs ' + leg.toFixed() + ' and ' + leg2.toFixed() + ', bar ' + bar.toFixed() + ', gap ' + gap.toFixed()); } return F; }"""
 
 # ---- the graphics jobs of 23 Dec ("Do all graphics and animation fixes") ----
-CHECKS['rotors are as wide as on the real helicopters, and the tail rotor turns'] = r"""() => { const F = [], M = { huey: 14.6, apache: 13.4, ah64: 14.6, uh60: 16.4, mh6: 8.3, ch53: 24.1, chinook: 18.3, gazelle: 10.5, lynx: 12.8, kiowa: 10.67, hind: 17.3, hip: 21.3, mi26: 32 };
+CHECKS['rotors are as wide as on the real helicopters, and the tail rotor turns'] = r"""() => { const F = [], M = { huey: 14.6, apache: 13.4, ah64: 14.6, uh60: 16.4, mh6: 8.3, ch53: 24.1, hh53: 22, chinook: 18.3, gazelle: 10.5, lynx: 12.8, kiowa: 10.67, hind: 17.3, hip: 21.3, mi26: 32 };
   for (const k in M) { const r = ROTORS[k].main[0][1] / 2.9 * 2; if (Math.abs(r / M[k] - 1) > .05) F.push(k + ' rotor ' + r.toFixed(1) + ' m, real ' + M[k]); const T = ROTORS[k].tail; if (!T) { if (k !== 'chinook' && k !== 'gazelle') F.push(k + ' has no tail rotor'); continue; }
     const pic = rot => { const cv = mkCanvas(160, 160), c = cv.getContext('2d'); drawRotors(c, k, 80, 80, 0, rot); return c.getImageData(80 + Math.round(T[0] - T[2]), 80 + Math.round(T[1]), Math.round(T[2] * 2) + 1, 1).data.join(); }; if (new Set([0, .4, .8].map(pic)).size < 2) F.push(k + ' tail rotor stands still'); } return F; }"""
 
@@ -1675,7 +1675,7 @@ CHECKS['a submarine under water is a dark shape with a periscope, and its sail s
   for (const k of ['juliett', 'whiskey', 'u206', 'la']) if (pic(k, 1, 'run').some((v, i) => i % 4 === 3 && v > 40)) F.push(k + ': gives itself away at full depth'); G.t = t0; return F; }"""
 
 # 30 Dec, the look and sound research James asked for
-CHECKS['rotors turn the right way round, and the Sentry\'s dome goes round every ten seconds'] = r"""() => { const F = [], LEFT = ['huey', 'apache', 'ah64', 'uh60', 'mh6', 'ch53', 'lynx', 'sh2', 'kiowa', 'chinook'];
+CHECKS['rotors turn the right way round, and the Sentry\'s dome goes round every ten seconds'] = r"""() => { const F = [], LEFT = ['hh53', 'huey', 'apache', 'ah64', 'uh60', 'mh6', 'ch53', 'lynx', 'sh2', 'kiowa', 'chinook'];
   for (const k in ROTORS) { const d = ROTORS[k].main[0][2], w = LEFT.includes(k) ? -1 : 1; if (d !== w) F.push(k + ' turns ' + d); } if (ROTORS.chinook.main[1][2] !== 1) F.push('Chinook rear rotor');
   const a = { k: 'e3', dome: 0, inbound: false, cx: 500, cy: 500, R: 100, a0: 0, t: 1, x: 500, y: 500, ang: 0, life: 70 }; updReconPlane(a, .1); if (Math.abs(a.dome - TAU / 100) > .002) F.push('dome speed ' + (a.dome * 10).toFixed(2));
   const pic = dome => { const cv = mkCanvas(200, 200), c = cv.getContext('2d'); drawDome(c, { x: 200, y: 200, ang: 0, dome }); return c.getImageData(0, 0, 200, 200).data.reduce((s, v, i) => (s * 31 + v + i) % 1e9, 7); }; if (pic(0) === pic(1)) F.push('the dome is drawn the same wherever it points'); return F; }"""
@@ -1690,6 +1690,23 @@ CHECKS['fast guns, turbines, petrol engines and propellers are heard as what the
 
 CHECKS['the ships carry what they carried in 1986, and U 23\'s torpedoes leave no bubbles'] = r"""() => { const F = []; loadLevel(28, 5); newGame(); if (CIWS_AT.lha.length !== 1) F.push('Nassau has ' + CIWS_AT.lha.length + ' Phalanx'); G.ships = []; G.navyPlan = { gun: null, amphib: null }; launchAmphib('lst'); const S = G.ships[0]; if (/Phalanx/.test(shipCard(S).lines.join())) F.push('Barnstable County has Phalanx on her card'); if (!/3-inch/.test(shipCard(S).lines.join())) F.push('no 3-inch guns on her card'); G.ships = [];
   const n = u => { const cv = mkCanvas(200, 200), c = cv.getContext('2d'); drawTorp(c, { x: 200, y: 200, ang: 0, t: 1, u, tr: [[60, 60, .9], [80, 60, .95]] }); const d = c.getImageData(0, 0, 60, 60).data; let q = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) q++; return q; }; if (n(true)) F.push('bubbles behind an electric torpedo'); if (!n(false)) F.push('no bubbles behind the others'); return F; }"""
+
+
+# 30 Dec, James: "accuracy fixes across graphics and sound": the faults left over from the research reports
+CHECKS['the rescue helicopter is an HH-53C and not the Marines\' CH-53E, and the M1A1 has a thicker gun than the M1'] = r"""() => { const F = []; loadLevel(23, 5); newGame(); G.wx = 'clear'; G.enemies = [];
+  const p = { side: 'nato', x: 600, y: 500, tries: 0 }; if (!pilotHelo(p)) return ['no rescue helicopter came']; const h = p.helo; if (h.spr !== 'hh53' || airSet(h) !== SPR.hh53) F.push('it is drawn as ' + (h.spr || h.k)); if (ROTORS.hh53.n !== 6) F.push(ROTORS.hh53.n + ' blades'); if (airSet({ k: 'ch53' }) !== SPR.ch53) F.push('the Marines lost their CH-53E'); G.air = []; newGame();
+  const wide = (s, x) => { const V = s.make(0), i = Math.floor((x - V.x0) / VX_RES); let n = 0; for (let k = 0; k < V.nz; k++) for (let j = 0; j < V.ny; j++) if (V.c[(k * V.ny + j) * V.nx + i]) n++; return n; }, was = VX_RES; VX_RES = .05; try { for (const [w, x] of [['barrel', 3.2], ['evacuator', 4.1]]) { const a = wide(SPR.veh.abrams.tur, x), b = wide(SPR.veh.abramsA1.tur, x); if (!(b > a * 1.4)) F.push(w + ': ' + a + ' blocks on the M1, ' + b + ' on the M1A1'); } } finally { VX_RES = was; }
+  const M = {}, at = l => heavyVeh({ type: 'th', branch: 'A', level: l, ang: 0 }, 'abrams', M).v; if (at(4) !== SPR.veh.abrams || at(5) !== SPR.veh.abramsA1) F.push('the wrong gun for the level'); if (towerWreck({ type: 'th', branch: 'A', level: 5 }) !== SPR.veh.abramsA1.wreck) F.push('the M1A1 leaves an M1 wreck'); return F; }"""
+
+CHECKS['each missile, and the destroyer\'s gun, is heard as itself'] = r"""() => { const F = []; loadLevel(28, 5); newGame(); SCREEN = 'play'; const said = [], K = ['missile', 'dragonPop', 'p6', 'p15', 'tlam', 'howitzer', 'mk45', 'sonicBoom', 'jet'], was = {}; for (const k of K) { was[k] = AU[k]; AU[k] = (...a) => said.push(k + (k === 'missile' ? ':' + a[1] : '')); }
+  const want = (n, w, no) => { if (!said.includes(w)) F.push(n + ' is heard as ' + (said.join(' ') || 'nothing')); if (no && said.includes(no)) F.push(n + ' still has ' + no); said.length = 0; };
+  try {
+    for (const [b, w] of [['A', 'dragon'], ['C', 'milan']]) { G.towers = []; G.proj = []; const s = SLOTS[0]; build(0, 'trench'); const t = G.towers[0]; t.branch = b; t.level = 4; t.st = { ...t.st, m60: null, milan: { cd: 3, range: 400, dmg: 1 } }; t.built = 99; t.cd = 0; t.supT = 0; G.enemies = []; const e = spawnEnemy('t72', 0, 0); e.x = t.x + 150; e.y = t.y; e.hp = 1e6; e.vis = true; said.length = 0; updTower(t, .05); const m = said.find(q => q.startsWith('missile')); if (m !== 'missile:' + w) F.push(w + ' leaves as ' + m); said.length = 0;
+      for (let i = 0; i < 12; i++) updProj(.05); const n = said.filter(q => q === 'dragonPop').length; if (b === 'A' ? n < 2 : n) F.push(w + ' pops ' + n + ' times in flight'); said.length = 0; }
+    G.enemies = []; G.proj = []; const e = spawnEnemy('t72', 0, 0); tlamFire({ x: 500, y: 40, ang: 0 }, e); want('the Tomahawk', 'tlam', 'p6');
+    launchFoxbat('recon', null, true); const a = G.air.find(q => q.k === 'mig25'); said.length = 0; for (let i = 0; i < 400 && !a.boom; i++) updFoxbat(a, .02); want('the Foxbat', 'sonicBoom');
+  } finally { for (const k of K) AU[k] = was[k]; G.enemies = []; G.air = []; G.proj = []; newGame(); }
+  if (!SFX_DATA.mk45 || SFX_DATA.mk45.hits.length < 4) F.push('no recording of the 5-inch gun'); return F; }"""
 
 
 def main():

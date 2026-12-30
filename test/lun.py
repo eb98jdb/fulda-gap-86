@@ -47,6 +47,13 @@ SCEN['keeps clear of ships and hovercraft'] = '() => { ' + SEA + r"""
     ok(worst <= 0, k + ': it touched a ship, ' + worst.toFixed(1) + ' deep'); }
   const e = lun(26, 4), S = spawnShip('lst'); S.st = 'ramp'; S.jeepsLeft = 0; S.x = 900; S.y = 120; const e0 = run(12, () => { S.st = 'ramp'; return e.lun.st === 'run'; }); ok(e0 < 0, 'it ran in across a landing ship on the beach'); return F; }"""
 
+SCEN['keeps clear of a destroyer that casts off while it is running past'] = '() => { ' + SEA + r"""
+  /* she comes about across its way, starting when it is d away: it used to change its mind about which side to pass, and brush her */
+  for (const [d, x, n] of [[1100, 900, 0], [1500, 900, 1], [1500, 650, 1], [1300, 650, 1]]) { const e = lun(26, 2), S = spawnShip('dd'); e.lun.run = n; if (n) e.lun.dir = -e.lun.dir; S.x = S.stX = x; S.y = laneY(S.x); S.st = 'station'; S.stT = 0; let worst = -1e9, left = false; run(8, () => e.lun.st === 'run');
+    run(16, () => { heal(); S.hp = S.max || S.hp; if (!left && (S.x - e.x) * e.lun.dir < d) { left = true; S.st = 'out'; S.outT = 0; } if (e.lun.st !== 'run') return true; if (e.x < 0 || e.x > WW) return false; const c = Math.cos(e.ang), q = Math.sin(e.ang); for (const h of seaVessels()) for (const [px, py] of hullPts(h)) for (const [u, v] of [[70, 0], [0, 0], [-70, 0], [0, 42], [0, -42], [40, 24], [40, -24], [-68, 28], [-68, -28]]) worst = Math.max(worst, h.W - dist(e.x + c * u - q * v, e.y + q * u + c * v, px, py)); });
+    ok(left && worst > -1e9, 'it never passed her'); ok(worst <= 0, 'leaving at ' + d + ', from ' + x + ': it touched her, ' + worst.toFixed(1) + ' deep'); }
+  return F; }"""
+
 SCEN['only air defence and fighters can hit it; shot down it goes under, and the battle can end'] = '() => { ' + SEA + r"""
   const e = lun(26, 6); run(20, () => e.lun.st === 'run' && e.x > 300 && e.x < WW - 300); const h = e.hp; splash(e.x, e.y, 90, 500, 'HE'); ok(e.hp === h, 'a shell burst hurt it'); ok(inRange(e.x, e.y, 60, q => q.air).includes(e), 'air defence cannot see it'); e.lun.n = 6; ok(!airThreats().includes(e), 'fighters came before it had fired'); e.lun.n = 4; ok(airThreats().includes(e), 'fighters do not see it');
   const K = G.kills, sup = G.supply; e.hp = 1; hurt(e, 1e6, 'AP'); ok(!e.alive && G.kills === K + 1 && G.supply >= sup + 200, 'no kill'); ok((G.lunWrecks || []).length === 1, 'no wreck'); run(LUN_SINK + 1); ok(!G.lunWrecks.length, 'the wreck never sank'); ok(!G.enemies.some(q => q.lun), 'it is still in the list');

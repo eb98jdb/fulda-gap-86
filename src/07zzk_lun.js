@@ -37,8 +37,11 @@ function lunSpawn(e) {
 function lunLane(e, x) {
   const L = e.lun, c = coastY(clamp(x, 0, WW)), u = L.tg ? (x - L.fx) * L.dir : 1e9, k = Math.exp(-((u / LUN.swing) ** 2)); let y = c - lerp(LUN.sea, LUN.close, k);
   for (const h of seaVessels()) {
-    if (h.v === e) continue; const s = Math.abs(Math.sin(h.ang)), o = Math.abs(Math.cos(h.ang)), hx = h.L * o + h.W * s, hy = h.L * s + h.W * o, far = Math.abs(x - h.x) - hx - LUN.len; if (far > 380) continue;
-    const up = h.y - hy - LUN.half - 24, dn = h.y + hy + LUN.half + 24, to = up < 20 && dn < c - LUN.half - 6 ? dn : up, f = 1 - clamp((far - 130) / 250, 0, 1);
+    if (h.v === e) continue; const s = Math.abs(Math.sin(h.ang)), o = Math.abs(Math.cos(h.ang)), turn = h.v.st === 'out' && h.v.k ? 1 : 0;   /* a ship leaving comes about: allow her the room */
+    const hx = h.L * Math.max(o, turn) + h.W * s, hy = h.L * Math.max(s, turn) + h.W * o, far = Math.abs(x - h.x) - hx - LUN.len; if (far > 380) continue;
+    const up = h.y - hy - LUN.half - 24, dn = h.y + hy + LUN.half + 24, id = h.v.id, f = 1 - clamp((far - 130) / 250, 0, 1);
+    if (!(id in L.pass)) L.pass[id] = up < 20 && dn < c - LUN.half - 6;   /* seaward or landward of her, settled once: it can't change sides close in */
+    const to = L.pass[id] ? dn : up;
     if (y > up - 1 && y < dn + 1) y = lerp(y, to, f * f * (3 - 2 * f));
   }
   return y;
@@ -48,7 +51,7 @@ const lunPrey = e => sovPick(G.towers.filter(t => !t.lifted && t.y - coastY(t.x)
 const lunBlocked = () => (G.ships || []).some(S => S.k === 'lst' && (S.st === 'approach' || S.st === 'ramp' || S.st === 'retract' || S.st === 'back')) || !!LUN.wx[G.wx];
 const lunLive = t => G.towers.includes(t) || isShip(t) && shipUp(t) && G.ships.includes(t);
 function lunBegin(e) {
-  const L = e.lun, t = lunShip(e) || lunPrey(e); L.st = 'run'; L.run++; L.t = 0; L.shot = 0; L.said = false; L.tg = t || null; L.fx = t ? clamp(t.x - L.dir * LUN.lead, 260, WW - 260) : WW / 2;
+  const L = e.lun, t = lunShip(e) || lunPrey(e); L.st = 'run'; L.pass = {}; L.run++; L.t = 0; L.shot = 0; L.said = false; L.tg = t || null; L.fx = t ? clamp(t.x - L.dir * LUN.lead, 260, WW - 260) : WW / 2;
   L.dir = L.run === 1 ? L.dir : -L.dir; if (t) L.fx = clamp(t.x - L.dir * LUN.lead, 260, WW - 260);
   e.x = L.dir > 0 ? -190 : WW + 190; e.y = lunLane(e, e.x); e.ang = e.tang = L.dir > 0 ? 0 : Math.PI; L.w = 0; L.v = LUN.spd; L.trail = [];
 }

@@ -1553,6 +1553,12 @@ CHECKS['wings are swept, and tails as wide, as the real ones'] = r"""() => { con
   function trim(B) { let a = 1e9, b = -1, c = 1e9, d = -1; for (let j = 0; j < B.ny; j++) for (let i = 0; i < B.nx; i++) if (B.Hm[j * B.nx + i] >= 0) { a = Math.min(a, i); b = Math.max(b, i); c = Math.min(c, j); d = Math.max(d, j); } const nx = b - a + 1, ny = d - c + 1, Hm = new Float32Array(nx * ny), Cm = new Uint32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { Hm[j * nx + i] = B.Hm[(j + c) * B.nx + i + a]; Cm[j * nx + i] = B.Cm[(j + c) * B.nx + i + a]; } return { nx, ny, Hm, Cm }; }
   return F; }"""
 
+# 30 Dec: the page took twice as long to open, because every aircraft was filled in block by block only to learn its size, and each wing asked its whole outline at every block
+CHECKS['a model is only measured, not filled in, when the page opens; a wing outline worked out by rows is the same outline'] = r"""() => { const F = [], fill = Vox.prototype.fill; let done = 0;
+  const P = [[-3.1, 0], [-3.1, 4.2], [.4, 9.7], [2.2, 9.7], [5.3, 1.1], [3, 0]], f = rowPoly(P); for (let y = -1; y < 11; y += .1) for (let x = -4; x < 6; x += .1) if (f(x, y) !== inPoly(x, y, P)) { F.push('outline differs at ' + x.toFixed(1) + ', ' + y.toFixed(1)); return F; }
+  Vox.prototype.fill = function (...a) { if (!this.q) done++; return fill.apply(this, a); };
+  try { for (const k of ['a10', 'b52', 'e3', 'tu95', 'lynx']) { done = 0; const s = vxSet(SPR[k].make); if (done) F.push(k + ': ' + done + ' parts filled in only to measure it'); const V = SPR[k].make(0), e = Math.hypot(Math.max(-V.x0, V.x0 + V.nx * VX_RES), Math.max(-V.y0, V.y0 + V.ny * VX_RES)); if (s.S !== Math.ceil(e * 2 * VX_PPM) + 4) F.push(k + ' measured wrong: ' + s.S); } } finally { Vox.prototype.fill = fill; } return F; }"""
+
 CHECKS['every part of a model draws something'] = r"""() => { const F = new Set(), fill = Vox.prototype.fill, seen = new Set(); let cur = '';
   Vox.prototype.fill = function (a, b, c, d, e, f, t, col) { let h = 0; const r = fill.call(this, a, b, c, d, e, f, t, typeof col === 'function' ? (x, y, z) => { h++; return col(x, y, z); } : () => { h++; return col; });
     if (!h && Math.max(b - a, d - c, f - e) > .3) F.add(cur + ' ' + [a, b, c, d, e, f].map(v => +v.toFixed(2)).join(' ')); return r; };

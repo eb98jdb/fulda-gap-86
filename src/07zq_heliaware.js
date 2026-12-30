@@ -67,7 +67,7 @@ function safeArmour(a, range) {
 function heliLookout(a, dt, call, col) {
   a.lkT = (a.lkT ?? 0) - dt; if (a.lkT > 0 || (a.moved || 0) >= 3) return;
   a.lkT = 2;
-  if (safeHover(a, 300)) {
+  if (safeHover(a, a.k !== 'apache' ? 300 : a.ah64 ? kiowaFor(a) ? KIOWA.reach - 60 : AH64.hfRange - 40 : COBRA.tow - 60)) {
     a.st = 'in';
     if (a.i === 0 || a.i === undefined) RADIO.say(call, pick(['Shilka covering that column, engaging from the treeline.', 'ZSU in the area, shifting our hover spot.', 'Triple-A over there. Moving to a better position.']), { col, key: 'heliShift', gap: 12, pri: 1 });
   }

@@ -13,6 +13,7 @@ function ah64Answer(q, n) {
   const flight = G.air.slice(-n).filter(a => a.k === 'apache');
   for (const a of flight) Object.assign(a, { id: 'ah64', ah64: true, hf: AH64.hf, hyd: AH64.hy, hcd: rand(1.5, 3), dur: a.dur * AH64.dur, q });
   RADIO.say(AH64.call, pick([`Gunfighter flight, ${n} Apaches inbound to ${unitLabel(q)}. Hellfires, Hydras and thirty mike-mike. Point us at the armour.`, `Gunfighter inbound to ${unitLabel(q)}. We are brand new in theatre, but we brought plenty of Hellfires.`]), { col: '#b8e0ff', pri: 2 });
+  kiowaWith(flight);   /* 07zzq_kiowa.js */
   G.stats && (G.stats.ah64 = (G.stats.ah64 || 0) + 1);
   return true;
 }
@@ -21,12 +22,12 @@ function ah64Say(q, msg, delay = 0) { if (!q) return; if (q.type === 'para') par
 function ah64Weapons(a, dt) {
   if (!a.ah64) return false;
   if (!a.wow && a.i === 0) { a.wow = true; ah64Say(a.q, pick(AH64_WOW), 1); }
-  const tgtA = a.hf > 0 ? firstOf(inRange(a.x, a.y, AH64.hfRange, e => !e.air && e.arm >= 2)) : null, tgt = tgtA || firstOf(inRange(a.x, a.y, 260, e => !e.air));
+  const own = a.hf > 0 ? firstOf(inRange(a.x, a.y, AH64.hfRange, e => !e.air && e.arm >= 2)) : null, tgtA = own || (a.hf > 0 ? kiowaMark(a) : null) /* a Kiowa's laser carries the Hellfire further */, tgt = tgtA || firstOf(inRange(a.x, a.y, 260, e => !e.air));
   if (tgt) a.ang = turnTo(a.ang, Math.atan2(tgt.y - a.y, tgt.x - a.x), 3 * dt);
   a.mcd -= dt; a.gcd -= dt; a.hcd -= dt;
   LASTBY = { strike: a };
   // Hellfire: laser-guided from the TADS, hits hard
-  if (tgtA && a.mcd <= 0) { a.mcd = rand(1.3, 1.9); a.hf--; G.proj.push({ k: 'missile', x: a.x, y: a.y - 10, ang: a.ang + rand(-.15, .15), spd: 220, acc: 1000, max: 600, turn: 7, tg: tgtA, dmg: AH64.hfDmg, type: 'AT', life: 3.2, owner: { strike: a }, hf: true }); FX.blob(a.x, a.y - 10, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(a.x, 'hellfire'); }
+  if (tgtA && a.mcd <= 0) { if (!own) kiowaShot(a); a.mcd = rand(1.3, 1.9); a.hf--; G.proj.push({ k: 'missile', x: a.x, y: a.y - 10, ang: a.ang + rand(-.15, .15), spd: 220, acc: 1000, max: 600, turn: 7, tg: tgtA, dmg: AH64.hfDmg, type: 'AT', life: 3.2, owner: { strike: a }, hf: true }); FX.blob(a.x, a.y - 10, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(a.x, 'hellfire'); }
   // Hydra salvo into the thickest group of soft or light targets
   if (a.hyd > 0 && a.hcd <= 0) {
     let best = null, bn = 2;
@@ -35,7 +36,7 @@ function ah64Weapons(a, dt) {
     else a.hcd = .6;
   }
   // M230 chain gun: slower and heavier than the Cobra's 20 mm, small high-explosive bursts
-  if (tgt && a.gcd <= 0) { a.gcd = .22 + carry(a.gcd, dt); const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 30mm HEDP round has no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, AH64.gunDmg, 'AP', 'gun'); splash(ex, ey, AH64.gunSplash, 6, 'HE'); FX.hit(ex, ey, tgt.arm || 1, false); FX.puffDust(ex, ey, 3, .5); AU.autocannon(a.x, true); }
+  if (tgt && a.gcd <= 0 && (own || tgt !== tgtA)) { a.gcd = .22 + carry(a.gcd, dt); const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 30mm HEDP round has no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, AH64.gunDmg, 'AP', 'gun'); splash(ex, ey, AH64.gunSplash, 6, 'HE'); FX.hit(ex, ey, tgt.arm || 1, false); FX.puffDust(ex, ey, 3, .5); AU.autocannon(a.x, true); }
   LASTBY = null;
   return true;
 }

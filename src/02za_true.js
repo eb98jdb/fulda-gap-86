@@ -8,6 +8,7 @@
    how far the nose is ahead of that shaft. as: at the ships' scale, or a missile drawn larger to be seen, so only its shape is held to this. test/unit.py
    measures every model against this table. Lengths leave out rotors; a swing-wing jet is measured at the sweep it is drawn at */
 const TRUE = {
+  kiowa: { L: 10.14, W: 2.22, tail: 7.14, nose: 2.64, by: 'drawing' },   // OH-58D, the unarmed one: over its tailplane; pitot tube to tail skid
   huey: { L: 12.77, W: 2.6, tail: 10.3, nose: 3.5 }, apache: { L: 13.6, W: 3.28, tail: 9.44, nose: 4.8 }, ah64: { L: 14.96, W: 5.23, tail: 10.41, nose: 5.3 }, uh60: { L: 15.26, W: 4.38, tail: 11.58, nose: 5 },   // W: the UH-60's tailplane, the gunships' stub wings
   mh6: { L: 7.5, tail: 5.83, nose: 2.25 }, chinook: { L: 15.54, W: 3.78 }, ch53: { L: 22.35, tail: 18.15, nose: 6.8 }, gazelle: { L: 9.53, tail: 6.72, nose: 2.8 }, lynx: { L: 12.4, tail: 8.76, nose: 4.57 }, puma: { L: 14.06, tail: 10.65, nose: 4.45 },
   hind: { L: 17.5, tail: 11.14 }, hip: { L: 18.22, tail: 14.59, nose: 4.9 }, mi26: { L: 33.7, tail: 24.03, nose: 11.9 }, v80: { L: 15, W: 7.34 },   // V-80: over its stub wings; two rotors on one mast, no tail rotor

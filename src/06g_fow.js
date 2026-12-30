@@ -66,7 +66,7 @@ const FOW = {
       for (const S of G.ships || []) this.mark(S.x, S.y, 240 * m);
       for (const e of G.enemies) if (e.sub && e.alive && !subDeep(e)) this.mark(e.x, e.y, 130); for (const o of [G.uboat, G.la]) if (o && o.d < .9) this.mark(o.x, o.y, 150);   // the coast watch have it in their glasses
       if (G.wx === 'night') nightVision((x, y, r) => this.mark(x, y, r));
-      for (const a of G.air) if (a.k !== 'an12' && !a.enemy && a.x !== undefined) this.mark(a.x, a.y, 210);
+      for (const a of G.air) if (a.k !== 'an12' && !a.enemy && a.x !== undefined) this.mark(a.x, a.y, a.k === 'kiowa' && a.st === 'hover' ? KIOWA.see * Math.max(.7, m) : 210);   // the Kiowa's heat sight sees by night too
       if (G.lynxTeam && lynxOut(G.lynxTeam)) this.mark(G.lynxTeam.x, G.lynxTeam.y, LYNX.milan.range * m);
       if (G.asat && G.asat.jet) this.mark(G.asat.jet.x, G.asat.jet.y, 210);
       if (G.satScan >= 0) { const sx = G.satScan * WW; for (let j = 0; j < this.gh; j++) for (let i = 0; i < this.gw; i++) if ((i + .5) * this.C < sx) this.vis[j * this.gw + i] = 1; }

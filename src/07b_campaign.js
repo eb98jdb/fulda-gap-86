@@ -186,19 +186,21 @@ function approach(a, tx, ty, dt, max, base, k, turn) {
   else { a.x += Math.cos(a.ang) * sp * dt; a.y += Math.sin(a.ang) * sp * dt; }
   return d;
 }
+/* how far the Cobra's missile and its cannon reach. The missile is the Lynx's, and reaches as far (James, 30 Dec: "are they using their full range?") */
+const COBRA = { tow: 480, gun: 320 };
 function updApache(a, dt) {
   a.rot += dt * 32; a.sway += dt; if (a.farp) return farpRun(a, dt); a.dur0 = a.dur0 || a.dur;
   if (a.st === 'in' || a.st === 'hover') heliLookout(a, dt, a.ah64 ? AH64.call : 'SNAKE 6', '#9ad0ff');   /* look for Shilkas and SAMs before settling (build 119) */
   if (a.st === 'in') { const R = heliRoute(a, a.hx, a.hy), d = approach(a, R[0], R[1], dt, 280, 50, 1.6, 2.6); if (d < 8 && !a.via) { a.st = 'hover'; } return true; }
   if (a.st === 'hover') {
     a.dur -= dt; a.x = a.hx + Math.sin(a.sway * 1.3) * 3; a.y = a.hy + Math.cos(a.sway) * 2;
-    const tgtA = a.ah64 ? null : safeArmour(a, 320), tgt = a.ah64 ? null : tgtA || firstOf(inRange(a.x, a.y, 240, e => !e.air));
+    const tgtA = a.ah64 ? null : safeArmour(a, COBRA.tow), near = a.ah64 ? null : safeArmour(a, COBRA.gun) || firstOf(inRange(a.x, a.y, 240, e => !e.air)), tgt = tgtA || near;
     ah64Weapons(a, dt);
     if (tgt) a.ang = turnTo(a.ang, Math.atan2(tgt.y - a.y, tgt.x - a.x), 3 * dt);
     a.mcd -= dt; a.gcd -= dt;
     LASTBY = { strike: a };
     if (tgtA && a.mcd <= 0) { a.mcd = rand(1.8, 2.4); G.proj.push({ k: 'missile', x: a.x, y: a.y - 10, ang: a.ang + rand(-.2, .2), spd: 200, acc: 900, max: 520, turn: 6, tg: tgtA, dmg: 280, type: 'AT', life: 3, owner: { strike: a } }); FX.blob(a.x, a.y - 10, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(a.x, 'hellfire'); }
-    if (tgt && a.gcd <= 0) { a.gcd = .28 + carry(a.gcd, dt); const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 20 mm round shows no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.gunRun(a.id, a.x, 'm197', { low: true, hold: .34, gain: .8 }); }
+    if (near && a.gcd <= 0) { a.gcd = .28 + carry(a.gcd, dt); const ex = near.x + rand(-6, 6), ey = near.y + rand(-6, 6); /* the 20 mm round shows no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(near, 16, 'AP', 'gun'); FX.hit(ex, ey, near.arm || 1, false); AU.gunRun(a.id, a.x, 'm197', { low: true, hold: .34, gain: .8 }); }
     LASTBY = null;
     // Shilka fire drives them off
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 200);
@@ -268,6 +270,7 @@ function airCard(a) {
     sr71: 'Photographing the whole sector at Mach 3', tr1: 'Mapping enemy vehicles by radar from 70,000 feet', e3: 'On station, watching for Soviet aircraft', flareship: 'Lighting up the battlefield', c141: 'Dropping paratroopers', snipdrop: 'Flying a sniper team to its hide', civevac: 'Flying villagers to safety' }[k];
   if (a.k === 'gazelle') return { title: I[0], sub: I[1], lines: [a.st === 'hover' ? (a.wire ? 'Popped up, guiding a HOT missile' : 'Hovering behind the trees') : a.st === 'in' ? 'Flying in low' : 'Heading home', `HOT ${a.hot} left · ${nk(a.kills)}`], desc: 'Works on its own. Shilkas and SAMs drive it away.' };
   if (a.k === 'lynx') return lynxCard(a);
+  if (a.k === 'kiowa') return kiowaCard(a, I);
   if (a.k === 'cf18') return { title: I[0], sub: I[1], lines: [a.fired ? 'Off target, climbing away' : 'Rocket and gun pass on the column', nk(a.kills)], desc: 'Works on its own. SAMs with the column will engage it.' };
   return { title: I[0], sub: I[1], lines: (doing ? [doing] : []).concat(a.k === 'apache' ? [a.ah64 ? `Hellfire ${a.hf} · Hydra ${a.hyd} · 30mm · ${nk(a.kills)}` : `TOW AT 280 · 20mm cannon · ${nk(a.kills)}`] : doorArmed(a) ? [`M60 in each door · ${nk(a.kills)}`] : []), desc: a.k === 'an12' ? 'Out of reach for most of your guns. Shoot the paratroopers instead.' : '' };
 }
@@ -398,6 +401,7 @@ function suppressTower(t, s, why, dmg = s * 10.5) {
   const was = t.supT > 0; t.supT = Math.max(t.supT || 0, s);
   if (!was) { floater(t.x, t.y - 30, 'SUPPRESSED', '#ff6a4a', 1.6, 18); if (why) tsay(t, why, { k: 'hsup', gap: 8, pri: 1 }); else CHAT.suppressed(t); }
 }
+const SHTURM_R = 330;   /* the Hind's missile: 5 km, longer than the TOW's 3.75 (30 Dec; it was 280) */
 function updHind(e, dt) {
   const hy = e.y - e.z;
   e.gunCd = (e.gunCd ?? rand(1.5, 2.5)) - dt; e.rkCd = (e.rkCd ?? rand(3, 6)) - dt; e.atCd = (e.atCd ?? rand(4, 8)) - dt;
@@ -422,8 +426,8 @@ function updHind(e, dt) {
   }
   // Shturm ATGM at a vehicle position
   if (e.atCd <= 0) {
-    const jt = (G.jeeps || []).find(j => j.alive && dist(j.x, j.y, e.x, e.y) < 260 && Math.random() < .5);
-    const t = jt || sovPick(G.towers.filter(t => !t.lifted && t.type !== 'trench' && !(t.type === 'aa' && t.branch === 'A') && dist(t.x, t.y, e.x, e.y) < 280), { cls: 'atgm', x: e.x, y: e.y, r: 280, dmg: 24 });
+    const jt = (G.jeeps || []).find(j => j.alive && dist(j.x, j.y, e.x, e.y) < SHTURM_R - 20 && Math.random() < .5);
+    const t = jt || sovPick(G.towers.filter(t => !t.lifted && t.type !== 'trench' && !(t.type === 'aa' && t.branch === 'A') && dist(t.x, t.y, e.x, e.y) < SHTURM_R), { cls: 'atgm', x: e.x, y: e.y, r: SHTURM_R, dmg: 24 });
     if (t) {
       e.atCd = rand(10, 14); const ang = Math.atan2(t.y - hy, t.x - e.x);
       G.proj.push({ k: 'shturm', x: e.x, y: hy, ang, spd: 90, acc: 260, max: 300, turn: 2.5, tw: t, life: 5, air: true }); if (t.type !== 'jeep') sovMark(t, 24, 4);

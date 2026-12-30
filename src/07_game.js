@@ -874,6 +874,7 @@ function updAir(dt) {
     if (a.k === 'uh60') { if (updUH60(a, dt)) keep.push(a); continue; }
     if (a.k === 'mh6') { if (updMH6(a, dt)) keep.push(a); continue; }
     if (a.k === 'gazelle') { if (updGazelle(a, dt)) keep.push(a); continue; }
+    if (a.k === 'kiowa') { if (updKiowa(a, dt)) keep.push(a); continue; }   // 07zzq_kiowa.js
     if (a.k === 'lynx') { if (updLynx(a, dt)) keep.push(a); continue; }   // 07zzc_lynx.js
     if (a.k === 'cf18') { if (updHornet(a, dt)) keep.push(a); continue; }
     if (a.k === 'chinook') { if (updChinook(a, dt)) keep.push(a); continue; }

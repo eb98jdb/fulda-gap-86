@@ -8,7 +8,7 @@ def setup(li, amphib, fo=True):
   %s
   G.ships=[]; G.navyPlan={ gun: MAP.navy ? { k: MAP.navy, wave: 0 } : null, amphib: %s };
   const LOG=[]; const s0=RADIO.say.bind(RADIO); RADIO.say=(f,t,o)=>{ LOG.push(f+': '+t); return s0(f,t,o); }; window.__LOG=LOG; return 1; })()`)""" % (li, "const ds=[]; for (let i=8;i<10;i++){ const d=build(i,'dz'); if(d){ upgrade(d); upgrade(d); ds.push(d);} } recruitOp(ds[0],'fo');" if fo else "", "{ kind: '%s', wave: 1 }" % amphib if amphib else 'null')
-RUN = r"""(secs)=>__TD.ev(`(()=>{ let mq=0; for (let i=0;i<30*${secs};i++){ G.wx='clear'; G.lives=999; if (!G.spawning && !G.enemies.some(e=>e.alive) && G.wave < WAVES.length) startWave(); update(1/30); mq=Math.max(mq, G.squads.filter(q=>q.marines).length); }
+RUN = r"""(secs)=>__TD.ev(`(()=>{ let mq=0; for (let i=0;i<30*${secs};i++){ G.wx='clear'; G.lives=999; for (const o of G.ops||[]) if (o.kind==='fo') o.hp=o.max;   /* the ships are tested here, not his luck */ if (!G.spawning && !G.enemies.some(e=>e.alive) && G.wave < WAVES.length) startWave(); update(1/30); mq=Math.max(mq, G.squads.filter(q=>q.marines).length); }
   const S=G.ships||[]; return JSON.stringify({ ships: S.map(s=>s.k+':'+s.st+':'+(s.fired||0)), marineSquads: mq, marineJeeps: (G.jeeps||[]).filter(j=>j.marine).length,
     harrierSorties: G.air.filter(a=>a.k==='harrier').map(a=>a.sorties), harrierKills: G.air.filter(a=>a.k==='harrier').reduce((s,a)=>s+(a.kills||0),0), ch53: G.air.filter(a=>a.k==='ch53').map(a=>a.st),
     navyKills: G.enemies.length, radio: window.__LOG.filter(t=>/CARON|IOWA|NASSAU|BARNSTABLE|SPADES|SWIFT|BULLDOG|Marines|Volkswagen|THAT/.test(t)).slice(0,5) }); })()`)"""

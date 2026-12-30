@@ -338,6 +338,6 @@ function drawFootRoutes() {
   G.footRoutes = F.filter(f => G.t - f.t0 < 9);
 }
 
-THREAT.bmp = 'Medium armour. Two riflemen bail out when it is destroyed. From mission 5 it may drop its riflemen first, to go round by another route.';
+THREAT.bmp = 'Medium armour. Two riflemen bail out when it is destroyed. Some crews drop their riflemen early, to go round by another route.';
 ENEMY_INFO.bmp.weak = 'TOW, Bradleys, MLRS. Carries a rifle section that may dismount and take another route on foot.';
 const WHEELED = { brdm: 1, btr70: 1, grad: 1, sa8: 1, r145: 1 };

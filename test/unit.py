@@ -749,6 +749,14 @@ CHECKS['village life: lights, villagers, sappers, garrison'] = r"""() => { const
   return F; }"""
 
 
+CHECKS['nobody walks round the mouth of a river through the sea'] = r"""() => { const F = []; let n = 0;
+  /* 30 Dec: on the Elbe a jeep's crew went round the end of the river by way of the sea */
+  for (const sd of [1, 2, 3]) { loadLevel(28, sd); newGame(); if (!RIVERP || !COAST) return ['mission 29 has no river or no coast'];
+    const m = RIVERP.pts ? pathAt(RIVERP, pathAt(RIVERP, 0).y < pathAt(RIVERP, RIVERP.len).y ? 0 : RIVERP.len) : null, x = m.x;
+    for (const w of [90, 150, 220]) for (const dy of [30, 80, 150]) { const a = [x - w, coastY(clamp(x - w, 0, WW)) + dy], b = [x + w, coastY(clamp(x + w, 0, WW)) + dy]; if (a[0] < 20 || b[0] > WW - 20 || riverWet(...a) || riverWet(...b)) continue;
+      const R = riverRoute(...a, ...b); if (!R) continue; n++; let at = a; for (const q of R) { for (let k = 0; k <= 20; k++) { const X = lerp(at[0], q[0], k / 20), Y = lerp(at[1], q[1], k / 20); if (Y < coastY(clamp(X, 0, WW)) - 8) { F.push(`seed ${sd}: through the sea at ${X | 0}, ${Y | 0}`); break; } } at = q; } } }
+  if (n < 5) F.push('only ' + n + ' routes tried'); return F.slice(0, 4); }"""
+
 CHECKS['rivers: ground units cross only at bridges'] = r"""() => { const F = [];
   /* James, 21 Dec: tanks crossed frozen rivers on cross-country runs, and engineers, paratroopers, partisans and
      civilians walked straight through the water. */
@@ -1452,7 +1460,7 @@ CHECKS['the radio says what really killed a refugee: a mine, a vehicle blowing u
   } finally { RADIO.say = say; Math.random = R; } return F; }"""
 CHECKS['pop-up cards fit what is happening, and the way you play'] = r"""() => { const F = [], off = HINTS_OFF, th = UI.touch, card = k => { G.hintQ = []; G.hintSeen = {}; HINTS.add(k); return G.hintQ[0] ? G.hintQ[0].title + ': ' + G.hintQ[0].text : ''; }; HINTS_OFF = false; try {
     loadLevel(2, 7); newGame(); if (!/one life/.test(card('civilians'))) F.push('mission 3 civilians: ' + card('civilians')); loadLevel(6, 7); newGame(); if (!/Every one killed/.test(card('civilians'))) F.push('mission 7 civilians: ' + card('civilians'));
-    if (firstLevelWith('feat', 'flank') !== 4 || !/From mission 5/.test(THREAT.bmp)) F.push('the BMP card names the wrong mission');
+    const bm = /mission (\d+)/i.exec(THREAT.bmp); if (bm && +bm[1] !== firstLevelWith('feat', 'flank') + 1 || !/drop their riflemen early/.test(THREAT.bmp)) F.push('the BMP card names the wrong mission');
     loadLevel(15, 7); newGame(); for (const [job, re] of [['recon', /photographing/], ['hunt', /Sentry/]]) { G.hintQ = []; G.hintSeen = {}; launchFoxbat(job, { x: 300, y: 300 }, true); const q = G.hintQ.find(h => /Foxbat/.test(h.title)); if (!q || !re.test(q.text)) F.push('Foxbat ' + job + ': ' + (q && q.text)); }
     for (const [k, re] of [['an2', /An-2/], ['spz', /Hip/], ['skyhelo', /Black Hawk/], ['skyhook', /balloon/], ['towerLost', /build on the same ground/]]) if (!re.test(card(k))) F.push(k + ': ' + card(k));
     for (const t of [true, false]) { UI.touch = t; for (const k in HINT_TXT) { const c = card(k); if (t && /\bclick\b|\(key \d/i.test(c)) F.push('on a touchscreen: ' + c.slice(0, 60)); } if (!t && !/key 3/.test(card('mines'))) F.push('the key is gone with a keyboard'); }

@@ -205,6 +205,7 @@ function updHoverPlan() {
   }
 }
 function updAist(e, dt) {
+  aistGuns(e, dt);
   e.d += dt * 40;   // drives the propeller frames
   const A = e.aist, wake = (n) => { if (Math.random() < dt * n) FX.blob(e.x - Math.cos(e.ang) * 26 + rand(-8, 8), e.y - Math.sin(e.ang) * 26 + rand(-8, 8), RAMP.smokeW, 1, rand(4, 8), rand(.6, 1.2), { vx: -Math.cos(e.ang) * 40, vy: -Math.sin(e.ang) * 40, drag: 2, a: .6 }); };
   if (A.st === 'in') {
@@ -281,4 +282,4 @@ function updJoin(e, dt) {
   if (e.def.r > 6 && Math.random() < dt * 8) FX.blob(e.x - Math.cos(e.ang) * e.r, e.y - Math.sin(e.ang) * e.r, RAMP.dust, 1, rand(3, 5), .8, { a: .45 });
   return true;
 }
-function updSov2(dt) { if (!G || G.tut) return; updFrog(dt); updHoverPlan(); updXsov(dt); updAsat(dt); updAllies(dt); updLynxTeam(dt); updFPF(dt); updPacks(dt); updOpa(dt); updIgb(dt); }
+function updSov2(dt) { if (!G || G.tut) return; updFrog(dt); updHoverPlan(); updXsov(dt); updLunSea(dt); updAsat(dt); updAllies(dt); updLynxTeam(dt); updFPF(dt); updPacks(dt); updOpa(dt); updIgb(dt); }

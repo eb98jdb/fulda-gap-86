@@ -395,5 +395,5 @@ function vxInstall() {
   SPR.gepRadar = vxSet(vxGepardAerial); SPR.sa8Radar = vxSet(vxSA8Aerial); SPR.prpRadar = vxSet(vxPRP3Aerial); SPR.gunner = [0, 1, 2].map(k => vxSet(() => vxGunner(k), 1, { shadowA: 80 })); SPR.m198B = Array.from({ length: 14 }, (_, k) => vxSet(() => vxM198Tube(1 - k * .04), 1, { n: 64 }));
   SPR.campW = vxSet(vxCampWreck, 1, { char: true });
   V.m60.tur = stepSet(vxM60Tur, 3); V.milan.tur = stepSet(vxDragonTur, 4); V.stinger.tur = stepSet(vxStingerTur, 4); V.stingerGB = { tur: stepSet(f => vxStingerTur(f, MEN.sas), 4), barrel: 12 }; V.m163.tur.rapid = true; SPR.shilka.tur = rapidSet(vxSHILKATur, 1.5);
-  heavyInstall(); supportInstall(); placesInstall(); airInstall(); shipInstall(); effectsInstall(); xsovInstall();
+  heavyInstall(); supportInstall(); placesInstall(); airInstall(); shipInstall(); effectsInstall(); xsovInstall(); lunInstall();
 }

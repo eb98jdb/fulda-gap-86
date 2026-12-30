@@ -192,11 +192,11 @@ function updTower2(t, dt) {
     return;
   }
   if (t.type === 'aa') {
-    const aR = airReach(rg(t, s.range)), air = inRange(t.x, t.y, aR, e => e.air && airSeen(t, e, aR));   /* a Colt under the radar is only seen close in */
+    const aR = airReach(rg(t, s.range)), air = s.stinger ? stingAir(t, aR) : inRange(t.x, t.y, aR, e => e.air && airSeen(t, e, aR));   /* a Colt under the radar is only seen close in */
     if (s.stinger) {
       const e = holdT(t, air); if (!e) return; const ok = aimTurn(t, e.x, e.y - 30, dt, 8);
       if (t.cd > 0 || !ok) return; t.cd = s.reload * wx().stinger + carry(t.cd, step);
-      for (let i = 0; i < s.volley; i++) t.queue.push({ d: i * .18, fn: () => { const tg = e.alive ? e : pickT(t, inRange(t.x, t.y, airReach(rg(t, s.range)), x => x.air)); if (!tg) return; const [mx, my] = muzzle(t, 10); G.proj.push({ k: 'missile', x: mx + (i ? 8 : -8), y: my, ang: t.ang - .5 + i, spd: 160, acc: 900, max: 560, turn: 7, tg, dmg: s.dmg, type: 'GAU', life: 4, light: true }); FX.blob(mx, my, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(t.x); } });
+      for (let i = 0; i < s.volley; i++) t.queue.push({ d: i * .18, fn: () => { const tg = e.alive ? e : pickT(t, stingAir(t, airReach(rg(t, s.range)))); if (!tg) return; const [mx, my] = muzzle(t, 10); G.proj.push({ k: 'missile', x: mx + (i ? 8 : -8), y: my, ang: t.ang - .5 + i, spd: 160, acc: 900, max: 560, turn: 7, tg, dmg: s.dmg, type: 'GAU', life: 4, light: true }); FX.blob(mx, my, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(t.x); } });
       return;
     }
     /* aircraft first: an aircraft coming into range takes over from a ground target at once */
@@ -279,7 +279,7 @@ function updTrench(t, dt) {
     if (so.away && !so.temp && s.respawn < 1e6 && (so.deadT -= dt * back) <= 0) { so.away = false; so.alive = true; so.hp = so.max; so.x = t.x; so.y = t.y; so.target = null; }   /* a trench's replacement comes up on time while the wounded man is away (24 Dec: Dustoff used to keep his place empty for 25 s instead of 10) */
     if (so.z > 0 || so.away) continue;
     if (so.board && so.alive) { const h = G.air.find(a => a.k === 'huey' && a.tgt === t && !a.evac); if (h) { const d = dist(so.x, so.y, h.hx, h.hy + 16), k = Math.min(1, 60 * dt / Math.max(d, 1)); so.x += (h.hx - so.x) * k; so.y += (h.hy + 16 - so.y) * k; so.ang = Math.atan2(h.hy - so.y, h.hx - so.x); so.walk += 60 * dt; continue; } so.board = false; }
-    if ((bo === 'm203' || mega) && so.alive) { so.gl = (so.gl ?? rand(0, 1.5)) - dt; if (so.gl <= 0) { const g = firstOf(inRange(so.x, so.y, 160, e => !outOfReach(e))); if (g) { so.gl = rand(2.2, 2.8); const T = .45 + dist(so.x, so.y, g.x, g.y) / 400; G.proj.push({ k: 'shell', x0: so.x, y0: so.y, x1: g.x + rand(-8, 8), y1: g.y + rand(-8, 8), t: 0, T, H: 18, dmg: 28, splash: 30, p: .45 }); FX.muzzle(so.x, so.y, Math.atan2(g.y - so.y, g.x - so.x), .5, true); AU.noiseHit({ x: so.x, f: 700, dec: .08, gain: .3, rev: .2 }); } } }
+    if ((bo === 'm203' || mega) && so.alive) { so.gl = (so.gl ?? rand(0, 1.5)) - dt; if (so.gl <= 0) { const g = firstOf(inRange(so.x, so.y, 160, e => !outOfReach(e))); if (g) { so.gl = rand(2.2, 2.8); const T = .45 + dist(so.x, so.y, g.x, g.y) / 400; G.proj.push({ k: 'shell', x0: so.x, y0: so.y, x1: g.x + rand(-8, 8), y1: g.y + rand(-8, 8), t: 0, T, H: 18, dmg: 28, splash: 30, p: .45 }); FX.muzzle(so.x, so.y, Math.atan2(g.y - so.y, g.x - so.x), .5, true); AU.m203(so.x); } } }
     if (so.law > 0 && so.alive && (so.lawCd = (so.lawCd || 0) - dt) <= 0) { const a = firstOf(inRange(so.x, so.y, 110, e => setDown(e) || (!e.air && e.arm >= 2))); if (a) { so.law--; so.lawCd = 2.5; so.ang = Math.atan2(a.y - so.y, a.x - so.x); G.proj.push({ k: 'missile', x: so.x, y: so.y, ang: so.ang, spd: 260, acc: 400, max: 420, turn: 3, tg: a, dmg: 160, type: 'AT', life: 2 }); FX.muzzle(so.x, so.y, so.ang, .9); FX.blob(so.x - Math.cos(so.ang) * 8, so.y - Math.sin(so.ang) * 8, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(so.x, 'law'); } }
     if (so.organic && so.alive) { so.stCd -= dt; if (so.stinger > 0 && so.stCd <= 0) stingerFire(t, so); }   /* the stick's gunner fights as a rifleman and fires his Stinger only when a helicopter is in range (20 Dec: before, he stood idle with no Hinds about) */
     else if (so.stinger !== undefined && so.alive) { stingerSoldier(t, so, dt); continue; }
@@ -365,7 +365,7 @@ function killSoldier(so) {
 function spawnEnemy(type, path, d = 0, lane, P0) {
   if (!P0 && G.bsite && G.bsite.done && path === G.bsite.path && !EDEF[type].air && d < G.bsite.s1 && Math.random() < .55) path = G.bsite.idx;
   const def = EDEF[type], P = P0 || (!def.air && pickFlank(type, path, d)) || PATHS[path];
-  const hpm = (def.boss ? 1 : 1 + DIFF.hpPerWave * Math.max(0, G.wave - 1)) * DIFF.hpLevel, hp = Math.round(def.hp * hpm);
+  const hpm = (def.boss ? 1 : 1 + DIFF.hpPerWave * Math.max(0, G.wave - 1)) * DIFF.hpLevel * (G.endless ? endlessUp(G.wave) : 1), hp = Math.round(def.hp * hpm);
   const e = { id: UID++, type, def, P, path, d, hp, max: hp, arm: def.arm, r: def.r, air: !!def.air, spd: def.spd, cs: def.spd, alive: true, blocker: null, stopped: false, slowT: 0, slowF: 0, aura: false, hitT: 0, fireT: rand(.3, 1), dustT: 0, bob: rand(0, TAU), z: def.air ? 34 : 0, sup: 4, ph: 0 };
   e.lane = lane ?? (def.air ? rand(-25, 25) : rand(-9, 9));
   const p = pathAt(P, d); e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane; e.ang = p.ang; e.tang = p.ang;
@@ -376,7 +376,7 @@ function spawnEnemy(type, path, d = 0, lane, P0) {
   if (type === 'hind' && !G.towers.some(t => t.type === 'aa')) HINTS.add('noAA');
   if (type === 'boss') HINTS.add('boss');
   if (def.boss && type !== 'boss') { if (!G.boss) { G.boss = e; AU.sting('boss'); } bossIntro(e); }
-  if (!G.seen[type]) { G.seen[type] = true; G.cards.push({ type, t: NOTE.hold + NOTE.fade + 6 }); if (SIGHT[type]) RADIO.say('scout', type === 'pt76' && !RIVERP ? 'PT-76 light tanks.' : SIGHT[type]); }
+  if (!G.seen[type]) { G.seen[type] = true; threatCard(type, 6); if (SIGHT[type]) RADIO.say('scout', type === 'pt76' && !RIVERP ? 'PT-76 light tanks.' : SIGHT[type]); }
   if (type === 'boss') { G.boss = e; AU.horn(); AU.sting('boss'); RADIO.say('scout', 'Big one! Command T-80, flags on the antennas. That is Guards division HQ. It is shelling our positions!', { col: '#ff8a6a' }); }
   return e;
 }
@@ -415,6 +415,7 @@ function killEnemy(e) {
   const T = e.type;
   if (T === 'inf' || T === 'vdv' || T === 'eng' || T === 'spz') { FX.puffDust(e.x, e.y, 6, .9); return; }
   if (T === 'mi26') { haloDown(e); return; }
+  if (T === 'lun') { lunDown(e); return; }
   if (T === 'v80') RADIO.say('scout', XSOV.say.v80dead[0], { pri: 2 });
   if (T === 'stilet' && e.las.on > 0) RADIO.say('scout', XSOV.say.clear[0], { pri: 2, delay: 1 });
   if (T === 'hind' || T === 'hip' || T === 'v80') {
@@ -604,7 +605,7 @@ function sovietDrop(n, path, warned, kind = 'vdv') {
   AU.jet(WW, q.x, 5);
   RADIO.say('scout', kind === 'bmd' ? 'An-12s inbound low, and they look heavy! Pallets in the doors!' : 'Transport aircraft! An-12s coming in low over the border!', { col: '#ff8a6a', pri: 2 });
   HINTS.add('vdvDrop', 2);
-  if (!G.seen.vdv) { G.seen.vdv = true; G.cards.push({ type: 'vdv', t: NOTE.hold + NOTE.fade }); }
+  if (!G.seen.vdv) { G.seen.vdv = true; threatCard('vdv'); }
 }
 function updEnemy(e, dt) {
   if (e.para) {
@@ -616,6 +617,7 @@ function updEnemy(e, dt) {
   }
   if (e.aist) { updAist(e, dt); return; }
   if (e.join && updJoin(e, dt)) return;
+  if (e.lun) { updLun(e, dt); return; }
   if (e.v80) { const W = wx(); e.hitT -= dt; e.cs = e.spd * W.heli; updV80(e, dt); e.stopped = false; return; }
   if (e.halo) { e.hitT -= dt; updHalo(e, dt); e.stopped = false; return; }
   if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowF = 0; }
@@ -886,7 +888,7 @@ function updAir(dt) {
           const e = spawnEnemy(bmd ? 'bmd' : 'vdv', a.path, Math.max(0, a.d - i * (bmd ? 26 : 9) + rand(-6, 6)));
           a.stick = a.stick || { a, n: 0, air: 0, landed: 0 }; a.stick.n++; e.stick = a.stick;
           e.para = { sway: rand(0, TAU) }; e.air = true; e.z = 110; e.x = a.x + rand(-6, 6); e.y = a.y + rand(-6, 6);
-          if (i === 0 && bmd) { RADIO.say('scout', `Vehicles under parachutes ${placeName(a.tx, a.ty)}! They are dropping BMDs!`, { col: '#ff8a6a', pri: 2 }); HINTS.add('bmd', 2); if (!G.seen.bmd) { G.seen.bmd = true; G.cards.push({ type: 'bmd', t: NOTE.hold + NOTE.fade }); } }
+          if (i === 0 && bmd) { RADIO.say('scout', `Vehicles under parachutes ${placeName(a.tx, a.ty)}! They are dropping BMDs!`, { col: '#ff8a6a', pri: 2 }); HINTS.add('bmd', 2); if (!G.seen.bmd) { G.seen.bmd = true; threatCard('bmd'); } }
           else if (i === 0) { RADIO.say('scout', `Paratroopers! They are dropping ${placeName(a.tx, a.ty)}!`, { col: '#ff8a6a', pri: 2 }); RADIO.say('cmd', `VDV behind our line ${placeName(a.tx, a.ty)}. Air defence, engage the canopies!`, { pri: 1 }); }
         }
       }
@@ -972,7 +974,7 @@ function startWave() {
   G.banner = { t: 0, text: 'WAVE ' + G.wave, sub: waveSub(G.wave) };
   G.waveLog.push({ wave: G.wave, livesStart: G.lives, killsStart: G.kills, dmgStart: G.dmgAll || 0 });
   setWeather(G.forecast[G.wave - 1]); (G.wxSeen = G.wxSeen || []).push(G.forecast[G.wave - 1]); waveRadio(G.wave - 1, wg);
-  AU.horn(); if (G.wave === 1 && MAP.town && !G.tut) AU.siren();
+  AU.horn(); if (G.wave === 1 && MAP.town && !G.tut) AU.siren(); HINTS.waveStart();
   return true;
 }
 /* the wave title describes what is really in that wave, not a fixed list by wave number (James, 3 Dec: "Hinds overhead" came up on waves with no Hinds) */
@@ -1067,7 +1069,7 @@ function update(dt) {
   FX.update(dt);
   G.shake = Math.max(0, G.shake - dt * 20); G.breachT = Math.max(0, (G.breachT || 0) - dt);
   for (const f of G.floaters) { f.t += dt; f.y -= 22 * dt; } G.floaters = G.floaters.filter(f => f.t < f.life);
-  for (const c of G.cards) { c.age = (c.age || 0) + dt; if (!c.hov) c.t -= dt; } G.cards = G.cards.filter(c => c.t > 0);
+  for (const c of G.cards) { c.age = (c.age || 0) + dt; if (!c.hov) c.t -= dt; } G.cards = G.cards.filter(c => c.t > 0 || (c.shown && READ.add('new:' + c.type), false));
   if (G.banner) { G.banner.t += dt; if (G.banner.t > 3) G.banner = null; }
   if (G.over) holdScore();
   // end conditions
@@ -1108,12 +1110,14 @@ function holdScore() {
   for (const k of TALLY) G[k] = Object.assign({}, O.m[k]);
   for (const [t, k, d, r] of O.own) { t.kills = k; t.dealt = d; t.rank = r; }
 }
+/* Weser Bridges are holding, Fulda Gap is */
+const nameIs = n => /s$/.test(n) ? 'are' : 'is';
 function endGame(r) {
   SCREEN = r; G.menu = null; G.aim = null; G.rally = null;
   updStrikes(true);   /* a strike that ends the battle is paid and counted before the medals and records are */
   statRecord(r); G.newMedals = awardMedals(r); if (!G.tut) try { makePaper(r); } catch (e) { G.paper = null; } rosterSave(); if (G.endless) G.endRank = endlessRecord();
   closeScore();
-  RADIO.say('cmd', r === 'win' ? (LV === LAST && !G.endless ? 'REFORGER armour is crossing the Rhine. The Federal Republic holds. Outstanding, Blackhorse.' : `${LEVELS[LV].name} is holding. Good work, Blackhorse. Stand by for new orders.`) : `All stations, fall back along ${exitName(LEVELS[LV])}. The line is broken.`);
+  RADIO.say('cmd', r === 'win' ? (LV === LAST && !G.endless ? 'REFORGER armour is crossing the Rhine. The Federal Republic holds. Outstanding, Blackhorse.' : `${LEVELS[LV].name} ${nameIs(LEVELS[LV].name)} holding. Good work, Blackhorse. Stand by for new orders.`) : `All stations, fall back along ${exitName(LEVELS[LV])}. The line is broken.`);
   if (r === 'win') { const s = G.opa ? opaStars(starsFor(G.lives)) : starsFor(G.lives); G.stars = s; if (!G.tut && !G.endless && s > (PROGRESS.stars[LV] || 0)) { PROGRESS.stars[LV] = s; saveProgress(PROGRESS); } AU.horn(); }
 }
 

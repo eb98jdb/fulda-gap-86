@@ -80,11 +80,12 @@ function bearHeadsUp(atWave) {
 }
 // the E-3's early warning: Soviet air is called before it arrives, and arrives a little later
 function awacsWarn(kind, x, y, launch) {
-  if (!(G.awacsT > 0)) return false;
+  if (!(G.awacsT > 0)) return false; const W = G.awacsSaid || (G.awacsSaid = {}), again = G.t - (W[kind] ?? -99) < 8; W[kind] = G.t;   /* a pair is one warning */
   const what = { su25: 'a Frogfoot', su22: 'a Fitter', mig23: 'a Flogger', an12: 'transports, An-12s, paratroop drop likely', mig25: 'a Foxbat, very high and very fast, a photo run', tu95: 'a heavy, a Tu-95 Bear, very slow, very big' }[kind] || 'fast movers';
-  if (kind === 'mig25') RADIO.say('MAGIC', 'Magic, early warning: a Foxbat, very high and very fast. Looks like a photo run. Ten seconds.', { col: '#d0c0ff', pri: 3 });   /* it crosses the whole sector, so no place */
+  if (again) { /* said already */ }
+  else if (kind === 'mig25') RADIO.say('MAGIC', 'Magic, early warning: a Foxbat, very high and very fast. Looks like a photo run. Ten seconds.', { col: '#d0c0ff', pri: 3 });   /* it crosses the whole sector, so no place */
   else RADIO.say('MAGIC', `Magic, early warning: ${what}, crossing the border. Expect it ${placeName(x, y)}. ${kind === 'tu95' ? 'Fifteen' : 'Ten'} seconds.`, { col: '#d0c0ff', pri: 3 });
-  floater(WW - 120, clamp(y, 80, WH - 80), 'AWACS: AIR INBOUND', '#d0c0ff', 3, 20);
+  if (!again) floater(WW - 120, clamp(y, 80, WH - 80), 'AWACS: AIR INBOUND', '#d0c0ff', 3, 20);
   setTimeoutG(kind === 'tu95' ? 15 : 10, launch); return true;
 }
 // ======================= the Special Forces drop zone =======================
@@ -355,7 +356,7 @@ function updGB(o, dt) {
   const e = firstOf(soft); o.ang = Math.atan2(e.y - o.y, e.x - o.x); o.firedT = G.t; o.actT = G.t; o.actAt = [e.x, e.y]; o.actK = 'fire'; o.heat += 3;
   LASTBY = { strike: { k: 'gb', noBonus: true, dz: o.dz } };
   if (o.law > 0 && e.arm === 1 && e.def.r > 6) { o.law--; G.proj.push({ k: 'missile', x: o.x, y: o.y - 3, ox: o.x, oy: o.y, ang: o.ang, spd: 160, acc: 500, max: 340, turn: 3, tg: e, dmg: 260, type: 'AT', life: 2.5, owner: LASTBY }); FX.muzzle(o.x, o.y, o.ang, .9); AU.missile(o.x, 'law'); o.cd = 1.2; RADIO.say(o.call, 'LAW out!', { col: OPS.gb.col, key: 'law' + o.num, gap: 5, pri: 0 }); }
-  else if ((o.m203 -= 1) <= 0) { o.m203 = 4; const tx = e.x + rand(-6, 6), ty = e.y + rand(-6, 6); G.proj.push({ k: 'bomb', x0: o.x, y0: o.y, x1: tx, y1: ty, t: 0, T: .55, z0: 20, dmg: 45, splash: 26, src: 'gb', p: .45, owner: LASTBY }); o.cd = .5; AU.noiseHit({ x: o.x, f: 500, dec: .06, gain: .2 }); }
+  else if ((o.m203 -= 1) <= 0) { o.m203 = 4; const tx = e.x + rand(-6, 6), ty = e.y + rand(-6, 6); G.proj.push({ k: 'bomb', x0: o.x, y0: o.y, x1: tx, y1: ty, t: 0, T: .55, z0: 20, dmg: 45, splash: 26, src: 'gb', p: .45, owner: LASTBY }); o.cd = .5; AU.m203(o.x); }
   else { const n = soft.length > 2 ? 3 : 1; for (let k = 0; k < n; k++) { const t2 = soft[k % soft.length]; hurt(t2, soft.length > 2 ? 10 : 14, 'SA', 'gun'); FX.tracer(o.x, o.y, t2.x + rand(-4, 4), t2.y + rand(-4, 4), trN()); } o.cd = soft.length > 2 ? .2 : .45; if (Math.random() < .4) soft.length > 2 ? AU.autocannon(o.x, false) : AU.rifle(o.x); }
   LASTBY = null;
 }

@@ -184,7 +184,7 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 24 */ { towers: ['awr'], feat: ['ramx'] },                // the unidentified Soviet stealth fighter (07zz_ramx.js)
   /* 25 */ { enemies: ['t55ad'], feat: ['navy'] },                   // the northern flank (and Scuds replace the FROGs)
   /* 26 */ { towers: ['cp'], enemies: ['tos'] },
-  /* 27 */ { feat: ['marines', 'hover'] },
+  /* 27 */ { enemies: ['lun'], feat: ['marines', 'hover'] },
   /* 28 */ { towers: ['farp'] },
   /* 29 */ { feat: ['iowa'] },
   /* 30 */ {},
@@ -199,7 +199,8 @@ function unlockedAt(li) {
 function firstLevelWith(kind, v) { for (let i = 0; i < UNLOCKS.length; i++) if ((UNLOCKS[i][kind] || []).includes(v)) return i; return 99; }
 /* 13 Dec (James: no mission too easy): m1, 6, 8, 9, 11, 12, 14, 15, 18, 21, 26 tougher, m8 and m14 less supply, so the weakest bot (skill 0.6) no longer keeps 16+ of 20 lives; see test/balance_table.py */
 // 29 Dec: James wants players to win about 80% on Regular; they won 97%. Raised by 25 to 95 per cent, each mission by what 600 battles with test/person.js showed
-const LVLHP = [2.15, .81, 1.73, 1.71, 1.74, 1.32, 1.94, 1.96, 2.64, 1.88, 2.36, 2.26, 2.28, 2.86, 2.28, 2.89, 2.59, 2.62, 2.43, 2.07, 1.44, 1.98, 1.61, 1.66, 2.34, 1.86, 2.63, 2.31, 2.37, 2.22];   // 18 Dec night soak (after sapper bridges and road switching went live): 1 1.8→1.72 (costly at 1.8, easy-and-costly at 1.65), 13 1.34→1.22, 21 .85→.8, 25 1.32→1.2, 29 1.6→1.48, 30 1.66→1.55 (all HARD: best bot under 75%).   // build 78: 7-10, 16, 19, 27. Build 123: m10 1.34→1.25, m25 1.43→1.32 (ChatGPT review), 29; build 101: 3 +8%, 9 +4%, 10 -6% (the 9 to 10 jump), 18 +4%, 19 +4%, 30 up (the bot held them without losses); 11, 12, 15, 17, 22, 26 down (losses), smoothing the 10-11 step
+// 30 Dec (James: "Run all these corrections"): missions 3 to 6 eased, because a newcomer who does only what the lessons teach won 1 of 32 tries there; at these settings about 6 in 10
+const LVLHP = [2.15, .81, 1.2, .9, .9, .6, 1.94, 1.96, 2.64, 1.88, 2.36, 2.26, 2.28, 2.86, 2.28, 2.89, 2.59, 2.62, 2.43, 2.07, 1.44, 1.98, 1.61, 1.66, 2.34, 1.86, 2.63, 2.31, 2.37, 2.22];   // 18 Dec night soak (after sapper bridges and road switching went live): 1 1.8→1.72 (costly at 1.8, easy-and-costly at 1.65), 13 1.34→1.22, 21 .85→.8, 25 1.32→1.2, 29 1.6→1.48, 30 1.66→1.55 (all HARD: best bot under 75%).   // build 78: 7-10, 16, 19, 27. Build 123: m10 1.34→1.25, m25 1.43→1.32 (ChatGPT review), 29; build 101: 3 +8%, 9 +4%, 10 -6% (the 9 to 10 jump), 18 +4%, 19 +4%, 30 up (the bot held them without losses); 11, 12, 15, 17, 22, 26 down (losses), smoothing the 10-11 step
 const LVLSUPPLY = [200, 290, 290, 270, 280, 310, 285, 250, 290, 290, 295, 300, 300, 300, 330, 320, 320, 330, 330, 400, 480, 400, 430, 400, 400, 420, 410, 430, 420, 375];
 const LVLWAVES = [8, 7, 7, 8, 8, 9, 9, 10, 11, 12, 12, 12, 13, 13, 14, 13, 14, 14, 15, 14, 12, 15, 15, 16, 14, 15, 15, 15, 16, 16];
 let LV = 9, UNL = null; // current level index and its unlocks
@@ -376,7 +377,7 @@ function cleanProgress(p) {
   if (!isObj(p) || !Array.isArray(p.stars)) p = { stars: Array(20).fill(0), all: false, diff: 'regular' };
   p.stars = p.stars.map(v => clamp(+v || 0, 0, 3)); if (!Object.hasOwn(DIFFS, p.diff)) p.diff = 'regular';
   const keep = (o, ok) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([k, v]) => ok(v, k))), num = v => Number.isFinite(v);
-  p.medals = keep(p.medals, v => !!v); p.lessons = keep(p.lessons, v => v === true || v === 'owed');
+  p.medals = keep(p.medals, v => !!v); p.lessons = keep(p.lessons, v => v === true || v === 'owed'); p.read = keep(p.read, v => v === true); p.unread = num(p.unread) ? p.unread : 0;
   p.roster = keep(p.roster, (R, k) => isObj(R) && num(R.kills) && typeof R.cmdr === 'string' && /^[a-z]+\d+$/.test(k) && SAVE_POS.includes(k.replace(/\d+$/, '')));
   p.endless = (Array.isArray(p.endless) ? p.endless : []).filter(s => isObj(s) && num(s.score) && num(s.waves) && num(s.kills));
   if (!isObj(p.cs)) delete p.cs;
@@ -400,6 +401,7 @@ function mergeProgress(p, text) {
   p.medals = Object.assign({}, q.medals, p.medals); p.roster = p.roster || {}; for (const k in q.roster) if (!p.roster[k] || q.roster[k].kills > p.roster[k].kills) p.roster[k] = q.roster[k];
   const key = s => [s.score, s.waves, s.kills, s.date, s.diff].join(), have = new Set((p.endless || []).map(key)); p.endless = (p.endless || []).concat(q.endless.filter(s => !have.has(key(s)))).sort((a, b) => b.score - a.score).slice(0, 5);
   if (q.cs && (!p.cs || q.cs.played > p.cs.played)) p.cs = q.cs;
+  { const a = p.unread || 0, b = q.unread || 0; p.read = a === b ? Object.assign({}, q.read, p.read) : a > b ? p.read || {} : q.read; p.unread = Math.max(a, b); }   /* started afresh in one tab: the other's list is out of date */
   if (q.paraSt) p.paraSt = true; { const l = Object.assign({}, q.lessons, p.lessons); for (const k in l) if ((q.lessons || {})[k] === true) l[k] = true; p.lessons = l; }   /* done in either tab is done */
 }
 let SAVE_BAD = false;   /* private browsing or full storage: the mission list says so */

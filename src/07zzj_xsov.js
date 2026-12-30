@@ -69,7 +69,7 @@ Object.assign(SIGHT, {
   v80: 'What on earth is that? A helicopter with two rotors, one above the other, and no tail rotor!',
   tos: 'What on earth is that? A tank with a great box of rockets on top!',
 });
-HINT_TXT.stilet = ['Laser vehicle', 'The Stilet halts and shines a laser into one position\'s sights. That position cannot shoot until the Stilet is destroyed or smoke is between them (the SMOKE button, level 4). Your other positions, artillery and aircraft are not affected.'];
+HINT_TXT.stilet = ['Laser vehicle', 'The Stilet halts and shines a laser into one position\'s sights. That position cannot shoot until the Stilet is destroyed, smoke is between them (the SMOKE button, level 4), or the beam stops to cool after 20 seconds. Your other positions, artillery and aircraft are not affected.'];
 HINT_TXT.drozd = ['Missiles shot down', 'The T-55AD\'s Drozd shoots down missiles coming at the front of its turret, eight times at most. Abrams, mines and artillery work as usual, and so does a missile from the side or from behind.'];
 HINT_TXT.v80 = ['Kamov V-80', 'A prototype attack helicopter, firing from farther out than most air defence can reach. Smoke spoils its missiles. Fighters, HAWKs and Stingers can catch it, and it goes home when its missiles are gone.'];
 HINT_TXT.tos = ['Rocket tank', 'The TOS-1 has to come close. Inside the dashed ring it stops, raises its launcher and fires thirty fuel-air rockets into the nearest group of positions. Hit it before that: its rockets will go off among its own column.'];
@@ -82,7 +82,7 @@ Object.assign(MAV_PRI, { stilet: 7, t55ad: 5, tos: 9 });
 Object.assign(ROTOR_E, { v80: 1 });
 
 // ------------------------------------ when they come ------------------------------------
-const xsovCan = k => UNL.enemies.has(k) && (k !== 't55ad' || !!COAST);
+const xsovCan = k => UNL.enemies.has(k) && (k !== 't55ad' && k !== 'lun' || !!COAST);
 const xsovNew = k => !G.endless && !!UNLOCKS[LV] && (UNLOCKS[LV].enemies || []).includes(k);
 function xsovPlan() {
   if (G.xsov !== undefined) return G.xsov;
@@ -96,7 +96,7 @@ function updXsov(dt) {
   if (G.endless && P.every(p => p.sent) && G.wave >= Math.max(0, ...P.map(p => p.wave)) + 4) { G.xsov = undefined; return; }
   if (!(G.spawning || G.enemies.some(e => e.alive))) return;
   for (const p of P) {
-    if (p.sent || G.wave < p.wave || (p.k === 'v80' && !wx().para)) continue;
+    if (p.sent || G.wave < p.wave || (p.k === 'v80' && !wx().para) || (p.k === 'lun' && lunBlocked())) continue;
     if ((p.t -= dt) > 0) continue;
     p.sent = 1; xsovSend(p.k);
   }
@@ -112,6 +112,7 @@ function xsovSpawn(e) {
   if (T === 'stilet') { e.las = { t: null, aim: 0, on: 0, cd: 1.5 }; }
   if (T === 't55ad') e.drozd = { n: DROZD.n, t: 0 };
   if (T === 'v80') { e.v80 = { st: 'in', n: V80.n, k: 0, cd: 0, t: 0, tg: null, x: 0, y: 0 }; HINTS.add('v80', 3); }
+  if (T === 'lun') lunSpawn(e);
   if (T === 'tos') { e.tosS = { st: 'drive', t: 0, n: 0 }; e.tip = 0; HINTS.add('tos', 3); }
 }
 function updXsovUnit(e, dt, stopped) { return e.type === 'stilet' ? updStilet(e, dt, stopped) : e.type === 'tos' ? updTos(e, dt, stopped) : false; }

@@ -25,7 +25,8 @@ JS = r"""async()=>{
    return [s/SR/2,pk]; }
  /* the same with nothing played: the floor every take is measured above */
  const T={ tank:[()=>AU.tankgun(X,Y),2], exp:[()=>AU.explosion(X,1,Y),3], huge:[()=>AU.explosion(X,3,Y),4], collapse:[()=>AU.collapse(X,1),5], b16:[()=>AU.big16(X,true),4], cow:[()=>AU.animal('cow',X),2.5],
-  how8:[()=>AU.howitzer(X,true),3], lance:[()=>AU.lanceLaunch(X),3], hawk:[()=>AU.hawkLaunch(X),3], crush:[()=>AU.crush(X),2.5], fuelup:[()=>AU.fuelUp(X,Y),4] };
+  how8:[()=>AU.howitzer(X,true),3], lance:[()=>AU.lanceLaunch(X),3], hawk:[()=>AU.hawkLaunch(X),3], crush:[()=>AU.crush(X),2.5], fuelup:[()=>AU.fuelUp(X,Y),4],
+  tosB:[()=>AU.tosBlast(X),4], tosL:[()=>AU.tosLaunch(X),3], drozd:[()=>AU.drozd(X),2], m203:[()=>AU.m203(X),2], moskit:[()=>AU.moskit(X),4], moskitHit:[()=>AU.moskitHit(X),4], lunCrash:[()=>AU.lunCrash(X),5], shipGroan:[()=>AU.shipGroan(X),6], tow:[()=>AU.missile(X,'tow'),3], aam:[()=>AU.missile(X,'aam'),3] };
  const out={};
  for(const [k,[fn,secs]] of Object.entries(T)){ const [e0]=await meas(()=>{},secs); let e=0,pk=0; seed=7; const N=8; for(let i=0;i<N;i++){ const m=await meas(fn,secs); e+=Math.max(1e-12,m[0]-e0)/N; pk=Math.max(pk,m[1]); } out[k]={e:10*Math.log10(e), pk:20*Math.log10(pk)}; }
  return out; }"""
@@ -49,6 +50,17 @@ async def main():
     if r['crush']['e'] > r['tank']['e'] - 6: F.append('a crushed car is nearly as loud as a tank gun')
     # the support units (28 Dec): burning fuel fills out an explosion, it does not drown it
     if r['fuelup']['e'] > r['huge']['e'] - 3: F.append('burning fuel is nearly as loud as the huge explosion')
+    # the Soviet experimental units (30 Dec): a fuel-air blast is no weaker than a shell, a launch no louder than its blast, and small launchers are heard but sit under a tank gun
+    if not r['exp']['e'] - 1 <= r['tosB']['e'] <= r['huge']['e'] + 1: F.append('the TOS-1 blast is not between a shell and the huge explosion')
+    if r['tosL']['e'] > r['tosB']['e'] - 2: F.append('the TOS-1 launch is as loud as its blast')
+    for k in ('drozd', 'm203'):
+        if not r['tank']['e'] - 22 <= r[k]['e'] <= r['tank']['e'] - 5: F.append(k + ' is lost, or as loud as a tank gun')
+    if r['aam']['e'] < r['tow']['e'] - 8: F.append('an air-to-air missile is far quieter than a TOW')
+    # the Lun (30 Dec): its missile leaves louder than a TOW, lands harder than a shell, and neither drowns the huge explosion
+    if not r['tow']['e'] + 3 <= r['moskit']['e'] <= r['huge']['e'] - 2: F.append('a Moskit launch is not between a TOW and the huge explosion')
+    if not r['exp']['e'] <= r['moskitHit']['e'] <= r['huge']['e'] + 1: F.append('a Moskit landing is not between a shell and the huge explosion')
+    if r['shipGroan']['e'] > r['collapse']['e'] or r['shipGroan']['e'] < -45: F.append('a hull giving way is louder than a falling building, or cannot be heard')
+    if r['lunCrash']['e'] > r['huge']['e'] + 2: F.append('the Lun going into the sea is louder than the huge explosion')
     if r['b16']['e'] > -11.8: F.append('the battleship guns are louder than -11.8 dB')
     if r['b16']['e'] < max(v['e'] for k, v in r.items() if k != 'b16') - 1: F.append('the battleship guns are no longer the loudest sound')
     F += ['page error: ' + e for e in errs]

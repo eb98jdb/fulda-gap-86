@@ -167,7 +167,8 @@ function paintWarm() {
   try { paintWorld(); } finally { delete pc.drawImage; HD.skip1 = false; }
 }
 /* live: called by the game's own loop, where a finer level may wait a moment for its pictures */
-function renderWorld(live) {
+function renderWorld(live) { try { renderScene(live); } finally { HD.live = false; } }   /* a picture asked for between frames is always the right one, never the nearest heading at hand */
+function renderScene(live) {
   const D = HD.step(live); HD.frame++; HD.live = live; HD.spare = 0; HD.layLate(3); const nx = live ? HD.next() : 0, ask = nx && (HD.wait || HD.frame % 6 === 0);
   if (D !== HD.D) {   // the last picture stays on top for a moment and fades
     const V = HD.cur; HD.old = SCREEN === 'play' ? (V ? { cv: V.cv, x0: V.x0, y0: V.y0, D: V.D, slot: V.slot, washed: V.washed, t: performance.now() } : { cv: pbuf, x0: 0, y0: 0, D: 1, slot: -1, washed: pbuf.washed, t: performance.now() }) : null; HD.D = D;

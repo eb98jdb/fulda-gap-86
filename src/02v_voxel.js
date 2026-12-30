@@ -69,6 +69,11 @@ class Vox {
   }
 }
 function inPoly(x, y, P) { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; }
+// inPoly for a fill, which asks place by place along a row: where the outline crosses the row is worked out once for each row (30 Dec: this doubled the time the page took to open)
+function rowPoly(P) {
+  let at = NaN, X = [];
+  return (x, y) => { if (y !== at) { at = y; X = []; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y)) X.push((xj - xi) * (y - yi) / (yj - yi) + xi); } } let o = false; for (const q of X) if (x < q) o = !o; return o; };
+}
 // camouflage painted in plan: noise picks one of the colours, so the pattern lies across hull and turret alike
 function vxCamo(cols, sc, seed, wts) {
   const paint = (x, y) => { const n = vnoise(x * sc + 40, y * sc + 40, seed) * .75 + vnoise(x * sc * 3 + 9, y * sc * 3, seed + 1) * .25; let a = 0; for (let i = 0; i < cols.length; i++) { a += wts[i]; if (n < a) return cols[i]; } return cols[cols.length - 1]; };
@@ -78,8 +83,10 @@ function vxCamo(cols, sc, seed, wts) {
 /* A model seen from above. vxSet makes a set that drawRot can draw: nothing is built until a heading is first wanted, then
    that heading alone is rendered, at the size the level of detail asks for (rotFrame in 01_core.js, hdRot in 08b_detail.js).
    make(phase) gives the model, phase 0 to 1 being how far the track links have moved along */
+/* only the model's size is wanted here, so its blocks wait in the queue and are never filled in, unless the model looks at itself while it is made */
+function vxSized(make) { const was = VX_LATE; VX_LATE = true; try { return make(0); } finally { VX_LATE = was; } }
 function vxSet(make, ph = 1, opt = {}) {
-  const V = make(0), ext = Math.hypot(Math.max(-V.x0, V.x0 + V.nx * VX_RES), Math.max(-V.y0, V.y0 + V.ny * VX_RES)), L = () => Array.from({ length: ph }, () => []);
+  const V = opt.ext ? null : vxSized(make), ext = opt.ext || Math.hypot(Math.max(-V.x0, V.x0 + V.nx * VX_RES), Math.max(-V.y0, V.y0 + V.ny * VX_RES)), L = () => Array.from({ length: ph }, () => []);
   return { n: opt.n || 32, S: Math.ceil(ext * 2 * VX_PPM) + 4, lazy: true, vox: true, make, fin: opt.fin || (opt.ground || opt.char || opt.shadowA ? 0 : 'veh'), char: !!opt.char, soft: opt.soft || 0, ground: !!opt.ground, bk: [], shc: rgba(8, 10, 6, opt.shadowA ?? 95), fr: L(), sh: L() };
 }
 /* the model boiled down to what is seen from above: height, colour and how sheltered each block is */

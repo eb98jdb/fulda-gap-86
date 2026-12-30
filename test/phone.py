@@ -66,6 +66,23 @@ with sync_playwright() as p:
     if on(pg, 'fg-inst') or on(pg, 'fg-rot'): F.append('phone screens shown on a desktop')
     z = pg.evaluate("() => __TD.ev(`(()=>{ loadLevel(0, 11); newGame(); return ZOOM; })()`)")
     if z != 1: F.append(f'desktop mission starts at zoom {z}')
+    # 30 Dec: cards, radio messages and the briefing are larger on a phone, and their buttons are where they are drawn
+    r = pg_big = None
+    for small in (True, False):
+        q = b.new_context(viewport={'width': 844, 'height': 390} if small else {'width': 1180, 'height': 820}, screen={'width': 844, 'height': 390} if small else {'width': 1180, 'height': 820}, has_touch=True); q.add_init_script('window.requestAnimationFrame=()=>0;'); g = q.new_page(); g.goto(f'file://{ROOT}/out/fulda-gap-86.html'); g.wait_for_timeout(700)
+        r = g.evaluate("s=>__TD.ev(s)", """(()=>{ UI.touch = true; selectLevel(21); draw(); const fs = UI.briefFs, end = UI.briefEnd; newGame(); SCREEN = 'play'; G.hintQ = []; G.radio = []; HINTS.add('stilet'); RADIO.say('cmd', 'All stations, be ready.', { pri: 2, at: [600, 300] }); threatCard('bmp');
+          G.hintQ[0].held = true; G.hintQ[0].t = .5; for (let i = 0; i < 60; i++) { HINTS.update(1 / 30); RADIO.update(1 / 30); draw(); } const h = id => { const q = UI.hits.find(h => h.id === id); return q ? [q.x, q.y, q.x + q.w, q.y + q.h] : null; };
+          let closed = 0; const hint = h('hint'), rad = h('rad0'), x = UI.hits.find(q => q.id === 'hintx'); if (x) { x.fn(); closed = G.hintQ.length === 0 ? 1 : 0; } for (let i = 0; i < 40; i++) { HINTS.update(1 / 30); draw(); }   /* a threat card waits under the field manual's when both do not fit */ return JSON.stringify({ k: PHONE.k, fs, end, hint, rad, card: h('card0'), closed, W: LW, H: LH }); })()""")
+        import json; r = json.loads(r); q.close()
+        if small != (r['k'] > 1.2): F.append(f'size {r["k"]} on ' + ('a phone' if small else 'an iPad'))
+        if small and r['fs'] < 22: F.append(f'briefing letters {r["fs"]} on a phone')
+        if r['end'] > 590: F.append('the briefing runs into its buttons')
+        for n in ('hint', 'rad', 'card'):
+            if not r[n]: F.append(n + ' not on the screen'); continue
+            x0, y0, x1, y1 = r[n]
+            if x0 < 0 or y0 < 0 or x1 > r['W'] or y1 > r['H'] - 100: F.append(f'{n} runs off the screen: {r[n]}')
+            if abs((x1 - x0) - 330 * r['k']) > 2: F.append(f'{n} is {x1 - x0:.0f} wide')
+        if not r['closed']: F.append('the X does not close the card')
     c.close(); b.close()
 for f in F: print('  -', f)
 print('PASS' if not F else 'FAIL'); sys.exit(1 if F else 0)

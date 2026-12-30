@@ -67,14 +67,14 @@ function updSovJet(a, dt) {
   return a.p < dist(a.sx, a.sy, t.x, t.y) + 900;
 }
 // ------------------------------- F-15 Eagles ---------------------------------
-function airThreats() { return G.enemies.filter(e => e.alive && ROTOR_E[e.type] && e.vis !== false).concat(G.air.filter(a => a.enemy && !a.down && a.k !== 'ramx' && a.x > -40 && a.x < WW + 40)); }
+function airThreats() { return G.enemies.filter(e => e.alive && (ROTOR_E[e.type] || (e.lun && e.lun.st === 'run' && e.lun.n < 6 && e.x > 0 && e.x < WW)) && e.vis !== false).concat(G.air.filter(a => a.enemy && !a.down && a.k !== 'ramx' && a.x > -40 && a.x < WW + 40)); }
 function updF15Calls(dt) {
   if (!feat('f15') || G.tut) return;
   G.f15cd = Math.max(0, (G.f15cd || 0) - dt); if (G.f15cd > 0 || G.air.some(a => a.k === 'f15')) return;
   G.f15scan = (G.f15scan || 0) - dt; if (G.f15scan > 0) return; G.f15scan = .5;
   const T = airThreats(); if (!T.length) return;
   const inf = G.towers.filter(t => t.type === 'trench').concat(G.squads.filter(q => q.landed && !q.gone));
-  const jets = T.filter(a => a.isPlane), hinds = T.filter(e => !e.isPlane);
+  const jets = T.filter(a => a.isPlane || a.lun), hinds = T.filter(e => !e.isPlane && !e.lun);
   let caller = null;
   for (const q of inf) { const near = hinds.filter(h => dist(h.x, h.y, q.rx, q.ry) < 260).length; if (near >= 1 || jets.length) { caller = q; break; } }
   if (!caller) return;
@@ -99,8 +99,8 @@ function updF15(a, dt) {
     a.mcd = rand(.8, 1.2); a.msl--; const ty = tg.y - (tg.isPlane ? 0 : tg.z || 0);
     G.proj.push({ k: 'missile', x: a.x, y: a.y, ang: Math.atan2(ty - a.y, tg.x - a.x), spd: 260, acc: 1100, max: 760, turn: 7, tg, dmg: 420, type: 'AP', life: 3, light: true, owner: { strike: a }, seeker: a.spr === 'f14' && tg.isPlane ? 'radar' : 'ir' });   /* Sidewinders, but the Tomcat's Phoenix against jets is radar-guided */
     AU.missile(a.x, 'aam'); FX.blob(a.x, a.y, RAMP.smokeL, 1, 4, 1, { a: .7 });
-    if (a.i === 1 && a.cs === 'COUGAR' && a.msl === 3) RADIO.say('COUGAR', tg.isPlane ? 'Cougar, Fox three on the bandit!' : 'Cougar, Fox two on the Hind!', { col: a.ccol || '#a8c8ff', pri: 1, gap: 4 });
-    if (a.i === 0 && a.msl === 3) RADIO.say(a.cs || 'EAGLE FLIGHT', tg.isPlane ? `Fox two! Fox two on the ${PLANE_NAME[tg.k] ? PLANE_NAME[tg.k].split(' ').pop() : 'jet'}!` : a.spr === 'phantom' ? 'Fox two, missile away on the Hind!' : 'Fox two, Hind is targeted!', { col: a.ccol || '#9ad0ff', pri: 1, key: 'fox', gap: 6 });
+    if (a.i === 1 && a.cs === 'COUGAR' && a.msl === 3) RADIO.say('COUGAR', tg.isPlane || tg.lun ? 'Cougar, Fox three on the bandit!' : 'Cougar, Fox two on the Hind!', { col: a.ccol || '#a8c8ff', pri: 1, gap: 4 });
+    if (a.i === 0 && a.msl === 3) RADIO.say(a.cs || 'EAGLE FLIGHT', tg.isPlane || tg.lun ? `Fox two! Fox two on the ${PLANE_NAME[tg.k] ? PLANE_NAME[tg.k].split(' ').pop() : 'jet'}!` : a.spr === 'phantom' ? 'Fox two, missile away on the Hind!' : 'Fox two, Hind is targeted!', { col: a.ccol || '#9ad0ff', pri: 1, key: 'fox', gap: 6 });
   }
   if (a.x < -300 || a.x > WW + 300) { if (a.i === 0 && a.kills) RADIO.say(a.cs || 'EAGLE FLIGHT', a.spr === 'phantom' ? `Phantoms heading home, ${a.kills} down. Cheerio.` : `${a.nm || 'Eagles'} RTB. ${a.kills} kill${a.kills > 1 ? 's' : ''}.`, { col: a.ccol || '#9ad0ff', pri: 1 }); return a.t < 1.5; }
   return true;

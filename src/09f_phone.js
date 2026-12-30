@@ -16,6 +16,7 @@ const PHONE = {
   seen() { try { return localStorage.getItem('fuldagap86_inst') === '1'; } catch (e) { return false; } },
   portrait() { return this.small && window.innerHeight > window.innerWidth; },
   zoom: 1.3,   // starting zoom on a phone: the 1280x720 battlefield squeezed onto a phone is about 1.5x too small to read
+  get k() { return this.small ? 1.35 : 1; },   // cards and radio messages are drawn this much larger on a phone (James, 30 Dec)
   pad: 16,     // extra touch reach round controls on a phone, logical pixels (a desktop has none, a tablet 7)
 };
 // the safe-area insets in CSS pixels, read from a probe element padded with env(safe-area-inset-*)

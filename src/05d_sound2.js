@@ -196,7 +196,7 @@ Object.assign(AU, {
     if (live) {
       for (const e of G.enemies) {
         if (!e.alive || e.vis === false) continue; const n = this.listen(e.x, e.y).near, w = n * n;
-        if (e.air) { if (ROTOR_E[e.type]) add('rotS', e.type === 'mi26' ? w * 1.6 : w, e.x, e.type === 'hind' ? 20 : e.type === 'mi26' ? 9 : 17); continue; }
+        if (e.air) { if (ROTOR_E[e.type] && !(e.type === 'v80' && typeof SFX !== 'undefined' && SFX.has('v80R'))) add('rotS', e.type === 'mi26' ? w * 1.6 : w, e.x, e.type === 'hind' ? 20 : e.type === 'mi26' ? 9 : 17); continue; }
         if (e.stopped || e.def.r <= 6) continue;
         if (WHEELED[e.type]) add('wheel', w * .8, e.x); else add('track', w * (e.arm >= 3 ? 1 : .65), e.x);
       }

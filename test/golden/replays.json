@@ -7,10 +7,10 @@
   "lost": 0
  },
  "m4_seed11_skill0.8": {
-  "end": "lose",
-  "lives": 0,
-  "livesByWave": "20 20 19 18 17 17 17 9",
-  "sup": 134,
+  "end": "win",
+  "lives": 9,
+  "livesByWave": "20 20 19 19 19 19 19 11",
+  "sup": 111,
   "lost": 0
  },
  "m9_seed7_skill1.0": {

@@ -125,7 +125,7 @@ function paintWorld() {
   });
   AMB.drawGround(c); CIV.draw(c);
   drawBridgeSite(c); drawClaymores(c);
-  drawSea(c); drawNavy(c); drawObstacles(c); drawWireMines(c); drawCeWork(c); drawOpPosts(c); drawHowitzer(c); drawSADM(c); drawFrog(c); drawFPF(c);
+  drawSea(c); drawNavy(c); drawLun(c); drawObstacles(c); drawWireMines(c); drawCeWork(c); drawOpPosts(c); drawHowitzer(c); drawSADM(c); drawFrog(c); drawFPF(c);
   for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; c.drawImage(SPR.mine, Math.round(m.x / 2 - 3.5), Math.round(m.y / 2 - 3.5)); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; fleck(c, m.x / 2, m.y / 2 - 1, 1, 1); } c.globalAlpha = 1; }
   // wrecks
   animSee(); animGround(c);
@@ -179,7 +179,7 @@ function paintWorld() {
       c.fillStyle = flicker((p.ox || p.ang * 50) | 0) ? '#fff6c0' : '#ffaa30'; fleck(c, sx - Math.cos(p.ang) * 2, sy - Math.sin(p.ang) * 2, 1, 1);
     }
   }
-  FX.draw(c, 1); drawBits(c);
+  drawMoskits(c); FX.draw(c, 1); drawBits(c);
   drawFelling(c);   /* a tree coming down is drawn above the ground and the vehicles (20 Dec) */
   FX.drawLights(c, WXV.dark); BLD.drawLights(c);   /* lit windows at night (20 Dec) */
   // helicopters
@@ -245,7 +245,7 @@ function paintWorld() {
   // health bars
   for (const e of G.enemies) if (e.hp < e.max && e.vis !== false) { const w = e.def.boss ? 0 : Math.max(8, Math.round(e.r * .9)); if (w) hpBar(c, e.x / 2, (e.y - (e.air ? e.z : 0)) / 2 - e.r / 2 - 6, w, e.hp / e.max); }
   for (const a of G.air) if ((a.k === 'an12' || a.k === 'tu95') && !a.down && a.hp < a.max) hpBar(c, a.x / 2, a.y / 2 - (a.k === 'tu95' ? 34 : 24), a.k === 'tu95' ? 34 : 24, a.hp / a.max);
-  drawTowerDamage(c);
+  shipBars(c); drawTowerDamage(c);
   for (const tw of G.towers.concat(G.squads)) for (const so of tw.soldiers) if (so.alive && so.hp < so.max && !(so.z > 0) && !so.inB) hpBar(c, so.x / 2, so.y / 2 - 7, 6, so.hp / so.max);
   const th = SCREEN === 'play' && G.thermT > 0 ? thermK() : 0;
   if (th < 1) { if (SCREEN !== 'title') FOW.draw(c); wxDrawPixel(c); }

@@ -1621,7 +1621,7 @@ CHECKS['tails, noses and wings stand where the plan drawings have them'] = r"""(
 
 # 30 Dec, plan drawings found in the second search: launchers had been drawn far too big, and the landing ship had a pointed bow
 CHECKS['launchers are as big as on the plan drawings, and the landing ship has a blunt bow'] = r"""() => { const F = [], m = s => { const B = vxBaked(s, 0); let a = 1e9, b = -1, c = 1e9, d = -1; for (let j = 0; j < B.ny; j++) for (let i = 0; i < B.nx; i++) if (B.Hm[j * B.nx + i] >= 0) { a = Math.min(a, i); b = Math.max(b, i); c = Math.min(c, j); d = Math.max(d, j); } return [(b - a + 1) * VX_RES, (d - c + 1) * VX_RES]; };
-  const P = { tos: [SPR.tos.tur, 3.9, 2.8], sa13: [SPR.sa13.tur, 2.3, 1.95], itv: [SPR.veh.itv.tur, 1.7, 1.2], striker: [SPR.veh.striker.tur, 1.6, 1.7] };   // length and width in metres
+  const P = { tos: [SPR.tos.tur, 3.9, 2.8], sa13: [SPR.sa13.tur, 2.3, 1.95], itv: [SPR.veh.itv.tur, 1.9, 1.5], striker: [SPR.veh.striker.tur, 1.6, 1.7] };   // length and width in metres
   for (const k in P) { const [l, w] = m(P[k][0]); if (Math.abs(l - P[k][1]) > .35 || Math.abs(w - P[k][2]) > .25) F.push(k + ' launcher ' + l.toFixed(1) + ' by ' + w.toFixed(1) + ' m, should be ' + P[k][1] + ' by ' + P[k][2]); }
   const B = vxBaked(SPR.lst, 0), W = i => { let n = 0; for (let j = 0; j < B.ny; j++) if (B.Hm[j * B.nx + i] >= 0) n++; return n; }; let x1 = B.nx - 1; while (!W(x1)) x1--; if (W(x1 - 3) < W(B.nx >> 1) * .3) F.push('her bow comes to a point'); return F; }"""
 

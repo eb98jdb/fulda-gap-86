@@ -1290,6 +1290,7 @@ function frame(now) {
     MUSIC.update(MENU_SCR(SCREEN) && !fin && !XMAS.on && !document.hidden); MIDWINTER.update(MENU_SCR(SCREEN) && !fin && XMAS.on && !document.hidden); if (XMAS.on && !document.hidden) XMAS.radio(dt); SYNTHW.update(fin && !document.hidden); BATTLE.update(SCREEN === 'play' && !document.hidden);
     camUpdate(dt); AU.buzzTick(SCREEN === 'play' && G && G.paused ? 1 : dt); AU.loopTick(dt);
     // update and draw are guarded separately: a fault in the simulation must not also stop the screen redrawing
+    if (SCREEN === 'brief') PICS.ready(LV, 8);   // while he reads
     const u0 = performance.now();
     try { if (MENU_SCR(SCREEN)) titleUpdate(dt); else if (SCREEN === 'play') playSteps(iv / 1000); else update(dt); }
     catch (err) { if ((FAULTS.n = (FAULTS.n || 0) + 1) <= 5) console.error('update', err); FAULTS.last = 'update: ' + String((err && err.stack) || err).split('\n').slice(0, 2).join(' ').slice(0, 150); }
@@ -1302,7 +1303,7 @@ function frame(now) {
     }
     PERF.tick(iv, d0 - u0, performance.now() - d0);
     try { PERF.draw(); faultNote(); } catch (e) { }   // drawn after everything else, so it shows even when part of the screen has failed
-    QUAL.tick(iv, performance.now() - w0, SCREEN === 'play' && G && !G.paused); CANVAS_GUARD.check(iv / 1000);
+    QUAL.tick(iv, performance.now() - w0 - (SCREEN === 'play' ? HD.spare || 0 : 0), SCREEN === 'play' && G && !G.paused); CANVAS_GUARD.check(iv / 1000);
   } catch (err) { console.error(err); }
   requestAnimationFrame(frame);
 }

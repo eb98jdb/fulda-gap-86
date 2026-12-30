@@ -131,8 +131,8 @@ function wxDrawPixel(c) {
   }
   if (WXV.drops.length && c === HD.c) rainFine(c);
   else if (WXV.drops.length) {
-    c.fillStyle = 'rgba(196,212,230,.75)'; const sl = .22 + WXV.storm * .3;
-    for (const d of WXV.drops) { const x = Math.round(d.x), y = Math.round(d.y), l = d.l + Math.round(WXV.storm * 3); for (let i = 0; i < l; i++) c.fillRect(x + Math.round(i * sl), y - i, 1, 1); }
+    const sl = .22 + WXV.storm * .3;
+    const S = []; for (const d of WXV.drops) { const l = d.l + Math.round(WXV.storm * 3); c.drawImage(S[l] || (S[l] = streak(l, sl)), Math.round(d.x), Math.round(d.y) - l + 1); }
     c.fillStyle = 'rgba(200,214,228,.7)';
     for (const s of WXV.splash) { const x = Math.round(s.x), y = Math.round(s.y); if (s.t < .06) c.fillRect(x, y, 1, 1); else { c.fillRect(x - 1, y, 1, 1); c.fillRect(x + 1, y, 1, 1); c.fillRect(x, y - 1, 1, 1); } }
   }

@@ -63,7 +63,7 @@ function lynxLaunch(S) {
   for (let i = 0; i < 2; i++) T.men.push({ x: S.x, y: S.y, ang: 0, walk: 0, hp: LYNX.hp, max: LYNX.hp, alive: true, gb: true, i });
   G.lynxTeam = T;
   G.air.push({ k: 'lynx', id: 'lynx', isAlly: true, st: 'in', team: T, x: -90, y: sy, z: 26, ang: Math.atan2(S.y - sy, S.x + 90), lx: T.lx, ly: T.ly, hx: H.x, hy: H.y, rot: rand(0, TAU), sway: rand(0, 6), tow: LYNX.tow, mcd: 1.5, dur: LYNX.dur, hp: 1 });
-  AU.jet(-60, S.x, 4); HINTS.add('lynx', 2); G.stats && (G.stats.lynx = (G.stats.lynx || 0) + 1);
+  HINTS.add('lynx', 2); G.stats && (G.stats.lynx = (G.stats.lynx || 0) + 1);
   RADIO.say(LYNX.call, pick(['Kingfisher One, Lynx inbound with a Milan team. We will put them down ahead of the tanks.', 'Morning, Blackhorse. British Lynx, very low. We have two chaps with a Milan for you.', 'Kingfisher One, Army Air Corps. Dropping a Milan team, then we will cover them with TOW.']), { col: LYNX.col, pri: 2 });
 }
 /* each frame, from updAir's own round: send one when tanks are about, run the team, and send it back for men left behind */

@@ -64,8 +64,10 @@ function drawObstacles(c) {
     if (o.tree) { if (logFine(c, x, y, o.ang)) continue; c.fillStyle = '#3a2a18'; for (let k = -11; k <= 11; k++) c.fillRect(Math.round(x + nx * k), Math.round(y + ny * k), 2, 2); c.fillStyle = '#2e4a22'; for (let k = 6; k <= 13; k += 2) { c.fillRect(Math.round(x + nx * k + ux * 2), Math.round(y + ny * k + uy * 2), 2, 1); c.fillRect(Math.round(x + nx * k - ux * 2), Math.round(y + ny * k - uy * 2), 2, 1); } continue; }   /* a felled tree (Rhön Foresters, build 121) */
     if (o.crater) { if (holeFine(c, x, y, o.ang, o.big)) continue; const k = o.big ? 4.2 : 1; if (o.big) { c.fillStyle = '#6a5a40'; c.beginPath(); c.ellipse(x, y, 7 * k + 3, 5 * k + 2, 0, 0, TAU); c.fill(); } c.fillStyle = '#3a2c1c'; c.beginPath(); c.ellipse(x, y, 7 * k, 5 * k, o.ang, 0, TAU); c.fill(); c.fillStyle = o.big ? '#2a2016' : '#5a4630'; c.beginPath(); c.ellipse(x, y, 4 * k, 3 * k, o.ang, 0, TAU); c.fill(); if (o.big) { c.fillStyle = '#4a4a3a'; c.beginPath(); c.ellipse(x + 2, y + 1, 8, 5, 0, 0, TAU); c.fill(); } continue; }
     if (teethFine(c, x, y, o.ang)) continue;
-    for (const sd of [-1, 1]) { c.fillStyle = '#4a3a26'; for (let k = -9; k <= 9; k++) c.fillRect(Math.round(x + ux * sd * 5 + nx * k), Math.round(y + uy * sd * 5 + ny * k), 2, 1); }   // ditch spoil
-    for (let k = -8; k <= 8; k += 3) for (const r of [-1.5, 1.5]) { const px = Math.round(x + nx * k + ux * r), py = Math.round(y + ny * k + uy * r); c.fillStyle = '#2a2a26'; c.fillRect(px + 1, py + 1, 2, 2); c.fillStyle = '#b8b4a8'; c.fillRect(px, py, 2, 2); c.fillStyle = '#e8e4d8'; c.fillRect(px, py, 1, 1); }   // concrete teeth
+    baked(c, o, 0, x, y, 16, c => {
+      for (const sd of [-1, 1]) { c.fillStyle = '#4a3a26'; for (let k = -9; k <= 9; k++) c.fillRect(Math.round(x + ux * sd * 5 + nx * k), Math.round(y + uy * sd * 5 + ny * k), 2, 1); }   // ditch spoil
+      for (let k = -8; k <= 8; k += 3) for (const r of [-1.5, 1.5]) { const px = Math.round(x + nx * k + ux * r), py = Math.round(y + ny * k + uy * r); c.fillStyle = '#2a2a26'; c.fillRect(px + 1, py + 1, 2, 2); c.fillStyle = '#b8b4a8'; c.fillRect(px, py, 2, 2); c.fillStyle = '#e8e4d8'; c.fillRect(px, py, 1, 1); }   // concrete teeth
+    });
   }
   // ditched cross-country routes: a red cross where the ditch cuts the route
   for (const f of FLANKS) if (f.ditched && f.dx !== undefined) { const x = Math.round(f.dx / 2), y = Math.round(f.dy / 2); if (crossFine(c, x, y)) continue; c.fillStyle = '#4a3a26'; for (let k = -6; k <= 6; k++) { c.fillRect(x + k, y + k, 2, 1); c.fillRect(x + k, y - k, 2, 1); } }
@@ -141,24 +143,28 @@ function updWireMines(dt) {
 function drawWireMines(c) {
   for (const w of G.wire || []) {
     const x = w.x / 2, y = w.y / 2, nx = -Math.sin(w.ang), ny = Math.cos(w.ang), ux = Math.cos(w.ang), uy = Math.sin(w.ang), worn = w.hp < 50; if (wireFine(c, x, y, w.ang, worn)) continue;
-    for (const row of [-2.5, 2.5]) for (let k = -12; k <= 12; k++) {
-      if (worn && ((k * 7 + row * 3) & 3) === 0) continue; // crushed gaps
-      const o = row + Math.sin(k * 1.4 + row) * 1.3, px = Math.round(x + nx * k + ux * o), py = Math.round(y + ny * k + uy * o);
-      c.fillStyle = 'rgba(20,18,14,.55)'; c.fillRect(px + 1, py + 1, 1, 1);
-      c.fillStyle = (k + (row > 0 ? 1 : 0)) & 1 ? '#a8a89c' : '#e0e0d4'; c.fillRect(px, py, 1, 1);
-    }
-    for (const k of [-12, -6, 0, 6, 12]) for (const row of [-2.5, 2.5]) { c.fillStyle = '#4a3a26'; c.fillRect(Math.round(x + nx * k + ux * row), Math.round(y + ny * k + uy * row) - 2, 1, 3); }
+    baked(c, w, worn, x, y, 18, c => {
+      for (const row of [-2.5, 2.5]) for (let k = -12; k <= 12; k++) {
+        if (worn && ((k * 7 + row * 3) & 3) === 0) continue; // crushed gaps
+        const o = row + Math.sin(k * 1.4 + row) * 1.3, px = Math.round(x + nx * k + ux * o), py = Math.round(y + ny * k + uy * o);
+        c.fillStyle = 'rgba(20,18,14,.55)'; c.fillRect(px + 1, py + 1, 1, 1);
+        c.fillStyle = (k + (row > 0 ? 1 : 0)) & 1 ? '#a8a89c' : '#e0e0d4'; c.fillRect(px, py, 1, 1);
+      }
+      for (const k of [-12, -6, 0, 6, 12]) for (const row of [-2.5, 2.5]) { c.fillStyle = '#4a3a26'; c.fillRect(Math.round(x + nx * k + ux * row), Math.round(y + ny * k + uy * row) - 2, 1, 3); }
+    });
   }
   for (const f of G.apm || []) {
     const x = f.x / 2, y = f.y / 2, nx = -Math.sin(f.ang), ny = Math.cos(f.ang), ux = Math.cos(f.ang), uy = Math.sin(f.ang), A = 11, B = 9;
     if (f.partisan) { for (let i = 0; i < f.n; i++) { const a = (f.seed % 97) / 97 * 6 + i * 2.4, r = 2 + i * 3; if (mineletFine(c, x + Math.cos(a) * r + 1, y + Math.sin(a) * r + .5)) continue; c.fillStyle = '#2e2a1e'; c.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 1); } continue; } // partisans do not mark their mines
     if (apmFine(c, f, x, y)) continue;
-    // marking tape round the edge, red and white
-    for (let s2 = -A; s2 <= A; s2++) for (const e of [-B, B]) { c.fillStyle = (s2 & 2) ? '#c8281e' : '#f0e6c8'; c.fillRect(Math.round(x + ux * s2 + nx * e), Math.round(y + uy * s2 + ny * e), 1, 1); }
-    for (let e = -B; e <= B; e++) for (const s2 of [-A, A]) { c.fillStyle = (e & 2) ? '#c8281e' : '#f0e6c8'; c.fillRect(Math.round(x + ux * s2 + nx * e), Math.round(y + uy * s2 + ny * e), 1, 1); }
-    for (let i = 0; i < f.n; i++) { const a = ((f.seed % 97) / 97) * 6 + i * 2.399, r = 2 + ((f.seed * 7 + i * 13) % 7); const px = Math.round(x + Math.cos(a) * r * 1.2), py = Math.round(y + Math.sin(a) * r); c.fillStyle = '#23261a'; c.fillRect(px, py, 2, 2); c.fillStyle = '#7a7e66'; c.fillRect(px, py, 1, 1); }
-    const sx = Math.round(x + nx * (B + 4)), sy = Math.round(y + ny * (B + 4));
-    c.fillStyle = '#4a3a26'; c.fillRect(sx, sy, 1, 3); c.fillStyle = '#c8281e'; c.fillRect(sx - 2, sy - 3, 5, 3); c.fillStyle = '#f0e6c8'; c.fillRect(sx, sy - 2, 1, 1);
+    baked(c, f, f.n, x, y, 22, c => {
+      // marking tape round the edge, red and white
+      for (let s2 = -A; s2 <= A; s2++) for (const e of [-B, B]) { c.fillStyle = (s2 & 2) ? '#c8281e' : '#f0e6c8'; c.fillRect(Math.round(x + ux * s2 + nx * e), Math.round(y + uy * s2 + ny * e), 1, 1); }
+      for (let e = -B; e <= B; e++) for (const s2 of [-A, A]) { c.fillStyle = (e & 2) ? '#c8281e' : '#f0e6c8'; c.fillRect(Math.round(x + ux * s2 + nx * e), Math.round(y + uy * s2 + ny * e), 1, 1); }
+      for (let i = 0; i < f.n; i++) { const a = ((f.seed % 97) / 97) * 6 + i * 2.399, r = 2 + ((f.seed * 7 + i * 13) % 7); const px = Math.round(x + Math.cos(a) * r * 1.2), py = Math.round(y + Math.sin(a) * r); c.fillStyle = '#23261a'; c.fillRect(px, py, 2, 2); c.fillStyle = '#7a7e66'; c.fillRect(px, py, 1, 1); }
+      const sx = Math.round(x + nx * (B + 4)), sy = Math.round(y + ny * (B + 4));
+      c.fillStyle = '#4a3a26'; c.fillRect(sx, sy, 1, 3); c.fillStyle = '#c8281e'; c.fillRect(sx - 2, sy - 3, 5, 3); c.fillStyle = '#f0e6c8'; c.fillRect(sx, sy - 2, 1, 1);
+    });
   }
 }
 HINT_TXT.wire = ['Wire and minefields', 'Combat engineers string barbed wire across the roads in reach, which stops infantry almost dead, and lay anti-personnel minefields that kill infantry who walk in and damage vehicles a little. Tanks crush the wire; spent minefields are re-laid.'];

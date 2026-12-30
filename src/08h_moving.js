@@ -113,8 +113,8 @@ function drawDoors(c, k, a, x, y, over, f) { if (!f) return; const S = doorSets(
 const airLift = a => AIR_HELI[a.k] ? (a.z || 0) * .3 : 0;
 // ------------------------------ falling aircraft ------------------------------
 /* A shot-down aircraft and every piece torn off it is its own block model, turned over as it falls so its side and its belly show.
-   The model is cut the way planeBreakUp cut the picture (rectangles in art pixels, measured from the picture's middle). It takes
-   three pictures to get ready, and until then drawDowned shows the old level picture. */
+   The model is cut the way planeBreakUp cut the picture (rectangles in art pixels, measured from the picture's middle). It is
+   made over several frames, and until then drawDowned shows the old level picture. */
 const FALLS = new WeakMap(), FALL_N = 20;
 /* what is left of it on the ground: its own model, burnt out, with the wings snapped off short */
 function planeRuin(a) { const S = SPR[a.spr] || SPR[a.k]; if (!S || !S.vox || !S.make) return SPR.bmp.wreck; return S.burnt || (S.burnt = ruinSet(() => { const V = S.make(0), w = V.ny * VX_RES / 2; voxCut(V, -99, 99, w * .56, 99); voxCut(V, -99, 99, -99, -w * .36); return V; }, { kind: 'plane' }, { soft: 1 })); }
@@ -134,22 +134,26 @@ function voxTidy(V) {
   if (q > 1) for (let o = 0; o < n; o++) if (id[o] !== best) for (let k = 0; k < nz; k++) c[k * n + o] = 0; return V;
 }
 /* the middle of what is there, up and down: it turns about that */
-const skinned = V => { const K = vxSkin(V); let s = 0; for (let i = 2; i < K.X.length; i += 3) s += K.X[i]; K.cz = Math.round(s / Math.max(1, K.X.length / 3)); return K; };
+function* skinned(V) { const K = yield* vxSkinning(V); let s = 0; for (let i = 2; i < K.X.length; i += 3) s += K.X[i]; K.cz = Math.round(s / Math.max(1, K.X.length / 3)); return K; }
 function fallModel(a, art) {
   const S = SPR[a.spr] || SPR[a.k]; if (!S || !S.vox || !S.make) return null;
-  let F = FALLS.get(a); if (!F) { FALLS.set(a, F = { st: 0, at: ANIM.frame, body: null, bits: [] }); return null; } if (F.at === ANIM.frame) return F.st > 2 ? F : null; F.at = ANIM.frame;   /* a step for each picture drawn */
-  if (F.st === 0) { F.V = S.make(0); F.S = Math.ceil(Math.hypot(F.V.nx, F.V.ny) * VX_RES * VX_PPM) + 6; F.st = 1; }
-  else if (F.st === 1) { const W = art.width, m = v => v / VX_PPM; for (const p of a.pieces || []) { const q = p.rc, dome = a.domeOff ? m(11) : 0, X0 = m(q.x0 - W / 2), X1 = m(q.x1 - W / 2), P = voxPart(F.V, X0, X1, m(q.y0), m(q.y1), dome); F.bits.push(P && { K: skinned(voxTidy(P)), pic: [], S: Math.ceil(Math.hypot(P.nx, P.ny, P.nz) * VX_RES * VX_PPM) + 6 }); if (P) voxCut(F.V, X0, X1, m(q.y0), m(q.y1), dome); } F.st = 2; }
-  else if (F.st === 2) { F.body = { K: skinned(voxTidy(F.V)), pic: [], S: F.S }; F.V = null; F.st = 3; }
-  return F.st > 2 ? F : null;
+  let F = FALLS.get(a); if (!F) { FALLS.set(a, F = { ready: false, at: ANIM.frame, body: null, bits: [] }); F.gen = fallMaking(F, a, art, S); return null; } if (F.ready || F.at === ANIM.frame) return F.ready ? F : null; F.at = ANIM.frame;   /* a little for each picture drawn */
+  const t0 = performance.now(), end = HD.live ? t0 + 4 : Infinity; let q; do q = F.gen.next(); while (!q.done && performance.now() < end); PICS.made(t0); if (q.done) { F.ready = true; F.gen = null; }
+  return F.ready ? F : null;
+}
+function* fallMaking(F, a, art, S) {
+  const m = v => v / VX_PPM, W = art.width, size = (...n) => Math.ceil(Math.hypot(...n) * VX_RES * VX_PPM) + 6, V = S.make(0); yield; F.S = size(V.nx, V.ny);
+  for (const p of a.pieces || []) { const q = p.rc, dome = a.domeOff ? m(11) : 0, X0 = m(q.x0 - W / 2), X1 = m(q.x1 - W / 2), P = voxPart(V, X0, X1, m(q.y0), m(q.y1), dome); yield; if (P) { voxTidy(P); yield; F.bits.push({ K: yield* skinned(P), pic: [], S: size(P.nx, P.ny, P.nz) }); voxCut(V, X0, X1, m(q.y0), m(q.y1), dome); } else F.bits.push(null); yield; }
+  voxTidy(V); yield; F.body = { K: yield* skinned(V), pic: [], S: F.S };
 }
 /* one part turned over by `turn` (end over end when `over`) at a heading: its picture and its shadow */
 function fallPic(P, turn, ang, over, D) {
   const n = ((Math.round(turn / TAU * FALL_N) % FALL_N) + FALL_N) % FALL_N, h = ((Math.round(ang / TAU * 16) % 16) + 16) % 16, key = `${n}|${D}`; let e = P.pic[key];
   if (!e || Math.abs(angD(e.h / 16 * TAU, ang)) > .7) {
-    const B = P.base = P.base && P.base.n === n ? P.base : { n, B: (over ? vxTip : vxRoll)(P.K, n / FALL_N * TAU, .05) }, S = P.S, f = vxFrame(B.B, h / 16 * TAU, S * D, VX_PPM * D, rgba(8, 10, 6, 95)).map(p => p.canvas ? p.canvas() : p); e = P.pic[key] = { h, f };
+    if (P.last && PICS.full()) return P.last; const t0 = performance.now();   /* this frame has made enough: the last picture again */
+    const B = P.base = P.base && P.base.n === n ? P.base : { n, B: (over ? vxTip : vxRoll)(P.K, n / FALL_N * TAU, .05) }, S = P.S, f = vxFrame(B.B, h / 16 * TAU, S * D, VX_PPM * D, rgba(8, 10, 6, 95)).map(p => p.canvas ? p.canvas() : p); e = P.pic[key] = { h, f }; PICS.made(t0);
   }
-  return e;
+  return (P.last = e);
 }
 function drawFallPart(c, P, x, y, ang, turn, over, sc, shadow) {
   const D = c === HD.c ? HD.d > 4 ? 3 : Math.min(2, HD.d) : 1, e = fallPic(P, turn, ang, over, D), S = P.S; c.save(); c.translate(x, y); c.rotate(angD(e.h / 16 * TAU, ang)); c.scale(sc, sc); c.drawImage(e.f[shadow ? 1 : 0], -S / 2, -S / 2, S, S); c.restore();

@@ -93,7 +93,6 @@ function launchGazelles(tanks) {
     const hy = clamp(cy + (i ? 46 : -46), 40, WH - 40), sy = clamp(hy + rand(-140, 140), 40, WH - 40);
     G.air.push({ k: 'gazelle', id: 'gazelle', isAlly: true, st: 'in', x: -90 - i * 50, y: sy, z: 16, ang: Math.atan2(hy - sy, hx + 90), hx: hx + (i ? -26 : 0), hy, rot: rand(0, TAU), sway: rand(0, 6), hot: GAZELLE.hot, mcd: rand(1.5, 2.5), dur: GAZELLE.dur, hp: 1, i, kills: 0 });
   }
-  AU.jet(-60, hx, 4);
   RADIO.say(GAZELLE.call, pick(['Bonjour Blackhorse, Vautour One. Two Gazelles of the Force d\'Action Rapide, with HOT missiles. Show us the tanks!',
     'Vautour flight, French Army Aviation. We have come a long way for this. Where are the chars? The tanks?',
     'Vautour One, two Gazelles inbound, very low. Allez, allez, we take the tanks.']), { col: GAZELLE.col, pri: 2 });

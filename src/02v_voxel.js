@@ -79,7 +79,7 @@ function vxCamo(cols, sc, seed, wts) {
    that heading alone is rendered, at the size the level of detail asks for (rotFrame in 01_core.js, hdRot in 08b_detail.js).
    make(phase) gives the model, phase 0 to 1 being how far the track links have moved along */
 function vxSet(make, ph = 1, opt = {}) {
-  const V = make(0), ext = Math.hypot(Math.max(-V.x0, V.x0 + V.nx * VX_RES), Math.max(-V.y0, V.y0 + V.ny * VX_RES)), L = () => Array.from({ length: ph }, () => []);
+  const V = opt.ext ? null : make(0), ext = opt.ext || Math.hypot(Math.max(-V.x0, V.x0 + V.nx * VX_RES), Math.max(-V.y0, V.y0 + V.ny * VX_RES)), L = () => Array.from({ length: ph }, () => []);
   return { n: opt.n || 32, S: Math.ceil(ext * 2 * VX_PPM) + 4, lazy: true, vox: true, make, fin: opt.fin || (opt.ground || opt.char || opt.shadowA ? 0 : 'veh'), char: !!opt.char, soft: opt.soft || 0, ground: !!opt.ground, bk: [], shc: rgba(8, 10, 6, opt.shadowA ?? 95), fr: L(), sh: L() };
 }
 /* the model boiled down to what is seen from above: height, colour and how sheltered each block is */

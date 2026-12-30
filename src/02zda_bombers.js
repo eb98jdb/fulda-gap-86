@@ -81,9 +81,10 @@ const airTu160 = sweep => () => {
   A.soot(-8, -10, 4.83, 1.6, .35).stars(...at(-7.6, 16.6), 1.25).box(26.1, 27.05, -.05, .05, 2.05, 2.15, AIRC.dk);
   A.V.pipes = A.V.pipes.map(TUPP); return A.V;
 };
+/* ext: how far each model reaches from its middle, given here so that none has to be built while the game starts */
 const TUPP = p => p.map(v => v * VX_PPM);   /* metres to picture dots, as the flames are drawn */
 function bomberInstall() {
-  const K = KEPT.tup = KEPT.tup || { sets: { tu22m: bankSet(airTu22m(65), { shadowA: 70, soft: 3 }), tu22m2: bankSet(airTu22m(30, 2), { shadowA: 70, soft: 3 }), tu22m1: bankSet(airTu22m(30, 1), { shadowA: 70, soft: 3 }), tu22m0: bankSet(airTu22m(45), { shadowA: 70, soft: 3 }), tu160: bankSet(airTu160(65), { shadowA: 60, soft: 3 }), tu160a: bankSet(airTu160(35), { shadowA: 60, soft: 3 }), tu160b: bankSet(airTu160(50), { shadowA: 60, soft: 3 }), kh22: vxSet(airKh22, 1, { fin: 'air' }) } };
+  const K = KEPT.tup = KEPT.tup || { sets: { tu22m: bankSet(airTu22m(65), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m2: bankSet(airTu22m(30, 2), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m1: bankSet(airTu22m(30, 1), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m0: bankSet(airTu22m(45), { shadowA: 70, soft: 3, ext: 29.13 }), tu160: bankSet(airTu160(65), { shadowA: 60, soft: 3, ext: 40.32 }), tu160a: bankSet(airTu160(35), { shadowA: 60, soft: 3, ext: 40.32 }), tu160b: bankSet(airTu160(50), { shadowA: 60, soft: 3, ext: 40.32 }), kh22: vxSet(airKh22, 1, { fin: 'air' }) } };
   for (const k in K.sets) if (k !== 'kh22') K.sets[k].pipes = k.startsWith('tu160') ? [[-12, -3.98, .8], [-12, 3.98, .8], [-12, -5.68, .8], [-12, 5.68, .8]].map(TUPP) : [[-18.8, -.86, .76], [-18.8, .86, .76]].map(TUPP);   /* where the flames start: known before a level picture is made, since both are first seen in a turn */
   Object.assign(SPR, K.sets);
 }

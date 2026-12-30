@@ -38,8 +38,8 @@ function vxBMPKSh(ph = 0) {
 // ---- PRP-3: the same hull under a broad two-man turret: no cannon, a machine gun, a big rangefinder and the radar's hinged dish ----
 function vxPRP3Tur() {
   const V = new Vox(-1.7, 2.3, -1.7, 1.7, 2.7), cam = vxCamo([VXC.sovG, VXC.sovG2], .35, 98, [.7, .3]);
-  V.fill(-1.5, 1.5, -1.5, 1.5, 1.4, 2.1, (x, y, z) => Math.hypot(x, y) <= 1.45 - (z - 1.45) * .45, cam);
-  V.box(1.0, 2.1, -.1, .1, 1.7, 1.9, VXC.black); V.box(.9, 1.3, -.2, .2, 1.6, 1.95, VXC.sovD);
+  V.fill(-1.5, 1.5, -1.5, 1.5, 1.4, 2.1, (x, y, z) => Math.hypot(x, y) <= 1.3 - (z - 1.45) * .45, cam);
+  V.box(1.0, 1.65, -.1, .1, 1.7, 1.9, VXC.black); V.box(.8, 1.2, -.2, .2, 1.6, 1.95, VXC.sovD);
   V.box(.3, .8, -1.1, -.6, 2.0, 2.4, cam); V.box(.8, .9, -1.0, -.7, 2.05, 2.35, VXC.glass); V.box(.3, .8, .5, 1.1, 2.0, 2.5, cam); V.box(.8, .9, .6, 1.0, 2.1, 2.45, VXC.glassL);
   V.cyl('z', -.2, -.6, 0, .36, 2.0, 2.16, VXC.sovD); V.cyl('z', -.2, -.6, 0, .26, 2.1, 2.22, VXC.metal); V.cyl('z', -.2, .6, 0, .36, 2.0, 2.16, VXC.sovD); V.cyl('z', -.2, .6, 0, .26, 2.1, 2.22, VXC.metal);
   V.box(-1.3, -.8, -.6, .6, 2.0, 2.4, VXC.sovD); V.box(-1.2, -.9, -.5, .5, 2.4, 2.5, BMP_LT);   // the Small Fred radar's housing
@@ -47,7 +47,7 @@ function vxPRP3Tur() {
   return V;
 }
 /* the Small Fred's aerial, raised out of its housing at the back of the turret: a round dish that sweeps from side to side */
-const PRP3_AERIAL = 1.05;
+const PRP3_AERIAL = .95;
 function vxPRP3Aerial() {
   const V = new Vox(-1.1, 1.1, -1.1, 1.1, 3.6), q = y => -.25 + y * y * .45;
   V.cyl('z', 0, 0, 0, .2, 2.4, 3.0, VXC.metal); V.box(-.2, .6, -.06, .06, 2.9, 3.05, VXC.metal); V.box(.5, .7, -.12, .12, 2.9, 3.15, VXC.sovD);
@@ -60,22 +60,22 @@ function vxAist(ph = 0) {
   const hullIn = (x, y, g) => { const nose = Math.max(0, x - (5.4 - g)), tail = Math.max(0, -7.6 - g - x), w = 3.9 - g; return Math.abs(y) <= w * Math.sqrt(Math.max(0, 1 - (nose / 3.6) ** 2)) - tail * .5 && x >= -8.9 + g; };
   V.fill(-9.3, 9.2, -4.1, 4.1, 0, 1.2, (x, y, z) => hullIn(x, y, .7 - Math.min(.7, (1.2 - z) * 1.6)), (x, y) => ((Math.floor((x + 20) * 2.5) & 1) && Math.abs(y) > 2) ? AIST_SL : AIST_SK);   // the skirt bellies out at the foot, in fingers
   V.fill(-9.3, 9.2, -4.1, 4.1, 1.2, 2.2, (x, y) => hullIn(x, y, .8), (x, y) => hullIn(x, y, 1.0) ? (hash2(Math.floor(x * 1.2), Math.floor(y * 1.2), 71) > .8 ? AIST_K : AIST_D) : AIST_L);
-  V.box(6.4, 8.0, -1.1, 1.1, 2.1, 2.35, AIST_K); for (let q = 0; q < 5; q++) V.box(6.5 + q * .3, 6.6 + q * .3, -1.0, 1.0, 2.3, 2.45, VXC.black);   // ribbed bow ramp
-  V.box(-2.4, 3.2, -1.7, 1.7, 2.1, 2.9, AIST_D); for (let q = 0; q < 9; q++) V.box(-2.2 + q * .6, -2.1 + q * .6, -1.6, 1.6, 2.8, 3.0, AIST_K); V.box(-2.4, 3.2, -.1, .1, 2.8, 3.0, AIST_L);   // the vehicle deck's roof
-  V.box(3.2, 5.4, -2.0, 2.0, 2.1, 3.9, AIST_S); V.box(5.3, 5.5, -1.8, 1.8, 3.1, 3.6, VXC.glass); V.box(3.4, 4.8, -1.5, 1.5, 3.8, 4.2, AIST_L); V.box(4.8, 5.0, -1.4, 1.4, 3.8, 4.1, VXC.black);   // bridge
-  V.box(3.9, 4.2, -.2, .2, 4.1, 5.8, AIST_K); V.box(3.9, 4.2, -1.3, 1.3, 5.2, 5.4, AIST_K); V.box(3.6, 4.5, -.7, .7, 5.7, 5.9, AIST_S);   // mast and radar
+  V.box(7.5, 8.7, -1.1, 1.1, 2.1, 2.35, AIST_K); for (let q = 0; q < 4; q++) V.box(7.6 + q * .3, 7.7 + q * .3, -1.0, 1.0, 2.3, 2.45, VXC.black);   // ribbed bow ramp
+  V.box(-2.4, 2.2, -1.7, 1.7, 2.1, 2.9, AIST_D); for (let q = 0; q < 7; q++) V.box(-2.2 + q * .6, -2.1 + q * .6, -1.6, 1.6, 2.8, 3.0, AIST_K); V.box(-2.4, 1.4, -.1, .1, 2.8, 3.0, AIST_L);   // the vehicle deck's roof
+  V.box(2.2, 6.6, -2.0, 2.0, 2.1, 3.5, AIST_S); V.box(6.5, 6.75, -1.8, 1.8, 2.9, 3.4, VXC.glass); V.box(2.6, 4.6, -1.4, 1.4, 3.4, 3.9, AIST_L); V.box(4.7, 6.2, -1.7, 1.7, 3.4, 3.7, AIST_L); V.box(2.9, 3.3, .5, 1.0, 3.8, 4.4, AIST_K); V.dome(3.1, .75, .4, .4, .4, 4.2, 4.8, 2, AIST_S);   // the long cabin with the bridge at its front, and the guns' fire-control radar
+  V.box(1.5, 1.8, -.2, .2, 2.1, 5.8, AIST_K); V.box(1.5, 1.8, -1.3, 1.3, 5.2, 5.4, AIST_K); V.box(1.2, 2.1, -.7, .7, 5.7, 5.9, AIST_S);   // mast and radar
   for (const s of [-1, 1]) {
-    const y = s * 2.1; V.box(-7.6, -4.6, y - .8, y + .8, 2.1, 2.9, AIST_K); V.box(-5.4, -3.2, y - .5, y + .5, 2.8, 3.5, AIST_D); V.cyl('x', 0, y, 3.4, .5, -6.6, -5.0, AIST_L);   // engine houses
-    V.cyl('x', 0, y, 3.7, .42, -7.5, -4.3, AIST_L); V.box(-6.2, -5.6, y - .2, y + .2, 2.6, 3.6, AIST_K);   // the pod between them, on its pylon
-    for (const [px, q] of [[-7.65, 0], [-4.2, .25]]) { V.fill(px - .12, px + .12, y - 1.6, y + 1.6, 2.1, 5.4, (x, py, z) => { const a = Math.atan2(z - 3.7, py - y) + (ph + q) * Math.PI, d = hyp(py - y, z - 3.7); return d < 1.6 && Math.abs(Math.sin(a * 2)) * d < .3; }, VXC.white); V.cyl('x', 0, y, 3.7, .24, px - .3, px + .3, AIST_S); }   // one pulls, one pushes
+    const y = s * 2.1; V.box(-7.6, -4.6, y - .8, y + .8, 2.1, 2.9, AIST_K); V.box(-5.4, -3.2, y - .5, y + .5, 2.8, 3.5, AIST_D);    // engine houses
+    for (const [a, b] of [[-6.7, -5.05], [-4.35, -2.7]]) { V.cyl('x', 0, y, 3.7, .42, a, b, AIST_L); V.box((a + b) / 2 - .3, (a + b) / 2 + .3, y - .2, y + .2, 2.6, 3.6, AIST_K); }   // a pod for each on its pylon, the two propellers face to face between them
+    for (const [px, q] of [[-4.95, 0], [-4.42, .25]]) { V.fill(px - .12, px + .12, y - 1.6, y + 1.6, 2.1, 5.4, (x, py, z) => { const a = Math.atan2(z - 3.7, py - y) + (ph + q) * Math.PI, d = hyp(py - y, z - 3.7); return d < 1.6 && Math.abs(Math.sin(a * 2)) * d < .3; }, VXC.white); V.cyl('x', 0, y, 3.7, .24, px - .3, px + .3, AIST_S); }   // one pulls, one pushes
     V.box(-8.8, -7.7, y - .15, y + .15, 2.1, 5.2, AIST_L); V.box(-8.8, -8.5, y - .15, y + .15, 5.1, 5.3, BOSS_RED);   // rudder fins behind
   }
-  for (const [x, y] of [[6.0, -2.2], [-3.9, 0]]) { V.cyl('z', x, y, 0, .55, 2.1, 3.0, AIST_S); V.box(x + .3, x + 1.5, y - .1, y + .1, 2.8, 3.0, VXC.black); }   // AK-230 mounts
+  for (const [x, y] of [[7.0, -1.9], [7.0, 1.9]]) { V.cyl('z', x, y, 0, .5, 2.1, 3.0, AIST_S); V.box(x + .3, x + 1.5, y - .1, y + .1, 2.8, 3.0, VXC.black); }   // AK-230 mounts
   V.box(0, 1.6, 2.2, 2.8, 2.1, 2.3, VXC.white); V.box(.2, .5, 2.3, 2.7, 2.2, 2.4, BOSS_RED); V.box(.9, 1.2, 2.3, 2.7, 2.2, 2.4, BOSS_RED);   // pennant number
   for (const s of [-1, 1]) for (let q = 0; q < 4; q++) V.cyl('x', 0, s * 2.7, 2.3, .22, -2.4 + q * 1.3, -1.5 + q * 1.3, VXC.white);   // life rafts
-  for (const s of [-1, 1]) { KIT.stain(V, -6.4, -8.6, s * 2.1, .7, .7); for (let x = -4; x < 3; x += 1.75) KIT.line(V, x, s * 1.9, x, s * 3.0, .2); KIT.rail(V, -3, 5, s * 3.05, 2.2, AIST_S); V.box(5.6, 6.2, s * 2.7 - .15, s * 2.7 + .15, 2.2, 2.9, AIST_K); for (const x of [-4.2, 4.2]) V.box(x, x + .3, s * 2.9 - .25, s * 2.9 + .25, 2.2, 2.6, VXC.black); }
-  KIT.paint(V, -9.3, 9.2, -4.1, 4.1, (x, y, c, z) => z > 1.9 && z < 2.5 && vnoise(x * .9, y * 1.6, 72) > .68 ? cmix(c, rgba(120, 82, 58), .3) : 0); V.box(-3.4, -2.8, -.5, .5, 2.2, 2.7, AIST_L); V.box(3.7, 4.0, 1.0, 1.3, 4.1, 5.0, VXC.steel); KIT.poly(V, [[4.05, 0], [1.2, 0], [-2.2, 0]], 0, VXC.black, 1);
-  for (const [x, y] of [[6.1, .9], [6.0, -.4], [-3.3, 2.1]]) { V.box(x - .1, x + .1, y - .2, y + .2, 2.2, 2.8, rgba(48, 58, 88)); V.dome(x, y, .16, .16, .16, 2.7, 3.1, 2, rgba(30, 34, 48)); }   // rust, wireless aerial, and three sailors at the ramp and the guns
+  for (const s of [-1, 1]) { KIT.stain(V, -6.4, -8.6, s * 2.1, .7, .7); for (let x = -4; x < 3; x += 1.75) KIT.line(V, x, s * 1.9, x, s * 3.0, .2); KIT.rail(V, -3, 5, s * 3.05, 2.2, AIST_S); V.box(5.6, 6.2, s * 2.6 - .15, s * 2.6 + .15, 2.2, 2.9, AIST_K); for (const x of [-4.2, 4.2]) V.box(x, x + .3, s * 2.9 - .25, s * 2.9 + .25, 2.2, 2.6, VXC.black); }
+  KIT.paint(V, -9.3, 9.2, -4.1, 4.1, (x, y, c, z) => z > 1.9 && z < 2.5 && vnoise(x * .9, y * 1.6, 72) > .68 ? cmix(c, rgba(120, 82, 58), .3) : 0); V.box(-3.4, -2.8, -.5, .5, 2.2, 2.7, AIST_L); V.box(5.2, 5.5, 1.0, 1.3, 3.7, 4.6, VXC.steel);
+  for (const [x, y] of [[7.9, .5], [7.2, -.4], [-1.3, 2.3]]) { V.box(x - .1, x + .1, y - .2, y + .2, 2.2, 2.8, rgba(48, 58, 88)); V.dome(x, y, .16, .16, .16, 2.7, 3.1, 2, rgba(30, 34, 48)); }   // rust, wireless aerial, and three sailors at the ramp and the guns
   return V;
 }
 // ---- M198, 1986: the carriage dug in on its firing base, the top carriage that traverses on it, and the whole gun as it travels ----

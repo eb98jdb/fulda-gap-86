@@ -106,7 +106,7 @@ const canBlock = (e, t) => e.def.block === 'yes' || (e.def.block === 'at' && t.b
 /* a Hind setting down its squad: low and hanging still over the road, so everything on the ground can shoot at it, not only air
    defence (James, 28 Dec). From the moment it is nearly down until it has climbed away again */
 const setDown = e => e.type === 'hind' && !!e.drop && e.drop.t >= 0 && e.zt < 20;
-const outOfReach = e => e.air && !setDown(e);   // up where only air defence can hit it
+const outOfReach = e => e.air && !setDown(e) || subDeep(e);   // up where only air defence can hit it
 function inRange(x, y, r, f) { const o = []; for (const e of G.enemies) if (e.alive && e.vis !== false && (!f || f(e)) && dist(x, y, e.x, e.y) <= r + e.r * .5) o.push(e); return o; }
 const rg = (t, r) => G.thermT > 0 ? r : r * cpWx(t, wxRangeMul(t.type, t.branch));
 function firstOf(l) { let b = null, s = 1e9; for (const e of l) { const r = e.P.len - e.d; if (r < s) { s = r; b = e; } } return b; }
@@ -140,7 +140,7 @@ function updTower(t, dt) {
   LASTBY = null;
 }
 function updTower2(t, dt) {
-  t.recoil = Math.max(0, t.recoil - dt * 5); t.built += dt; t.radar += dt * 4;
+  t.recoil = Math.max(0, t.recoil - dt * 5); t.built += dt; t.radar += dt * TAU;   /* the Gepard's search radar: once a second */
   const vr = RANKS[t.rank || 0].rate * supRate(t); t.cd -= dt * vr; t.cd2 -= dt * vr; const step = dt * vr;
   if (t.type === 'trench') { updTrench(t, dt); updClaymores(t, dt); }
   if (t.type === 'dz' || isSup(t)) { if (t.supT > 0) t.supT = Math.max(0, t.supT - dt); return; }
@@ -212,7 +212,7 @@ function updTower2(t, dt) {
       t.gb = -(t.gb || 1); const sd = t.gb, [mx, my] = gunMuzzle(t, sd > 0 ? 0 : 1); FX.tracer(mx, my, e.x + rand(-5, 5), ey + rand(-5, 5), trN()); FX.muzzle(mx, my, t.ang, .7, false); FX.casing(t.x - Math.sin(t.ang) * sd * 5, t.y - 4 + Math.cos(t.ang) * sd * 5, t.ang);
       if (e.air) { for (const o of G.enemies) if (o.alive && o.air && dist(o.x, o.y, e.x, e.y) <= s.splash + o.r * .5) hurt(o, s.dmg * .5, 'AP', 'gun'); FX.explode(e.x + rand(-8, 8), e.y + rand(-8, 8), .25, { air: true, z: e.z, silent: true, noShake: true }); }
       else { hurt(e, s.dmg * .5, 'AP', 'gun'); FX.hit(e.x, e.y, e.arm, true); }
-      AU.autocannon(t.x);
+      AU.gunRun(t.id, t.x, 'gepard', { gain: .65, hold: .24 });
     } else {
       t.shotT = G.t; const [mx, my] = gunMuzzle(t, Math.floor(G.t * 45)); FX.tracer(mx, my, e.x + rand(-4, 4), ey + rand(-4, 4), trN()); FX.muzzle(mx, my, t.ang, .5, Math.random() < .3); if (Math.random() < .5) FX.casing(t.x, t.y - 4, t.ang);
       if (e.air) hurt(e, s.dmg, 'AP', 'gun'); else hurt(e, s.dmg * .5, 'SA', 'gun');
@@ -316,11 +316,20 @@ function updTrench(t, dt) {
 // ZSU-23-4: four 23mm cannon that are as deadly to infantry in the open as to aircraft. Every second or so it
 // sweeps the nearest soldiers within range with a burst; troops dug in at a trench take less, men in the open the full weight
 const ZSU = { range: 190, every: 1.3, dmg: 34, splash: 18, spl: 20, dug: .45 };
+/* where the exhaust comes out, as on the models: along the vehicle from its middle and across it, in half lengths. T-72 and T-55 on the left, BMP-2 on the right deck edge */
+const EXHAUST = { all: [-1, 0], t72: [-.55, -.6], t55: [-.7, -.6], t55ad: [-.7, -.6], bmp: [-.1, .55] };
+/* what a light vehicle is heard to fire: only the BMP-2 has an automatic cannon. The PT-76 and BMD-1 fire single shots of a small gun, machine gun between */
+const LIGHT_GUN = { brdm: 'kpvt', btr70: 'kpvt', pt76: 'gun', bmd: 'gun', bmp: 'cannon' };
+function lightGun(e) {
+  const k = LIGHT_GUN[e.type]; if (k === 'cannon') return AU.autocannon(e.x); if (k === 'kpvt') return AU.gunBurst(e.x, 'kpvt', .3, { low: true, gap: .3, gain: .55 });
+  if (k === 'gun' && !(G.t < (e.gunAt || 0))) { e.gunAt = G.t + 6.5; const o = AU._trim; AU._trim = (o || 1) * .55; try { AU.tankgun(e.x, e.y); } finally { AU._trim = o; } return; }
+  AU.mg(e.x);
+}
 function shilkaBurst(e, tx, ty) {
   const L = e.r + 8; aimAt(e, tx, ty, 1.2, 1);   /* the callers fire only once the guns are on: no snapping */
   for (let i = 0; i < 4; i++) setTimeoutG(i * .06, () => { if (!e.alive) return; const [mx, my] = gunTip(e, i);
     FX.tracer(mx, my, tx + rand(-10, 10), ty + rand(-8, 8), i % 2 ? trS() : trSB()); FX.muzzle(mx, my, e.tang, .55, false); FX.puffDust(tx + rand(-9, 9), ty + rand(-7, 7), 1, .6); });
-  AU.autocannon(e.x, true);
+  AU.gunBurst(e.x, 'shilka', .42, { low: true, gain: .8 });
 }
 // everyone on foot is fair game for the Shilka's cannon: riflemen and squads (paratroopers, Marines, crews who
 // have bailed out, the Green Light team), engineers out working, Special Forces and partisans once they have
@@ -381,8 +390,9 @@ function spawnEnemy(type, path, d = 0, lane, P0) {
   return e;
 }
 function hurt(e, amt, type, src) {
+  if (e.K) { if (Math.random() < P6.hawk) e.dead = true; return; }   // a cruise missile (07zzm_subs.js)
   if (e.isPlane || e.k === 'an12') { hurtPlane(e, amt); return; }
-  if (!e.alive) return;
+  if (!e.alive || (subDeep(e) && src !== 'torp')) return;
   if (LASTBY) { e.by = LASTBY; if (LASTBY.type && LASTBY.engWave !== G.wave) CHAT.engage(LASTBY, e); }
   let m = ARMOUR[type][e.arm];
   if (G.thermT > 0 && LASTBY && LASTBY.type && LASTBY.type !== 'para') m *= abil('therm').dmg;
@@ -416,6 +426,7 @@ function killEnemy(e) {
   if (T === 'inf' || T === 'vdv' || T === 'eng' || T === 'spz') { FX.puffDust(e.x, e.y, 6, .9); return; }
   if (T === 'mi26') { haloDown(e); return; }
   if (T === 'lun') { lunDown(e); return; }
+  if (e.sub) { subDown(e); return; }
   if (T === 'v80') RADIO.say('scout', XSOV.say.v80dead[0], { pri: 2 });
   if (T === 'stilet' && e.las.on > 0) RADIO.say('scout', XSOV.say.clear[0], { pri: 2, delay: 1 });
   if (T === 'hind' || T === 'hip' || T === 'v80') {
@@ -602,7 +613,7 @@ function sovietDrop(n, path, warned, kind = 'vdv') {
   const ang = Math.atan2(q.y - y0, q.x - (WW + 250));
   const hp = Math.round(320 * DIFF.hpLevel);
   G.air.push({ k: 'an12', x: WW + 250, y: y0, sx: WW + 250, sy: y0, tx: q.x, ty: q.y, ux: Math.cos(ang), uy: Math.sin(ang), p: 0, spd: 300, n, dropped: 0, dropT: 0, path, d, hp, max: hp, alive: true, air: true, r: 30, z: 0, arm: 1, ang, isPlane: true, kind });
-  AU.jet(WW, q.x, 5);
+  AU.prop(WW, q.x, 5);
   RADIO.say('scout', kind === 'bmd' ? 'An-12s inbound low, and they look heavy! Pallets in the doors!' : 'Transport aircraft! An-12s coming in low over the border!', { col: '#ff8a6a', pri: 2 });
   HINTS.add('vdvDrop', 2);
   if (!G.seen.vdv) { G.seen.vdv = true; threatCard('vdv'); }
@@ -618,6 +629,7 @@ function updEnemy(e, dt) {
   if (e.aist) { updAist(e, dt); return; }
   if (e.join && updJoin(e, dt)) return;
   if (e.lun) { updLun(e, dt); return; }
+  if (e.sub) { updSub(e, dt); return; }
   if (e.v80) { const W = wx(); e.hitT -= dt; e.cs = e.spd * W.heli; updV80(e, dt); e.stopped = false; return; }
   if (e.halo) { e.hitT -= dt; updHalo(e, dt); e.stopped = false; return; }
   if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) e.slowF = 0; }
@@ -644,7 +656,7 @@ function updEnemy(e, dt) {
         else if (e.type === 'shilka') { if (onAim(e, b.x, b.y, .25)) { e.fireT = rand(.5, .8); shilkaBurst(e, b.x, b.y); } else e.fireT = .1; }
         else if (!onAim(e, b.x, b.y, .3)) e.fireT = .1;   /* wait for the gun to come round (review, 7 Dec) */
         else if (e.arm >= 3) { e.fireT = rand(1.8, 2.6); const [mx, my] = gunTip(e); FX.muzzle(mx, my, e.tang, 1.6); FX.explode(b.x + rand(-6, 6), b.y + rand(-6, 6), .45, { silent: true, noShake: true }); AU.tankgun(e.x, e.y); }
-        else { e.fireT = rand(.25, .4); const [mx, my] = gunTip(e); FX.tracer(mx, my, b.x + rand(-4, 4), b.y + rand(-4, 4), trS()); FX.muzzle(mx, my, e.tang, .5, false); FX.puffDust(b.x, b.y, 1, .5); AU.autocannon(e.x); }
+        else { e.fireT = rand(.25, .4); const [mx, my] = gunTip(e); FX.tracer(mx, my, b.x + rand(-4, 4), b.y + rand(-4, 4), trS()); FX.muzzle(mx, my, e.tang, .5, false); FX.puffDust(b.x, b.y, 1, .5); lightGun(e); }
       }
       if (b.hp <= 0) killSoldier(b);
     }
@@ -674,8 +686,8 @@ function updEnemy(e, dt) {
   if (!e.air) turretStep(e, dt, stopped); else if (!stopped) e.tang = turnTo(e.tang, e.ang, 1.5 * dt);   /* one aim per turret (build 118) */
   if (e.air) { e.bob += dt * 2; e.z = (e.zt ?? 34) + Math.sin(e.bob) * (e.zt < 20 ? 1 : 3); }
   else if (e.def.r > 6 && !stopped) {
-    e.trk = (e.trk || 0) + sp * dt; if (e.trk > 3.5) { e.trk = 0; FX.tracks(e.x - Math.cos(e.ang) * e.r * .6, e.y - Math.sin(e.ang) * e.r * .6, e.ang, e.r * .55, !!WHEELED[e.type]); }
-    e.exT = (e.exT || rand(0, .3)) - dt; if (e.exT <= 0) { e.exT = e.type === 't80' || e.type === 'boss' ? .45 : .28; const bx = e.x - Math.cos(e.ang) * (e.r + 2), by = e.y - Math.sin(e.ang) * (e.r + 2); FX.blob(bx, by, e.type === 't80' ? RAMP.smokeL : RAMP.smoke, 1, rand(2, 4), rand(.8, 1.4), { vx: -Math.cos(e.ang) * 14 + 6, vy: -Math.sin(e.ang) * 14, vz: 10, a: e.type === 't80' ? .35 : .6 }); }
+    e.trk = (e.trk || 0) + sp * dt; if (e.trk > 3.5) { e.trk = 0; FX.tracks(e.x - Math.cos(e.ang) * e.r * .6, e.y - Math.sin(e.ang) * e.r * .6, e.ang, e.r * .55, !!WHEELED[e.type] || e.type === 'at5'); }
+    e.exT = (e.exT || rand(0, .3)) - dt; if (e.exT <= 0) { e.exT = e.type === 't80' || e.type === 'boss' ? .45 : .28; const xh = EXHAUST[e.type] || EXHAUST.all, xf = xh[0] * (e.r + 2), xs = xh[1] * e.r, bx = e.x + Math.cos(e.ang) * xf - Math.sin(e.ang) * xs, by = e.y + Math.sin(e.ang) * xf + Math.cos(e.ang) * xs; FX.blob(bx, by, TURBINE_E[e.type] ? RAMP.smokeL : RAMP.smoke, 1, rand(2, 4), rand(.8, 1.4), { vx: -Math.cos(e.ang) * 14 + 6, vy: -Math.sin(e.ang) * 14, vz: 10, a: TURBINE_E[e.type] ? .22 : .6 }); }
     e.dustT -= dt; if (e.dustT <= 0) { e.dustT = WHEELED[e.type] ? .08 : .12; const bx = e.x - Math.cos(e.ang) * e.r, by = e.y - Math.sin(e.ang) * e.r; FX.blob(bx + rand(-3, 3), by + rand(-3, 3), RAMP.dust, 1, rand(3, 6), rand(.6, 1.1), { vx: -Math.cos(e.ang) * 10 + rand(-6, 6), vy: -Math.sin(e.ang) * 10, vz: 6, layer: 0, a: .5 }); if (e.arm >= 2 && Math.random() < .25) FX.blob(bx, by, RAMP.smoke, 1, 3, .8, { vz: 14, a: .5 }); } }
   if (e.type === 'boss') {
     e.sup -= dt;
@@ -826,7 +838,7 @@ function cast0(id, x, y) {
     G.squads.push(sq);
     const a = Math.random() < .5 ? rand(-.4, .4) : Math.PI + rand(-.4, .4), ux = Math.cos(a), uy = Math.sin(a);
     G.air.push({ k: 'c130', tx: nr.x, ty: nr.y, ux, uy, p: -1100, spd: 330, dropped: 0, dropT: 0, sq, ofs });
-    G.abil.para = PA.cd; AU.jet(nr.x - ux * 900, nr.x + ux * 900, 4.2);
+    G.abil.para = PA.cd; AU.prop(nr.x - ux * 900, nr.x + ux * 900, 4.2);
     /* the first drop with a Stinger, once per campaign (James, 20 Dec): the 505th tell you they have them */
     if (sq.stingers && !PROGRESS.paraSt && !G.tut) { PROGRESS.paraSt = true; saveProgress(PROGRESS); RADIO.say('para', 'Blackhorse, All American Two-Six. Division has issued the 505th Stingers. Every reinforced platoon now jumps with its own gunner. Point us at the Hinds.', { pri: 2 }); } else
     RADIO.pick('para', [`Stick of ${PA.n === 6 ? 'six' : 'four'} inbound. Green light in thirty seconds.`, 'All American Two-Six, on approach. Troopers are standing in the door.'], { key: 'para' });
@@ -851,6 +863,7 @@ function updAir(dt) {
     if (a.csar) { if (updJolly(a, dt)) keep.push(a); continue; }
     hueyGuns(a, dt);
     if (a.howLift) { if (updHowLift(a, dt)) keep.push(a); continue; }
+    if (a.k === 'sh2') { if (updSH2(a, dt)) keep.push(a); continue; }   // the destroyer's own (07zzm_subs.js)
     if (a.k === 'puma') { if (updPuma(a, dt)) keep.push(a); continue; }
     if (a.evac) { if (updEvacHeli(a, dt)) keep.push(a); continue; }
     if (a.snip) { if (updSnipDrop(a, dt)) keep.push(a); continue; }   // sniper team insertion (07zw_snipers.js)   // civilian evacuation (07zv_civevac.js)
@@ -1086,7 +1099,7 @@ function update(dt) {
 function stragglers(dt) {
   const n = G.enemies.length, S = G.strag || (G.strag = { n, t: 0, lv: G.lives });
   if (n !== S.n || G.lives !== S.lv) { S.n = n; S.lv = G.lives; S.t = 0; return; }
-  const ds = G.enemies.reduce((a, e) => a + (e.aist ? 0 : e.d || 0), 0); if (S.dm === undefined || ds > S.dm + 40) { S.dm = Math.max(S.dm ?? 0, ds); S.t = 0; return; }   /* still advancing: let it come (a hovercraft's d only turns its propellers) */
+  const ds = G.enemies.reduce((a, e) => a + (e.aist || e.sub ? 0 : e.d || 0), 0); if (S.dm === undefined || ds > S.dm + 40) { S.dm = Math.max(S.dm ?? 0, ds); S.t = 0; return; }   /* still advancing: let it come (a hovercraft's d only turns its propellers) */
   S.t += dt; if (S.t < 120 || n > 4) return;
   if (G.enemies.some(e => e.def && e.def.boss)) { S.t = 60; return; }   /* never sweep a boss away: he has to be beaten (review C-10, 7 Dec) */
   window.__STALL = G.enemies.map(e => ({ t: e.type, x: Math.round(e.x), y: Math.round(e.y), d: Math.round(e.d || 0), air: !!e.air, st: e.st, pack: e.pack ? e.pack.st : null, alive: e.alive }));

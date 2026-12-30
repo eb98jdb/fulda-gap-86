@@ -54,9 +54,9 @@ function m198TopSprite() {
   pm.rect(cx - 3, cy - 5, 3, 2, hexc('#2e3420')); pm.set(cx - 2, cy - 5, hexc('#a8c0c8'));                 // sight
   return finish(pm, .25, .3);
 }
-const M198T = { trav: .9, slew: .3, arc: .5, L: 22, aimTol: .05 };
+const M198T = { trav: .9, slew: .3, arc: .5, L: 12.2, aimTol: .05 };
 // crew in the carriage's frame (x forward along the trails' line); the gunner and his assistant ride the top carriage
-const M198CREW = [{ r: 'chief', x: -20, y: -4 }, { r: 'gunner', x: -1, y: -9, top: 1 }, { r: 'asst', x: -1, y: 9, top: 1 }, { r: 'load', x: 0, y: 0 }, { r: 'load', x: 0, y: 0, lag: .18 }];
+const M198CREW = [{ r: 'chief', x: -20, y: -4 }, { r: 'gunner', x: -3, y: -7, top: 1 }, { r: 'asst', x: -3, y: 7, top: 1 }, { r: 'load', x: 0, y: 0 }, { r: 'load', x: 0, y: 0, lag: .18 }];
 const M198AMMO = [-3, 17];
 
 function howPlan() {
@@ -123,7 +123,7 @@ function updHowitzer(dt) {
   const lim = H.base + clamp(angDiff(H.base, want), -M198T.arc, M198T.arc); H.ang = turnTo(H.ang, lim, M198T.trav * dt);
   H.elev += (clamp(.2 + .75 * dist(H.x, H.y, px, py) / HOW.range, .2, .95) - H.elev) * Math.min(1, dt * 1.5);
   if (Math.abs(angDiff(H.ang, want)) > M198T.aimTol) return;
-  const L = M198T.L * 2 * Math.cos(H.elev * .9), mx = H.x + Math.cos(H.ang) * L, my = H.y + Math.sin(H.ang) * L, d = dist(mx, my, px, py);
+  const L = (M198T.L * Math.cos(H.elev * .9) + 2.5) * 2, mx = H.x + Math.cos(H.ang) * L, my = H.y + Math.sin(H.ang) * L, d = dist(mx, my, px, py);
   G.proj.push({ k: 'shell', x0: mx, y0: my, x1: px, y1: py, t: 0, T, H: 90 + d * .4, dmg: HOW.dmg, splash: HOW.splash, p: 1.7, owner: { strike: { k: 'm198', noBonus: true } } });
   FX.muzzle(mx, my, H.ang, 3.4); FX.light(mx, my, 200, .4, 'hot', 1); FX.add({ k: 'rg', x: mx, y: my, r0: 6, r1: 90, life: .4, col: '#e8dcb0', layer: 0, a: .8 });
   for (let i = 0; i < 10; i++) FX.blob(mx + Math.cos(H.ang) * rand(0, 24), my + Math.sin(H.ang) * rand(0, 24), RAMP.gun, 3, rand(7, 11), rand(1.8, 3), { vx: Math.cos(H.ang) * rand(20, 60), vy: Math.sin(H.ang) * rand(20, 60), vz: 10, drag: 1.5, a: .75 });
@@ -181,10 +181,10 @@ function drawHowitzer(c) {
   drawRotSh(c, SPR.m198C, px + 2, py + 2, B); drawRot(c, SPR.m198C, px, py, B);
   // the tube: elevates (so it looks shorter from above), recoils through the cradle, and flashes at the muzzle brake
   const sp = H.st === "setup" ? Math.max(0, H.t / 7) : 0, el = H.st === "setup" ? .05 + (1 - sp) * .15 : (H.elev || .2);
-  const Lv = M198T.L * Math.cos(el * .9), r0 = 2 - (H.recoil > .7 ? (1 - (H.recoil - .7) / .3) * 5 : H.recoil / .7 * 5);
+  const Lv = M198T.L * Math.cos(el * .9), r0 = 1.5 - (H.recoil > .7 ? (1 - (H.recoil - .7) / .3) * 5 : H.recoil / .7 * 5);
   const tube = SPR.m198B[clamp(Math.round((1 - Lv / M198T.L) / .04), 0, SPR.m198B.length - 1)]; drawRotSh(c, tube, px + 1.5 + ca * r0, py + 2 + sa * r0, H.ang); drawRot(c, tube, px + ca * r0, py + sa * r0, H.ang);   // foreshortened as it climbs
   c.save(); c.translate(px, py); c.rotate(H.ang);
-  if (H.flash > 0) { const f = H.flash, mx = r0 + Lv + 3; c.fillStyle = `rgba(255,170,60,${(f * .75).toFixed(2)})`; c.beginPath(); c.arc(mx + 3 * f, 0, 5 * f + 2, 0, TAU); c.fill();
+  if (H.flash > 0) { const f = H.flash, mx = r0 + Lv + 1; c.fillStyle = `rgba(255,170,60,${(f * .75).toFixed(2)})`; c.beginPath(); c.arc(mx + 3 * f, 0, 5 * f + 2, 0, TAU); c.fill();
     c.fillStyle = `rgba(255,246,200,${f.toFixed(2)})`; c.beginPath(); c.arc(mx + 1, 0, 2.5 * f + 1, 0, TAU); c.fill(); for (const sd of [-1, 1]) { c.fillStyle = `rgba(255,200,110,${(f * .7).toFixed(2)})`; c.fillRect(mx - 1, sd > 0 ? 1.5 : -1.5 - 5 * f, 2, 5 * f); } }
   c.restore();
   drawRot(c, SPR.m198T, px, py, H.ang);
@@ -194,7 +194,7 @@ function drawHowitzer(c) {
     let x, y, carry = false;
     if (m.r === 'load') {   // out to the stack, pick up a round, back to the breech with it
       const q = clamp(pr - (m.lag || 0), 0, 1), w = q < .35 ? q / .35 : q < .55 ? 1 : q < .85 ? 1 - (q - .55) / .3 : 0; carry = q >= .5 && q < .85;
-      const bx = -13, by = i === 3 ? 4 : -4, sx = M198AMMO[0] - 2 + (i === 3 ? 0 : 4), sy = M198AMMO[1] - 4; x = bx + (sx - bx) * w; y = by + (sy - by) * w; }
+      const bx = -8, by = i === 3 ? 4 : -4, sx = M198AMMO[0] - 2 + (i === 3 ? 0 : 4), sy = M198AMMO[1] - 4; x = bx + (sx - bx) * w; y = by + (sy - by) * w; }
     else { x = m.x; y = m.y; }
     if (H.st === 'setup') { x += Math.sin(G.t * 2 + i * 1.7) * 3; y += Math.cos(G.t * 1.6 + i) * 2; }
     const [wx, wy] = m.top ? [px + ca * x - sa * y, py + sa * x + ca * y] : atB(x, y), X = Math.round(wx), Y = Math.round(wy);

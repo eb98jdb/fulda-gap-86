@@ -37,7 +37,7 @@ const CHAT = {
       thA: [`Gunner, sabot, tank! ${cap(n)} ${at}. Fire!`, `Identified ${n} ${at}. On the way!`],
       thB: [`${cap(n)} ${at}, Bushmaster engaging!`, `Twenty-five mike-mike on ${n} ${at}.`],
     }[k], odd = xsovSee(t, e) || mtuSee(t, e);
-    if (odd) { tsay(t, odd, { k: 'e', gap: 0 }); return; }
+    if (odd) { tsay(t, Array.isArray(odd) ? odd[0] : odd, { k: 'e', gap: 0 }); return; }
     if (L) tsay(t, pick(roadOnce(L)), { k: 'e', gap: 0 });
   },
   kill(e) {
@@ -50,7 +50,7 @@ const CHAT = {
     if (e.para) { tsay(by, pick(['Got one under the canopy!', 'Hosing the parachutes!']), { k: 'pk', gap: 10 }); return; }
     if ((e.type === 'inf' || e.type === 'vdv') && Math.random() > .08) return;
     if ((e.type === 'brdm' || e.type === 'bmp' || e.type === 'btr70') && Math.random() > .45) return;
-    const own = HEAVY_KILL[by.type + (by.branch || '')], L = own ? own : XSOV.kinds.includes(e.type) ? XSOV.say.kill : e.type === 'mtu' ? MTU.say.kill : e.type === 'hind' ? [`Splash one Hind! It went in ${at}.`, `Hind down! Hind down ${at}!`] :
+    const own = HEAVY_KILL[by.type + (by.branch || '')], L = own ? own : e.type === 'osa' ? [OSASAY.kill] : e.sub ? [SUBSAY.kill] : XSOV.kinds.includes(e.type) ? XSOV.say.kill : e.type === 'mtu' ? MTU.say.kill : e.type === 'hind' ? [`Splash one Hind! It went in ${at}.`, `Hind down! Hind down ${at}!`] :
       e.def.r <= 6 ? ['Got some of them. They are going to ground.', 'Dismounts down on the road.'] :
         [`Target! ${s} burning ${at}.`, `Good hit, ${s} is brewing up ${at}.`, `${s} destroyed ${at}. Looking for the next one.`, `Scratch one ${s}!`];
     tsay(by, pick(L), { k: 'k', gap: 8 });

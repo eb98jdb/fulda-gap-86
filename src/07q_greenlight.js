@@ -19,7 +19,7 @@ function castSADM(x, y) {
   G.sf = q; G.abil.mines = A.cd; G.sadmDone = false;
   const a = Math.random() < .5 ? rand(-.4, .4) : Math.PI + rand(-.4, .4), ux = Math.cos(a), uy = Math.sin(a);
   G.air.push({ k: 'c130', spr: 'mc130', tx: dz.x, ty: dz.y, ux, uy, p: -1100, spd: 300, dropped: 0, dropT: 0, sq: q, ofs });
-  AU.jet(dz.x - ux * 900, dz.x + ux * 900, 4.2);
+  AU.prop(dz.x - ux * 900, dz.x + ux * 900, 4.2);
   RADIO.say(GL_CALL, 'Green Light, 10th Special Forces out of Bad Tölz. Combat Talon is inbound. One package aboard.', { col: GL_COL, pri: 2 });
   RADIO.say('cmd', `All stations: special weapon release authorised. Atomic demolition ${placeName(tg.x, tg.y)}. Stay clear of that road.`, { col: '#ff8a6a', pri: 2 });
   return true;

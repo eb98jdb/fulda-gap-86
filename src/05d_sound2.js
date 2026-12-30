@@ -196,12 +196,14 @@ Object.assign(AU, {
     if (live) {
       for (const e of G.enemies) {
         if (!e.alive || e.vis === false) continue; const n = this.listen(e.x, e.y).near, w = n * n;
-        if (e.air) { if (ROTOR_E[e.type] && !(e.type === 'v80' && typeof SFX !== 'undefined' && SFX.has('v80R'))) add('rotS', e.type === 'mi26' ? w * 1.6 : w, e.x, e.type === 'hind' ? 20 : e.type === 'mi26' ? 9 : 17); continue; }
+        if (e.air) { if (ROTOR_E[e.type] && !(e.type === 'v80' && typeof SFX !== 'undefined' && SFX.has('v80R'))) add('rotS', e.type === 'mi26' ? w * 1.6 : w, e.x, e.type === 'hind' ? 20 : e.type === 'mi26' ? 17.6 : 17); continue; }
+        if (e.sub) continue;   // missile boats and surfaced submarines: 05u_truefx.js
         if (e.stopped || e.def.r <= 6) continue;
-        if (WHEELED[e.type]) add('wheel', w * .8, e.x); else add('track', w * (e.arm >= 3 ? 1 : .65), e.x);
+        if (PETROL_E[e.type] && SFX.has('truck')) continue;   /* petrol engines and gas turbines have beds of their own: 05u_truefx.js */
+        if (WHEELED[e.type]) add('wheel', w * .8, e.x); else add('track', w * (TURBINE_E[e.type] ? .22 : e.arm >= 3 ? 1 : .65), e.x);
       }
       for (const j of G.jeeps || []) if (j.alive) add('wheel', .3 * this.listen(j.x, j.y).near ** 2, j.x);
-      for (const a of G.air) if (a.x !== undefined && (a.k === 'huey' || a.k === 'uh60' || a.k === 'apache' || (a.k === 'chinook' && !(typeof SFX !== 'undefined' && SFX.has('chin'))) || a.k === 'mh6' || a.k === 'ch53' || a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma') && a.st !== 'away') add('rotN', this.listen(a.x, a.y).near ** 2, a.x, { huey: 10.8, uh60: 17, apache: 19, chinook: 12, mh6: 34, ch53: 21, gazelle: 19, lynx: 22, puma: 18 }[a.k] || 17);
+      for (const a of G.air) if (a.x !== undefined && (a.k === 'huey' || a.k === 'uh60' || a.k === 'apache' || (a.k === 'chinook' && !(typeof SFX !== 'undefined' && SFX.has('chin'))) || a.k === 'mh6' || a.k === 'ch53' || a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' || a.k === 'sh2') && a.st !== 'away') add('rotN', this.listen(a.x, a.y).near ** 2, a.x, a.ah64 ? 19 : a.id === 'jolly' ? 18.5 : { huey: 10.8, uh60: 17.5, apache: 10.8, chinook: 11.7, sh2: 19.9, mh6: 34, ch53: 21, gazelle: 19, lynx: 22, puma: 18 }[a.k] || 17);
     }
     const tr = acc.track, wh = acc.wheel;
     this.setLoop(L.track, Math.min(.5, .2 * Math.sqrt(tr[0])), tr[0] ? tr[1] / tr[0] : 0, t); if (!L.track.off) L.track.o.frequency.setTargetAtTime(34 + 8 * Math.min(1, tr[0] / 4), t, .5);

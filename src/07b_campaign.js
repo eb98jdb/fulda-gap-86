@@ -127,6 +127,9 @@ function sovUnit(type) {
   if (type === 'mi26') return { unit: 'Independent Transport Helicopter Squadron, Group of Soviet Forces in Germany', cmd: pick(['Maj. ', 'Capt. ']) + pick(['Volkov', 'Antonov', 'Klimov', 'Romanov']), id: 'Bort ' + randi(10, 99) + ' yellow' };
   if (type === 'v80') return { unit: 'State trials, Kamov design bureau, Lyubertsy', cmd: 'Test pilot, name unknown', id: 'Bort 010' };
   if (type === 'stilet' || type === 'tos') return { unit: `State trials detachment, attached to ${div}`, cmd: pick(SOV_NAMES), id: type === 'stilet' ? 'No markings' : 'Bort 0' + randi(1, 9) };
+  if (type === 'osa') return { unit: '36th Missile Boat Brigade, Baltic Fleet, Baltiysk', cmd: pick(['Capt.-Lt. ', 'Senior Lt. ']) + pick(['Orlov', 'Belov', 'Kravchenko', 'Sorokin']), id: 'R-' + randi(20, 120) };
+  if (type === 'whiskey') return { unit: '157th Submarine Brigade, Baltic Fleet, Paldiski', cmd: pick(['Capt. 3rd Rank ', 'Capt.-Lt. ']) + pick(['Gushchin', 'Lebedev', 'Morozov', 'Titov']), id: 'S-' + randi(180, 380) };
+  if (type === 'juliett') return { unit: '16th Submarine Division, Baltic Fleet, Liepaja', cmd: pick(['Capt. 2nd Rank ', 'Capt. 3rd Rank ']) + pick(['Belov', 'Orlov', 'Sokolov', 'Gusev']), id: pick(['K-24', 'K-81', 'K-85']) };
   if (type === 'mtu') return { unit: `${rg ? `Engineer company, ${ord(rg)} Guards Tank Regiment, ` : 'Engineer battalion, '}${div}`, cmd: pick(SOV_NAMES), id: 'Bort ' + randi(700, 799) };
   if (type === 'lun') return { unit: 'Project 903, on trials with the Soviet Navy', cmd: 'Trials crew, names unknown', id: 'MD-160' };
   if (type === 't55ad') return { unit: '336th Guards Naval Infantry Brigade, Baltic Fleet', cmd: pick(SOV_NAMES), id: 'Bort ' + randi(100, 199) };
@@ -195,7 +198,7 @@ function updApache(a, dt) {
     a.mcd -= dt; a.gcd -= dt;
     LASTBY = { strike: a };
     if (tgtA && a.mcd <= 0) { a.mcd = rand(1.8, 2.4); G.proj.push({ k: 'missile', x: a.x, y: a.y - 10, ang: a.ang + rand(-.2, .2), spd: 200, acc: 900, max: 520, turn: 6, tg: tgtA, dmg: 280, type: 'AT', life: 3, owner: { strike: a } }); FX.blob(a.x, a.y - 10, RAMP.smokeL, 2, 5, 1, { a: .8 }); AU.missile(a.x, 'hellfire'); }
-    if (tgt && a.gcd <= 0) { a.gcd = .28 + carry(a.gcd, dt); const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 30mm HEDP round has no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.autocannon(a.x, true); }
+    if (tgt && a.gcd <= 0) { a.gcd = .28 + carry(a.gcd, dt); const ex = tgt.x + rand(-6, 6), ey = tgt.y + rand(-6, 6); /* the 20 mm round shows no tracer: a muzzle flash at the nose and the strike at the target, no line */ { const [gx, gy] = airGun(a); FX.light(gx, gy, 22, .07, 'hot', .8); } hurt(tgt, 16, 'AP', 'gun'); FX.hit(ex, ey, tgt.arm || 1, false); AU.gunRun(a.id, a.x, 'm197', { low: true, hold: .34, gain: .8 }); }
     LASTBY = null;
     // Shilka fire drives them off
     const zsu = G.enemies.find(e => e.alive && e.type === 'shilka' && dist(e.x, e.y, a.x, a.y) < 200);
@@ -289,7 +292,7 @@ function planeAA(a, dt) {
       t.ang = turnTo(t.ang, Math.atan2(a.y - t.y, a.x - t.x), 1);
       FX.tracer(mx, my, ex, ey, t.st.gepard ? trNB() : trN()); FX.muzzle(mx, my, t.ang, .5);
       if (Math.random() < .3) FX.add({ k: 'sp', x: ex, y: ey, vx: rand(-80, 80), vy: rand(-80, 80), vz: rand(20, 60), drag: 4, life: .15, ramp: RAMP.spark });
-      hurtPlane(a, t.st.dmg * (t.st.gepard ? .65 : 1)); AU.autocannon(t.x, true);
+      hurtPlane(a, t.st.dmg * (t.st.gepard ? .65 : 1)); if (t.st.gepard) AU.gunRun(t.id, t.x, 'gepard', { gain: .65, hold: .24 }); else AU.buzzOn(t.id, t.x);
     }
     LASTBY = null; if (a.down) return;
   }
@@ -320,10 +323,10 @@ function planeBreakUp(a) {
   //  wings  both wings gone: the fuselage drops like a dart, plummeting almost straight in
   //  tail   tail shot away: the nose drops and it flips end over end
   //  tumble an uncontrolled tumble
-  const art = SPR.art[a.spr] || SPR.art[a.k], W = WINGCUT[a.k], sg = () => Math.random() < .5 ? -1 : 1; let r = Math.random(); const O = (art && art.in || [0])[0];   // where the old sprite's left edge is in the picture
+  const art = SPR.art[a.spr] || SPR.art[a.k], U = airUp(a), Wo = art ? art.width - 2 * ((art.in || [0])[0]) : 0, W = wingCut(a.k, U, Wo), sg = () => Math.random() < .5 ? -1 : 1; let r = Math.random(); const O = (art && art.in || [0])[0];   // where the old sprite's left edge is in the picture
   a.pieces = []; a.dur = 2.2; a.pitch = 0; a.pitchV = 0;
   if (a.k === 'e3' && art && r < .28) {   /* the Sentry's own ending: the rotodome tears off its struts and tumbles away, and the airframe goes out of control */
-    const Wd = art.width, c = Math.cos(a.ang), sn = Math.sin(a.ang), rc = { x0: 13 + O, x1: 31 + O, y0: -9, y1: 9 }, cx = (22 + O - Wd / 2) * 2;
+    const Wd = art.width, c = Math.cos(a.ang), sn = Math.sin(a.ang), at = v => (v - Wo / 2) * U + Wd / 2, rc = { x0: at(17), x1: at(35), y0: -9 * U, y1: 9 * U }, cx = (at(26) - Wd / 2) * 2;
     a.mode = 'dome'; a.domeOff = true; a.spin = sg() * rand(.7, 1.1); a.rollV = sg() * rand(2, 3); a.dur = 3;
     a.pieces.push({ rc, x: a.x + c * cx, y: a.y + sn * cx, ang: a.ang, vx: c * a.spd * .2 - sn * 40 * sg(), vy: sn * a.spd * .2 + c * 40, spin: sg() * rand(6, 10), t: 0, root: [cx, 0] });
   } else if (a.k === 'e3') r = (r - .28) / .72;   /* the usual endings share the rest */
@@ -334,11 +337,13 @@ function planeBreakUp(a) {
     const wingRc = s => ({ x0: W.x0 + O, x1: W.x1 + O, y0: s > 0 ? W.hw : -Hd / 2, y1: s > 0 ? Hd / 2 : -W.hw });
     if (r < .24) { const s = sg(); a.mode = 'wing'; a.side = s; a.spin = s * rand(1.4, 2); a.rollV = s * rand(4, 6); piece(wingRc(s), [-sn * s * 70, c * s * 70]); }
     else if (r < .42) { a.mode = 'wings'; a.dur = 1.5; a.spin = sg() * rand(.3, .6); a.rollV = sg() * rand(7, 10); for (const s of [-1, 1]) piece(wingRc(s), [-sn * s * 90, c * s * 90]); }
-    else { a.mode = 'tail'; a.spin = sg() * rand(.5, 1); a.rollV = sg() * rand(1, 2); a.pitchV = rand(4, 6.5); const tx = W.tail || Math.round((Wd - 2 * O) * (a.k === 'an12' ? .22 : .26));   // the Sentry's wings and tail break clear of its rotodome
+    else { a.mode = 'tail'; a.spin = sg() * rand(.5, 1); a.rollV = sg() * rand(1, 2); a.pitchV = rand(4, 6.5); const tx = W.tail || Math.round((Wo * (a.k === 'an12' ? .22 : .26) - Wo / 2) * U + Wo / 2);   // the Sentry's wings and tail break clear of its rotodome
       piece({ x0: 0, x1: tx + O, y0: -Hd / 2, y1: Hd / 2 }, [-c * a.spd * .45, -sn * a.spd * .45]); }
   } else { a.mode = 'tumble'; a.spin = sg() * rand(.8, 1.4); a.rollV = sg() * rand(2.5, 4); }
   a.wing = a.pieces[0];
 }
+/* the cuts were measured in pixels from the old sprite's left edge, on aircraft drawn smaller: about its middle, by as much as it has grown */
+const wingCut = (k, U, w) => { const C = WINGCUT[k], at = v => (v - w / 2) * U + w / 2; return C && { x0: at(C.x0), x1: at(C.x1), hw: C.hw * U, tail: C.tail ? at(C.tail) : 0 }; };
 const WINGCUT = { e3: { x0: 22, x1: 53, hw: 9, tail: 13 }, an12: { x0: 26, x1: 46, hw: 4 }, su25: { x0: 13, x1: 28, hw: 6 }, mig23: { x0: 10, x1: 29, hw: 4 }, su22: { x0: 10, x1: 30, hw: 4 } };
 // a crashing aircraft (or a torn-off wing) hits whatever is under it: towers, our soldiers and theirs.
 // w scales it: 1 a jet, 1.6 an An-12, 2.4 the Bear, ~.7 a helicopter, .35 a wing or tail section
@@ -401,7 +406,7 @@ function updHind(e, dt) {
     if (tg) {
       e.gunCd = rand(2.4, 3.2); e.tang = Math.atan2(tg.y - hy, tg.x - e.x);
       for (let k = 0; k < 6; k++) setTimeoutG(k * .07, () => { if (!e.alive) return; const [mx, my] = heliGun(e), ex = tg.x + rand(-8, 8), ey = tg.y + rand(-6, 6); FX.tracer(mx, my, ex, ey, trS()); FX.puffDust(ex, ey, 1, .5); if (k % 2) FX.muzzle(mx, my, Math.atan2(ey - my, ex - mx), .5, false); });
-      if (tg.type === 'jeep') { tg.hp -= 45; tg.underFire = G.t; if (tg.hp <= 0 && tg.alive) killJeep(tg); else RADIO.say(CALLNAME.jeep + ' ' + tg.num, 'Hind is strafing us! Floor it!', { col: CALLCOL.jeep, key: 'jhind' + tg.id, gap: 15, pri: 1 }); } else hurtFriendly(tg.x, tg.y, 16, 26); AU.autocannon(e.x, false);
+      if (tg.type === 'jeep') { tg.hp -= 45; tg.underFire = G.t; if (tg.hp <= 0 && tg.alive) killJeep(tg); else RADIO.say(CALLNAME.jeep + ' ' + tg.num, 'Hind is strafing us! Floor it!', { col: CALLCOL.jeep, key: 'jhind' + tg.id, gap: 15, pri: 1 }); } else hurtFriendly(tg.x, tg.y, 16, 26); AU.gunBurst(e.x, 'yakb', .45, { gain: .9 });
       if (Math.random() < .3) RADIO.pick('cmd', [`Hind strafing our infantry ${placeName(tg.x, tg.y)}!`, 'Taking fire from the Hind! Get your heads down!'], { key: 'hindgun', gap: 25, pri: 0 });
     } else e.gunCd = .5;
   }

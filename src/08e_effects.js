@@ -58,7 +58,7 @@ function drawGau(c) {
   }
 }
 function gauFlame(c, a) {   // seven barrels turning: the flame flickers rather than winks
-  const ip = a.p + 130; if (a.mav || !a.fired || ip < 0 || ip > a.len) return; const k = Math.floor(G.t * 30), f = .8 + hash2(k, 3, 456) * .5, x = a.x / 2 + a.ux * 21, y = a.y / 2 + a.uy * 21;
+  const ip = a.p + 130; if (a.mav || !a.fired || ip < 0 || ip > a.len) return; const k = Math.floor(G.t * 30), f = .8 + hash2(k, 3, 456) * .5, x = a.x / 2 + a.ux * 21 * AIR_UP.a10, y = a.y / 2 + a.uy * 21 * AIR_UP.a10;
   if (c === HD.c) gunFlashFine(c, x, y, Math.atan2(a.uy, a.ux), 2.1 * f, .95); else { c.fillStyle = '#ffb040'; c.fillRect(Math.round(x + a.ux * 2) - 1, Math.round(y + a.uy * 2) - 1, 3, 3); c.fillStyle = '#fffbe0'; c.fillRect(Math.round(x), Math.round(y), 2, 2); }
 }
 // ------------------------------ shells, rockets and missiles ------------------------------
@@ -202,8 +202,8 @@ function surfFine(c, t) {
 function foamFine(c, x, y, w, a, rgb = '236,242,244') { const e = 1 / HD.d, n = Math.max(2, Math.round(w / e)); if (hdOut(c, x, y, w + 2)) return; c.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; for (let i = 0; i < n; i++) { const q = i / (n - 1) * 2 - 1; c.fillRect(hdSnap(x) + i * e, hdSnap(y + q * q * .5), e, Math.abs(q) < .5 ? e * 2 : e); } }
 /* the wake: two arms of broken foam spreading from the hull and churned water dying away behind the screws */
 /* the shape of each hull at the waterline, art pixels: stern, stem, half width, where the bow starts to narrow, middle line */
-const HULLS = { dd: [-44.4, 45, 4.45, 14.1, 0], bb: [-70.8, 71.4, 8.7, 14.2, 0], lha: [-64.9, 67.1, 8.4, 55.4, -.9], lst: [-44.6, 39, 5.55, 13.4, 0] };
-const hullHalf = (k, x) => { const [, x1, w, b] = HULLS[k]; return x < b ? w : w * Math.pow(Math.max(0, 1 - ((x - b) / (x1 - b)) ** 1.7), .8); };
+const HULLS = { dd: [-44.4, 45, 4.45, 14.1, 0], bb: [-70.8, 71.4, 8.7, 5, 0, 1.5, 1.5], lha: [-64.9, 67.1, 8.4, 55.4, -.9], lst: [-44.6, 39, 5.55, 13.4, 0] };
+const hullHalf = (k, x) => { const [, x1, w, b, , p = 1.7, q = .8] = HULLS[k]; return x < b ? w : w * Math.pow(Math.max(0, 1 - ((x - b) / (x1 - b)) ** p), q); };
 /* the sea thrown aside by a ship under way: a curling wave at the stem that peels off down each side, foam along the waterline and the screws' boil */
 function bowFine(c, S) {
   const v = clamp((S.vNow || 0) / 45, 0, 1), H = HULLS[S.k]; if (v < .06 || !inShot(c, S.x / 2, S.y / 2, 110)) return;

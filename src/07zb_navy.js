@@ -9,7 +9,7 @@ const NAVY = {
   dd: { name: 'USS Caron (DD-970)', sub: 'Spruance-class destroyer · two 5-inch/54 guns', call: 'CARON', col: '#a8c8e8', spr: 'dd', len: 180, spd: 55, arrive: 1, rounds: 8, gap: .55, T: 2.6, H: 320, dmg: 125, splash: 46, p: 1.15, cd: [14, 18],
     tur: [{ lx: 54, ly: 0, home: 0, k: 'dd5' }, { lx: -74, ly: 0, home: Math.PI, k: 'dd5' }] },
   bb: { name: 'USS Iowa (BB-61)', sub: 'Iowa-class battleship · nine 16-inch/50 guns', call: 'IOWA', col: '#c8d8f0', spr: 'bb', len: 284, spd: 40, arrive: 2, salvos: 2, salvoGap: 3, ripple: .06, T: 4.2, H: 620, dmg: 500, splash: 96, p: 2.6, cd: [32, 38], spread: [100, 70], missions: 3, lead: 200,
-    tur: [{ lx: 90, ly: 0, home: 0, k: 'bb16' }, { lx: 54, ly: 0, home: 0, k: 'bb16' }, { lx: -94, ly: 0, home: Math.PI, k: 'bb16' }].concat([-22, -2, 18].flatMap(lx => [-1, 1].map(sd => ({ lx, ly: sd * 14.4, home: sd * Math.PI / 2, rest: lx < -10 ? Math.PI - sd * .12 : sd * .12, k: 'bb5' })))) },
+    tur: [{ lx: 62, ly: 0, home: 0, k: 'bb16' }, { lx: 41, ly: 0, home: 0, k: 'bb16' }, { lx: -67, ly: 0, home: Math.PI, k: 'bb16' }].concat([[-20.4, 14], [6, 14], [15, 9.9]].flatMap(([lx, w]) => [-1, 1].map(sd => ({ lx, ly: sd * w, home: sd * Math.PI / 2, rest: lx < -10 ? Math.PI - sd * .12 : sd * .12, k: 'bb5' })))) },
   lha: { name: 'USS Nassau (LHA-4)', sub: 'Tarawa-class amphibious assault ship · US Marines', call: 'NASSAU', col: '#e8c070', spr: 'lha', len: 268, spd: 45, decks: [[-81, -7.5], [60, -7.5]] },
   lst: { name: 'USS Barnstable County (LST-1197)', sub: 'Newport-class tank landing ship · Marine jeeps', call: 'BARNSTABLE', col: '#e8c070', spr: 'lst', len: 180, spd: 42 },
 };
@@ -72,14 +72,15 @@ function keepAfloat(S, N) {
 // hovercraft steers round anything in its way, and if two hulls still touch they are pushed apart. A beached LST (ramp down) or a
 // hovercraft unloading on the beach stands firm and the other gives way.
 const LST_RAMP = { x: 18, run: 76 };   // where the middle of her ramp lies when stowed, and how far it runs out
-const BEAM = { dd: 10, bb: 18, lha: 22, lst: 12 }, AIST_HULL = { L: 54, W: 22 }, SEA_CLEAR = 16;
+const BEAM = { dd: 10, bb: 18, lha: 22, lst: 12 }, AIST_HULL = { L: 26, W: 11 }, SEA_CLEAR = 16;
 function seaHull(v) {
   if (v.aist) return { v, x: v.x, y: v.y, ang: v.ang, L: AIST_HULL.L, W: AIST_HULL.W, fixed: v.aist.st === 'unload', ship: false };
+  if (v.sub) return { v, x: v.x, y: v.y, ang: v.ang, L: SUB.hull[v.sub.k].L, W: SUB.hull[v.sub.k].W + 4, fixed: true, ship: false };
   const N = NAVY[v.k]; return { v, x: v.x, y: v.y, ang: v.ang, L: N.len / 2, W: BEAM[v.k] || 14, fixed: v.st === 'ramp' || v.st === 'retract', ship: true };
 }
 function seaVessels() {
   const out = (G.ships || []).filter(S => !S.gone).map(seaHull);
-  for (const e of G.enemies) if (e.alive && e.aist) out.push(seaHull(e));
+  for (const e of G.enemies) if (e.alive && (e.aist || e.sub && !subDeep(e))) out.push(seaHull(e));
   return out;
 }
 function hullPts(h) {   // circle centres along the hull, a beam apart, ends a half-beam in from bow and stern
@@ -104,6 +105,7 @@ function shipOffGoal(S, h, all) {
   for (const o of all) {
     if (o.v === S) continue;
     const ahead = (o.x - S.x) * dir; if (ahead < -(h.L + o.L) || ahead > h.L + o.L + 260) continue;   // alongside, or coming up ahead
+    if (o.v.sub) continue;   // a submarine lies far out, seaward of the ships' track
     if (!o.ship && o.v.aist.st !== 'unload' && o.y < base - 60) continue;   // a hovercraft well out to sea steers round us itself
     off = Math.min(off, o.y - base - (h.W + o.W + SEA_CLEAR) - o.W * .5);
   }
@@ -134,7 +136,7 @@ function blockedAhead(S, all) {
 function updShip(S, dt) {
   const N = NAVY[S.k]; if (S.st === 'sink') return;   // going down: 07zzl_shipwar.js
   if (S.st !== 'approach' && S.st !== 'ramp' && S.st !== 'retract') keepAfloat(S, N);
-  S.cd -= dt; S.busy -= dt;
+  S.cd -= dt; S.busy -= dt; if (S.dodge > 0) { S.dodge -= dt; if (S.st === 'station') { const [bx] = shipAt(S, N.len / 2, 0); if (bx < WW - 40 && !blockedAhead(S, seaVessels())) { S.x += Math.cos(S.ang) * 13 * dt; S.vNow = 13; } } }   // torpedoes: she works up speed
   const steer = (tx, ty, sp, rate = .5) => { S.ang = turnTo(S.ang, Math.atan2(ty - S.y, tx - S.x), rate * dt); S.x += Math.cos(S.ang) * sp * dt; S.y += Math.sin(S.ang) * sp * dt; };
   if (S.st === 'in') {
     const goal = S.k === 'lst' ? S.bx - 220 : S.stX, d = goal - S.x, sp = N.spd * clamp(d / 220, .12, 1);
@@ -188,7 +190,7 @@ function navalCall(o, q) {
   const bb = onStation('bb'), S = bb && (bb.missions || 0) < NAVY.bb.missions ? bb : onStation('dd'); if (!S || S.cd > 0 || S.busy > 0) return false;
   const N = NAVY[S.k], big = S.k === 'bb', shots = []; S.queue = S.queue || [];
   RADIO.say(o.call, big ? `Iowa, this is ${o.call}. Fire mission, armour and troops ${placeName(q.x, q.y)}. Request sixteen-inch. Over.` : `Naval gunfire, this is ${o.call}. Fire mission, troops and vehicles ${placeName(q.x, q.y)}. Over.`, { col: OPS.fo.col, key: 'fo' + o.num, gap: 0, pri: 1 });
-  setTimeoutG(1.4, () => shipSay(S, big ? pick(['Iowa. Shot, out. Full broadside, nine guns, sixteen-inch. Keep your heads down.', `Iowa. Shot, over. ${N.salvos > 1 ? (['', '', 'Two', 'Three', 'Four'][N.salvos] || N.salvos) + ' broadsides' : 'One broadside'} on the way. Stand clear.`]) : pick(['Caron, roger. Shot, over.', 'Caron. Shot, over. Eight rounds, five-inch.'])));
+  setTimeoutG(1.4, () => shipSay(S, big ? pick(['Iowa. Shot, over. Full broadside, nine guns, sixteen-inch. Keep your heads down.', `Iowa. Shot, over. ${N.salvos > 1 ? (['', '', 'Two', 'Three', 'Four'][N.salvos] || N.salvos) + ' broadsides' : 'One broadside'} on the way. Stand clear.`]) : pick(['Caron, roger. Shot, over.', 'Caron. Shot, over. Eight rounds, five-inch.'])));
   S.aim = [q.x, q.y]; S.aimT = G.t + 30;
   // the Iowa fires full nine-gun broadsides: every 16-inch turret that bears is laid on the target first, then the
   // guns go off in a ripple, A1 A2 A3 B1 ... C3, sixty milliseconds apart (as the real ship fired, to keep the
@@ -256,7 +258,7 @@ function updHarrier(a, dt) {
     a.v = Math.min(270, a.v + 150 * dt); a.ang = turnTo(a.ang, Math.atan2(a.tg.y - a.y, a.tg.x - a.x), 1.6 * dt); a.x += Math.cos(a.ang) * a.v * dt; a.y += Math.sin(a.ang) * a.v * dt;
     const d = dist(a.x, a.y, a.tg.x, a.tg.y);
     a.gcd = (a.gcd || 0) - dt;
-    if (d < 240 && d > 60 && a.gcd <= 0) { a.gcd = .1 + carry(a.gcd, dt); const e = a.tg, ex = e.x + rand(-8, 8), ey = e.y + rand(-8, 8); LASTBY = { strike: a }; { const [gx, gy] = airGun(a); FX.tracer(gx, gy, ex, ey, trN()); } hurt(e, 12, 'AP', 'gun'); LASTBY = null; FX.hit(ex, ey, e.arm || 1, false); AU.autocannon(a.x, false); }
+    if (d < 240 && d > 60 && a.gcd <= 0) { a.gcd = .1 + carry(a.gcd, dt); const e = a.tg, ex = e.x + rand(-8, 8), ey = e.y + rand(-8, 8); LASTBY = { strike: a }; { const [gx, gy] = airGun(a); FX.tracer(gx, gy, ex, ey, trN()); } hurt(e, 12, 'AP', 'gun'); LASTBY = null; FX.hit(ex, ey, e.arm || 1, false); AU.buzzOn('hr' + (a.id || a.slot || 0), a.x); }
     a.runT = (a.runT || 0) + dt; const ahead = Math.abs(((Math.atan2(a.tg.y - a.y, a.tg.x - a.x) - a.ang + Math.PI * 3) % TAU) - Math.PI) < .5;
     if (!a.dropped && ((d < 120 && ahead) || (a.runT > 10 && d < 200))) { a.dropped = true; a.outT = 1.2; a.runT = 0; a.sorties--;
       for (let i = 0; i < 6; i++) { const s = (i - 2.5) * 20, px = -Math.sin(a.ang), py = Math.cos(a.ang); G.proj.push({ k: 'bomb', x0: a.x, y0: a.y, x1: a.tg.x + Math.cos(a.ang) * rand(0, 40) + px * s, y1: a.tg.y + Math.sin(a.ang) * rand(0, 40) + py * s, t: 0, T: rand(.45, .7), z0: 36, dmg: 70, splash: 40, src: 'air', p: .7, owner: { strike: a } }); }
@@ -346,7 +348,7 @@ function drawMount(c, S, t) {
 function drawNavyMinimap(x, y, k) { for (const S of G.ships || []) { const L = NAVY[S.k].len * k; ctx.save(); ctx.translate(x + S.x * k, y + S.y * k); ctx.rotate(S.ang); ctx.fillStyle = '#0c1014'; ctx.fillRect(-L / 2 - 1, -2, L + 2, 4); ctx.fillStyle = '#d0d8e0'; ctx.fillRect(-L / 2, -1, L, 2); ctx.restore(); } }
 function shipCard(S) {
   const N = NAVY[S.k], doing = S.st === 'in' ? 'Steaming in to her station' : S.st === 'station' ? (S.k === 'lha' ? (S.variant === 'harrier' ? 'On station, flying Harrier sorties' : 'On station, landing Marines by helicopter') : S.busy > 0 ? 'Firing a mission' : 'On the gun line, waiting for an observer') : S.st === 'approach' ? 'Running in to the beach' : S.st === 'ramp' ? 'Beached, ramp down' : S.st === 'sink' ? 'Going down by the stern' : S.limp ? 'Damaged, pulling off the line' : 'Leaving';
-  return { title: N.name, sub: N.sub, lines: [doing, `${shipState(S)}  ·  Phalanx${SHIPW.sam[S.k] ? `, ${S.sams ?? SHIPW.samN} Sea Sparrows` : ''}`].concat(S.gun ? [`${plu(S.fired, 'round')} fired${S.cd > 0 && S.st === 'station' ? `  ·  ready in ${Math.ceil(S.cd)}s` : ''}`].concat(N.missions ? [`Fire missions left: ${N.missions - (S.missions || 0)} of ${N.missions}`] : []) : S.k === 'lst' ? [`${plu(S.jeepsLeft, 'jeep')} still aboard`] : []), desc: S.gun ? (N.missions ? `Only a forward observer can call her guns: recruit one from a Special Forces Drop Zone. She can fire ${N.missions} missions before the Fleet calls her away.` : 'Only a forward observer can call her guns: recruit one from a Special Forces Drop Zone.') : 'US Marines from the amphibious group offshore.' };
+  return { title: N.name, sub: N.sub, lines: [doing, `${shipState(S)}  ·  ${S.k === 'lst' ? 'two twin 3-inch guns' : 'Phalanx'}${SHIPW.sam[S.k] ? `, ${S.sams ?? SHIPW.samN} Sea Sparrows` : ''}`].concat(S.gun ? [`${plu(S.fired, 'round')} fired${S.cd > 0 && S.st === 'station' ? `  ·  ready in ${Math.ceil(S.cd)}s` : ''}`].concat(N.missions ? [`Fire missions left: ${N.missions - (S.missions || 0)} of ${N.missions}`] : []) : S.k === 'lst' ? [`${plu(S.jeepsLeft, 'jeep')} still aboard`] : []), desc: S.gun ? (N.missions ? `Only a forward observer can call her guns: recruit one from a Special Forces Drop Zone. She can fire ${N.missions} missions before the Fleet calls her away.` : 'Only a forward observer can call her guns: recruit one from a Special Forces Drop Zone.') : 'US Marines from the amphibious group offshore.' };
 }
 
 // ---- the moving sea: surf rolling up the beach and a slow swell, drawn each frame over the painted water ----

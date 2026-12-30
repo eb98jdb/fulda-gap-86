@@ -6,7 +6,7 @@
 //   Tu-160   54.1 m long; span 55.7 m at 20 degrees, 35.6 m at 65
 //   Kh-22    11.3 m long, 3 m across the wings
 // ---------------------------------------------------------------------------
-const MET = 2.2, metAir = (w, h, top) => new Air(w, h, top, 99, 1, VX_PPM / MET);
+const MET = 1, metAir = (w, h, top) => new Air(w, h, top, 99, 1, VX_PPM / MET);
 const TUPC = { grey: rgba(170, 178, 182), dark: rgba(120, 128, 132), radome: rgba(206, 208, 202), white: rgba(228, 230, 226), shade: rgba(204, 208, 206), hot: rgba(104, 98, 92), hotD: rgba(64, 60, 58), kh: rgba(214, 216, 210), red: rgba(188, 48, 38) };
 /* a wing panel turned about its pivot: given at the sweep it was measured at, wanted at another; the turn is in radians, tip going aft */
 const swung = (P, [px, py], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return P.map(([x, y]) => [px + (x - px) * c - (y - py) * s, py + (x - px) * s + (y - py) * c]); };

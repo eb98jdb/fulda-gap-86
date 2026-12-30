@@ -8,7 +8,7 @@
 // now push riflemen aside instead of rolling over them.
 // ============================================================================
 const SPACE = { gap: .95, side: .8, waitPass: 3, waitGhost: 10, laneSp: 18, laneMax: 18 };
-function spaceObstacle(o) { return o.alive && !o.air && !(o.z > 0) && !o.para && !o.halo && !o.aist && !o.hip && !o.an2; }
+function spaceObstacle(o) { return o.alive && !o.air && !(o.z > 0) && !o.para && !o.halo && !o.aist && !o.sub && !o.hip && !o.an2; }
 // how far e may move along the road this frame without running into the unit ahead
 function spaceLimit(e, sp, dt) {
   if (!spaceObstacle(e) || e.free || e.ghostT > G.t) return sp;

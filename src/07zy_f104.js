@@ -71,7 +71,7 @@ function facF104(o, tg) {
 }
 function updF104(a, dt) {
   a.p += a.spd * dt; a.x = a.cx + a.ux * a.p; a.y = a.cy + a.uy * a.p; a.ang = Math.atan2(a.uy, a.ux);
-  if (Math.random() < dt * 26) FX.blob(a.x - a.ux * 24, a.y - a.uy * 24, RAMP.smoke, 1.5, 4, rand(.6, 1), { a: .3, z: 40 });   // the J79's smoke
+  if (Math.random() < dt * 26) FX.blob(a.x - a.ux * 24, a.y - a.uy * 24, RAMP.smoke, 1.5, 4, rand(.6, 1), { a: dryRun(a) ? .33 : .1, z: 40 });   // the J79's smoke
   while (a.next < a.bombs) {
     const s = -a.len / 2 + a.next * a.len / (a.bombs - 1); if (a.p < s - F104.lead) break;
     const w = F104.scatter * wx().f111Scatter, al = s + rand(-w, w), ac = rand(-w, w);

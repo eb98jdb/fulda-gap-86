@@ -29,7 +29,9 @@ function manKit(V, o, x, y, z = v => v) {
 function manRifle(V, o, at, z, L) {
   const part = (u0, u1, r, z0, z1, col, v = 0) => { const [a, b] = at(u0, v), [c, d] = at(u1, v), X = c - a, Y = d - b, l2 = X * X + Y * Y || 1; V.fill(Math.min(a, c) - r, Math.max(a, c) + r, Math.min(b, d) - r, Math.max(b, d) + r, z(z0), z(z1), (x, y) => { const t = clamp(((x - a) * X + (y - b) * Y) / l2, 0, 1); return Math.hypot(x - a - X * t, y - b - Y * t) <= r; }, col); };
   const G = MAN.gun, GL = rgba(70, 72, 74), GH = rgba(104, 106, 106), W = o.wood || VXC.black, WL = o.wood ? clight(W, .16) : GL, us = !!o.cover, gb = !o.wood && !us && !o.mag;
-  part(-.15, .36, .1, 1.55, 2.02, o.scope ? W : us || gb ? rgba(46, 48, 46) : W); part(.36, .84, .085, 1.6, 2.08, G); part(.4, .8, .04, 2.05, 2.14, GL);   // stock, receiver, its bright top edge
+  if (o.fold) { for (const s of [-1, 1]) part(-.13, .36, .028, 1.6, 2.0, G, s * .055); part(-.15, -.1, .085, 1.55, 2.04, G); }   // the AKS-74's steel stock, folded out
+  else part(-.15, .36, .1, 1.55, 2.02, o.scope ? W : us || gb ? rgba(46, 48, 46) : W);
+  part(.36, .84, .085, 1.6, 2.08, G); part(.4, .8, .04, 2.05, 2.14, GL);   // stock, receiver, its bright top edge
   if (us) { part(.84, 1.3, .095, 1.62, 2.06, rgba(44, 46, 44)); part(.5, .78, .035, 2.1, 2.3, GL); for (const u of [.93, 1.05, 1.17]) part(u, u + .02, .1, 2.0, 2.1, GL); }
   else { part(.84, 1.24, .09, 1.62, 2.04, gb ? rgba(92, 70, 46) : W); part(.88, 1.2, .035, 2.0, 2.12, WL); if (!gb) part(.95, L - .36, .035, 2.04, 2.16, G); }
   part(1.2, L - .06, .045, 1.76, 2.04, G); part(1.24, L - .1, .02, 2.0, 2.1, GH); part(L - .22, L - .06, .065, 1.74, 2.06, G); part(L - .34, L - .3, .05, 1.8, 2.24, GL);   // barrel with a line of light, muzzle, front sight
@@ -89,9 +91,9 @@ function vxBody(V, cx, cy, o, st = 1, arms = true) {
 const MEN = {
   inf: { b: rgba(160, 146, 98), h: rgba(116, 122, 80), rim: .56, pack: [.42, .28, rgba(128, 116, 80)], web: rgba(92, 66, 44), wood: MAN.wood, mag: true, len: 1.8 },
   svd: { b: rgba(144, 138, 94), h: rgba(128, 124, 82), hat: 'cap', pack: [.36, .2, rgba(96, 92, 62)], web: rgba(92, 66, 44), wood: MAN.wood, scope: true, len: 2.6 },
-  eng: { b: rgba(160, 146, 98), h: rgba(116, 122, 80), rim: .56, pack: [.55, .45, rgba(94, 92, 64)], web: rgba(92, 66, 44), wood: MAN.wood, tool: true, len: 1.7 },
-  vdv: { b: rgba(136, 132, 92), h: rgba(62, 104, 186), hat: 'beret', badge: rgba(208, 60, 48), collar: rgba(168, 188, 218), pack: [.6, .3, rgba(84, 82, 56)], wood: MAN.wood, mag: true, len: 1.6 },
-  spz: { b: [rgba(176, 166, 122), rgba(104, 112, 74), rgba(68, 62, 46)], w: [.4, .42, .18], h: rgba(66, 74, 50), hat: 'cap', pack: [.4, .25, rgba(62, 62, 44)], mag: true, len: 1.6, seed: 11 },
+  eng: { b: rgba(160, 146, 98), h: rgba(116, 122, 80), rim: .56, pack: [.55, .45, rgba(94, 92, 64)], web: rgba(92, 66, 44), wood: MAN.wood, fold: true, tool: true, len: 1.7 },
+  vdv: { b: rgba(136, 132, 92), h: rgba(62, 104, 186), hat: 'beret', badge: rgba(208, 60, 48), collar: rgba(168, 188, 218), pack: [.6, .3, rgba(84, 82, 56)], wood: MAN.wood, fold: true, mag: true, len: 1.6 },
+  spz: { b: [rgba(176, 166, 122), rgba(104, 112, 74), rgba(68, 62, 46)], w: [.4, .42, .18], h: rgba(66, 74, 50), hat: 'cap', pack: [.4, .25, rgba(62, 62, 44)], fold: true, mag: true, len: 1.6, seed: 11 },
   sol: { b: [rgba(92, 124, 76), rgba(122, 126, 80), rgba(106, 84, 58), rgba(54, 56, 46)], w: [.42, .3, .17, .11], h: rgba(74, 86, 56), cover: [rgba(96, 120, 76), rgba(110, 104, 70), rgba(68, 74, 50)], rim: .64, pack: [.5, .38, rgba(74, 80, 54)], len: 1.9 },
 sas: { b: [rgba(138, 130, 88), rgba(104, 84, 56), rgba(70, 82, 50), rgba(50, 46, 38)], w: [.38, .3, .2, .12], h: rgba(206, 178, 122), hat: 'beret', badge: rgba(60, 92, 150), web: rgba(74, 70, 48), pack: [.7, .45, rgba(88, 82, 56)], len: 1.9, seed: 33 },
   gb: { b: [rgba(144, 134, 86), rgba(112, 88, 58), rgba(74, 86, 52), rgba(52, 48, 38)], w: [.38, .3, .2, .12], h: rgba(80, 74, 50), rim: .54, pack: [.55, .4, rgba(92, 84, 56)], len: 1.9, seed: 21 },

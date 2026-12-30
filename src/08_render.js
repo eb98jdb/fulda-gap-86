@@ -125,7 +125,7 @@ function paintWorld() {
   });
   AMB.drawGround(c); CIV.draw(c);
   drawBridgeSite(c); drawMtuGround(c); drawClaymores(c);
-  drawSea(c); drawNavy(c); drawLun(c); drawObstacles(c); drawWireMines(c); drawCeWork(c); drawOpPosts(c); drawHowitzer(c); drawSADM(c); drawFrog(c); drawFPF(c);
+  drawSea(c); drawSubs(c); drawNavy(c); drawLun(c); drawObstacles(c); drawWireMines(c); drawCeWork(c); drawOpPosts(c); drawHowitzer(c); drawSADM(c); drawFrog(c); drawFPF(c);
   for (const m of G.mines) { c.globalAlpha = m.t > MINE_LIFE - 5 ? clamp((MINE_LIFE - m.t) / 5, 0, 1) : 1; c.drawImage(SPR.mine, Math.round(m.x / 2 - 3.5), Math.round(m.y / 2 - 3.5)); if (Math.floor(m.t * (m.t > MINE_LIFE - 5 ? 6 : 2)) % 2 === 0) { c.fillStyle = '#ff3a2a'; fleck(c, m.x / 2, m.y / 2 - 1, 1, 1); } c.globalAlpha = 1; }
   // wrecks
   animSee(); animGround(c);
@@ -148,7 +148,7 @@ function paintWorld() {
   if (G.opa) items.push({ y: G.opa.y, f: () => drawOpaTower(c) });
   if (G.igb) for (const T of G.igb.towers) items.push({ y: T.y, f: () => drawGuardTower(c, T) });
   if (G.igb) drawBreaches(c);
-  for (const e of G.enemies) if (!e.air && e.vis !== false) items.push({ y: e.y, e });
+  for (const e of G.enemies) if (!e.air && !e.sub && e.vis !== false) items.push({ y: e.y, e });
   // shadows first
   for (const it of items) {
     if (it.e) { const S = enemySet(it.e); drawVehicleSh(c, S, it.e.x, it.e.y, it.e.ang, it.e.tang, it.e.ph, it.e.def.r <= 6 ? 1 : 1.5);
@@ -179,7 +179,7 @@ function paintWorld() {
       c.fillStyle = flicker((p.ox || p.ang * 50) | 0) ? '#fff6c0' : '#ffaa30'; fleck(c, sx - Math.cos(p.ang) * 2, sy - Math.sin(p.ang) * 2, 1, 1);
     }
   }
-  drawMoskits(c); FX.draw(c, 1); drawBits(c);
+  drawMoskits(c); FX.draw(c, 1); drawAsrocs(c); drawBits(c);
   drawFelling(c);   /* a tree coming down is drawn above the ground and the vehicles (20 Dec) */
   FX.drawLights(c, WXV.dark); BLD.drawLights(c);   /* lit windows at night (20 Dec) */
   // helicopters
@@ -206,10 +206,10 @@ function paintWorld() {
   }
   // aircraft
   const acS = a => a.spr ? SPR[a.spr] : a.k === 'su22' ? SPR.su22 : a.k === 'a10' ? SPR.a10 : a.k === 'c130' ? SPR.c130 : a.k === 'an12' ? SPR.an12 : a.k === 'b52' ? SPR.b52 : a.k === 'f19' ? SPR.f19 : a.k === 'f15' ? SPR.f15 : a.k === 'su25' ? SPR.su25 : a.k === 'mig23' ? SPR.mig23 : a.k === 'b1' ? SPR.b1 : a.k === 'ac130' ? SPR.ac130 : f111Set(a);
-  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1, puma: 1 }, heS = a => a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : a.howLift ? SPR.hueyBare : SPR.huey;
+  const HELI = { huey: 1, apache: 1, chinook: 1, uh60: 1, mh6: 1, harrier: 1, ch53: 1, gazelle: 1, lynx: 1, puma: 1, sh2: 1 }, heS = a => a.k === 'sh2' || a.k === 'gazelle' || a.k === 'lynx' || a.k === 'puma' ? SPR[a.k] : a.k === 'harrier' ? SPR.harrier : a.k === 'ch53' ? SPR.ch53 : a.k === 'mh6' ? (a.loaded ? SPR.mh6L : SPR.mh6) : a.k === 'uh60' ? SPR.uh60 : a.k === 'apache' ? (a.ah64 ? SPR.ah64 : SPR.apache) : a.k === 'chinook' ? SPR.chinook : a.med ? SPR.hueyMed : a.howLift ? SPR.hueyBare : SPR.huey;
   const snowy = !!(MAP && MAP.theme === 'winter');
   drawAsat(c); drawSkyhook(c); drawPilotChutes(c); drawFoxbatMissiles(c); drawFlares(c); drawNapalm(c);   // the Fulton balloon, its line and a man on the end of it are up with the aircraft, above the trees
-  for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow
+  for (const a of G.air) if (HELI[a.k]) { if (a.st === 'away') continue; deckScaled(c, a, a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, () => drawRotSh(c, heS(a), a.x / 2 + a.z * .3, a.y / 2 + a.z * .45, a.ang)); } else if (a.down && a.mode) drawDowned(c, a, true); else { drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); if (snowy) drawRotSh(c, acS(a), a.x / 2 + 26, a.y / 2 + 34, a.ang); }   // shadows fall harder on snow
   /* helicopters first, then fixed-wing over them (James, 20 Dec: planes fly above helicopters), the low An-2 with the planes */
   const airL = G.air.filter(a => HELI[a.k]).concat(G.air.filter(a => !HELI[a.k])); let an2 = false;
   for (const a of airL) {
@@ -217,6 +217,7 @@ function paintWorld() {
     if (HELI[a.k]) {
       if (a.st === 'away') continue;
       const hx = a.x / 2, hy = (a.y - a.z * .3) / 2;
+      deckScaled(c, a, hx, hy, () => {
       if (a.k === 'chinook' && (a.cargo === 'how' || a.cargo === 'ammo')) drawSlingLoad(c, a, hx, hy);
       else if (a.k === 'chinook' && a.cargo) {
         const cx = a.x / 2, cy = (a.y + 16) / 2, ca = Math.cos(a.ang), sa = Math.sin(a.ang), at = (u, v) => [cx + ca * u - sa * v, cy + sa * u + ca * v], [jx, jy] = at(9, 0), [bx, by] = at(-9, 0);   /* a jeep on the front hook, netted boxes on the back one */
@@ -225,13 +226,13 @@ function paintWorld() {
       }
       const dk = a.k === 'huey' && a.med ? 'hueyMed' : a.k, df = doorFrame(dk, a); drawDoors(c, dk, a, hx, hy, false, df); drawRot(c, heS(a), hx, hy, a.ang, animBank(a, a.x, a.y, a.ang, heS(a))); drawDoors(c, dk, a, hx, hy, true, df);
       if (a.k === 'lynx') drawTowTubes(c, a, hx, hy);
-      drawRotors(c, a.k === 'apache' && a.ah64 ? 'ah64' : a.k, hx, hy, a.ang, a.rot || 0);
+      drawRotors(c, a.k === 'apache' && a.ah64 ? 'ah64' : a.id === 'jolly' ? 'hh53' : a.k, hx, hy, a.ang, a.rot || 0); });
       continue;
     }
     if (a.down && a.mode) { drawDowned(c, a, false); continue; }
     // pale airframes (grey AWACS, F-15, Bear...) all but vanish over snow: give them a dark rim on winter maps
     if (snowy && PALE_AIR[a.k]) for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { drawRotSh(c, acS(a), a.x / 2 + ox, a.y / 2 + oy, a.ang); drawRotSh(c, acS(a), a.x / 2 + ox, a.y / 2 + oy, a.ang); }
-    const set = acS(a), pic = a.spr || a.k; drawDoors(c, pic, a, a.x / 2, a.y / 2, false, doorFrame(pic, a)); drawReheat(c, a, set, a.spr || a.k); drawRot(c, set, a.x / 2, a.y / 2, a.ang, animBank(a, a.x, a.y, a.ang, set));
+    const set = acS(a), pic = a.spr || a.k; drawDoors(c, pic, a, a.x / 2, a.y / 2, false, doorFrame(pic, a)); drawReheat(c, a, set, a.spr || a.k); drawRot(c, set, a.x / 2, a.y / 2, a.ang, animBank(a, a.x, a.y, a.ang, set)); if (a.k === 'e3' && !a.down) drawDome(c, a);
     if (a.k === 'a10') gauFlame(c, a); if (hasProps(a)) drawProps(c, a); else if ((a.spr || a.k) === 'tu95') bearProps(c, a);
   }
   if (!an2) drawAn2Air(c);
@@ -341,12 +342,13 @@ function thermalLUT(c, k) {
 // ------------------------- TURBOPROPS AND SHOOT-DOWNS -------------------------
 // four-bladed props on the Hercules / Spectre / Cub, seen edge-on from above
 function drawProps(c, a) {
-  const X = a.x / 2, Y = a.y / 2, ca = Math.cos(a.ang), sa = Math.sin(a.ang), ph = G.t * 31 + (a.p || 0) * .01;
-  for (const [i, lat] of [[0, -20], [1, -10], [2, 9], [3, 19]]) {
-    const [u, v] = bent((a.spr || a.k) === 'an12' ? 'an12' : 'c130', 11.5, lat), px = X + ca * u - sa * v, py = Y + sa * u + ca * v;
-    pline(c, px + sa * 4, py - ca * 4, px - sa * 4, py + ca * 4, 'rgba(190,190,178,.22)');
-    for (let k = 0; k < 2; k++) { const L = 4.5 * Math.cos(ph + i * .9 + k * Math.PI / 2); pline(c, px, py, px - sa * L, py + ca * L, 'rgba(24,24,20,.85)'); pline(c, px, py, px + sa * L, py - ca * L, 'rgba(24,24,20,.85)'); }
-    if (c === HD.c) { for (const q of [-1, 1]) pline(c, px + sa * 4.2 * q, py - ca * 4.2 * q, px + sa * 4.6 * q, py - ca * 4.6 * q, 'rgba(214,176,60,.55)'); c.fillStyle = '#6c6e66'; hdDot(c, px, py, 1); } else { c.fillStyle = '#1e1e1a'; c.fillRect(Math.round(px), Math.round(py), 1, 1); }
+  const X = a.x / 2, Y = a.y / 2, ca = Math.cos(a.ang), sa = Math.sin(a.ang), ph = G.t * 31 + (a.p || 0) * .01, U = airUp(a), R = ((a.spr || a.k) === 'an12' ? 2.25 : 2.06) * VX_PPM;   // 4.5 m and 4.11 m across
+  const k0 = (a.spr || a.k) === 'an12' ? 'an12' : 'c130', E = HERC_ENG[k0];
+  for (let i = 0; i < 4; i++) {
+    const e = E[i & 1], [u, v] = bent(k0, e[0] - .5, i < 2 ? -e[1] : e[1]), px = X + ca * u - sa * v, py = Y + sa * u + ca * v;
+    pline(c, px + sa * R, py - ca * R, px - sa * R, py + ca * R, 'rgba(190,190,178,.22)');
+    for (let k = 0; k < 2; k++) { const L = R * Math.cos(ph + i * .9 + k * Math.PI / 2); pline(c, px, py, px - sa * L, py + ca * L, 'rgba(24,24,20,.85)'); pline(c, px, py, px + sa * L, py - ca * L, 'rgba(24,24,20,.85)'); }
+    if (c === HD.c) { for (const q of [-1, 1]) pline(c, px + sa * R * .9 * q, py - ca * R * .9 * q, px + sa * R * q, py - ca * R * q, 'rgba(214,176,60,.55)'); c.fillStyle = '#6c6e66'; hdDot(c, px, py, 1); } else { c.fillStyle = '#1e1e1a'; c.fillRect(Math.round(px), Math.round(py), 1, 1); }
   }
 }
 /* the propellers belong to the picture, not to the job: a C-141 jet does a C-130's drop, and a Hercules or an An-12 also drops flares and picks men up */
@@ -354,7 +356,7 @@ const PROPS4 = { c130: 1, ac130: 1, mc130: 1, an12: 1 }, hasProps = a => !!PROPS
 /* the level picture an aircraft falls in. The visiting fighters have none of their own among the badges: theirs is made when one is first shot down */
 function fallArt(a) {
   const own = SPR.art[a.spr]; if (own) return own; const S = SPR[a.spr] || SPR[a.k];
-  if (S && S.vox && (a.spr || !SPR.art[a.k])) return SPR.art[a.spr || a.k] = airArt(S, S.S, S.S);
+  if (S && S.vox && (a.spr || !SPR.art[a.k])) { const u = airUp(a), v = airArt(S, S.S, S.S), g = (S.S - (S.S - 4) / u - 4) / 2; v.in = [g, g]; return SPR.art[a.spr || a.k] = v; }   /* in: as in airInstall */
   return SPR.art[a.k];
 }
 const SILH = {}; let SILHN = 0;
@@ -378,7 +380,7 @@ function drawDowned(c, a, shadow) {
   c.restore();
   if (a.domeOff) {   /* the fuselage where the rotodome stood: bare struts on a grey back */
     c.save(); c.translate(Math.round(a.x / 2 + ox), Math.round(a.y / 2 + oy)); c.rotate(a.ang); c.scale(sc * ps, sc * rs);
-    c.fillStyle = shadow ? 'rgba(0,0,0,.35)' : '#b0b4b8'; const o = (art.in || [0])[0]; c.fillRect(13 + o - W / 2, -3, 18, 6); if (!shadow) { c.fillStyle = '#3a3c40'; c.fillRect(19 + o - W / 2, -1, 1, 2); c.fillRect(25 + o - W / 2, -1, 1, 2); }
+    c.fillStyle = shadow ? 'rgba(0,0,0,.35)' : '#b0b4b8'; const U = AIR_UP.e3, E3_W = W - 2 * (art.in || [0])[0]; c.scale(U, U); c.fillRect(17 - E3_W / 2, -3, 18, 6); if (!shadow) { c.fillStyle = '#3a3c40'; c.fillRect(23 - E3_W / 2, -1, 1, 2); c.fillRect(29 - E3_W / 2, -1, 1, 2); }
     c.restore();
   }
   for (const p of P) { // the torn-off pieces, fluttering down on their own

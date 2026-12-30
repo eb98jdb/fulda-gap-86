@@ -75,7 +75,7 @@ function updHornet(a, dt) {
       a.gcd = .05 + carry(a.gcd, dt); const ex = tg.x + rand(-8, 8), ey = tg.y + rand(-8, 8);
       { const [gx, gy] = airGun(a); FX.tracer(gx, gy, ex, ey, trN()); }
       LASTBY = { strike: a }; hurt(tg, HORNET.gunDmg, 'AP', 'gun'); LASTBY = null; FX.hit(ex, ey, tg.arm || 1, false); FX.puffDust(ex, ey, 2, .4);
-      if (Math.random() < .3) AU.autocannon(a.x, true);
+      Math.random(); /* keeps the battle's dice where they were */ AU.buzzOn('cf18' + a.id, a.x);
     }
   }
   if (a.x > WW + 260 || a.x < -600 || a.y < -260 || a.y > WH + 260 || a.t > 30) {

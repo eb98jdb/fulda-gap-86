@@ -19,7 +19,7 @@ CHROME = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') el
 TOL = 3   # logical pixels of overlap allowed (one frame's push-back)
 
 MEASURE = r"""
-window.__hull = v => v.aist ? { x: v.x, y: v.y, a: v.ang, L: 54, W: 20 } : { x: v.x, y: v.y, a: v.ang, L: NAVY[v.k].len / 2, W: { dd: 9, bb: 17, lha: 20, lst: 11 }[v.k] };
+window.__hull = v => v.aist ? { x: v.x, y: v.y, a: v.ang, L: 26, W: 10 } : { x: v.x, y: v.y, a: v.ang, L: NAVY[v.k].len / 2, W: { dd: 9, bb: 17, lha: 20, lst: 11 }[v.k] };
 window.__pts = h => { const out = [], n = 9, c = Math.cos(h.a), s = Math.sin(h.a); for (let i = 0; i < n; i++) { const l = -(h.L - h.W) + (h.L - h.W) * 2 * i / (n - 1); out.push([h.x + c * l, h.y + s * l]); } return out; };
 window.__worst = () => { const vv = (G.ships || []).filter(s => !s.gone && s.x > -NAVY[s.k].len / 2).concat(G.enemies.filter(e => e.alive && e.aist)), vs = vv.map(__hull); let w = 0; window.__pair = '';
   for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) for (const p of __pts(vs[i])) for (const q of __pts(vs[j])) { const o = vs[i].W + vs[j].W - Math.hypot(p[0] - q[0], p[1] - q[1]);

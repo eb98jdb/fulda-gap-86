@@ -39,7 +39,7 @@ function launchF4(o, tg) {
 }
 function updF4(a, dt) {
   a.p += a.spd * dt; a.x = a.cx + a.ux * a.p; a.y = a.cy + a.uy * a.p; a.ang = Math.atan2(a.uy, a.ux);
-  if (Math.random() < dt * 22) FX.blob(a.x - a.ux * 22, a.y - a.uy * 22, RAMP.smoke, 2, 5, rand(.8, 1.3), { a: .35, z: 40 }); // the J79's famous smoke trail
+  if (Math.random() < dt * 22) FX.blob(a.x - a.ux * 22, a.y - a.uy * 22, RAMP.smoke, 2, 5, rand(.8, 1.3), { a: dryRun(a) ? .38 : .12, z: 40 }); // the J79's famous smoke trail
   // release a little short so the tumbling canisters land across the target
   while (a.dropped < F4.bombs && a.p >= -230 + a.dropped * 26) {
     a.dropped++;

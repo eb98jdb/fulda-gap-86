@@ -82,12 +82,12 @@ Object.assign(MAV_PRI, { stilet: 7, t55ad: 5, tos: 9 });
 Object.assign(ROTOR_E, { v80: 1 });
 
 // ------------------------------------ when they come ------------------------------------
-const xsovCan = k => UNL.enemies.has(k) && (k !== 't55ad' && k !== 'lun' || !!COAST);
+const xsovCan = k => UNL.enemies.has(k) && (!['t55ad', 'lun', 'juliett', 'whiskey', 'osa'].includes(k) || !!COAST) && !(k === 'juliett' && MAP && MAP.navy === 'bb');   // no Juliett in the North Sea (mission 29)
 const xsovNew = k => !G.endless && !!UNLOCKS[LV] && (UNLOCKS[LV].enemies || []).includes(k);
 function xsovPlan() {
   if (G.xsov !== undefined) return G.xsov;
   const K = G.tut || !UNL ? [] : XSOV.kinds.filter(xsovCan); if (!K.length) return (G.xsov = null);   // no dice before the first of them is unlocked
-  const L = K.filter(k => xsovNew(k) || Math.random() < XSOV.odds[k]).map(k => [xsovNew(k) ? 0 : 1 + Math.random(), k]).sort((a, b) => a[0] - b[0]).slice(0, XSOV.most);
+  const L = K.filter(k => xsovNew(k) || Math.random() < XSOV.odds[k]).map(k => [xsovNew(k) ? 0 : 1 + Math.random(), k]).sort((a, b) => a[0] - b[0]).slice(0, Math.max(XSOV.most, K.filter(xsovNew).length));   // everything the mission introduces, whatever the limit
   const n = WAVES.length, lo = G.endless ? G.wave + 3 : Math.max(3, Math.round(n * XSOV.waves[0])), hi = G.endless ? G.wave + 12 : Math.max(lo, Math.round(n * XSOV.waves[1])), taken = [];
   return (G.xsov = L.map(([, k]) => { let w = randi(lo, hi); for (let i = 0; i < 6 && taken.includes(w); i++) w = randi(lo, hi); taken.push(w); return { k, wave: w, t: rand(...XSOV.delay), sent: 0 }; }));
 }
@@ -96,7 +96,7 @@ function updXsov(dt) {
   if (G.endless && P.every(p => p.sent) && G.wave >= Math.max(0, ...P.map(p => p.wave)) + 4) { G.xsov = undefined; return; }
   if (!(G.spawning || G.enemies.some(e => e.alive))) return;
   for (const p of P) {
-    if (p.sent || G.wave < p.wave || (p.k === 'v80' && !wx().para) || (p.k === 'lun' && lunBlocked())) continue;
+    if (p.sent || G.wave < p.wave || (p.k === 'v80' && !wx().para) || (p.k === 'lun' && lunBlocked()) || (p.k === 'juliett' && subWait()) || (p.k === 'whiskey' && !subShips().length)) continue;
     if ((p.t -= dt) > 0) continue;
     p.sent = 1; xsovSend(p.k);
   }
@@ -106,13 +106,14 @@ function xsovSend(k) {
   for (let i = 0; i < (XSOV.n[k] || 1); i++) spawnEnemy(k, path, 0, i ? 5 : undefined).d = 0;
 }
 /* what the crews say about something nobody has a name for (CHAT.engage, CHAT.kill) */
-const xsovSee = (t, e) => EDEF[e.type] && XSOV.kinds.includes(e.type) ? XSOV.say.see[t.type] : null;
+const xsovSee = (t, e) => e.type === 'osa' ? [OSASAY.shoot] : e.sub ? [SUBSAY.see] : EDEF[e.type] && XSOV.kinds.includes(e.type) ? XSOV.say.see[t.type] : null;
 function xsovSpawn(e) {
   const T = e.type;
   if (T === 'stilet') { e.las = { t: null, aim: 0, on: 0, cd: 1.5 }; }
   if (T === 't55ad') e.drozd = { n: DROZD.n, t: 0 };
   if (T === 'v80') { e.v80 = { st: 'in', n: V80.n, k: 0, cd: 0, t: 0, tg: null, x: 0, y: 0 }; HINTS.add('v80', 3); }
   if (T === 'lun') lunSpawn(e);
+  if (SUB.hull[T]) subSpawn(e);
   if (T === 'tos') { e.tosS = { st: 'drive', t: 0, n: 0 }; e.tip = 0; HINTS.add('tos', 3); }
 }
 function updXsovUnit(e, dt, stopped) { return e.type === 'stilet' ? updStilet(e, dt, stopped) : e.type === 'tos' ? updTos(e, dt, stopped) : false; }

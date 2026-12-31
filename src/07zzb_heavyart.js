@@ -186,7 +186,7 @@ function heavyLeft(t, k) {
 const LANCE_ON = .8;
 /* the vehicle as drawTower wants it, with the frame of its launcher and the way that is turned */
 function heavyVeh(t, k, M) {
-  const v = SPR.veh[k]; if (t.branch !== 'C' || t.type === 'trench') return { v, ang: t.ang };
+  const v = SPR.veh[k === 'abrams' && t.level >= 5 ? 'abramsA1' : k]; if (t.branch !== 'C' || t.type === 'trench') return { v, ang: t.ang };
   if (k === 'viper') {   // folded back into its box, a third at a time, once the new wave has begun
     const out = t.vpW !== undefined && t.vpW === G.wave; if (out) M.fill = 0; else M.fill = M.fill === undefined ? 3 : Math.min(3, M.fill + ANIM.dt * .9); return { v: { ...v, hull: SPR.veh.viperFill[Math.floor(M.fill)] }, ang: t.ang };
   }

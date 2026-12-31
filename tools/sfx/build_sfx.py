@@ -167,6 +167,8 @@ SOURCES = {
                     'B-1B Lancer flight 1', 'Public domain (US government work)', 'https://www.dvidshub.net/video/543020/b-1b-lancer-flight-1'),
     'dvids139056': ('https://d34w7g4gy10iej.cloudfront.net/video/1203/DOD_100338867/DOD_100338867-720x406-800k.mp4', 'Sgt. 1st Class Eric Pahon, 82nd Combat Aviation Brigade',
                     'OH-58 Kiowa Warriors (Long)', 'Public domain (US government work)', 'https://www.dvidshub.net/video/139056/oh-58-kiowa-warriors-long'),
+    'dvids641639': ('https://d34w7g4gy10iej.cloudfront.net/video/1811/DOD_106229111/DOD_106229111-1024x576-1769k.mp4', 'Petty Officer 1st Class Nikita Custer, US Navy',
+                    'USS Nitze (DDG 94) Conducts Mark 45 5-inch Gun PACFIRE', 'Public domain (US government work)', 'https://www.dvidshub.net/video/641639/uss-nitze-ddg-94-conducts-mark-45-5-inch-gun-pacfire'),
     182050: ('182/182050_71257', 'qubodup', 'Sonic Boom', 'CC0'),
 }
 
@@ -291,6 +293,7 @@ CLIPS = {
     'ballast': dict(src=398808, cut=[(0.1, 4.6)], band=(60, 7000), peak=-1),   # air and water in the ballast tanks
     'hullG':   dict(shots=[(500008, 6.2, 4.9), (500008, 26.6, 4.6)], band=(35, 6000), peak=-1, fi=.15, fo=1.2),   # a hull giving way: an ocean liner's gangway groaning, played slower
     'kioR':    dict(src='dvids139056', cut=[(600.5, 8.4)], loop=8.0, band=(30, 8000), rms=-20),   # an OH-58D on the ground, rotor turning
+    'mk45':    dict(shots=[('dvids641639', t, 1.9) for t in (6.59, 31.22, 72.88, 78.51, 81.98)], band=(28, 9000), peak=-1, fo=.6),   # the 5-inch gun of USS Caron, from another destroyer
     'heavyJet': dict(join=[('dvids543037', 7.4, 8.7), ('dvids543020', .1, 9.4)], band=(28, 9000), peak=-1, fo=1.5),   # a B-1B on four afterburners, the nearest Western relative of both bombers: coming overhead, then going away
     'sonicB':  dict(shots=[(182050, 0.62, 6.2)], band=(24, 9000), peak=-1, fo=2.6),   # a real sonic boom and the jet's roar behind it
 }

@@ -64,7 +64,7 @@ function osaOut(e) { const s = e.sub; s.st = 'out'; s.t = 0; if (s.n > 0 && !s.f
 function osaFire(e, t) {
   const s = e.sub, i = 4 - s.n, T = OSA_TUBE[i >> 1], v = (i & 1 ? 1 : -1) * T[2], [x, y] = subAt(e, T[1], v), [bx, by] = subAt(e, T[0] - 1, v); s.n--; s.shot++;
   (G.moskits = G.moskits || []).push({ K: P15, alive: true, air: true, r: 11, x, y, z: 6, ang: e.ang, v: P15.v0, t: 0, tg: t, tx: t.x, ty: t.y, sm: 0, hu: isShip(t) ? rand(-24, 20) : 0 }); sovMark(t, P15.dmg * .6, 5);
-  for (let k = 0; k < 14; k++) { const a = e.ang + Math.PI + rand(-.5, .5), q = rand(30, 110); FX.blob(bx, by, RAMP.smokeW, 2, rand(3, 8), rand(.8, 2), { vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rand(2, 12), drag: 1.8, a: .8, fadeIn: true }); } FX.light(bx, by, 90, .3, 'hot', .9); AU.p6(x);
+  for (let k = 0; k < 14; k++) { const a = e.ang + Math.PI + rand(-.5, .5), q = rand(30, 110); FX.blob(bx, by, RAMP.smokeW, 2, rand(3, 8), rand(.8, 2), { vx: Math.cos(a) * q, vy: Math.sin(a) * q, vz: rand(2, 12), drag: 1.8, a: .8, fadeIn: true }); } FX.light(bx, by, 90, .3, 'hot', .9); AU.p15(x);
   if (s.shot === 1) { RADIO.say('scout', OSASAY.fire, { col: '#ff6a4a', pri: 3, key: 'osaF', gap: 10 }); if (isShip(t)) setTimeoutG(1.2, () => shipUp(t) && shipSay(t, SHIPSAY.inb, { pri: 3, key: 'inbO', gap: 10 })); }
 }
 function drawWake(c, s) {
@@ -115,7 +115,7 @@ function updLA(dt) {
 }
 function tlamFire(B, e) {
   const [x, y] = [B.x + Math.cos(B.ang) * 60, B.y + 10]; (G.tlams = G.tlams || []).push({ x, y, z: 0, ang: Math.PI / 2, v: TLAM.v0, t: 0, tg: e, tx: e.x, ty: e.y, sm: 0 });
-  for (let i = 0; i < 30; i++) FX.blob(x + rand(-7, 7), y + rand(-5, 5), RAMP.smokeW, 2, rand(4, 10), rand(.7, 1.8), { vx: rand(-26, 26), vy: rand(-12, 16), vz: rand(20, 120), drag: 1.4, a: .85 }); FX.light(x, y, 110, .5, 'hot', 1); AU.splash(x); AU.p6(x);
+  for (let i = 0; i < 30; i++) FX.blob(x + rand(-7, 7), y + rand(-5, 5), RAMP.smokeW, 2, rand(4, 10), rand(.7, 1.8), { vx: rand(-26, 26), vy: rand(-12, 16), vz: rand(20, 120), drag: 1.4, a: .85 }); FX.light(x, y, 110, .5, 'hot', 1); AU.splash(x); AU.tlam(x);
   if (!B.said) { B.said = true; RADIO.say('PROVIDENCE', OSASAY.la, { col: NAVY.dd.col, pri: 2 }); }
 }
 function updTlams(dt) {

@@ -25,6 +25,7 @@ JS = r"""async()=>{
    return [s/SR/2,pk]; }
  /* the same with nothing played: the floor every take is measured above */
  const T={ tank:[()=>AU.tankgun(X,Y),2], exp:[()=>AU.explosion(X,1,Y),3], huge:[()=>AU.explosion(X,3,Y),4], collapse:[()=>AU.collapse(X,1),5], b16:[()=>AU.big16(X,true),4], cow:[()=>AU.animal('cow',X),2.5],
+  mk45:[()=>AU.mk45(X),3], dragon:[()=>AU.missile(X,'dragon'),2], milan:[()=>AU.missile(X,'milan'),3], p15:[()=>AU.p15(X),4], tlam:[()=>AU.tlam(X),4], how5:[()=>AU.howitzer(X,false),3],
   how8:[()=>AU.howitzer(X,true),3], lance:[()=>AU.lanceLaunch(X),3], hawk:[()=>AU.hawkLaunch(X),3], crush:[()=>AU.crush(X),2.5], fuelup:[()=>AU.fuelUp(X,Y),4],
   tosB:[()=>AU.tosBlast(X),4], tosL:[()=>AU.tosLaunch(X),3], drozd:[()=>AU.drozd(X),2], m203:[()=>AU.m203(X),2], moskit:[()=>AU.moskit(X),4], moskitHit:[()=>AU.moskitHit(X),4], shilka:[()=>AU.gunBurst(X,'shilka',.42,{low:true,gain:.8}),2], yakb:[()=>AU.gunBurst(X,'yakb',.45,{gain:.9}),2], gsh30:[()=>AU.gunBurst(X,'gsh30',.5,{low:true}),2], kpvt:[()=>AU.gunBurst(X,'kpvt',.3,{low:true,gain:.55}),2], cannon:[()=>AU.autocannon(X),2], lunCrash:[()=>AU.lunCrash(X),5], shipGroan:[()=>AU.shipGroan(X),6], tow:[()=>AU.missile(X,'tow'),3], aam:[()=>AU.missile(X,'aam'),3] };
  const out={};
@@ -56,6 +57,12 @@ async def main():
     for k in ('drozd', 'm203'):
         if not r['tank']['e'] - 22 <= r[k]['e'] <= r['tank']['e'] - 5: F.append(k + ' is lost, or as loud as a tank gun')
     if r['aam']['e'] < r['tow']['e'] - 8: F.append('an air-to-air missile is far quieter than a TOW')
+    # the destroyer's 5-inch, and missiles with sounds of their own (30 Dec)
+    if abs(r['mk45']['e'] - r['how5']['e']) > 3: F.append('the 5-inch gun is not about as loud as the howitzer it replaced')
+    for k in ('dragon', 'milan'):
+        if not r['tank']['e'] - 22 <= r[k]['e'] <= r['tank']['e'] - 3: F.append(k + ' is lost, or as loud as a tank gun')
+    for k in ('p15', 'tlam'):
+        if not r['tank']['e'] - 10 <= r[k]['e'] <= r['huge']['e']: F.append(k + ' launch is out of balance')
     # fast guns (30 Dec): a burst is louder than one cannon shot and quieter than a tank gun
     for k in ('shilka', 'yakb', 'gsh30', 'kpvt'):
         if not r['cannon']['e'] + 2 <= r[k]['e'] <= r['tank']['e'] - 4: F.append(k + ' is lost, or as loud as a tank gun')

@@ -75,6 +75,7 @@ function updFoxbat(a, dt) {
   }
   if (a.turn) { a.ang = turnTo(a.ang, 0, 1.6 * dt); a.ux = Math.cos(a.ang); a.uy = Math.sin(a.ang); }   // after the shot it turns for home
   a.x += a.ux * a.spd * dt; a.y += a.uy * a.spd * dt;
+  if (!a.boom && a.x < WW * .4) { a.boom = true; AU.sonicBoom(a.x); }   /* the bang trails a little behind it */
   planeAA(a, dt); if (a.down) { if (a.job === 'recon') RADIO.say('cmd', 'Foxbat down! Those pictures are not going home.', { pri: 1, delay: 2.5 }); return true; }
   const out = a.x < -260 || a.x > WW + 260 || a.y < -260 || a.y > WH + 260;
   if (out && (a.p += dt) > 1.5 && !a.msl.some(m => !m.done)) {

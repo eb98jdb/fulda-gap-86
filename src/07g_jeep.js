@@ -105,7 +105,7 @@ function sovietFireAtJeeps(dt) {
     else if (W.mg) { for (let k = 0; k < 3; k++) setTimeoutG(k * .06, () => { if (e.alive) { const [gx, gy] = gunTip(e); FX.tracer(gx, gy, ix + rand(-5, 5), iy + rand(-4, 4), trS()); } }); if (Math.random() < .4) AU.autocannon(e.x, e.type !== 'brdm'); }
     else { const [gx, gy] = gunTip(e); FX.tracer(gx, gy, ix, iy, trS()); }
     if (hit) j.hp -= W.dmg; else if (W.gun) hurtFriendly(ix, iy, 16, 30);
-    if (W.rpg && e.rpgCd <= 0 && bd < 100) { e.rpgCd = W.rpg.cd; const a = Math.atan2(j.y - e.y, j.x - e.x); FX.muzzle(e.x, e.y, a, .9); FX.blob(e.x - Math.cos(a) * 6, e.y - Math.sin(a) * 6, RAMP.smokeL, 2, 5, 1, { a: .8 }); FX.tracer(e.x, e.y, j.x, j.y, trSB()); if (Math.random() < .7) { j.hp -= W.rpg.dmg; FX.explode(j.x, j.y, .45, { silent: true, noShake: true }); } AU.missile(e.x); }
+    if (W.rpg && e.rpgCd <= 0 && bd < 100) { e.rpgCd = W.rpg.cd; const a = Math.atan2(j.y - e.y, j.x - e.x); FX.muzzle(e.x, e.y, a, .9); FX.blob(e.x - Math.cos(a) * 6, e.y - Math.sin(a) * 6, RAMP.smokeL, 2, 5, 1, { a: .8 }); FX.tracer(e.x, e.y, j.x, j.y, trSB()); if (Math.random() < .7) { j.hp -= W.rpg.dmg; FX.explode(j.x, j.y, .45, { silent: true, noShake: true }); } AU.missile(e.x, 'law'); }
     if (j.hp <= 0 && j.alive) killJeep(j);
     else if (hit && W.gun && Math.random() < .5) RADIO.say(CALLNAME.jeep + ' ' + j.num, pick(['Tank round just missed us! Moving!', 'We are taking main-gun fire!', 'That was close, the T-72 has us!']), { col: CALLCOL.jeep, key: 'jhit' + j.id, gap: 12, pri: 1, at: [j.x, j.y] });
   }

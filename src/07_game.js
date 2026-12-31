@@ -196,7 +196,7 @@ function updTower2(t, dt) {
     if (s.stinger) {
       const e = holdT(t, air); if (!e) return; const ok = aimTurn(t, e.x, e.y - 30, dt, 8);
       if (t.cd > 0 || !ok) return; t.cd = s.reload * wx().stinger + carry(t.cd, step);
-      for (let i = 0; i < s.volley; i++) t.queue.push({ d: i * .18, fn: () => { const tg = e.alive ? e : pickT(t, stingAir(t, airReach(rg(t, s.range)))); if (!tg) return; const [mx, my] = muzzle(t, 10); G.proj.push({ k: 'missile', x: mx + (i ? 8 : -8), y: my, ang: t.ang - .5 + i, spd: 160, acc: 900, max: 560, turn: 7, tg, dmg: s.dmg, type: 'GAU', life: 4, light: true }); FX.blob(mx, my, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(t.x); } });
+      for (let i = 0; i < s.volley; i++) t.queue.push({ d: i * .18, fn: () => { const tg = e.alive ? e : pickT(t, stingAir(t, airReach(rg(t, s.range)))); if (!tg) return; const [mx, my] = muzzle(t, 10); G.proj.push({ k: 'missile', x: mx + (i ? 8 : -8), y: my, ang: t.ang - .5 + i, spd: 160, acc: 900, max: 560, turn: 7, tg, dmg: s.dmg, type: 'GAU', life: 4, light: true }); FX.blob(mx, my, RAMP.smokeL, 2, 6, 1.2, { a: .8 }); AU.missile(t.x, 'stinger'); } });
       return;
     }
     /* aircraft first: an aircraft coming into range takes over from a ground target at once */
@@ -241,7 +241,7 @@ function updTower2(t, dt) {
   if (t.type === 'trench') {
     if (s.milan && t.cd <= 0) {
         const e = holdT(t, inRange(t.x, t.y, s.milan.night ? s.milan.range : rg(t, s.milan.range), e => !outOfReach(e)));
-      if (e) { t.cd = s.milan.cd + carry(t.cd, step); t.mside = (t.mside || 0) ^ 1; const lx = t.x + (t.mside ? 12 : -12), ly = t.y - 8; t.ang = Math.atan2(e.y - ly, e.x - lx); G.proj.push({ k: 'missile', x: lx, y: ly, ox: lx, oy: ly, ang: t.ang, spd: 120, acc: 500, max: 330, turn: 5, tg: e, dmg: s.milan.dmg, type: 'AT', life: 4, wire: true }); FX.muzzle(lx, ly, t.ang, 1); FX.blob(lx - Math.cos(t.ang) * 6, ly - Math.sin(t.ang) * 6, RAMP.smokeL, 2, 6, 1.5, { a: .8 }); AU.missile(t.x); }
+      if (e) { t.cd = s.milan.cd + carry(t.cd, step); t.mside = (t.mside || 0) ^ 1; const lx = t.x + (t.mside ? 12 : -12), ly = t.y - 8; t.ang = Math.atan2(e.y - ly, e.x - lx); G.proj.push({ k: 'missile', x: lx, y: ly, ox: lx, oy: ly, ang: t.ang, spd: 120, acc: 500, max: 330, turn: 5, tg: e, dmg: s.milan.dmg, type: 'AT', life: 4, wire: true }); FX.muzzle(lx, ly, t.ang, 1); FX.blob(lx - Math.cos(t.ang) * 6, ly - Math.sin(t.ang) * 6, RAMP.smokeL, 2, 6, 1.5, { a: .8 }); AU.missile(t.x, t.branch === 'C' ? 'milan' : 'dragon'); if (t.branch !== 'C') G.proj[G.proj.length - 1].pop = .16; }
     }
     if (s.m60) {
       const e = holdT(t, inRange(t.x, t.y, rg(t, s.m60.range), e => !outOfReach(e))); if (!e) return;
@@ -752,6 +752,7 @@ function updProj(dt) {
     }
     if (p.k === 'missile') {
       p.life -= dt; p.spd = Math.min(p.max, p.spd + p.acc * dt);
+      if (p.pop !== undefined && (p.pop -= dt) <= 0) { p.pops = (p.pops || 0) + 1; p.pop = .07 + hash2(p.pops, Math.round(p.oy), 5) * .13; AU.dragonPop(p.x, p.pops); }   /* the Dragon is kept up and steered by small rockets in its sides, fired a pair at a time */
       let tg = p.tg && p.tg.alive ? p.tg : null; if (!tg && p.steer) tg = heavySteer(p);
       if (tg && cmCheckOurMissile(p, tg)) tg = null;   /* flares or chaff may pull it off */ if (tg && tg.drozd && drozdStops(p, tg)) continue;
       if (tg) { const ty = tg.y - (tg.air ? tg.z : 0); p.tx = tg.x; p.ty = ty; p.ang = turnTo(p.ang, Math.atan2(ty - p.y, tg.x - p.x), p.turn * dt); }

@@ -7,7 +7,7 @@
   const rec = (self, k, x, o = {}) => { if (SFX.has(k)) { SFX.shot(k, self.out(x, .4, LV[k] * self._trim), Object.assign({ rate: rand(.97, 1.03) }, o)); return true; } return false; };
   Object.assign(AU, {
     /* a long clear note that hangs in the water, and its echo */
-    sonar(x) { if (!this.ok('sonar', 2)) return; if (rec(this, 'ping', x, { rate: 1.5 })) return; this.tone({ x, f: 1480, f2: 1460, dec: 1.1, a: .01, gain: .12, rev: 1 }); this.tone({ x, f: 1450, f2: 1440, dec: .9, delay: 1.5, gain: .035, rev: 1 }); },
+    sonar(x) { if (!this.ok('sonar', 2)) return; if (rec(this, 'ping', x, { rate: 1.95 })   /* 2.6 kHz, the lower of the real set's notes */) return; this.tone({ x, f: 1480, f2: 1460, dec: 1.1, a: .01, gain: .12, rev: 1 }); this.tone({ x, f: 1450, f2: 1440, dec: .9, delay: 1.5, gain: .035, rev: 1 }); },
     /* high-pressure air into the tanks, or the vents opening and the sea coming in */
     subBlow(x, down) { if (!this.ok('blow', 2)) return; if (rec(this, 'ballast', x, { rate: down ? .82 : 1 })) return; this.noiseHit({ x, type: 'bandpass', f: down ? 700 : 1500, f2: down ? 300 : 900, q: .5, a: .3, dec: 3.2, gain: .5, rev: .5 }); this.noiseHit({ x, buf: this.brown, type: 'lowpass', f: 400, a: .5, dec: 3.4, gain: .5, rev: .5 }); },
     /* the Soviet howler for a crash dive: three long blasts, no American klaxon */

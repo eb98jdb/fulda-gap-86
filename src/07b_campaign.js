@@ -239,7 +239,7 @@ const ENEMY_INFO = {
   brdm: { title: 'BRDM-2 scout car', weap: '14.5mm KPVT machine gun', weak: 'Small arms at range, Vulcans, mines' },
   bmp: { title: 'BMP-2 infantry fighting vehicle', weap: '30mm 2A42 cannon, Konkurs ATGM', weak: 'TOW, Bradleys, MLRS. Carries 2 riflemen' },
   t72: { title: 'T-72A main battle tank', weap: '125mm 2A46 gun, 7.62mm coaxial', weak: 'TOW, Dragon, Abrams, mines, A-10, Cobra' },
-  t80: { title: 'T-80B main battle tank', weap: '125mm gun, gas-turbine engine', weak: 'Massed anti-tank fire, Abrams, mines' },
+  t80: { title: 'T-80BV main battle tank', weap: '125mm gun, gas-turbine engine', weak: 'Massed anti-tank fire, Abrams, mines' },
   shilka: { title: 'ZSU-23-4 Shilka', weap: 'Four 23mm cannon with radar fire control', weak: 'Halves A-10 and F-111 damage nearby, drives off Cobras and sweeps infantry in the open with cannon fire. Dug-in troops take less. Kill it first.' },
   hind: { title: 'Mi-24V Hind', weap: '12.7mm Gatling, 57mm rockets, Shturm ATGM', weak: 'Vulcans, Stingers, Gepards, Bradleys' },
   vdv: { title: 'VDV paratrooper', weap: 'AKS-74, RPG-16', weak: 'Air Defence while descending; any blocker on the ground' },
@@ -421,7 +421,7 @@ function updHind(e, dt) {
   if (e.atCd <= 0 && LV < 5) e.atCd = 99;
   if (e.rkCd <= 0) {
     const pt = e.pack && e.pack.P.tg, t = (pt && dist(pt.x, pt.y, e.x, e.y) < 220 && (pt.o !== G.opa || !G.opa.dead)) ? { x: pt.x, y: pt.y, o: pt.o } : sovPick(G.towers.filter(t => !t.lifted && dist(t.x, t.y, e.x, e.y) < 220), { cls: 'air', x: e.x, y: e.y, r: 220, dmg: 30 });
-    if (t) { e.rkCd = rand(7, 10); if (G.towers.includes(t)) sovMark(t, 30, 2); const salvo = { hit: false, t }; for (let i = 0; i < 6; i++) G.proj.push({ k: 'hrocket', x0: e.x + rand(-6, 6), y0: e.y, z0: e.z, x1: t.x + rand(-34, 34), y1: t.y + rand(-26, 26), t: -i * .09, T: .55, x: e.x, y: e.y, z: e.z, tt: 0, salvo }); AU.missile(e.x); AU.missile(e.x); }
+    if (t) { e.rkCd = rand(7, 10); if (G.towers.includes(t)) sovMark(t, 30, 2); const salvo = { hit: false, t }; for (let i = 0; i < 6; i++) G.proj.push({ k: 'hrocket', x0: e.x + rand(-6, 6), y0: e.y, z0: e.z, x1: t.x + rand(-34, 34), y1: t.y + rand(-26, 26), t: -i * .09, T: .55, x: e.x, y: e.y, z: e.z, tt: 0, salvo }); AU.missile(e.x, 'rockets'); }
     else e.rkCd = 1;
   }
   // Shturm ATGM at a vehicle position

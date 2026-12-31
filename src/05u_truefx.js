@@ -53,6 +53,7 @@ const GUN_HZ = { kpvt: 10, shilka: 57, gepard: 18, yakb: 75, gsh30: 50, gsh23: 8
       const W = { gtd: [0, 0], petrol: [0, 0], boat: [0, 0], ac130: [0, 0] }, add = (k, w, x) => { const a = W[k]; a[0] += w; a[1] += w * (sX(x) / LW * 2 - 1); };
       if (live) {
         for (const e of G.enemies) { if (!e.alive || e.vis === false || e.stopped && !e.sub) continue; const k = TURBINE_E[e.type] ? 'gtd' : PETROL_E[e.type] ? 'petrol' : e.type === 'osa' || e.type === 'juliett' && !subDeep(e) ? 'boat' : 0; if (k) add(k, this.listen(e.x, e.y).near ** 2 * (e.type === 'osa' ? .5 + (e.cs || 0) / 90 : 1), e.x); }
+        for (const j of G.jeeps || []) if (j.alive) add('petrol', .3 * this.listen(j.x, j.y).near ** 2, j.x);
         for (const a of G.air) if (a.k === 'ac130' && a.x !== undefined && !a.down) add('ac130', this.listen(a.x, a.y).near ** 2, a.x);
       }
       const bed = (k, clip, rate, lp, top, per) => { const w = W[k]; if (!w[0] && !(this._tfx && this._tfx[k]) || !SFX.has(clip)) return; (this._tfx = this._tfx || {})[k] = 1;

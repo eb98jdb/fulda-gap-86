@@ -15,7 +15,7 @@ const SEEN = (() => {
   const L = { lamps: true }, two = (x0, x1, y, w, c, k) => [[x0, x1, -y - w, -y + w, c, k], [x0, x1, y - w, y + w, c, k]];
   return {
     /* the tanks' hulls look alike at both ends once the gun is turned aside */
-    ...Object.fromEntries('btr70 bmd t55ad t64 t72 t80 boss stilet veh.abrams veh.m109 veh.m110 veh.mlrs veh.lance veh.m978'.split(' ').map(k => [k + '.hull', L])),
+    ...Object.fromEntries('btr70 bmd t55ad t64 t72 t80 boss stilet veh.abrams veh.abramsA1 veh.m109 veh.m110 veh.mlrs veh.lance veh.m978'.split(' ').map(k => [k + '.hull', L])),
     'brdm.hull': { lamps: true, bars: [[.65, 1.75, -.12, .3, SEE.gun]] }, 'at5.hull': { lamps: true, bars: [[-.8, .45, -.95, .95, SEE.tube, .5], [.45, .85, -.95, .95, SEE.lamp]] },
     'r145.hull': L, 'bmp.hull': L, 'bossSpot.hull': L, 'bossCmd.hull': { lamps: true, bars: [[-3, 1.1, .55, .9, SEE.mast]] }, 'mtu.hull': L, 'mtuE.hull': L, 'jeep.hull': L, 'pt76.hull': L, 'shilka.hull': L,
     'pt76.tur': { bars: [[1.2, 3.3, -.2, .2, SEE.gun]] }, 'shilka.tur': { bars: [[1.3, 3.5, -.4, .4, SEE.gun]] },

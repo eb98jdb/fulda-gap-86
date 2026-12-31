@@ -64,10 +64,10 @@ Object.assign(ENEMY_INFO, {
   tos: { title: 'TOS-1 heavy flamethrower (Object 634)', weap: '30 × 220mm fuel-air rockets, very short range', weak: 'Slow. Tank-Hunters, Abrams, mines, air strikes. Its rockets blow up with it.' },
 });
 Object.assign(SIGHT, {
-  stilet: 'What on earth is that? It has a great glass eye where the gun should be!',
-  t55ad: 'Old T-55s with tubes bolted round the turret. What on earth are those for?',
-  v80: 'What on earth is that? A helicopter with two rotors, one above the other, and no tail rotor!',
-  tos: 'What on earth is that? A tank with a great box of rockets on top!',
+  stilet: 'Am I seeing things? It has a great glass eye where the gun should be!',
+  t55ad: 'Old T-55s with tubes bolted round the turret. Somebody tell me what those are for!',
+  v80: 'That cannot be right! A helicopter with two rotors, one above the other, and no tail rotor!',
+  tos: 'Holy smoke, look at that thing! A tank with a great box of rockets on top!',
 });
 HINT_TXT.stilet = ['Laser vehicle', 'The Stilet halts and shines a laser into one position\'s sights. That position cannot shoot until the Stilet is destroyed, smoke is between them (the SMOKE button, level 4), or the beam stops to cool after 20 seconds. Your other positions, artillery and aircraft are not affected.'];
 HINT_TXT.drozd = ['Missiles shot down', 'The T-55AD\'s Drozd shoots down missiles coming at the front of its turret, eight times at most. Abrams, mines and artillery work as usual, and so does a missile from the side or from behind.'];

@@ -1709,6 +1709,15 @@ CHECKS['each missile, and the destroyer\'s gun, is heard as itself'] = r"""() =>
   if (!SFX_DATA.mk45 || SFX_DATA.mk45.hits.length < 4) F.push('no recording of the 5-inch gun'); return F; }"""
 
 
+CHECKS['submarine recordings really play'] = r"""() => { const F = [], A = {}, pl = SFX.play, buf = SFX.buf, got = [];   /* the ballast tanks were silent up to build 216 */
+  for (const k of ['ok', 'out']) A[k] = AU[k];
+  try { SFX.buf = {}; for (const k of ['ping', 'ballast', 'torpL', 'depthC']) SFX.buf[k] = { duration: 30 };
+    AU.ok = () => true; AU.out = () => ({}); SFX.play = k => { got.push(k); return {}; };
+    for (const [m, k, ...a] of [['sonar', 'ping', 0], ['subBlow', 'ballast', 0, false], ['subBlow', 'ballast', 0, true], ['torpGo', 'torpL', 0], ['depthBoom', 'depthC', 0]]) {
+      got.length = 0; AU[m](...a); if (!got.includes(k)) F.push(m + (a[1] ? ' (diving)' : '') + ' is silent'); }
+  } finally { Object.assign(AU, A); SFX.play = pl; SFX.buf = buf; } return F; }"""
+
+
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side
     part = re.fullmatch(r'(\d+)/(\d+)', sys.argv[1]) if len(sys.argv) > 1 else None

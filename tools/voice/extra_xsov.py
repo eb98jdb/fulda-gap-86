@@ -8,7 +8,7 @@ from multiprocessing import Pool
 KILL = 'Got it, whatever it was. Scratch one mystery.'; BLIND = 'We are blind! Something has burned out our sights! Everything went white! We cannot see to shoot!'
 PIN = 'Rockets everywhere! We are pinned!'; TH = 'I have no idea what that is. Firing!'
 LINES = {
-    'SABRE': 'What on earth is that? It has a great glass eye where the gun should be! Old T-fifty-fives with tubes bolted round the turret. What on earth are those for? A helicopter with two rotors, one above the other, and no tail rotor! '
+    'SABRE': 'Am I seeing things? That cannot be right! Holy smoke, look at that thing! It has a great glass eye where the gun should be! Old T-fifty-fives with tubes bolted round the turret. Somebody tell me what those are for! A helicopter with two rotors, one above the other, and no tail rotor! '
              'A tank with a great box of rockets on top! The laser is dead. Sights are clearing. That tank just shot our missile out of the air! Its launchers are empty. Missiles will get through now. Missile launch from that helicopter! '
              'It is miles out! We hit it! One engine is gone and it is still flying! It is turning for home. I hope they only built the one. That strange helicopter is down! Somebody get a photograph! The rocket tank has stopped! '
              'Its launcher is coming up! Its rockets are going up! Stay well back!',

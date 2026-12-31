@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 (() => {
   const LV = { ping: .32, ballast: .5, depthC: .9, torpL: .5 };
-  const rec = (self, k, x, o = {}) => { if (SFX.has(k)) { SFX.shot(k, self.out(x, .4, LV[k] * self._trim), Object.assign({ rate: rand(.97, 1.03) }, o)); return true; } return false; };
+  const rec = (self, k, x, o = {}) => { if (!SFX.has(k)) return false; return !!SFX[SFX_DATA[k].hits ? 'shot' : 'play'](k, self.out(x, .4, LV[k] * self._trim), Object.assign({ rate: rand(.97, 1.03) }, o)); };   // a clip with no list of hits (the ballast tanks) plays whole
   Object.assign(AU, {
     /* a long clear note that hangs in the water, and its echo */
     sonar(x) { if (!this.ok('sonar', 2)) return; if (rec(this, 'ping', x, { rate: 1.95 })   /* 2.6 kHz, the lower of the real set's notes */) return; this.tone({ x, f: 1480, f2: 1460, dec: 1.1, a: .01, gain: .12, rev: 1 }); this.tone({ x, f: 1450, f2: 1440, dec: .9, delay: 1.5, gain: .035, rev: 1 }); },

@@ -22,7 +22,7 @@ const BOMBER_SAY = {
   sea: ['Backfire off the coast! It is going for the ships!'], land: ['Big swing-wing bomber, coming in low and very fast!', 'That is a Backfire! Get your heads down!'],
   away: ['Missiles away from the bomber! They are as big as fighters!'], quit: ['It has broken off! It is running for home!'], bombs: ['Bombs! Get down! Get down!'],
   awacs: ['Magic, early warning: a Backfire bomber, low and very fast. Eagles are on their way.'],
-  jack: ['What on earth is that? A huge white bomber, as big as an airliner!'], jack2: ['Four engines, swing wings, all white. Somebody get a photograph!'],
+  jack: ['You are not going to believe this! A huge white bomber, as big as an airliner!'], jack2: ['Four engines, swing wings, all white. Somebody get a photograph!'],
   jackCmd: ['All stations: that aircraft is not in any recognition book. Report everything you saw.'], jackAwacs: ['Magic, unknown heavy, very high and very fast. It is not on any list we have.'] };
 Object.assign(SOVJET, {
   tu22m: { name: 'Tu-22M3 "Backfire-C"', unit: 'Heavy bomber regiment, Long Range Aviation', hp: BACKFIRE.hp, spd: BACKFIRE.in, bounty: BACKFIRE.bounty, attack: 'heavy' },

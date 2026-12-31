@@ -173,7 +173,7 @@ function mineFine() {   // an M15: pressure plate, its arming plug and a carryin
 }
 const placeHd = (cv, paint) => { cv.hd = paint; };
 function placesInstall() {
-  placeHd(SPR.empl, emplFine); placeHd(SPR.slot, slotFine); placeHd(SPR.mine, mineFine); SPR.pit.forEach((p, i) => placeHd(p, () => pitFine(!!i)));
+  placeHd(SPR.empl, emplFine); placeHd(SPR.slot, slotFine); placeHd(SPR.hotSlot, hotFine); placeHd(SPR.hotSign, hotSignFine); placeHd(SPR.mine, mineFine); SPR.pit.forEach((p, i) => placeHd(p, () => pitFine(!!i)));
   for (const k of [1, 2, 3]) placeHd(SPR.trench[k], () => trenchFine(k)); placeHd(SPR.trench.A, () => trenchFine(3, 'A')); placeHd(SPR.trench.B, () => trenchFine(3, 'B'));
 }
 // ------------------------------ buildings ------------------------------

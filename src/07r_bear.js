@@ -88,11 +88,13 @@ function detonateTsar(x, y, N = BEAR.blast) {
   G.engs = (G.engs || []).filter(en => dist(en.x, en.y, x, y) >= r1);
   for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r1) killJeep(j);
   let lost = 0, hit = 0;
+  const was = G.towers.slice();
   for (const t of G.towers.slice()) {
     if (t.lifted) continue; const d = dist(t.x, t.y, x, y);
     if (d < r1) { lost++; destroyTower(t, false); }
     else if (d < r2) { hit++; damageTower(t, t.tmax * (.75 - .45 * (d - r1) / (r2 - r1)), false); if (G.towers.includes(t)) t.supT = Math.max(t.supT || 0, 15); }
   }
+  hotSites(was);
   G[N.k + 'Res'] = { lost, hit };
   G.obst = G.obst || []; if (N.crater) G.obst.push({ x, y, ang: 0, r: 80, slow: .3, crater: true, big: true });
   FX.explode(x, y, 3.4, { metal: false, silent: true }); FX.light(x, y, 700, 2.2, 'hot', 1); FX.light(x, y, 460, 4, 'warm', 1);
@@ -122,4 +124,4 @@ function drawTsarRing() {
   LAB.map(G.tsar ? `TSAR BOMBA  ${Math.max(0, Math.ceil(G.tsar.T - G.tsar.t))}` : A.early ? 'BEAR EXPECTED (AWACS)' : 'BEAR TARGET', A.x, A.y - BEAR.r1 - 12, 18, G.tsar ? '#ff4a3a' : '#ffa060');
 }
 HINT_TXT.bear = ['Tu-95 Bear', 'A strategic bomber with a special weapon. It flies slowly straight for the biggest cluster of your positions. Air defence and fighters can shoot it down before it reaches the circle.'];
-HINT_TXT.tsar = ['Tsar Bomba', 'Every position inside the inner circle was destroyed, and those in the outer circle are badly damaged. Engineers can repair the damaged ones. You can build again where the others stood.'];
+HINT_TXT.tsar = ['Tsar Bomba', 'Every position inside the inner circle was destroyed, and those in the outer circle are badly damaged. Engineers can repair the damaged ones. The ground where the others stood is irradiated: nothing can be built there.'];

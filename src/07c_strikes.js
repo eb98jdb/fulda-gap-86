@@ -83,11 +83,13 @@ function detonateNuke(x, y) {
   let lost = 0, hit = 0;
   for (const so of friendlySoldiers()) if (dist(so.x, so.y, x, y) < A.r2) killSoldier(so);
   atomOurs(x, y, A.r2);
+  const was = G.towers.slice();
   for (const t of G.towers.slice()) {
     const d = dist(t.x, t.y, x, y);
     if (d < 120) { lost++; blastTower(t, 'our own nuclear strike', 1.6); }
     else if (d < A.r2) { hit++; t.supT = Math.max(t.supT || 0, 18); }
   }
+  hotSites(was);
   // the blast itself
   FX.explode(x, y, 4, { metal: false }); setTimeoutG(.1, () => FX.explode(x + rand(-40, 40), y + rand(-30, 30), 3));
   FX.light(x, y, 900, 2.5, 'hot', 1); FX.light(x, y, 600, 5, 'warm', 1);

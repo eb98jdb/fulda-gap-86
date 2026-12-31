@@ -41,7 +41,7 @@ function floater(x, y, text, col = '#ffd84a', life = 1.2, size = 22) {
 // ------------------------------- TOWERS ------------------------------------
 function towerCost(type, lv, br) { const D = TDEF[type]; if (lv <= 3) return D.cost[lv - 1]; return lv === 4 ? D.br[br].cost : D.br[br].cost5; }
 function build(slotIdx, type) {
-  if (slotTower(slotIdx) || SUP_TYPES.includes(type) && supFull(type)) return null;
+  if (slotTower(slotIdx) || slotHot(slotIdx) || SUP_TYPES.includes(type) && supFull(type)) return null;
   const cost = towerCost(type, 1); if (G.supply < cost) return null;
   G.supply -= cost; G.builtN = G.builtN || {}; G.builtN[type] = (G.builtN[type] || 0) + 1;
   const [x, y] = SLOTS[slotIdx], nr = nearestRoad(x, y);

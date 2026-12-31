@@ -43,7 +43,7 @@ PLANE_NAME.tu22m = 'Tu-22M Backfire'; WINGCUT.tu22m = { x0: 45, x1: 79, hw: 8 };
 HINT_TXT.backfire = ['Tu-22M Backfire', 'A big, fast Soviet bomber. Off a coast it fires two huge missiles at a NATO ship. Inland it bombs a marked strip through your best cluster of positions. It comes once, and turns back if it is hurt badly enough on the way in: Air Defence, HAWK and fighters can all do that.'];
 HINT_TXT.blackjack = ['Tu-160 Blackjack', 'The largest supersonic bomber ever built. In January 1986 only prototypes were flying, and nobody in the West had seen one from the ground. This one is on trial. Nothing you have can reach it, but it carries one nuclear missile.'];
 HINT_TXT.kh15in = ['Nuclear missile', 'It climbs out of sight, then dives on the circle. Positions inside the inner ring will be destroyed, and those inside the outer ring damaged. Only a HAWK battery (Air Defence, heavy upgrade) can shoot it down: each battery fires at it once, as it comes back down.'];
-HINT_TXT.kh15 = ['Nuclear blast', 'Every position inside the inner circle was destroyed, and those in the outer circle are damaged. Engineers can repair the damaged ones. You can build again where the others stood.'];
+HINT_TXT.kh15 = ['Nuclear blast', 'Every position inside the inner circle was destroyed, and those in the outer circle are damaged. Engineers can repair the damaged ones. The ground where the others stood is irradiated: nothing can be built there.'];
 
 // ---------------------------------- when they come ----------------------------------
 function updBombers(dt) {

@@ -1400,6 +1400,10 @@ CHECKS['a rerouting call names the road the column takes'] = r"""() => { const F
       divertWave(g); Math.random = rnd; const want = ['north', 'south', 'third'][weak] || 'other', m = said.match(/(\w+?)(?:ern)? road/); n++; if (!m || m[1] !== want) F.push('mission ' + (li + 1) + ' road ' + (weak + 1) + ': "' + said + '"'); } } if (n < 12) F.push('only ' + n + ' calls checked'); }
   finally { RADIO.say = say; Math.random = rnd; pathStrength = ps; newGame(); } return F; }"""
 
+CHECKS['the flames of a jet stay on its engines between two headings'] = r"""() => { const F = []; loadLevel(27, 7); newGame(); let n = 0;
+  for (const k in REHEAT) { const set = SPR[k]; if (!set || !set.n || !set.pipes) continue; n++; const at = ang => { const L = []; drawReheat({ fillRect: (x, y) => L.push(x + ',' + y) }, { k, spr: k, x: 800, y: 500, ang, spd: 1e4, bombs: 0, next: 9, dropped: 99 }, set, k); return L.join(' '); };
+    for (const i of [3, 16.45, 25.55]) { const a = i / set.n * TAU, d = Math.round(i) / set.n * TAU; const p = at(a); if (!p || p !== at(d)) { F.push(k + (p ? ': flames off the drawn body' : ': no flames')); break; } } }
+  if (n < 8) F.push('only ' + n + ' jets looked at'); return F; }"""
 CHECKS['the B-1B does not promise more warning than it gives'] = r"""() => { const F = [], say = RADIO.say; try { loadLevel(14, 7); newGame(); let said = '', t = 0; RADIO.say = (w, q) => { if (w === 'BONE 1') said += q; }; castNuke(900, 500); while (!(G.nukes || []).length && t < 30) { update(1 / 30); t += 1 / 30; }
   if (!said) F.push('nothing said'); if (t > 29) F.push('no detonation'); const W = { five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30 }, m = said.match(/in (\w+) seconds/); if (m && W[m[1]] > t + 1) F.push('says ' + m[1] + ' seconds, lands after ' + t.toFixed(1)); }
   finally { RADIO.say = say; newGame(); } return F; }"""

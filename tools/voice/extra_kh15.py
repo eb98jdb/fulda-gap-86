@@ -7,7 +7,7 @@ from extra_silent import bp
 LINES = {
     'SABRE': 'Something has dropped out of the white bomber! It is a missile! It is going straight up! It is coming back down! Get in your holes!',
     'BLACKHORSE': 'All stations: the Soviets may use a nuclear missile today. A HAWK battery is the only thing here that can stop one. Nuclear missile in the air! '
-                  'All stations, take cover! Take cover! The missile is down! It broke up high over the hills and did not go off!',
+                  'All stations, take cover! Take cover! The missile is down! It broke up high over the hills and did not go off! That ground is irradiated. Nobody digs in there again.',
 }
 LINES = {f: [x.strip() for x in re.findall(r'[^.!?]+[.!?]', t)] for f, t in LINES.items()}
 

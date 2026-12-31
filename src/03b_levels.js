@@ -185,7 +185,7 @@ const UNLOCKS = [   // one mission each; roughly three new things at a time, fri
   /* 25 */ { enemies: ['t55ad', 'whiskey'], feat: ['navy'] },                   // the northern flank (and Scuds replace the FROGs)
   /* 26 */ { towers: ['cp'], enemies: ['tos'], feat: ['u206' /* first seen on mission 27, the next one with a coast */, 'backfire' /* 07zzp_backfire.js */] },
   /* 27 */ { enemies: ['lun', 'juliett'], feat: ['marines', 'hover'] },
-  /* 28 */ { towers: ['farp'], feat: ['blackjack' /* one flypast, in this mission only */] },
+  /* 28 */ { towers: ['farp'], feat: ['blackjack' /* one pass with one nuclear missile, in this mission only */] },
   /* 29 */ { enemies: ['osa'], feat: ['iowa', 'la'] },
   /* 30 */ {},
 ];

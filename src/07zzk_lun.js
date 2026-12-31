@@ -93,7 +93,7 @@ function lunFire(e, t) {
 function updMoskits(dt) {
   const M = G.moskits; if (!M || !M.length) return;
   G.moskits = M.filter(m => {
-    const MOSKIT = m.K || MOSKIT0; m.t += dt; if (G.towers.includes(m.tg) && !m.tg.lifted) { m.tx = m.tg.x; m.ty = m.tg.y; } else if (isShip(m.tg) && shipUp(m.tg)) [m.tx, m.ty] = shipSpot(m.tg, m.hu);
+    if (m.K && m.K.nuke) return kh15Fly(m, dt); const MOSKIT = m.K || MOSKIT0; m.t += dt; if (G.towers.includes(m.tg) && !m.tg.lifted) { m.tx = m.tg.x; m.ty = m.tg.y; } else if (isShip(m.tg) && shipUp(m.tg)) [m.tx, m.ty] = shipSpot(m.tg, m.hu);
     if (m.dead) { FX.explode(m.x, m.y - m.z, 1.4, { air: true, metal: true, noCrater: true }); m.alive = false; floater(m.x, m.y - 30, 'MISSILE SHOT DOWN', '#ffd84a', 1.6, 18); return false; }
     if (shipsStop(m)) return (m.alive = false);
     const d = dist(m.x, m.y, m.tx, m.ty); m.v = Math.min(MOSKIT.max, m.v + MOSKIT.acc * dt);
@@ -176,13 +176,13 @@ function lunCushion(c, x, y, ca, sa) {
 }
 function drawMoskits(c) {
   for (const m of G.moskits || []) {
-    const x = m.x / 2, y = (m.y - m.z) / 2, S = SPR[m.K ? m.K.spr : 'moskit'], ph = m.K ? (m.dropped ? 0 : 1) : 0; if (m.K && m.K.dive) { drawKh22(c, m, x, y, S); continue; }
+    if (m.K && m.K.nuke) { drawKh15(c, m); continue; } const x = m.x / 2, y = (m.y - m.z) / 2, S = SPR[m.K ? m.K.spr : 'moskit'], ph = m.K ? (m.dropped ? 0 : 1) : 0; if (m.K && m.K.dive) { drawKh22(c, m, x, y, S); continue; }
     const ca = Math.cos(m.ang), sa = Math.sin(m.ang); drawRotSh(c, S, x + 2, m.y / 2 + 2, m.ang, ph);
     if (c === HD.c) motorFine(c, x - ca * 5, y - sa * 5, m.ang, m.t < .8 ? 3.4 : 1.8, true); else { c.fillStyle = '#ffd060'; fleck(c, x - ca * 6, y - sa * 6, 2, 2); } drawRot(c, S, x, y, m.ang, ph);
   }
 }
 /* which position it is after, as soon as it turns in, until the missiles have landed */
 function drawLunAim() {
-  const T = new Set((G.moskits || []).map(m => m.tg)); for (const e of G.enemies) if (e.lun && e.alive && e.lun.st === 'run' && e.lun.tg && e.lun.said && e.lun.shot < LUN.pair) T.add(e.lun.tg);
+  const T = new Set((G.moskits || []).filter(m => m.tg).map(m => m.tg)); for (const e of G.enemies) if (e.lun && e.alive && e.lun.st === 'run' && e.lun.tg && e.lun.said && e.lun.shot < LUN.pair) T.add(e.lun.tg);
   for (const t of T) { if (!lunLive(t)) continue; const r = (isShip(t) ? 74 : 40) + Math.sin(performance.now() / 120) * 4; ctx.save(); ctx.strokeStyle = 'rgba(255,80,40,.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -performance.now() / 40; ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, TAU); ctx.stroke(); ctx.restore(); LAB.map('MISSILE TARGET', t.x, t.y - r - 12, 16, '#ff8a4a'); }
 }

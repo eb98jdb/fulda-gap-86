@@ -32,14 +32,15 @@ function updHawk(t, dt, step) {
   const up = f => G.air.find(a => f(a) && !a.down && a.x > 0 && a.y > 0 && a.x < WW && a.y < WH && dist(t.x, t.y, a.x, a.y) <= R && far(a));
   const plane = up(a => a.k === 'an12' || a.k === 'tu95');   // the men in it are worth more than any helicopter
   const inb = (G.moskits || []).find(m => m.air && !m.hk && m.t > .6 && dist(t.x, t.y, m.x, m.y) <= R && far(m));   // the Juliett's cruise missiles are slow enough to catch
-  const e = plane || inb || holdT(t, inRange(t.x, t.y, R, o => o.air && far(o) && airSeen(t, o, R))) || up(a => SOVJET[a.k] && !GHOST[a.k]); if (!e) return;
+  const nuke = (G.moskits || []).find(m => m.K && m.K.nuke && m.air && !m.hks.has(t) && dist(t.x, t.y, m.x, m.y) <= R && far(m));   // the Blackjack's missile comes before anything else, and is fired at at once, once by each battery
+  const e = nuke || plane || inb || holdT(t, inRange(t.x, t.y, R, o => o.air && far(o) && airSeen(t, o, R))) || up(a => SOVJET[a.k] && !GHOST[a.k]); if (!e) return;
   const ok = aimTurn(t, e.x, e.y - (e.z || 0), dt, 2.6);
-  if (t.cd > 0 || !ok) return;
-  t.cd = s.reload + carry(t.cd, step); heavyShot(t);
+  if (t.cd > 0 && !nuke || !ok) return;
+  t.cd = s.reload + carry(Math.min(t.cd, 0), step); heavyShot(t);
   const [mx, my] = muzzle(t, 12);
-  G.proj.push({ k: 'missile', x: mx, y: my, ang: t.ang, spd: 120, acc: 700, max: 620, turn: 6, tg: e, dmg: s.dmg, type: 'GAU', life: 5, heavy: true, chaff: e === inb ? 0 : HEAVY.chaff }); if (inb && e === inb) inb.hk = 1;
+  G.proj.push({ k: 'missile', x: mx, y: my, ang: t.ang, spd: 120, acc: 700, max: 620, turn: 6, tg: e, dmg: s.dmg, type: 'GAU', life: 5, heavy: true, chaff: nuke || e === inb ? 0 : HEAVY.chaff }); if (nuke) nuke.hks.add(t); else if (inb && e === inb) inb.hk = 1;
   heavyLaunch(t, mx, my, t.ang, 1.6); AU.hawkLaunch(t.x);
-  if (plane && !plane.engaged) { plane.engaged = true; if (plane.k === 'an12') tsay(t, 'Transport on the scope. Bird away!', { gap: 0, pri: 1 }); }
+  if (e === plane && !plane.engaged) { plane.engaged = true; if (plane.k === 'an12') tsay(t, 'Transport on the scope. Bird away!', { gap: 0, pri: 1 }); }
 }
 /* only the drawing reads these: how many it has fired, and when the last one went */
 function heavyShot(t) { t.shots = (t.shots || 0) + 1; t.shotAt = G.t; }

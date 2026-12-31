@@ -1072,7 +1072,7 @@ function onClick(x, y) {
   if (h && h.fn) { AU.click(); h.fn(); return; }
   const idx = SLOTS.findIndex(s => dist(s[0], s[1], wx, wy) < 32);
   { const pj = pickEntity(wx, wy); if (pj && pj.kind === 'jeep') { G.sel = pj; G.menu = null; AU.click(); return; } }
-  if (idx >= 0) { G.sel = null; const t = slotTower(idx); const same = G.menu && ((G.menu.kind === 'build' && G.menu.slot === idx) || (G.menu.kind === 'tower' && G.menu.tower === t)); G.menu = same ? null : t ? { kind: 'tower', tower: t } : { kind: 'build', slot: idx }; UI.armed = null; AU.click(); return; }
+  if (idx >= 0) { G.sel = null; const t = slotTower(idx); if (!t && slotHot(idx)) { hotTap(idx); return; } const same = G.menu && ((G.menu.kind === 'build' && G.menu.slot === idx) || (G.menu.kind === 'tower' && G.menu.tower === t)); G.menu = same ? null : t ? { kind: 'tower', tower: t } : { kind: 'build', slot: idx }; UI.armed = null; AU.click(); return; }
   if (G.menu) { const M = menuItems(); if (M && dist(x, y, ...menuPos(M)) < (M.build ? BUILD_R + 28 : 100)) return; }
   G.menu = null;
   const pe = pickEntity(wx, wy); G.sel = pe; if (pe) AU.click(); if (pe && pe.kind === 'jeep') HINTS.add('jeep');

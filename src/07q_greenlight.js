@@ -144,11 +144,13 @@ function detonateSADM(x, y) {
   for (const so of friendlySoldiers()) if (dist(so.x, so.y, x, y) < A.r) killSoldier(so);
   atomOurs(x, y, A.r);
   let lost = 0;
+  const was = G.towers.slice();
   for (const t of G.towers.slice()) {
     const d = dist(t.x, t.y, x, y);
     if (d < 70) { lost++; blastTower(t, 'our own demolition charge', 1.4); }
     else if (d < A.r2) t.supT = Math.max(t.supT || 0, 10);
   }
+  hotSites(was);
   // the crater: the whole point of an atomic demolition is to cut the road
   G.obst = G.obst || []; G.obst.push({ x, y, ang: 0, r: 62, slow: .3, crater: true, big: true });
   FX.explode(x, y, 3, { metal: false, silent: true }); FX.light(x, y, 500, 1.8, 'hot', 1); FX.light(x, y, 320, 3.5, 'warm', 1);

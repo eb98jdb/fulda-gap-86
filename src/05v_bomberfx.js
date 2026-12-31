@@ -26,6 +26,11 @@
       if (!this.ok('kh22', .3)) return; const d = .55; if (SFX.has('moskitL')) SFX.shot('moskitL', this.out(x, .4, .4 * this._trim), { rate: .72, delay: d });
       this.noiseHit({ x, delay: d, f: 1300, hp: 400, dec: .12, drive: this.hard, gain: .6, rev: .5, pri: true }); this.noiseHit({ x, delay: d, buf: this.brown, type: 'lowpass', f: 1100, f2: 130, dec: 2.8, a: .05, drive: this.dirt, gain: 1, rev: .8 }); this.noiseHit({ x, delay: d, type: 'bandpass', f: 1800, f2: 480, q: .6, dec: 2.3, gain: .35, rev: .6 });
     },
+    /* a solid rocket lighting under the bomber's belly, high up: the crack of it, then a roar that climbs away */
+    kh15(x) {
+      if (!this.ok('kh15', 1)) return; const d = .55; if (SFX.has('moskitL')) SFX.shot('moskitL', this.out(x, .5, .62 * this._trim), { delay: d });
+      else { this.noiseHit({ x, delay: d, f: 1900, hp: 500, dec: .1, drive: this.hard, gain: .6, rev: .5, pri: true }); this.noiseHit({ x, delay: d, buf: this.brown, type: 'lowpass', f: 1500, f2: 160, dec: 2.6, a: .03, drive: this.dirt, gain: 1, rev: .8 }); }
+    },
     /* the whistle of a long stick coming down */
     bombStick(x) { if (!this.ok('bstick', 2)) return; for (let i = 0; i < 4; i++) this.tone({ x, delay: i * .12, f: 1500 - i * 90, f2: 620, a: .1, dec: .7, gain: .035, rev: .5 }); },
   });

@@ -89,6 +89,7 @@ function sellLock(t) {
   if (t.doomed) return 'It has called final protective fire on itself';
   const f = (G.frogs || []).find(f => !f.hit && dist(f.x, f.y, t.x, t.y) <= f.K.r + 20); if (f) return `A ${f.K.name} missile is about to hit it`;
   const B = G.tsar || G.bearAim; if (B && dist(B.x, B.y, t.x, t.y) < BEAR.r1) return 'It is inside the circle the Bear\'s bomb will flatten';
+  const M = (G.moskits || []).find(m => m.K && m.K.nuke); if (M && dist(M.tx, M.ty, t.x, t.y) < KH15.r1) return 'It is inside the circle the nuclear missile will flatten';
   return null;
 }
 const sellItem = (t, dy, extra) => { const why = sellLock(t), refund = sellValue(t);
@@ -390,7 +391,7 @@ function spawnEnemy(type, path, d = 0, lane, P0) {
   return e;
 }
 function hurt(e, amt, type, src) {
-  if (e.K) { if (Math.random() < P6.hawk) e.dead = true; return; }   // a cruise missile (07zzm_subs.js)
+  if (e.K) { if (Math.random() < (e.K.nuke ? e.K.hawk : P6.hawk)) e.dead = true; return; }   // a cruise missile (07zzm_subs.js)
   if (e.isPlane || e.k === 'an12') { hurtPlane(e, amt); return; }
   if (!e.alive || (subDeep(e) && src !== 'torp')) return;
   if (LASTBY) { e.by = LASTBY; if (LASTBY.type && LASTBY.engWave !== G.wave) CHAT.engage(LASTBY, e); }

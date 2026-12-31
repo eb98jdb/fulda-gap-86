@@ -5,6 +5,7 @@
 //   Tu-22M3  42.46 m long; span 34.28 m at 20 degrees, 23.3 m at 65
 //   Tu-160   54.1 m long; span 55.7 m at 20 degrees, 35.6 m at 65
 //   Kh-22    11.3 m long, 3 m across the wings
+//   Kh-15    4.78 m long, .455 m thick; three tail fins, .92 m over their tips and .8 m seen from above (31 Dec)
 // ---------------------------------------------------------------------------
 const MET = 1, metAir = (w, h, top) => new Air(w, h, top, 99, 1, VX_PPM / MET);
 const TUPC = { grey: rgba(170, 178, 182), dark: rgba(120, 128, 132), radome: rgba(206, 208, 202), white: rgba(206, 209, 207), shade: rgba(204, 208, 206), hot: rgba(104, 98, 92), hotD: rgba(64, 60, 58), kh: rgba(214, 216, 210), red: rgba(188, 48, 38) };
@@ -58,6 +59,16 @@ function khShape(A, x, y, z) {
 }
 const airKh22 = () => { const A = metAir(12.4, 4, 3); khShape(A, 0, 0, .4); (A.V.pipes = A.V.pipes || []).push([-5.7, 0, .4]); return A.paint(-1, -.7, -.6, .6, () => TUPC.red).paint(2.2, 2.4, -.6, .6, () => TUPC.red).seam(-3.6, 0, -3.6, .5, .3, .16).V; };
 
+/* Kh-15: a pointed tube with no wings. A cable duct runs down its back to the upper fin; the other two fins stand out and down */
+const airKh15 = () => {
+  const A = metAir(5.6, 1.8, 1.5), g = airGrey(TUPC.kh, 85, 3, 2), z = .5, r = .228, F = [[-1.72, .2], [-1.88, .3], [-1.98, .4], [-2.24, .4], [-2.26, .2]];
+  for (const s of [-1, 1]) A.fill(-2.3, -1.7, Math.min(s * .15, s * .42), Math.max(s * .15, s * .42), .2, .5, (x, y, k) => inPoly(x, Math.abs(y), F) && Math.abs(k - (.46 - Math.abs(y) * .5)) < .09, TUPC.dark);
+  A.body([[-2.39, .19, z - .19, z + .19], [-2.2, r, z - r, z + r], [1.05, r, z - r, z + r], [1.44, .21, z - .21, z + .21], [1.8, .175, z - .17, z + .17], [2.1, .13, z - .12, z + .12], [2.3, .09, z - .08, z + .08], [2.45, .05, z - .05, z + .05]], g);
+  A.fill(-2.36, 1.06, -.08, .08, z + .16, z + .31, null, TUPC.shade).fill(-2.27, -1.75, -.05, .05, z + .2, z + .69, (x, y, k) => x < -1.72 - (k - z - .2) * .55, TUPC.dark);
+  A.paint(1.44, 2.6, -.3, .3, () => rgba(92, 90, 84)); for (const x of [.16, -.86]) A.paint(x - .05, x + .05, -.3, .3, (u, v, k) => cdark(k, .16)); A.paint(1.0, 1.1, -.3, .3, () => TUPC.red);
+  (A.V.pipes = A.V.pipes || []).push([-2.4, 0, .19]); return A.V;
+};
+
 /* Tu-160, the prototype. One white shape from nose to engines: the fuselage swells into the wing without a line between them */
 const TU160_PIVOT = [-1.1, 7.17], TU160_WING = [[.5, 7.2], [.8, 8.5], [-10.5, 25], [-12, 25.6], [-13.42, 25.3], [-5.25, 6.5], [-2.4, 6]];   // as drawn, at 35 degrees
 const airTu160 = sweep => () => {
@@ -84,7 +95,7 @@ const airTu160 = sweep => () => {
 /* ext: how far each model reaches from its middle, given here so that none has to be built while the game starts */
 const TUPP = p => p.map(v => v * VX_PPM);   /* metres to picture dots, as the flames are drawn */
 function bomberInstall() {
-  const K = KEPT.tup = KEPT.tup || { sets: { tu22m: bankSet(airTu22m(65), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m2: bankSet(airTu22m(30, 2), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m1: bankSet(airTu22m(30, 1), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m0: bankSet(airTu22m(45), { shadowA: 70, soft: 3, ext: 29.13 }), tu160: bankSet(airTu160(65), { shadowA: 60, soft: 3, ext: 40.32 }), tu160a: bankSet(airTu160(35), { shadowA: 60, soft: 3, ext: 40.32 }), tu160b: bankSet(airTu160(50), { shadowA: 60, soft: 3, ext: 40.32 }), kh22: vxSet(airKh22, 1, { fin: 'air' }) } };
-  for (const k in K.sets) if (k !== 'kh22') K.sets[k].pipes = k.startsWith('tu160') ? [[-12, -3.98, .8], [-12, 3.98, .8], [-12, -5.68, .8], [-12, 5.68, .8]].map(TUPP) : [[-18.8, -.86, .76], [-18.8, .86, .76]].map(TUPP);   /* where the flames start: known before a level picture is made, since both are first seen in a turn */
+  const K = KEPT.tup = KEPT.tup || { sets: { tu22m: bankSet(airTu22m(65), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m2: bankSet(airTu22m(30, 2), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m1: bankSet(airTu22m(30, 1), { shadowA: 70, soft: 3, ext: 29.13 }), tu22m0: bankSet(airTu22m(45), { shadowA: 70, soft: 3, ext: 29.13 }), tu160: bankSet(airTu160(65), { shadowA: 60, soft: 3, ext: 40.32 }), tu160a: bankSet(airTu160(35), { shadowA: 60, soft: 3, ext: 40.32 }), tu160b: bankSet(airTu160(50), { shadowA: 60, soft: 3, ext: 40.32 }), kh22: vxSet(airKh22, 1, { fin: 'air' }), kh15: vxSet(airKh15, 1, { fin: 'air' }) } };
+  for (const k in K.sets) if (!k.startsWith('kh')) K.sets[k].pipes = k.startsWith('tu160') ? [[-12, -3.98, .8], [-12, 3.98, .8], [-12, -5.68, .8], [-12, 5.68, .8]].map(TUPP) : [[-18.8, -.86, .76], [-18.8, .86, .76]].map(TUPP);   /* where the flames start: known before a level picture is made, since both are first seen in a turn */
   Object.assign(SPR, K.sets);
 }

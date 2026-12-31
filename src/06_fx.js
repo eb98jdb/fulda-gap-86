@@ -255,7 +255,9 @@ const FX = {
     for (let i = 0, n = w * h; i < n; i++) { const a = P[i * 4 + 3]; if (a <= 0) continue; const o = i * 4; d[o] = Math.round(P[o] / a * 255); d[o + 1] = Math.round(P[o + 1] / a * 255); d[o + 2] = Math.round(P[o + 2] / a * 255); d[o + 3] = Math.round(a * 255); }
     this.stX.putImageData(id, 0, 0); if (c === this.dctx) c.drawImage(this.stC, 0, 0, w, h, x0, y0, w, h); else c.drawImage(this.stC, 0, 0, w, h, x0, y0, w / HD.d, h / HD.d);
   },
+  /* the sea keeps no holes and no burns (31 Dec: torpedo hits left an earthy crater floating on it) */
   crater(x, y, r) {
+    if (inSea(x, y)) return;
     const cx = x / 2, cy = y / 2, R = Math.ceil(r * 1.8), bx = Math.floor(cx - R), by = Math.floor(cy - R), W = Math.floor(cx + R) - bx + 1, H = Math.floor(cy + R) - by + 1, P = new Float32Array(W * H * 4);
     const put = (px, py, col) => { const o = ((py - by) * W + (px - bx)) * 4, a = col[3]; P[o] = col[0] * a + P[o] * (1 - a); P[o + 1] = col[1] * a + P[o + 1] * (1 - a); P[o + 2] = col[2] * a + P[o + 2] * (1 - a); P[o + 3] = a + P[o + 3] * (1 - a); };
     const K = CRATER_C;
@@ -276,6 +278,7 @@ const FX = {
     for (let k = 0; k < r * r * 3; k++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r, col = Math.random() < .5 ? K[0] : K[1];
       const px = Math.floor(cx + Math.cos(a) * d) - bx, py = Math.floor(cy + Math.sin(a) * d * .8) - by; if (px < 0 || py < 0 || px >= W || py >= H) continue;
       const o = (py * W + px) * 4, al = col[3]; P[o] = col[0] * al + P[o] * (1 - al); P[o + 1] = col[1] * al + P[o + 1] * (1 - al); P[o + 2] = col[2] * al + P[o + 2] * (1 - al); P[o + 3] = al + P[o + 3] * (1 - al); }
+    if (inSea(x, y)) return;   /* after the dice, so that a battle on the coast plays as it did */
     this.stamp(bx, by, W, H, P); hdScorch(cx, cy, r);
   },
   holes(x, y) { AMB.strafe(x, y); HD.mark(x / 2, y / 2, 1, c => { c.fillStyle = 'rgba(20,16,12,.6)'; if (c === HD.c) hdDot(c, x / 2, y / 2, .75); else c.fillRect(Math.floor(x / 2), Math.floor(y / 2), 1, 1); }); },

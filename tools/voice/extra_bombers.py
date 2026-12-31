@@ -9,7 +9,7 @@ from multiprocessing import Pool
 FOX = 'Fox two! Fox two on the Backfire! Splash one Backfire!'
 LINES = {
     'SABRE': 'Big swing-wing bomber, coming in low and very fast! That is a Backfire! Get your heads down! Missiles away from the bomber! They are as big as fighters! It has broken off! It is running for home! '
-             'What on earth is that? A huge white bomber, as big as an airliner! Four engines, swing wings, all white. Somebody get a photograph!',
+             'You are not going to believe this! A huge white bomber, as big as an airliner! Four engines, swing wings, all white. Somebody get a photograph!',
     'BLACKHORSE': 'Backfire off the coast! It is going for the ships! All stations: that aircraft is not in any recognition book. Report everything you saw.',
     'MAGIC': 'Magic, early warning: a Backfire bomber, low and very fast. Eagles are on their way. Magic, unknown heavy, very high and very fast. It is not on any list we have.',
     'EAGLE FLIGHT': FOX, 'WOLFPACK': FOX, 'PHANTOM FLIGHT': FOX + ' Good shooting. Backfire down, burning in the trees.', 'COUGAR': 'Splash one Backfire!',

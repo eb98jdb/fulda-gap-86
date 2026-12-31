@@ -1717,6 +1717,12 @@ CHECKS['submarine recordings really play'] = r"""() => { const F = [], A = {}, p
       got.length = 0; AU[m](...a); if (!got.includes(k)) F.push(m + (a[1] ? ' (diving)' : '') + ' is silent'); }
   } finally { Object.assign(AU, A); SFX.play = pl; SFX.buf = buf; } return F; }"""
 
+CHECKS['no crater and no burn mark on the sea, but on the shore as ever'] = r"""() => { const F = []; let n = 0; const s = FX.stamp;   /* torpedo hits left an earthy hole floating there up to build 216 */
+  try { loadLevel(26, 7); newGame(); FX.stamp = () => { n++; }; const x = WW / 2, y = coastY(x);
+    for (const [k, r] of [['crater', 9], ['scorch', 9]]) { n = 0; FX[k](x, y - 80, r); if (n) F.push(k + ' on the sea'); n = 0; FX[k](x, y + 120, r); if (!n) F.push('no ' + k + ' on land'); }
+    n = 0; FX.explode(x, y - 80, 1.2, { silent: true }); if (n) F.push('an explosion marks the sea');
+  } finally { FX.stamp = s; newGame(); } return F; }"""
+
 
 def main():
     # 'python3 test/unit.py 2/4' runs the second quarter of the checks: run_all.py runs the quarters side by side

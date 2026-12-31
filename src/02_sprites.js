@@ -986,7 +986,7 @@ function buildSprites() {
   SPR.trench = {};
   for (const lv of [1, 2, 3]) SPR.trench[lv] = trenchBase(lv).canvas();
   SPR.trench.A = trenchBase(3, 'A').canvas(); SPR.trench.B = trenchBase(3, 'B').canvas();
-  SPR.slot = slotSprite().canvas();
+  SPR.slot = slotSprite().canvas(); SPR.hotSlot = hotSprite().canvas(); SPR.hotSign = hotSignSprite().canvas();
   SPR.a10 = rotSet(a10Sprite(), 32, 70);
   SPR.f111 = rotSet(f111Sprite(), 32, 70); SPR.f4 = rotSet(f4Sprite(), 32, 70); SPR.f104 = rotSet(f104Sprite(), 32, 60);
   SPR.c130 = rotSet(c130Sprite(), 32, 70); SPR.mc130 = rotSet(c130Sprite(false, false, true), 32, 70); SPR.ac130 = rotSet(c130Sprite(false, true), 32, 70); SPR.b52 = rotSet(b52Sprite(), 32, 60); SPR.f19 = rotSet(f19Sprite(), 32, 60); SPR.f15 = rotSet(f15Sprite(), 32, 60); SPR.cf18 = rotSet(cf18Sprite(), 32, 60); SPR.gazelle = rotSet(gazelleSprite()); SPR.su25 = rotSet(su25Sprite(), 32, 60); SPR.mig23 = rotSet(mig23Sprite(), 32, 60); SPR.su22 = rotSet(su22Sprite(), 32, 60); SPR.f14 = rotSet(f14Sprite(), 32, 60); SPR.phantom = rotSet(phantomSprite(), 32, 60); SPR.tornado = rotSet(tornadoSprite(), 32, 70); SPR.jeep = { hull: rotSet([jeepSprite(0), jeepSprite(1)]) }; SPR.jeep.wreck = rotSet(jeepSprite(0).copy().map(c => cmix(hexc('#17130f'), hexc('#4a4038'), clamp(lum(c) * 1.6, 0, 1)))); SPR.b1 = rotSet(b1Sprite(), 32, 70);

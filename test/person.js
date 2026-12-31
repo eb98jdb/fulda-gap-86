@@ -39,7 +39,7 @@
     const vec = (ty, lv, br, x, y, k = 1) => { const v = pw(ty, lv, br), c = cover(x, y, rng(ty, lv, br)); return P.map((_, p) => v.map(a => a * c[p] * k)); }, all = v => P.map(() => v), put = (v, cost, fn, name) => { if (v > 0 && cost) out.push({ r: v / cost * Math.max(.05, 1 + (rnd() * 2 - 1) * K.noise), cost, fn, name }); };
     /* helping others: a share of what the positions in reach can do */
     const helped = (x, y, r, k, f = () => true) => { const N = can(near(g, x, y, r).filter(f)); return N.map(R => R.map(v => v * k)); };
-    const free = S.map((_, i) => i).filter(i => !slotTower(i)); const n = ty => g.towers.filter(t => t.type === ty).length;
+    const free = S.map((_, i) => i).filter(i => !slotTower(i) && !(g.hot && g.hot[i])); const n = ty => g.towers.filter(t => t.type === ty).length;
     for (const ty of ['trench', 'arty', 'th', 'aa', 'ce']) { if (!U.towers.has(ty)) continue; let b = null, bv = 0;
       for (const i of free) { if (ty === 'trench' && nearRoad[i] > 100) continue; const [x, y] = S[i]; let v = gain(vec(ty, 1, null, x, y)); if (ty === 'trench') v += gain(helped(x, y, 230, .3 * W.block / (1 + near(g, x, y, 200).filter(t => t.type === 'trench').length))) + u0 * .0; if (ty === 'ce') v += gain(helped(x, y, 230, .3 * W.ce / (1 + 2 * near(g, x, y, 260).filter(t => t.type === 'ce').length), t => t.type !== 'ce'));
         v *= 1 + (rnd() - .5) * K.noise; if (v > bv) { bv = v; b = i; } }

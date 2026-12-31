@@ -118,7 +118,7 @@ function paintWorld() {
   if (!G) { wxDrawPixel(c); return; }
   // build slots
   SLOTS.forEach((s, i) => {
-    if (slotTower(i)) return;
+    if (slotTower(i)) return; if (slotHot(i)) { drawHotSlot(c, i); return; }
     drawImgC(c, SPR.slot, s[0], s[1]);
     const hot = (UI.hoverSlot === i && !G.aim && !G.rally) || (G.menu && G.menu.kind === 'build' && G.menu.slot === i);
     if (hot) { c.fillStyle = Math.floor(t * 4) % 2 ? '#f0d060' : '#c8a040'; for (let a = 0; a < TAU; a += TAU / 36) fleck(c, s[0] / 2 + Math.cos(a) * 16, s[1] / 2 + Math.sin(a) * 14, 1, 1); }
@@ -144,7 +144,7 @@ function paintWorld() {
   for (const tw of G.towers) { items.push({ y: tw.y, f: () => drawTower(c, tw) }); for (const so of tw.soldiers) if (so.alive && !so.away && !so.inB) items.push({ y: so.y, sol: so }); }   /* men inside their house are out of sight (James, 21 Dec) */
   for (const q of sqAll()) for (const so of q.soldiers) if (so.alive && so.z <= 0) items.push({ y: so.y, sol: so });
   for (const en of G.engs || []) items.push({ y: en.y, sol: en });
-  opItems(items, c); pilotItems(items, c); sniperItems(items, c); lynxItems(items, c);
+  hotItems(items, c); opItems(items, c); pilotItems(items, c); sniperItems(items, c); lynxItems(items, c);
   if (G.opa) items.push({ y: G.opa.y, f: () => drawOpaTower(c) });
   if (G.igb) for (const T of G.igb.towers) items.push({ y: T.y, f: () => drawGuardTower(c, T) });
   if (G.igb) drawBreaches(c);

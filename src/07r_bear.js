@@ -11,7 +11,7 @@
 // ---------------------------------------------------------------------------
 /* shootable about one time in four, like the Foxbat downing the AWACS (James, 20 Dec): before, the bot never brought it down in 40 tries.
    hp was 2600; f15 is the share of an Eagle missile's damage that counts against it (was .3) */
-const BEAR = { hp: 1900, spd: 64, r1: 150, r2: 300, bounty: 500, fall: 7, f15: .6, scramble: 4 };
+const BEAR = { blast: { k: 'tsar', s: 1.5, flash: 1.6, shake: 46, r1: 150, r2: 300, crater: true }, hp: 1900, spd: 64, r1: 150, r2: 300, bounty: 500, fall: 7, f15: .6, scramble: 4 };
 PLANE_NAME.tu95 = 'Tu-95 Bear'; WINGCUT.tu95 = { x0: 20, x1: 55, hw: 4 };
 // where it is going: the spot that would destroy the most of your investment
 function bearTarget() {
@@ -76,32 +76,35 @@ function updTsar(dt) {
   if (Math.ceil(BEAR.fall - B.t) !== k && B.t < B.T) { floater(B.x, B.y - 40, String(Math.max(0, Math.ceil(B.T - B.t))), '#ff4a3a', .8, 26); AU.tone({ x: B.x, y: B.y, wave: 'square', f: 900, dec: .08, gain: .05, rev: 0, pri: true }); }
   if (B.t >= B.T) { G.tsar = null; G.bearAim = null; detonateTsar(B.x, B.y); }
 }
-function detonateTsar(x, y) {
-  const r1 = BEAR.r1, r2 = BEAR.r2;
-  G.flash = 1.6; G.shake = 46; G.breachT = 1.5;
-  G.nukes = G.nukes || []; G.nukes.push({ x, y, t: 0, shock: 0, R2: r2, swept: new Set(), s: 1.5 });
-  LASTBY = { strike: { k: 'tsar', noBonus: true } };
+/* the bomb, or the Blackjack's missile (KH15 in 07zzp_backfire.js) */
+function detonateTsar(x, y, N = BEAR.blast) {
+  const { r1, r2 } = N;
+  G.flash = N.flash; G.shake = N.shake; G.breachT = 1.5;
+  G.nukes = G.nukes || []; G.nukes.push({ x, y, t: 0, shock: 0, R2: r2, swept: new Set(), s: N.s });
+  LASTBY = { strike: { k: N.k, noBonus: true } };
   for (const e of G.enemies) { if (!e.alive) continue; const d = dist(e.x, e.y, x, y); if (d <= r1) hurt(e, 1e6, 'AT', 'nuke'); else if (d <= r2) hurt(e, 600 * (1 - (d - r1) / (r2 - r1)) + 60, 'AT', 'nuke'); }
   LASTBY = null;
   for (const so of friendlySoldiers()) { const d = dist(so.x, so.y, x, y); if (d < r1) killSoldier(so); else if (d < r2) { so.hp -= so.max * .6; if (so.hp <= 0) killSoldier(so); } }
   G.engs = (G.engs || []).filter(en => dist(en.x, en.y, x, y) >= r1);
   for (const j of G.jeeps || []) if (j.alive && dist(j.x, j.y, x, y) < r1) killJeep(j);
   let lost = 0, hit = 0;
+  const was = G.towers.slice();
   for (const t of G.towers.slice()) {
     if (t.lifted) continue; const d = dist(t.x, t.y, x, y);
     if (d < r1) { lost++; destroyTower(t, false); }
     else if (d < r2) { hit++; damageTower(t, t.tmax * (.75 - .45 * (d - r1) / (r2 - r1)), false); if (G.towers.includes(t)) t.supT = Math.max(t.supT || 0, 15); }
   }
-  G.tsarRes = { lost, hit };
-  G.obst = G.obst || []; G.obst.push({ x, y, ang: 0, r: 80, slow: .3, crater: true, big: true });
+  hotSites(was);
+  G[N.k + 'Res'] = { lost, hit };
+  G.obst = G.obst || []; if (N.crater) G.obst.push({ x, y, ang: 0, r: 80, slow: .3, crater: true, big: true });
   FX.explode(x, y, 3.4, { metal: false, silent: true }); FX.light(x, y, 700, 2.2, 'hot', 1); FX.light(x, y, 460, 4, 'warm', 1);
   FX.add({ k: 'rg', x, y, r0: 16, r1: r2 * 1.6, life: 1.3, col: '#fff6d8', layer: 0 });
-  FX.scorch(x, y, 90); FX.crater(x, y, 34); FX.debris(x, y, 44, { pow: 2.2, burnP: .8 });
+  FX.scorch(x, y, 90); if (N.crater) FX.crater(x, y, 34); FX.debris(x, y, 44, { pow: 2.2, burnP: .8 });
   for (let i = 0; i < 18; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * r1 * 1.3; TF.ignite(x + Math.cos(a) * r, y + Math.sin(a) * r, 2); }
   AMB.scare(x, y, 8, true);
   AU.explosion(x, 3, y, 'shell'); if (AU.ctx) { AU.noiseHit({ x, y, buf: AU.brown, type: 'lowpass', f: 140, dec: 5, gain: 1.8, pri: true, rev: .9 }); AU.noiseHit({ x, y, buf: AU.brown, type: 'lowpass', f: 60, dec: 7, gain: 1.2, pri: true, delay: .4, rev: .9 }); }
   setTimeoutG(2.4, () => RADIO.say('cmd', lost ? `Detonation. We lost ${lost} position${lost > 1 ? 's' : ''} at ground zero${hit ? ` and ${hit} more ${hit > 1 ? 'are' : 'is'} badly damaged. Get the engineers on them` : ''}. God help us.` : hit ? `Detonation. Nothing at ground zero, but ${hit} position${hit > 1 ? 's are' : ' is'} badly damaged. Engineers, get moving.` : 'Detonation. It missed everything we have. Lucky.', { col: '#ff8a6a', pri: 3 }));
-  HINTS.add('tsar', 2);
+  HINTS.add(N.k, 2);
 }
 // the bomb under its parachute, and the circle it will flatten
 function drawTsar(c) {
@@ -121,4 +124,4 @@ function drawTsarRing() {
   LAB.map(G.tsar ? `TSAR BOMBA  ${Math.max(0, Math.ceil(G.tsar.T - G.tsar.t))}` : A.early ? 'BEAR EXPECTED (AWACS)' : 'BEAR TARGET', A.x, A.y - BEAR.r1 - 12, 18, G.tsar ? '#ff4a3a' : '#ffa060');
 }
 HINT_TXT.bear = ['Tu-95 Bear', 'A strategic bomber with a special weapon. It flies slowly straight for the biggest cluster of your positions. Air defence and fighters can shoot it down before it reaches the circle.'];
-HINT_TXT.tsar = ['Tsar Bomba', 'Every position inside the inner circle was destroyed, and those in the outer circle are badly damaged. Engineers can repair the damaged ones. You can build again where the others stood.'];
+HINT_TXT.tsar = ['Tsar Bomba', 'Every position inside the inner circle was destroyed, and those in the outer circle are badly damaged. Engineers can repair the damaged ones. The ground where the others stood is irradiated: nothing can be built there.'];

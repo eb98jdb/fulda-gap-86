@@ -25,7 +25,7 @@
     // a destroyed position gets rebuilt, like a player would
     if ((g.lostTowers || 0) > lostSeen) { for (let k = lostSeen; k < g.lostTowers; k++) plan.push(types.includes('th') ? 'th' : 'trench'); lostSeen = g.lostTowers; oi = 0; }
     /* window.__SUP = 'ammo,cp' : build these support units (07zze_support.js) once six positions stand, on the free site that helps most, saving up for them */
-    const bestSite = k => S.map((sl, i) => [i, g.towers.some(t => t.slot === i) ? -1 : g.towers.filter(o => supHelps(k, o) && supInReach(k, sl[0], sl[1], o)).length + order.slice(oi, oi + 9).filter(j => j !== i && Math.hypot(S[j][0] - sl[0], S[j][1] - sl[1]) < 250).length * .7 - cov[i] * .001]).sort((a, b) => b[1] - a[1])[0][0];
+    const bestSite = k => S.map((sl, i) => [i, g.hot?.[i] || g.towers.some(t => t.slot === i) ? -1 : g.towers.filter(o => supHelps(k, o) && supInReach(k, sl[0], sl[1], o)).length + order.slice(oi, oi + 9).filter(j => j !== i && Math.hypot(S[j][0] - sl[0], S[j][1] - sl[1]) < 250).length * .7 - cov[i] * .001]).sort((a, b) => b[1] - a[1])[0][0];
     if (window.__SUP && g.towers.length >= 6 && g.wave >= 3) {
       const k = window.__SUP.split(',').find(k => U.towers.has(k) && !g.towers.some(t => t.type === k));
       if (k) { if (g.supply < TDEF[k].cost) return calls(g); if (T.build(bestSite(k), k)) (window.__supAt = window.__supAt || []).push(k + ':' + g.wave); }
@@ -38,9 +38,9 @@
     for (let k = 0; k < 4; k++) {
       const nUp = g.towers.reduce((a, t) => a + t.level - 1, 0);
       const wantBuild = bi < plan.length && (g.towers.length < 3 || nUp >= g.towers.length * 1.6 * skill || g.towers.length < 2 + g.wave * .5);
-      if (wantBuild) { const type = plan[bi]; while (oi < order.length && T.G.towers.some(t => t.slot === order[oi])) oi++; if (oi >= order.length) { bi = plan.length; continue; } if (T.build(order[oi], type)) { bi++; oi++; continue; } break; }
+      if (wantBuild) { const type = plan[bi]; while (oi < order.length && (T.G.hot?.[order[oi]] || T.G.towers.some(t => t.slot === order[oi]))) oi++; if (oi >= order.length) { bi = plan.length; continue; } if (T.build(order[oi], type)) { bi++; oi++; continue; } break; }
       const cand = g.towers.filter(t => t.level < U.maxLv && !(t.type === 'dz' && t.level >= 3) && !(t.level === 3 && t.type !== 'dz' && !U.branches.has(t.type + brFor(t)))).sort((a, b) => window.__SPEC ? b.level - a.level : a.level - b.level)[0];   /* window.__SPEC = 1: finish one position before starting the next, so the specialisations really get played */
-      if (!cand) { if (bi < plan.length) { const type = plan[bi]; while (oi < order.length && T.G.towers.some(t => t.slot === order[oi])) oi++; if (oi < order.length && T.build(order[oi], type)) { bi++; oi++; continue; } } break; }
+      if (!cand) { if (bi < plan.length) { const type = plan[bi]; while (oi < order.length && (T.G.hot?.[order[oi]] || T.G.towers.some(t => t.slot === order[oi]))) oi++; if (oi < order.length && T.build(order[oi], type)) { bi++; oi++; continue; } } break; }
       if (T.upgrade(cand, cand.level === 3 && cand.type !== 'dz' ? brFor(cand) : cand.branch)) continue; break;
     }
     // Special Forces: an observer first (he also calls the navy), then the air controller, then a Green Beret

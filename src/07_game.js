@@ -41,7 +41,7 @@ function floater(x, y, text, col = '#ffd84a', life = 1.2, size = 22) {
 // ------------------------------- TOWERS ------------------------------------
 function towerCost(type, lv, br) { const D = TDEF[type]; if (lv <= 3) return D.cost[lv - 1]; return lv === 4 ? D.br[br].cost : D.br[br].cost5; }
 function build(slotIdx, type) {
-  if (slotTower(slotIdx) || SUP_TYPES.includes(type) && supFull(type)) return null;
+  if (slotTower(slotIdx) || slotHot(slotIdx) || SUP_TYPES.includes(type) && supFull(type)) return null;
   const cost = towerCost(type, 1); if (G.supply < cost) return null;
   G.supply -= cost; G.builtN = G.builtN || {}; G.builtN[type] = (G.builtN[type] || 0) + 1;
   const [x, y] = SLOTS[slotIdx], nr = nearestRoad(x, y);
@@ -89,6 +89,7 @@ function sellLock(t) {
   if (t.doomed) return 'It has called final protective fire on itself';
   const f = (G.frogs || []).find(f => !f.hit && dist(f.x, f.y, t.x, t.y) <= f.K.r + 20); if (f) return `A ${f.K.name} missile is about to hit it`;
   const B = G.tsar || G.bearAim; if (B && dist(B.x, B.y, t.x, t.y) < BEAR.r1) return 'It is inside the circle the Bear\'s bomb will flatten';
+  const M = (G.moskits || []).find(m => m.K && m.K.nuke); if (M && dist(M.tx, M.ty, t.x, t.y) < KH15.r1) return 'It is inside the circle the nuclear missile will flatten';
   return null;
 }
 const sellItem = (t, dy, extra) => { const why = sellLock(t), refund = sellValue(t);
@@ -390,7 +391,7 @@ function spawnEnemy(type, path, d = 0, lane, P0) {
   return e;
 }
 function hurt(e, amt, type, src) {
-  if (e.K) { if (Math.random() < P6.hawk) e.dead = true; return; }   // a cruise missile (07zzm_subs.js)
+  if (e.K) { if (Math.random() < (e.K.nuke ? e.K.hawk : P6.hawk)) e.dead = true; return; }   // a cruise missile (07zzm_subs.js)
   if (e.isPlane || e.k === 'an12') { hurtPlane(e, amt); return; }
   if (!e.alive || (subDeep(e) && src !== 'torp')) return;
   if (LASTBY) { e.by = LASTBY; if (LASTBY.type && LASTBY.engWave !== G.wave) CHAT.engage(LASTBY, e); }
